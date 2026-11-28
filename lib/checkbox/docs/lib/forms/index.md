@@ -123,13 +123,13 @@
 <Example>
   <div class="check-list">
     <label class="checkbox">
-      <input type="checkbox">
+      <input type="checkbox" aria-label="邮件通知">
     </label>
     <label class="checkbox">
-      <input type="checkbox">
+      <input type="checkbox" aria-label="每周摘要">
     </label>
-    <label class="checkbox" disabled>
-      <input disabled type="checkbox">
+    <label class="checkbox disabled">
+      <input disabled type="checkbox" aria-label="短信提醒">
     </label>
   </div>
 </Example>
@@ -137,15 +137,17 @@
 == HTML
 
 ```html
-<label class="checkbox">
-  <input type="checkbox">
-</label>
-<label class="checkbox">
-  <input type="checkbox">
-</label>
-<label class="checkbox" disabled>
-  <input disabled type="checkbox">
-</label>
+<div class="check-list">
+  <label class="checkbox">
+    <input type="checkbox" aria-label="邮件通知">
+  </label>
+  <label class="checkbox">
+    <input type="checkbox" aria-label="每周摘要">
+  </label>
+  <label class="checkbox disabled">
+    <input disabled type="checkbox" aria-label="短信提醒">
+  </label>
+</div>
 ```
 
 :::
@@ -158,13 +160,13 @@
 
 <Example>
   <label class="radio">
-    <input type="radio" name="radioOptionsExample5">
+    <input type="radio" name="radioOptionsExample5" aria-label="仅自己可见">
   </label>
   <label class="radio">
-    <input type="radio" name="radioOptionsExample5">
+    <input type="radio" name="radioOptionsExample5" aria-label="团队成员可见">
   </label>
   <label class="radio disabled">
-    <input disabled type="radio" name="radioOptionsExample5">
+    <input disabled type="radio" name="radioOptionsExample5" aria-label="公开访问">
   </label>
 </Example>
 
@@ -172,13 +174,13 @@
 
 ```html
 <label class="radio">
-  <input type="radio" name="radioOptionsExample5">
+  <input type="radio" name="radioOptionsExample5" aria-label="仅自己可见">
 </label>
 <label class="radio">
-  <input type="radio" name="radioOptionsExample5">
+  <input type="radio" name="radioOptionsExample5" aria-label="团队成员可见">
 </label>
 <label class="radio disabled">
-  <input disabled type="radio" name="radioOptionsExample5">
+  <input disabled type="radio" name="radioOptionsExample5" aria-label="公开访问">
 </label>
 ```
 
@@ -186,7 +188,7 @@
 
 ## 内联形式
 
-为让多个复选框或单选框内联显示，可以将他们放置在一个 `.check-list-inline` 中。
+为让多个复选框或单选框内联显示，可以将它们放置在一个 `.check-list-inline` 中。
 
 ### 内联多选框
 
@@ -398,7 +400,7 @@
 
 ### 无 `<input>` 选择框
 
-高级外观还可以不使用 `<input>` 元素，在此种情况下，为 `.checkbox-primary` 或 `.radio-primary` 添加 .`checked` 类标记为选中状态，通过 `focus` 类来标记激活状态，用户无法通过点击来切换选中状态，但可以通过程序手动添加或移除 `.checked` 来更改选中状态。
+高级外观还可以不使用 `<input>` 元素，在此种情况下，为 `.checkbox-primary` 或 `.radio-primary` 添加 `.checked` 类标记为选中状态，通过 `focus` 类来标记激活状态，用户无法通过点击来切换选中状态，但可以通过程序手动添加或移除 `.checked` 来更改选中状态。
 
 ::: tabs
 

@@ -13,11 +13,11 @@
 == 示例
 
 <Example>
-  <div class="split ring rounded" id="splitBasic" style="height: 160px;">
+  <ZUI use="split" class="split ring rounded" id="splitBasic" style="height: 160px;">
     <div class="split-cell center">项目目录</div>
     <div class="split-cell center">文档编辑</div>
     <div class="split-cell center">预览</div>
-  </div>
+  </ZUI>
 </Example>
 
 == HTML
@@ -45,10 +45,10 @@ new zui.Split('#splitBasic');
 == 示例
 
 <Example>
-  <div class="split ring rounded" id="splitVertical" style="height: 240px;">
+  <ZUI use="split" :options="{vertical: true}" class="split ring rounded" id="splitVertical" style="height: 240px;">
     <div class="split-cell center">编辑区</div>
     <div class="split-cell center">运行结果</div>
-  </div>
+  </ZUI>
 </Example>
 
 == HTML
@@ -75,11 +75,11 @@ new zui.Split('#splitVertical', {vertical: true});
 == 示例
 
 <Example>
-  <div class="split ring rounded" id="splitSizes" style="height: 160px;">
+  <ZUI use="split" :options="{sizes: ['125px', null, null]}" class="split ring rounded" id="splitSizes" style="height: 160px;">
     <div class="split-cell center">125px</div>
     <div class="split-cell center">auto</div>
     <div class="split-cell center">auto</div>
-  </div>
+  </ZUI>
 </Example>
 
 == HTML
@@ -109,11 +109,11 @@ new zui.Split('#splitSizes', {
 == 示例
 
 <Example>
-  <div class="split ring rounded" id="splitToggle" style="height: 160px;">
+  <ZUI use="split" :options="{toggleBtn: true, animation: true, minSize: 0}" class="split ring rounded" id="splitToggle" style="height: 160px;">
     <div class="split-cell center">项目目录</div>
     <div class="split-cell center">文档编辑</div>
     <div class="split-cell center">预览</div>
-  </div>
+  </ZUI>
 </Example>
 
 == HTML
@@ -202,32 +202,3 @@ onDragEnd?: (sizes: number[]) => void;
 - `--split-gutter-size`：分隔条尺寸，由 `gutterSize` 选项决定。
 
 折叠按钮使用 `@zui/css-icons` 的 `chevron` 图标；分隔条与折叠状态样式由 `split.css` 提供（`.gutter`、`.gutter-toggle`、`.is-collapsed` 等）。
-
-<script>
-import {markRaw} from 'vue';
-
-export default {
-    data() {
-        return {splitInstances: [], splitDisposed: false};
-    },
-    mounted() {
-        this.splitDisposed = false;
-        onZUIReady(() => {
-            if (this.splitDisposed) {
-                return;
-            }
-            this.splitInstances = markRaw([
-                new zui.Split('#splitBasic'),
-                new zui.Split('#splitVertical', {vertical: true}),
-                new zui.Split('#splitSizes', {sizes: ['125px', null, null]}),
-                new zui.Split('#splitToggle', {toggleBtn: true, animation: true, minSize: 0}),
-            ]);
-        });
-    },
-    beforeUnmount() {
-        this.splitDisposed = true;
-        this.splitInstances.forEach(instance => instance.destroy(true, true));
-        this.splitInstances = [];
-    },
-};
-</script>

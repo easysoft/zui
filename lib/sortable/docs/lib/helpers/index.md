@@ -6,7 +6,7 @@
 
 下面是待办需求的优先级列表，可按住条目前面的拖动区域调整处理顺序，也可使用“上移”“下移”按钮。每个条目使用稳定、唯一的 `data-id`，下方实时显示这些 ID 的排列顺序。
 
-两组完整代码假设 ZUI 资源部署在 `/assets/zui/`，并保留其中的 `sortable/sortable.min.js`；路径不同时，请调整 `setLibRoot()` 的参数。
+两组完整代码假设 ZUI 资源部署在示例页面同目录下的 `assets/zui/`，并保留其中的 `sortable/sortable.min.js`；路径不同时，请调整 `setLibRoot()` 的参数。
 
 ::: tabs
 
@@ -74,7 +74,7 @@
 <p id="priorityTasksStatus" class="mt-3 mb-0" role="status" aria-live="polite">正在加载排序功能…</p>
 
 <script>
-zui.setLibRoot('/assets/zui/');
+zui.setLibRoot('./assets/zui/');
 
 function showPriorityOrder(sortable) {
     const order = sortable.toArray();
@@ -125,13 +125,13 @@ const sortable = new zui.Sortable('#priorityTasks', {
 
 ## 按需资源与初始化
 
-第一次创建实例时会异步加载 `sortable/sortable.min.js`。部署时保留 ZUI 分发包中的此目录，并在创建实例前配置资源根目录。例如资源放在 `/assets/zui/` 时：
+第一次创建实例时会异步加载 `sortable/sortable.min.js`。部署时保留 ZUI 分发包中的此目录，并在创建实例前配置资源根目录。例如资源位于页面同目录下的 `assets/zui/` 时：
 
 ```js
-zui.setLibRoot('/assets/zui/');
+zui.setLibRoot('./assets/zui/');
 ```
 
-这会使排序脚本从 `/assets/zui/sortable/sortable.min.js` 加载。未配置根目录时，相对路径会按当前页面地址解析。
+这会使排序脚本从 `./assets/zui/sortable/sortable.min.js` 加载。未配置根目录时，相对路径会按当前页面地址解析。
 
 构造完成不代表 SortableJS 已加载。调用 `sort()`、`toArray()`、`save()` 或 `closest()` 前，应等待 `inited` 事件并确认 `module` 存在：
 
@@ -209,7 +209,7 @@ sortable.destroy();
 <p id="taskListStatus" class="mt-3 mb-0" role="status" aria-live="polite">当前顺序：docs → export → preview</p>
 
 <script>
-zui.setLibRoot('/assets/zui/');
+zui.setLibRoot('./assets/zui/');
 const list = new zui.SortableList('#taskList', {
     className: 'border rounded',
     attrs: {'aria-label': '待办需求列表'},

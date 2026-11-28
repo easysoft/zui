@@ -1,7 +1,7 @@
 # 便捷组件声明
 
 
-在 ZUI 中，所有 JS 组件支持通过声明 `zui-create` 属性来自动创建，例如：
+在元素上用 `zui-create` 指定已注册的组件名，ZUI 会在页面就绪后创建实例。下面的输入框会打开日期选择器。
 
 ::: tabs
 
@@ -19,14 +19,14 @@
 
 :::
 
-使用 `zui-create-<component>` 来定义组件选项，例如：
+使用 `zui-create-<component>` 定义组件选项。点击下面任一项，即可看到该项的名称。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <div zui-create zui-create-list="{items: [{text: '需求说明'}, {text: '验收清单'}], onClickItem: (e) => console.log('You clicked', e)}"></div>
+  <div zui-create zui-create-list="{items: [{text: '需求说明'}, {text: '验收清单'}], onClickItem: ({item}) => zui.Messager.show(item.text)}"></div>
 </Example>
 
 == HTML
@@ -35,13 +35,11 @@
 <div zui-create zui-create-list="
   {
     items: [{text: '需求说明'}, {text: '验收清单'}],
-    onClickItem: (e) => console.log('You clicked', e)
+    onClickItem: ({item}) => zui.Messager.show(item.text)
   }
 "></div>
 ```
 
 :::
 
-::: warning 注意
-通过 `zui-create` 创建的组件，只会在页面加载完成后自动扫描一次，如果需要在动态添加的元素上利用 `zui-create` 创建组件，需要手动执行 `$(element).zuiInit()` 初始化。
-:::
+动态插入带有 `zui-create` 的元素后，在包含新元素的父容器上调用 `zui.$(container).zuiInit()`。该方法扫描容器的后代元素。

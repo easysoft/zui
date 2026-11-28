@@ -54,7 +54,7 @@
     <button type="button" class="btn">提交</button>
   </div>
   <div class="input-group">
-    <select class="form-control w-20">
+    <select class="form-control w-20" aria-label="文件类型">
       <option>全部类型</option>
       <option>图片</option>
       <option>文档</option>
@@ -82,7 +82,7 @@
   <button type="button" class="btn">提交</button>
 </div>
 <div class="input-group">
-  <select class="form-control">
+  <select class="form-control w-20" aria-label="文件类型">
     <option>全部类型</option>
     <option>图片</option>
     <option>文档</option>

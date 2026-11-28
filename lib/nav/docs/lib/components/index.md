@@ -8,7 +8,7 @@
 
 == 示例
 
-<Example>
+<Example class="overflow-x-auto">
   <menu class="nav">
     <li class="item nav-item"><a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a></li>
     <li class="item nav-item"><a><span class="text">产品</span></a></li>
@@ -85,8 +85,8 @@
 == 示例
 
 <Example>
-  <menu class="nav">
-    <li class="nav-heading">项目工作台</li>
+  <menu class="nav overflow-x-auto">
+    <li class="nav-heading shrink-0">项目工作台</li>
     <li class="item nav-item"><a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a></li>
     <li class="item nav-item"><a><span class="text">产品</span></a></li>
     <li class="item nav-item"><a><span class="text">价格</span></a></li>
@@ -108,8 +108,8 @@
 == HTML
 
 ```html
-<menu class="nav">
-  <li class="nav-heading">项目工作台</li>
+<menu class="nav overflow-x-auto">
+  <li class="nav-heading shrink-0">项目工作台</li>
   <li class="item nav-item"><a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a></li>
   <li class="item nav-item"><a><span class="text">产品</span></a></li>
   <li class="item nav-item"><a><span class="text">价格</span></a></li>
@@ -140,7 +140,7 @@
 
 == 示例
 
-<Example>
+<Example class="overflow-x-auto">
   <menu class="nav nav-primary">
     <li class="nav-heading">主要导航</li>
     <li class="item nav-item">
@@ -206,7 +206,7 @@
 
 == 示例
 
-<Example>
+<Example class="overflow-x-auto">
   <menu class="nav nav-secondary">
     <li class="nav-heading">次要导航</li>
     <li class="item nav-item">
@@ -272,7 +272,7 @@
 
 == 示例
 
-<Example>
+<Example class="overflow-x-auto">
   <menu class="nav nav-pills">
     <li class="nav-heading">圆点导航</li>
     <li class="item nav-item">
@@ -338,7 +338,7 @@
 
 == 示例
 
-<Example>
+<Example class="overflow-x-auto">
   <menu class="nav nav-tabs">
     <li class="nav-heading">标签导航</li>
     <li class="item nav-item">
@@ -419,7 +419,7 @@
 == HTML
 
 ```html
-<menu class="nav nav-steps">
+<menu class="nav nav-steps canvas">
   <li class="nav-item item"><a class="selected"><span class="text">填写项目信息</span></a></li>
   <li class="nav-item item"><a class="selected"><span class="text">确定交付范围</span></a></li>
   <li class="nav-item item"><a class="active"><span class="text">分配团队成员</span></a></li>
@@ -440,7 +440,7 @@
 
 == 示例
 
-<Example class="flex gap-5">
+<Example class="flex flex-wrap gap-5">
   <div v-for="navType in ['primary', 'secondary', 'pills', 'tabs']" class="flex-1">
     <div class="text-md pb-4 font-bold">
       <code>.nav-{{navType}}</code>
@@ -610,7 +610,7 @@
 
 <Example class="col gap-4">
   <div v-for="item in navTypes">
-    <menu class="nav nav-justified" :class="'nav-' + item.class ">
+    <menu class="nav nav-justified overflow-x-auto" :class="'nav-' + item.class ">
       <li class="item nav-item">
         <a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a>
       </li>
@@ -641,7 +641,7 @@
 
 ```html
 <div>
-  <menu class="nav nav-justified nav-primary">
+  <menu class="nav nav-justified nav-primary overflow-x-auto">
     <li class="item nav-item">
       <a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a>
     </li>
@@ -667,7 +667,7 @@
   </menu>
 </div>
 <div>
-  <menu class="nav nav-justified nav-secondary">
+  <menu class="nav nav-justified nav-secondary overflow-x-auto">
     <li class="item nav-item">
       <a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a>
     </li>
@@ -693,7 +693,7 @@
   </menu>
 </div>
 <div>
-  <menu class="nav nav-justified nav-tabs">
+  <menu class="nav nav-justified nav-tabs overflow-x-auto">
     <li class="item nav-item">
       <a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a>
     </li>
@@ -719,7 +719,7 @@
   </menu>
 </div>
 <div>
-  <menu class="nav nav-justified nav-pills">
+  <menu class="nav nav-justified nav-pills overflow-x-auto">
     <li class="item nav-item">
       <a class="active"><i class="example-icon example-icon-home" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208M5%2010v11h14V10M9%2021v-7h6v7%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i><span class="text">首页</span></a>
     </li>
@@ -763,11 +763,11 @@
 | `nav-heading`      | 实体类 | 导航标题组件 |
 | `nav-divider`      | 实体类 | 导航分割线组件 |
 | `active`           | 修饰类 | 为导航元素启用选中态样式 |
-| `nav-simple`       | 修饰类 | 为导航元素启用简单样式 |
+| `nav-steps`        | 修饰类 | 按步骤展示流程 |
 | `nav-primary`      | 修饰类 | 为导航元素启用主要导航样式 |
 | `nav-secondary`    | 修饰类 | 为导航元素启用次要导航样式 |
 | `nav-tabs`         | 修饰类 | 为导航元素启用标签风格导航样式 |
-| `nav-pills`        | 修饰类 | 为导航元素启用标签风格导航样式 |
+| `nav-pills`        | 修饰类 | 为导航元素启用圆点导航样式 |
 | `nav-stacked`      | 修饰类 | 为导航元素启用垂直排列导航样式 |
 | `nav-justified`    | 修饰类 | 为导航元素启用自适应宽度导航样式 |
 

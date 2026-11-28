@@ -9,7 +9,7 @@
 == 示例
 
 <Example background="light-circle">
-  <div class="row gap-4 items-end">
+  <div class="row flex-wrap gap-4 items-end">
     <StyleTile
       v-for="item in aspectList"
       :key="item.name"
@@ -26,9 +26,9 @@
 == HTML
 
 ```html
-<div class="aspect-auto center secondary w-32"></div>
-<div class="aspect-square center secondary w-32"></div>
-<div class="aspect-video center secondary w-32"></div>
+<div class="aspect-auto center secondary w-32">w-32</div>
+<div class="aspect-square center secondary w-32">w-32</div>
+<div class="aspect-video center secondary w-32">w-32</div>
 ```
 
 :::

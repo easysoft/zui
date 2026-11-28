@@ -10,7 +10,7 @@
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>

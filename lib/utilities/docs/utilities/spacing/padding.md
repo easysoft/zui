@@ -27,7 +27,30 @@
 
 == 示例
 
-<Example class="row justify-around items-center">
+<Example>
+  <div class="row flex-wrap justify-around items-center gap-3">
+    <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 p-3 rounded">
+      <div class="secondary w-16 h-16 rounded"></div>
+    </div>
+    <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pt-6 rounded">
+      <div class="secondary w-16 h-16 rounded"></div>
+    </div>
+    <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pr-4 rounded">
+      <div class="secondary w-16 h-16 rounded"></div>
+    </div>
+    <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pb-8 rounded">
+      <div class="secondary w-16 h-16 rounded"></div>
+    </div>
+    <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pl-2 rounded">
+      <div class="secondary w-16 h-16 rounded"></div>
+    </div>
+  </div>
+</Example>
+
+== HTML
+
+```html
+<div class="row flex-wrap justify-around items-center gap-3">
   <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 p-3 rounded">
     <div class="secondary w-16 h-16 rounded"></div>
   </div>
@@ -43,25 +66,6 @@
   <div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pl-2 rounded">
     <div class="secondary w-16 h-16 rounded"></div>
   </div>
-</Example>
-
-== HTML
-
-```html
-<div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 p-3 rounded">
-  <div class="secondary w-16 h-16 rounded"></div>
-</div>
-<div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pt-6 rounded">
-  <div class="secondary w-16 h-16 rounded"></div>
-</div>
-<div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pr-4 rounded">
-  <div class="secondary w-16 h-16 rounded"></div>
-</div>
-<div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pb-8 rounded">
-  <div class="secondary w-16 h-16 rounded"></div>
-</div>
-<div class="inline-block secondary-pale ring ring-secondary ring-opacity-50 pl-2 rounded">
-  <div class="secondary w-16 h-16 rounded"></div>
 </div>
 ```
 
@@ -80,7 +84,7 @@ const paddingTypes = {
 };
 const getPadding = (padding) => {
     const [type, value] = padding.split('-');
-    const cssValue = `${value === 'px' ? 1 : (4 * value)}px`;
+    const cssValue = value === 'px' ? '1px' : `${value / 4}rem`;
     return paddingTypes[type].replaceAll('{0}', cssValue);
 };
 </script>

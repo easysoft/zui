@@ -54,7 +54,7 @@ const hintText = computed(() => {
   if (typeof hint === 'string') {
     return hint;
   }
-  return `${props.name}${props.alias ? ` 别名: ${props.alias}` : ''}`;
+  return props.name ? `${props.name}${props.alias ? ` 别名: ${props.alias}` : ''}` : '';
 });
 
 </script>
@@ -73,7 +73,11 @@ const hintText = computed(() => {
   @apply -block -text-sm -mt-1 -opacity-80;
 }
 .style-tile-name {
-  @apply -absolute -left-0 -mt-0.5 -top-full -opacity-0 -font-mono -text-xs -bg-opacity-50 -backdrop-blur -whitespace-nowrap -rounded -scale-75 -transition-all -z-10 -p-0.5;
+  @apply -absolute -left-0 -mt-0.5 -top-full -opacity-0 -font-mono -text-xs -bg-opacity-50 -backdrop-blur -rounded -scale-75 -transition-all -z-10 -p-0.5;
+  width: max-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 .style-tile-label ~ .style-tile-name {
   @apply --mt-4;

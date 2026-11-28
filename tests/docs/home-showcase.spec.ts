@@ -65,7 +65,8 @@ test('showcase autoplays in order, pauses on hover and resumes after an idle per
     await page.goto('./');
     await shortenSteps(page);
     const {root, tabs, tab} = showcase(page);
-    await root.scrollIntoViewIfNeeded();
+    // Keep the tab controls below the sticky header and the stage in view.
+    await root.evaluate(element => element.scrollIntoView({block: 'start'}));
     await page.mouse.move(0, 0);
     for (const name of [...steps.slice(1), steps[0]]) await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
     await expect(tab('上手引入')).not.toBeFocused();
@@ -79,6 +80,7 @@ test('showcase autoplays in order, pauses on hover and resumes after an idle per
     await page.mouse.move(0, 0);
     await expect(root).toHaveAttribute('data-playing', 'true');
 
+    await root.evaluate(element => element.scrollIntoView({block: 'start'}));
     await tab('复杂组件声明').click();
     await page.mouse.move(0, 0);
     await expect(root).toHaveAttribute('data-playing', 'false');
@@ -95,7 +97,7 @@ test('showcase can be paused and keeps an open picker from rotating away', async
     await page.goto('./');
     await shortenSteps(page);
     const {root, tab} = showcase(page);
-    await root.scrollIntoViewIfNeeded();
+    await root.evaluate(element => element.scrollIntoView({block: 'start'}));
     const toggle = root.getByRole('button', {name: '暂停自动切换示例'});
     await toggle.click();
     await page.mouse.move(0, 0);

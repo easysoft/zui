@@ -2,7 +2,7 @@
 
 ## 基本使用
 
-使用类 `.breadcrumb` 来实现面包屑，通常搭配 `<ol>`、`<li>` 元素使用。
+使用类 `.breadcrumb` 来实现面包屑，用有序列表表示页面层级，用 `aria-current="page"` 标记当前页。
 
 ::: tabs
 
@@ -11,7 +11,7 @@
 <Example>
   <ol class="breadcrumb">
     <li><a href="/">首页</a></li>
-    <li><a href="/lib/">组件</a></li>
+    <li><a href="/lib/components/">组件</a></li>
     <li class="active" aria-current="page">面包屑</li>
   </ol>
 </Example>
@@ -21,7 +21,7 @@
 ```html
 <ol class="breadcrumb">
   <li><a href="/">首页</a></li>
-  <li><a href="/lib/">组件</a></li>
+  <li><a href="/lib/components/">组件</a></li>
   <li class="active" aria-current="page">面包屑</li>
 </ol>
 ```
@@ -40,6 +40,6 @@
 
 | 变量名称 | 变量含义 |
 | -------- | -------- |
-| `--breadcrumb-divider`           | 面包屑分割元素标签类型 |
+| `--breadcrumb-divider`           | 层级间的分隔符，默认为 `"/"` |
 | `--breadcrumb-divider-color`     | 面包屑分割元素颜色 |
 | `--breadcrumb-color-active`      | 面包屑选中态元素颜色 |

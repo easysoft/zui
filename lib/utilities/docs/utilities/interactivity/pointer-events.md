@@ -2,36 +2,38 @@
 
 ## 效果
 
-通过工具类 `pointer-events-*` 来控制元素是否响应指向事件。
+点击复选框可对比两种指针命中方式。`pointer-events-none` 让指针穿过元素，两项仍可用 Tab 键聚焦并按空格切换。
 
-:::tabs
+::: tabs
 
 == 示例
 
-<Example class="flex flex-wrap gap-6 p-6">
-  <StyleTile
-    label="pointer-events-auto"
-    name="pointer-events-auto"
-    tileClass="w-32 h-16"
-    labelClass="font-mono text-sm"
-  >
-    <a class="pointer-events-auto btn">启用指针事件</a>
-  </StyleTile>
-  <StyleTile
-    label="pointer-events-none"
-    name="pointer-events-none"
-    tileClass="w-32 h-16"
-    labelClass="font-mono text-sm"
-  >
-    <a class="pointer-events-none btn">禁用指针事件</a>
-  </StyleTile>
+<Example>
+  <div class="col items-start gap-3">
+    <div class="row items-center gap-2">
+      <input type="checkbox" class="pointer-events-auto" aria-labelledby="pointerAutoLabel">
+      <span id="pointerAutoLabel">pointer-events-auto</span>
+    </div>
+    <div class="row items-center gap-2">
+      <input type="checkbox" class="pointer-events-none" aria-labelledby="pointerNoneLabel">
+      <span id="pointerNoneLabel">pointer-events-none</span>
+    </div>
+  </div>
 </Example>
 
 == HTML
 
 ```html
-<a class="pointer-events-auto btn">启用指针事件</a>
-<a class="pointer-events-none btn">禁用指针事件</a>
+<div class="col items-start gap-3">
+  <div class="row items-center gap-2">
+    <input type="checkbox" class="pointer-events-auto" aria-labelledby="pointerAutoLabel">
+    <span id="pointerAutoLabel">pointer-events-auto</span>
+  </div>
+  <div class="row items-center gap-2">
+    <input type="checkbox" class="pointer-events-none" aria-labelledby="pointerNoneLabel">
+    <span id="pointerNoneLabel">pointer-events-none</span>
+  </div>
+</div>
 ```
 
 :::

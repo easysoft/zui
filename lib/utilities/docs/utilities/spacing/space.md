@@ -16,11 +16,11 @@
       <template v-for="x in spaceList" :key="x">
         <tr>
           <td class="font-mono">space-x-{{x}} > * + *</td>
-          <td><code>margin-left: {{x === 'px' ? 1 : (x * 4)}}px;</code></td>
+          <td><code>margin-left: {{x === 'px' ? '1px' : (x / 4) + 'rem'}};</code></td>
         </tr>
         <tr>
           <td class="font-mono">space-y-{{x}} > * + *</td>
-          <td><code>margin-top: {{x === 'px' ? 1 : (x * 4)}}px;</code></td>
+          <td><code>margin-top: {{x === 'px' ? '1px' : (x / 4) + 'rem'}};</code></td>
         </tr>
       </template>
     </tbody>

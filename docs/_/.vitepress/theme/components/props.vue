@@ -1,5 +1,5 @@
 <template>
-  <div class="zui-component-props shadow rounded vp-raw text-base">
+  <div class="zui-component-props overflow-auto shadow rounded vp-raw text-base">
     <table class="table">
       <thead>
         <tr>

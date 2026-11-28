@@ -26,6 +26,7 @@ const descriptions: Record<string, string> = {
     'input-control': '在输入框前后附加文字或图标。',
     'input-group': '组合输入框、附加文字与操作按钮。',
     checkbox: '让用户从直接展示的选项中单选或多选。',
+    segmented: '在少量并列选项中切换周期、视图或展示方式。',
     'checkbox/switch': '用开关外观表达开启和关闭状态。',
     pick: '管理弹出区域和选择值，构建自定义选择界面。',
     picker: '让用户从选项列表中选择所需内容。',

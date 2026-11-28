@@ -1,12 +1,8 @@
 # 本地存储
 
-本地存储（Local storage）是在浏览器本地存储应用数据的好途径。相比较 cookie 拥有更大的存储空间（相同域下一般达到 5M 以上存储空间），使用更灵活，而且不会在每次提交中发送到服务器。几乎所有浏览器都支持本地存储，甚至包括 IE。
+使用 `zui.store` 保存页面偏好、筛选条件等可序列化为 JSON 的数据。默认实例读写当前源的 [localStorage](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/localStorage)，刷新页面后仍可读取。
 
-本地存储包括持久存储和会话存储，对应的是浏览器内置的 [`localStorage`](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/localStorage) 和 [`sessionStorage`](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/sessionStorage)。
-
-此 JS 插件提供了一系列方法用于读写本地存储数据。相比较直接使用这些浏览器原生接口，`Store` 类在读写数据时会自动进行转换，所以你可以存储任何可以被系列化为 JSON 的数据，例如数值、数组和复杂对象，而不仅仅是字符串。
-
-`zui.store` 为默认的持久存储管理实例，可以直接使用上面的各种方法进行数据操作。如需使用会话存储数据，则只需要通过 `zui.store.session` 访问会话存储类型的管理实例即可。
+只需在当前标签页保留数据时，使用 `zui.store.session` 读写 [sessionStorage](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/sessionStorage)。两者使用相同的读写方法。
 
 ## 存储数据
 
@@ -77,7 +73,7 @@ zui.store.session.getAll(); // 仅含上面两项时：{currentProject: 'custome
 ```
 
 ::: warning
-相比较本地存储，会话存储的数据会在浏览器会话结束时（例如浏览器被关闭）被清除。在会话期间，数据仍然可以跨页面访问。
+会话数据可在同一标签页的同源页面间访问，刷新后仍保留，关闭该页签后清除。
 :::
 
 ## 创建独立的读写实例

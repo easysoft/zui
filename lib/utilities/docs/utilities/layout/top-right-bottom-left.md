@@ -26,9 +26,29 @@
 ::: tabs
 == 示例
 
-<Example class="flex gap-4 flex-wrap">
+<Example>
+  <div class="flex flex-wrap gap-4">
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute inset-0 bg-secondary flex justify-center items-center rounded text-white">1</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute inset-x-0 top-0 h-12 bg-secondary flex justify-center items-center rounded text-white">2</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute inset-x-0 bottom-0 h-12 bg-secondary flex justify-center items-center rounded text-white">3</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute inset-y-0 right-0 w-12 bg-secondary flex justify-center items-center rounded text-white">4</div>
+    </div>
+  </div>
+</Example>
+
+== HTML
+
+```html
+<div class="flex flex-wrap gap-4">
   <div class="relative h-24 w-24 bg-surface">
-    <div class="absolute inset-0 w-12 bg-secondary flex justify-center items-center rounded text-white">1</div>
+    <div class="absolute inset-0 bg-secondary flex justify-center items-center rounded text-white">1</div>
   </div>
   <div class="relative h-24 w-24 bg-surface">
     <div class="absolute inset-x-0 top-0 h-12 bg-secondary flex justify-center items-center rounded text-white">2</div>
@@ -39,22 +59,6 @@
   <div class="relative h-24 w-24 bg-surface">
     <div class="absolute inset-y-0 right-0 w-12 bg-secondary flex justify-center items-center rounded text-white">4</div>
   </div>
-</Example>
-
-== HTML
-
-```html
-<div class="relative ...">
-  <div class="absolute inset-0 ...">1</div>
-</div>
-<div class="relative ...">
-  <div class="absolute inset-x-0 top-0 ...">2</div>
-</div>
-<div class="relative ...">
-  <div class="absolute inset-x-0 bottom-0 ...">3</div>
-</div>
-<div class="relative ...">
-  <div class="absolute inset-y-0 right-0 ...">4</div>
 </div>
 ```
 
@@ -63,7 +67,27 @@
 ::: tabs
 == 示例
 
-<Example class="-inline-grid gap-4 -grid-cols-2">
+<Example>
+  <div class="flex flex-wrap gap-4">
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute left-0 top-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">5</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute right-0 top-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">6</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute left-0 bottom-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">7</div>
+    </div>
+    <div class="relative h-24 w-24 bg-surface">
+      <div class="absolute right-0 bottom-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">8</div>
+    </div>
+  </div>
+</Example>
+
+== HTML
+
+```html
+<div class="flex flex-wrap gap-4">
   <div class="relative h-24 w-24 bg-surface">
     <div class="absolute left-0 top-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">5</div>
   </div>
@@ -76,22 +100,6 @@
   <div class="relative h-24 w-24 bg-surface">
     <div class="absolute right-0 bottom-0 w-12 h-12 bg-secondary flex justify-center items-center rounded text-white">8</div>
   </div>
-</Example>
-
-== HTML
-
-```html
-<div class="relative ...">
-  <div class="absolute left-0 top-0 ...">5</div>
-</div>
-<div class="relative ...">
-  <div class="absolute right-0 top-0 ...">6</div>
-</div>
-<div class="relative ...">
-  <div class="absolute left-0 bottom-0 ...">7</div>
-</div>
-<div class="relative ...">
-  <div class="absolute right-0 bottom-0 ...">8</div>
 </div>
 ```
 
@@ -111,22 +119,22 @@ const locationList = [
     {name: 'right-px', desc: 'right: 1px;'},
     {name: 'bottom-px', desc: 'bottom: 1px;'},
     {name: 'left-px', desc: 'left: 1px;'},
-    {name: 'top-0.5', desc: 'top: 2px;'},
-    {name: 'right-0.5', desc: 'right: 2px;'},
-    {name: 'bottom-0.5', desc: 'bottom: 2px;'},
-    {name: 'left-0.5', desc: 'left: 2px;'},
-    {name: 'top-1', desc: 'top: 4px;'},
-    {name: 'right-1', desc: 'right: 4px;'},
-    {name: 'bottom-1', desc: 'bottom: 4px;'},
-    {name: 'left-1', desc: 'left: 4px;'},
-    {name: 'top-1.5', desc: 'top: 6px;'},
-    {name: 'right-1.5', desc: 'right: 6px;'},
-    {name: 'bottom-1.5', desc: 'bottom: 6px;'},
-    {name: 'left-1.5', desc: 'left: 6px;'},
-    {name: 'top-2', desc: 'top: 8px;'},
-    {name: 'right-2', desc: 'right: 8px;'},
-    {name: 'bottom-2', desc: 'bottom: 8px;'},
-    {name: 'left-2', desc: 'left: 8px;'},
+    {name: 'top-0.5', desc: 'top: 0.125rem;'},
+    {name: 'right-0.5', desc: 'right: 0.125rem;'},
+    {name: 'bottom-0.5', desc: 'bottom: 0.125rem;'},
+    {name: 'left-0.5', desc: 'left: 0.125rem;'},
+    {name: 'top-1', desc: 'top: 0.25rem;'},
+    {name: 'right-1', desc: 'right: 0.25rem;'},
+    {name: 'bottom-1', desc: 'bottom: 0.25rem;'},
+    {name: 'left-1', desc: 'left: 0.25rem;'},
+    {name: 'top-1.5', desc: 'top: 0.375rem;'},
+    {name: 'right-1.5', desc: 'right: 0.375rem;'},
+    {name: 'bottom-1.5', desc: 'bottom: 0.375rem;'},
+    {name: 'left-1.5', desc: 'left: 0.375rem;'},
+    {name: 'top-2', desc: 'top: 0.5rem;'},
+    {name: 'right-2', desc: 'right: 0.5rem;'},
+    {name: 'bottom-2', desc: 'bottom: 0.5rem;'},
+    {name: 'left-2', desc: 'left: 0.5rem;'},
     {name: 'top-full', desc: 'top: 100%;'},
     {name: 'right-full', desc: 'right: 100%;'},
     {name: 'bottom-full', desc: 'bottom: 100%;'},

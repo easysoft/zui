@@ -16,6 +16,7 @@
   <ZUI
     id="dashboardExample" use="dashboard"
     :options="{
+        grid: 2,
         blocks: [
             {id: 'pending', title: '我的待办', size: 'sm', content: '待处理 8 项：需求评审 2 项、开发任务 4 项、待验收 2 项。'},
             {id: 'release', title: '本周发布', size: 'xsWide', content: '客户门户 v1.2：周五 15:00 发布，功能验收已完成，升级演练待确认。'},
@@ -34,6 +35,7 @@
 
 <script>
 const dashboard = new zui.Dashboard('#dashboardExample', {
+    grid: 2,
     blocks: [
         {id: 'pending', title: '我的待办', size: 'sm', content: '待处理 8 项：需求评审 2 项、开发任务 4 项、待验收 2 项。'},
         {id: 'release', title: '本周发布', size: 'xsWide', content: '客户门户 v1.2：周五 15:00 发布，功能验收已完成，升级演练待确认。'},

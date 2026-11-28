@@ -124,7 +124,7 @@
             items: [
                 {name: 'bg-current', hint: 'CSS 值 currentColor'},
                 {name: 'bg-inherit', hint: 'CSS 值 inherit'},
-                {name: 'bg-none', hint: '无背景'},
+                {name: 'bg-none', hint: '移除背景图像'},
             ],
         },
     ];
@@ -139,10 +139,8 @@
         {name: 'bg-opacity-50', hint: '不透明度：50%'},
         {name: 'bg-opacity-60', hint: '不透明度：60%'},
         {name: 'bg-opacity-70', hint: '不透明度：70%'},
-        {name: 'bg-opacity-75', hint: '不透明度：75%'},
         {name: 'bg-opacity-80', hint: '不透明度：80%'},
         {name: 'bg-opacity-90', hint: '不透明度：90%'},
-        {name: 'bg-opacity-95', hint: '不透明度：95%'},
         {name: 'bg-opacity-100', hint: '不透明度：100%'},
     ];
 </script>

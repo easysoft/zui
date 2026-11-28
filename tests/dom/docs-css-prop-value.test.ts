@@ -7,13 +7,20 @@ import ts from 'typescript';
 // Reuse the documentation workspace's Vue compiler/runtime without a new test framework.
 const requireDocs = createRequire(resolve('docs/package.json'));
 const {parse, compileScript} = requireDocs('vue/compiler-sfc');
-const {createApp, nextTick} = requireDocs('vue');
+const {createApp, nextTick, ref} = requireDocs('vue');
+const theme = ref({});
+const isDark = ref(false);
 const source = resolve('docs/_/.vitepress/theme/components/css-prop-value.vue');
 const {descriptor} = parse(readFileSync(source, 'utf8'), {filename: source});
 const {content} = compileScript(descriptor, {id: 'css-prop-value-test', inlineTemplate: true});
 const {outputText} = ts.transpileModule(content, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}});
 const compiled = {exports: {} as {default?: unknown}};
-new Function('require', 'module', 'exports', outputText)(requireDocs, compiled, compiled.exports);
+function requireComponentDependency(name: string) {
+    if (name === '../theme-state') return {theme};
+    if (name === 'vitepress') return {useData: () => ({isDark})};
+    return requireDocs(name);
+}
+new Function('require', 'module', 'exports', outputText)(requireComponentDependency, compiled, compiled.exports);
 const CssPropValue = compiled.exports.default;
 const mounted: {unmount: () => void}[] = [];
 
@@ -83,6 +90,28 @@ describe('documentation CssPropValue stylesheet readiness', () => {
         const {host} = mount({prop: 'width', target: '#css-target', format: 'width: {0};'});
         await flush();
         expect(host.textContent).toBe('width: 42px;');
+    });
+
+    it('remeasures the active page after a theme or appearance change', async () => {
+        stylesheet(true);
+        const element = target();
+        const {host, app} = mount({prop: 'width', target: '#css-target'});
+        await flush();
+        element.style.width = '64px';
+        theme.value = {};
+        await flush();
+        expect(host.textContent).toBe('64px');
+        element.style.width = '24px';
+        isDark.value = !isDark.value;
+        await flush();
+        expect(host.textContent).toBe('24px');
+
+        app.unmount();
+        mounted.pop();
+        const readStyle = vi.spyOn(globalThis, 'getComputedStyle');
+        theme.value = {};
+        await flush();
+        expect(readStyle).not.toHaveBeenCalled();
     });
 
     it('retains an explicit placeholder after stylesheet failure', async () => {

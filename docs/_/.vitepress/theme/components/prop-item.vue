@@ -1,9 +1,7 @@
 <template>
   <tr>
     <td><code class="font-bold text-md">{{ name }}</code></td>
-    <td class="space-x-0.5">
-      <code v-for="t in type.split('|')" :key="t">{{ t.trim() }}</code>
-    </td>
+    <td><code>{{ type }}</code></td>
     <td class="text-center break-words">
       <code v-if="defaultValue !== undefined">{{ defaultValue === null ? 'null' : defaultValue }}</code>
       <span v-else class="opacity-50">—</span>

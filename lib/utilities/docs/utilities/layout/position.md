@@ -2,7 +2,7 @@
 
 ## 定义
 
-用于控制元素在DOM中的位置的工具类。
+使用以下工具类设置元素的定位方式。
 
 <Example padding="p-0">
   <table class="table">
@@ -42,9 +42,9 @@
 == HTML
 
 ```html
-<div class="static h-20 ...">
+<div class="static bg-surface h-20 mb-3">
   <p>Static 父元素</p>
-  <div class="absolute ...">
+  <div class="absolute w-32 h-8 secondary text-white text-center leading-8">
     <p>Absolute 子元素</p>
   </div>
 </div>
@@ -73,9 +73,9 @@
 == HTML
 
 ```html
-<div class="relative h-20 ...">
+<div class="relative bg-surface h-20">
   <p>Relative 父元素</p>
-  <div class="absolute bottom-0 left-0 ...">
+  <div class="absolute bottom-0 left-0 w-32 h-8 secondary text-white text-center leading-8">
     <p>Absolute 子元素</p>
   </div>
 </div>
@@ -84,7 +84,7 @@
 
 ### `sticky`
 
-`sticky` 元素根据正常文档流进行定位，然后相对它的最近滚动祖先和 containing block，包括 table-related 元素，基于 top、right、bottom 和 left 的值进行偏移。偏移值不会影响任何其他元素的位置。
+`sticky` 元素保留在文档流中。以下示例用 `top-0` 让日期标题滚动到容器顶部时停在该位置，后续标题依次覆盖它。
 
 ::: tabs
 == 示例

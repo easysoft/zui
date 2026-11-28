@@ -4,16 +4,16 @@
 
 为了方便实现风格一致的交互界面，ZUI 预置了间距设置。下面为默认的间距配置：
 
-<Example background="light-circle" class="space-y-1">
+<Example background="light-circle" class="space-y-1 overflow-x-auto" tabindex="0" role="region" aria-label="间距配置预览">
   <div class="gap-4 mb-2 row">
-    <div class="w-12 font-bold muted">名称</div>
-    <div class="w-12 font-bold muted">实际值</div>
-    <div class="w-12 font-bold muted">预览</div>
+    <div class="flex-none w-12 font-bold muted">名称</div>
+    <div class="flex-none w-12 font-bold muted">实际值</div>
+    <div class="flex-none w-12 font-bold muted">预览</div>
   </div>
   <div v-for="scale in spacingScales" :key="scale" class="gap-4 row">
-    <div class="w-12 font-mono font-bold">{{scale}}</div>
-    <CssPropValue class="w-12 text-sm text-center muted" prop="width" :target="`#example-spacing-${scale.replace('.', '\\.')}`" />
-    <div :class="`bg-secondary h-4 w-${scale}`" :id="`example-spacing-${scale}`"></div>
+    <div class="flex-none w-12 font-mono font-bold">{{scale}}</div>
+    <CssPropValue class="flex-none w-12 text-sm text-center muted" prop="width" :target="`#example-spacing-${scale.replace('.', '\\.')}`" />
+    <div :class="`flex-none bg-secondary h-4 w-${scale}`" :id="`example-spacing-${scale}`"></div>
   </div>
 </Example>
 

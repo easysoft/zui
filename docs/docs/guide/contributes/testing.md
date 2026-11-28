@@ -64,7 +64,7 @@ pnpm exec playwright install chromium firefox webkit
 
 不要把面向浏览器的 ZUI 产物直接裸导入 Node.js，然后把缺少 `window` 或 `document` 当成分发缺陷。消费测试应先安装最小 jsdom 全局，或在真实浏览器中加载产物。
 
-`tests/build/npm-consumer.test.ts` 默认调用与 `pack:npm` 相同的打包流程，创建一次候选包，再在仓库外安装并验证 ESM、CommonJS、UMD、CSS 和严格 TypeScript 消费。PR 和 main/nightly CI 在测试成功后保存这份 `.tgz` 与 `artifact.json`，不重新打包，保留期分别为 7 天和 14 天。
+`tests/build/npm-consumer.test.ts` 默认调用与 `pack:npm` 相同的打包流程，创建一次候选包，再在仓库外安装并验证 ESM、CommonJS、UMD、CSS 和严格 TypeScript 消费。PR 和 main/nightly CI 将同一份 `.tgz` 与 `artifact.json` 保存在自托管 runner 上，保留 14 天。归档路径见对应任务的 Job Summary。
 
 验证已有候选包时，指定其绝对路径：
 
@@ -108,4 +108,4 @@ pnpm exec playwright test tests/e2e/visual.spec.ts \
 
 ## CI 检查
 
-Pull Request 会分别运行质量/覆盖率、代表构建与文档构建、Chromium 浏览器检查。`main` 分支和每日任务还会构建完整分发包，并用 Chromium、Firefox、WebKit 三个独立任务检查浏览器行为。截图回归仅在本机 Chromium 中评审，CI 不自动生成、接受或比较截图。CI 检测到 flaky 重试通过也会失败；失败时下载 coverage、Playwright 报告、trace、视频或构建产物进行定位。
+Pull Request 会分别运行质量/覆盖率、代表构建与文档构建、Chromium 浏览器检查。`main` 分支和每日任务还会构建完整分发包，并在同一个浏览器任务中依次用 Chromium、Firefox 和 WebKit 检查交互。截图回归仅在本机 Chromium 中评审，CI 不自动生成、接受或比较截图。CI 检测到 flaky 重试通过也会失败；失败时按 Job Summary 中的路径读取 runner 归档，查看覆盖率、Playwright 报告、trace、视频或构建产物。

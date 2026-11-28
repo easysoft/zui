@@ -6,14 +6,14 @@
 
 在对话框触发按钮上通过 `data-url` 指定内容地址。下面的示例加载一段包含 `.modal-dialog` 的 HTML。
 
-将“完整代码”中的配套内容保存为站点根目录下的 `assets/modal/ajax-modal.html`，也可下载[配套 HTML 文件](/assets/modal/ajax-modal.html)。通过 HTTP 服务访问页面；使用其他地址时，同步修改按钮的 `data-url` 和 JS 中的 `url`。
+将“完整代码”中的配套内容保存到示例页面所在目录下的 `assets/modal/ajax-modal.html`，也可下载[配套 HTML 文件](/assets/modal/ajax-modal.html)。通过 HTTP 服务访问页面；使用其他地址时，同步修改按钮的 `data-url` 和 JS 中的 `url`。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <button type="button" class="btn primary" data-toggle="modal" data-url="/assets/modal/ajax-modal.html">查看 Ajax 发布说明</button>
+  <button type="button" class="btn primary" data-toggle="modal" :data-url="withBase('/assets/modal/ajax-modal.html')">查看 Ajax 发布说明</button>
 </Example>
 
 == 完整代码
@@ -21,10 +21,10 @@
 触发按钮：
 
 ```html
-<button type="button" class="btn primary" data-toggle="modal" data-url="/assets/modal/ajax-modal.html">查看 Ajax 发布说明</button>
+<button type="button" class="btn primary" data-toggle="modal" data-url="./assets/modal/ajax-modal.html">查看 Ajax 发布说明</button>
 ```
 
-配套内容文件 `/assets/modal/ajax-modal.html`：
+配套内容文件 `./assets/modal/ajax-modal.html`：
 
 ```html
 <div class="modal-dialog">
@@ -51,7 +51,7 @@
 
 ```js
 zui.Modal.open({
-    url: '/assets/modal/ajax-modal.html',
+    url: './assets/modal/ajax-modal.html',
 });
 ```
 
@@ -59,14 +59,14 @@ zui.Modal.open({
 
 通过 `data-type="iframe"` 指定 iframe 对话框，通过 `data-url` 指定内容页面地址。
 
-将“完整代码”中的完整 HTML 页面保存为站点根目录下的 `assets/modal/iframe-modal.html`，也可下载[配套页面](/assets/modal/iframe-modal.html)。示例使用同源页面，通过 HTTP 服务访问；调整地址时同步修改 `data-url` 和 JS 中的 `url`。
+将“完整代码”中的完整 HTML 页面保存到示例页面所在目录下的 `assets/modal/iframe-modal.html`，也可下载[配套页面](/assets/modal/iframe-modal.html)。示例使用同源页面，通过 HTTP 服务访问；调整地址时同步修改 `data-url` 和 JS 中的 `url`。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <button type="button" class="btn primary" data-toggle="modal" data-type="iframe" data-title="发布计划" data-url="/assets/modal/iframe-modal.html">查看 iframe 发布计划</button>
+  <button type="button" class="btn primary" data-toggle="modal" data-type="iframe" data-title="发布计划" :data-url="withBase('/assets/modal/iframe-modal.html')">查看 iframe 发布计划</button>
 </Example>
 
 == 完整代码
@@ -74,10 +74,10 @@ zui.Modal.open({
 触发按钮：
 
 ```html
-<button type="button" class="btn primary" data-toggle="modal" data-type="iframe" data-title="发布计划" data-url="/assets/modal/iframe-modal.html">查看 iframe 发布计划</button>
+<button type="button" class="btn primary" data-toggle="modal" data-type="iframe" data-title="发布计划" data-url="./assets/modal/iframe-modal.html">查看 iframe 发布计划</button>
 ```
 
-配套内容文件 `/assets/modal/iframe-modal.html`：
+配套内容文件 `./assets/modal/iframe-modal.html`：
 
 ```html
 <!DOCTYPE html>
@@ -103,7 +103,7 @@ zui.Modal.open({
 zui.Modal.open({
     type: 'iframe',
     title: '发布计划',
-    url: '/assets/modal/iframe-modal.html',
+    url: './assets/modal/iframe-modal.html',
 });
 ```
 
@@ -252,3 +252,7 @@ interface ModalConfirmOptions extends ModalAlertOptions {
 ```
 
 :::
+
+<script setup>
+import {withBase} from 'vitepress';
+</script>

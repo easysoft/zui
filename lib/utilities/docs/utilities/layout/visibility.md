@@ -2,7 +2,7 @@
 
 ## 定义
 
-用于控制元素可见性的工具类。
+使用 `invisible` 隐藏元素并保留它的布局空间，使用 `visible` 恢复显示。
 
 <Example padding="p-0">
   <table class="table">
@@ -29,7 +29,7 @@
 
 <Example background="light-grid">
   <div class="mb-3">可见</div>
-  <div class="flex gap-4 mb-23">
+  <div class="flex gap-4">
     <div class="w-14 h-14 bg-secondary text-white flex justify-center items-center rounded visible"></div>
   </div>
   <div class="mb-2 mt-6">不可见</div>
@@ -41,10 +41,14 @@
 == HTML
 
 ```html
-<div>可见</div>
-<div class="visible ..."></div>
-<div>不可见</div>
-<div class="invisible ..."></div>
+<div class="mb-3">可见</div>
+<div class="flex gap-4">
+  <div class="w-14 h-14 bg-secondary text-white flex justify-center items-center rounded visible"></div>
+</div>
+<div class="mb-2 mt-6">不可见</div>
+<div class="flex gap-4">
+  <div class="w-14 h-14 bg-secondary text-white flex justify-center items-center rounded invisible"></div>
+</div>
 ```
 
 :::

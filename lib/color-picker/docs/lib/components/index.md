@@ -137,13 +137,13 @@
 == 示例
 
 <Example>
-  <button type="button" class="btn square" zui-create="colorPicker" data-default-value="#f97316" data-class-name="center w-8 square"></button>
+  <button type="button" class="btn square" aria-label="选择颜色" zui-create="colorPicker" data-default-value="#f97316" data-class-name="center w-8 square"></button>
 </Example>
 
 == 完整代码
 
 ```html
-<button type="button" class="btn square" zui-create="colorPicker" data-default-value="#f97316" data-class-name="center w-8 square"></button>
+<button type="button" class="btn square" aria-label="选择颜色" zui-create="colorPicker" data-default-value="#f97316" data-class-name="center w-8 square"></button>
 ```
 
 :::
@@ -157,7 +157,7 @@
 <Example>
   <div class="input-group">
     <input type="text" class="form-control" placeholder="选择颜色" id="colorPickerInput">
-    <button type="button" class="btn w-8 p-0" zui-create="colorPicker" data-default-value="#f97316" data-sync-value="#colorPickerInput" data-sync-color="#colorPickerInput" data-class-name="center w-8 h-8 square"></button>
+    <button type="button" class="btn w-8 p-0" aria-label="选择颜色" zui-create="colorPicker" data-default-value="#f97316" data-sync-value="#colorPickerInput" data-sync-color="#colorPickerInput" data-class-name="center w-8 h-8 square"></button>
   </div>
 </Example>
 
@@ -166,7 +166,7 @@
 ```html
 <div class="input-group">
   <input type="text" class="form-control" placeholder="选择颜色" id="colorPickerInput">
-  <button type="button" class="btn w-8 p-0" zui-create="colorPicker" data-default-value="#f97316" data-sync-value="#colorPickerInput" data-sync-color="#colorPickerInput" data-class-name="center w-8 h-8 square"></button>
+  <button type="button" class="btn w-8 p-0" aria-label="选择颜色" zui-create="colorPicker" data-default-value="#f97316" data-sync-value="#colorPickerInput" data-sync-color="#colorPickerInput" data-class-name="center w-8 h-8 square"></button>
 </div>
 ```
 

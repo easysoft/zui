@@ -91,32 +91,31 @@
 
 ### 可见
 
-使用工具类 `overflow-visible` 来防止元素内的内容被剪切。请注意，任何溢出元素边界的内容都将是可见的。
+使用 `overflow-visible` 时，超出边框的内容仍会显示。下面的第三条记录位于容器外。
 
 ::: tabs
+
 == 示例
 
 <Example>
-  <div class="border overflow-visible h-24">
-    <h4>客户门户发布记录</h4>
-    <p><small>2026-09-25 · 发布负责人：林悦</small></p>
-    <p>
-      09:00 林悦确认发布范围，包含工单查询、附件预览、移动端上传和消息通知，要求各负责人在评审前补充验收结果。<br>11:00 陈晨完成附件预览修复，并将更新部署到测试环境。<br>
-      15:00 王宁提交验收报告，核心场景全部通过。<br>18:00 周敏发布客户门户 v1.2，并检查登录和文件上传。
-    </p>
+  <div class="pb-8">
+    <div class="border h-10 overflow-visible leading-6">
+      <div>09:00 确认发布范围</div>
+      <div>11:00 完成附件预览</div>
+      <div>15:00 提交验收报告</div>
+    </div>
   </div>
 </Example>
 
 == HTML
 
 ```html
-<div class="overflow-visible h-24">
-  <h4>客户门户发布记录</h4>
-  <p><small>2026-09-25 · 发布负责人：林悦</small></p>
-  <p>
-    09:00 林悦确认发布范围，包含工单查询、附件预览、移动端上传和消息通知，要求各负责人在评审前补充验收结果。<br>11:00 陈晨完成附件预览修复，并将更新部署到测试环境。<br>
-    15:00 王宁提交验收报告，核心场景全部通过。<br>18:00 周敏发布客户门户 v1.2，并检查登录和文件上传。
-  </p>
+<div class="pb-8">
+  <div class="border h-10 overflow-visible leading-6">
+    <div>09:00 确认发布范围</div>
+    <div>11:00 完成附件预览</div>
+    <div>15:00 提交验收报告</div>
+  </div>
 </div>
 ```
 

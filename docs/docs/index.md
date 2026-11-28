@@ -109,7 +109,9 @@ npm install zui@3.1.0
 import {Nav} from 'zui';
 import 'zui/css';
 
-const nav = new Nav('#nav', {
+const container = document.createElement('nav');
+document.body.append(container);
+const nav = new Nav(container, {
   type: 'pills',
   active: 'home',
   items: [

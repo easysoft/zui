@@ -8,25 +8,32 @@
 
 == 示例
 
-<Example class="space-y-4">
-  <div id="loadExample" class="load-indicator relative center h-40 secondary-pale">
-    <p>正在加载项目工单，请稍候。</p>
+<Example>
+  <div class="col items-start gap-3">
+    <div id="loadExample" class="load-indicator relative center h-40 w-full secondary-pale" data-loading="正在加载">
+      项目工单
+    </div>
+    <button type="button" class="btn primary" aria-controls="loadExample" aria-pressed="false"
+      onclick="this.setAttribute('aria-pressed', document.getElementById('loadExample').classList.toggle('loading'))">切换加载状态</button>
   </div>
-  <button type="button" class="btn primary" onclick="document.getElementById('loadExample').classList.toggle('loading')">切换加载状态</button>
 </Example>
 
 == HTML
 
 ```html
-<div class="load-indicator relative loading">
-  <p>正在加载项目工单，请稍候。</p>
+<div class="col items-start gap-3">
+  <div id="loadExample" class="load-indicator relative center h-40 w-full secondary-pale" data-loading="正在加载">
+    项目工单
+  </div>
+  <button type="button" class="btn primary" aria-controls="loadExample" aria-pressed="false"
+    onclick="this.setAttribute('aria-pressed', document.getElementById('loadExample').classList.toggle('loading'))">切换加载状态</button>
 </div>
 ```
 
 :::
 
 ::: tip 提示
-作为加载指示器的元素 `position` 属性必须为 `relative`、`absolute` 或 `fixed`。
+为容器添加 `relative`，让遮罩和指示器定位在该容器内。
 :::
 
 ## 加载文本
@@ -44,7 +51,7 @@
 == HTML
 
 ```html
-<div class="load-indicator loading relative h-40" data-loading="正在加载项目工单，请稍候。"></div>
+<div class="load-indicator loading relative h-40 secondary-pale" data-loading="正在加载项目工单，请稍候。"></div>
 ```
 
 :::

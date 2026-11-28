@@ -19,12 +19,14 @@ async function revealActiveLink() {
         return;
     }
     const active = item.getBoundingClientRect();
-    const top = bounds.top + parseFloat(getComputedStyle(sidebar).paddingTop);
+    const style = getComputedStyle(sidebar);
+    const top = bounds.top + parseFloat(style.paddingTop);
+    const bottom = bounds.bottom - parseFloat(style.paddingBottom);
     // Scroll only the sidebar; leave the document and keyboard focus untouched.
     if (active.top < top) {
         sidebar.scrollTop += active.top - top;
-    } else if (active.bottom > bounds.bottom) {
-        sidebar.scrollTop += active.bottom - bounds.bottom;
+    } else if (active.bottom > bottom) {
+        sidebar.scrollTop += active.bottom - bottom;
     }
 }
 

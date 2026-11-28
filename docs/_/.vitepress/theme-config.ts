@@ -55,6 +55,12 @@ export const themeConfig = {
     lightModeSwitchTitle: '切换到浅色模式',
     langMenuLabel: '切换语言',
     skipToContentLabel: '跳转到正文',
+    notFound: {
+        title: '找不到这个页面',
+        quote: '请检查地址，或使用顶部搜索查找文档。',
+        linkText: '返回首页',
+        linkLabel: '返回 ZUI 3 首页',
+    },
     docFooter: {
         prev: '上一篇',
         next: '下一篇'

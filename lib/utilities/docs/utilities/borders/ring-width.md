@@ -2,7 +2,7 @@
 
 ## 效果
 
-通过 `ring-*` 来为元素环大小。
+使用 `ring` 添加 1px 的环，使用 `ring-*` 调整环的宽度。
 
 <Example class="col gap-6">
   <div v-for="group in rings" :key="group.name || group.title">
@@ -11,7 +11,7 @@
       <StyleTile
           v-for="item in group.items"
           :key="item.name"
-          tileClass="border border ring ring-secondary rounded h-8 w-32"
+          tileClass="border ring-secondary rounded h-8 w-32"
           labelClass="font-mono text-sm"
           :title="false"
           :hint="false"

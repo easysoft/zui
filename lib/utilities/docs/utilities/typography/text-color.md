@@ -159,7 +159,6 @@
         {name: 'text-opacity-50', hint: '不透明度：50%'},
         {name: 'text-opacity-60', hint: '不透明度：60%'},
         {name: 'text-opacity-70', hint: '不透明度：70%'},
-        {name: 'text-opacity-75', hint: '不透明度：75%'},
         {name: 'text-opacity-80', hint: '不透明度：80%'},
         {name: 'text-opacity-90', hint: '不透明度：90%'},
         {name: 'text-opacity-95', hint: '不透明度：95%'},

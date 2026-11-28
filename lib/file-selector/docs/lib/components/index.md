@@ -195,7 +195,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
 
 ## 预设文件
 
-通过设置 `defaultFiles` 属性可以预设文件列表，预设文件不会触发 `onAdd` 回调函数和 `onSelect` 回调函数。下面使用两份示例附件元数据和一张可预览的头像图片，展示不同文件类型与大小。
+通过设置 `defaultFiles` 属性可以预设文件列表，预设文件不会触发 `onAdd` 回调函数和 `onSelect` 回调函数。下面使用两份示例附件元数据和一张可预览的头像图片，展示不同文件类型与大小。可以将[示例头像](/assets/avatar/avatar.png)保存到页面同目录下的 `assets/avatar/`，或把 `url` 换成自己的图片地址。
 
 ::: tabs
 
@@ -215,7 +215,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
     defaultFiles: [
         {name: '发布说明.txt', size: 1846},
         {name: '验收报告.pdf', size: 286720},
-        {name: '成员头像.png', size: 12279, url: '/assets/avatar/avatar.png'}
+        {name: '成员头像.png', size: 12279, url: './assets/avatar/avatar.png'}
     ]
 });
 </script>
@@ -246,7 +246,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
     defaultFiles: [
         {name: '发布说明.txt', size: 1846},
         {name: '验收报告.pdf', size: 286720},
-        {name: '成员头像.png', size: 12279, url: '/assets/avatar/avatar.png'}
+        {name: '成员头像.png', size: 12279, url: './assets/avatar/avatar.png'}
     ]
 });
 </script>
@@ -498,7 +498,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
     defaultFiles: [
         {name: '发布说明.txt', size: 1846},
         {name: '验收报告.pdf', size: 286720},
-        {name: '成员头像.png', size: 12279, url: '/assets/avatar/avatar.png'}
+        {name: '成员头像.png', size: 12279, url: './assets/avatar/avatar.png'}
     ]
 });
 </script>
@@ -535,7 +535,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
     defaultFiles: [
         {name: '发布说明.txt', size: 1846},
         {name: '验收报告.pdf', size: 286720},
-        {name: '成员头像.png', size: 12279, url: '/assets/avatar/avatar.png'}
+        {name: '成员头像.png', size: 12279, url: './assets/avatar/avatar.png'}
     ]
 });
 </script>

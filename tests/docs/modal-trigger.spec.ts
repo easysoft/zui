@@ -106,7 +106,7 @@ for (const width of [1280, 320]) {
                 const asset = readFileSync(Path.resolve(import.meta.dirname, '../../lib/modal/assets', assets[index]), 'utf8').trim();
                 expect(examples[index][1]).toBe(asset);
                 if (mode === 'copied') {
-                    await page.route(new URL(`/assets/modal/${assets[index]}`, baseURL).href, route => route.fulfill({
+                    await page.route(new URL(`assets/modal/${assets[index]}`, baseURL).href, route => route.fulfill({
                         contentType: 'text/html; charset=utf-8',
                         body: examples[index][1],
                     }));

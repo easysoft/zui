@@ -7,6 +7,7 @@
 <Example class="flex flex-wrap gap-8 p-8" background="light-grid">
   <div v-for="item in shadowList" :key="item">
     <StyleTile
+      noHover
       :tileClass="['w-16 h-16 canvas', item]"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"

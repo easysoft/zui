@@ -4,7 +4,15 @@ import type {VTable} from '@zui/vtable';
 
 type DocsWindow = Window & {zui: {VTable: typeof VTable}};
 
-test('runs the VTable core documentation examples from the built distribution', async ({page}) => {
+test('VTable documentation matches the built distribution', async ({page, baseURL}) => {
+    const libraries = await (await page.request.get(new URL('zui-libs.json', baseURL).href)).json() as {name: string}[];
+    if (!libraries.some(lib => lib.name === '@zui/vtable')) {
+        await page.goto('lib/previews.html');
+        await expect(page.locator('h1')).toHaveText('组件封面');
+        await expect(page.locator('.component-cover-gallery a[href*="/vtable/"]')).toHaveCount(0);
+        expect(await page.evaluate(() => 'VTable' in (window as unknown as DocsWindow).zui)).toBe(false);
+        return;
+    }
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('lib/components/vtable/');

@@ -22,8 +22,8 @@
       </select>
     </label>
     <div class="row gap-2">
-      <button type="button" class="btn" :disabled="!helperReady" @click="readValues">读取数据</button>
-      <button type="button" class="btn" :disabled="!helperReady" @click="fillValues">填入示例数据</button>
+      <button type="button" class="btn" :disabled="!helper" @click="readValues">读取数据</button>
+      <button type="button" class="btn" :disabled="!helper" @click="fillValues">填入示例数据</button>
     </div>
   </form>
   <pre class="p-3 surface rounded overflow-auto" role="status" aria-live="polite">{{result}}</pre>
@@ -87,8 +87,11 @@ readValues();
 ```js
 // 使用类构造器
 const helper = new zui.FormHelper('#myForm');
+```
 
-// 使用工厂函数
+或使用工厂函数：
+
+```js
 const helper = zui.formHelper('#myForm');
 ```
 
@@ -269,45 +272,39 @@ setVal: (value: unknown) => boolean | undefined;
 </Props>
 
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {ref, shallowRef, watch} from 'vue';
 
 const formElement = ref();
-const helperReady = ref(false);
+const helper = shallowRef();
 const result = ref('正在加载表单助手…');
-let helper;
-let disposed = false;
 
 function readValues() {
-    if (!helper) {
+    if (!helper.value) {
         return;
     }
     result.value = JSON.stringify({
-        username: helper.getFieldVal('username'),
-        notification: helper.getFieldVal('notification'),
+        username: helper.value.getFieldVal('username'),
+        notification: helper.value.getFieldVal('notification'),
     }, null, 2);
 }
 
 function fillValues() {
-    if (!helper) {
+    if (!helper.value) {
         return;
     }
-    helper.setFormData({username: 'chenxi', notification: 'desktop'});
+    helper.value.setFormData({username: 'chenxi', notification: 'desktop'});
     readValues();
 }
 
-onMounted(() => {
-    onZUIReady(() => {
-        if (disposed) {
-            return;
-        }
-        helper = zui.formHelper(formElement.value);
-        helperReady.value = true;
-        readValues();
-    });
-});
-
-onBeforeUnmount(() => {
-    disposed = true;
-    helper = undefined;
+watch(formElement, (form) => {
+    helper.value = undefined;
+    if (form) {
+        onZUIReady(() => {
+            if (form === formElement.value) {
+                helper.value = zui.formHelper(form);
+                readValues();
+            }
+        });
+    }
 });
 </script>

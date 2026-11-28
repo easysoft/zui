@@ -38,7 +38,7 @@
 
 :::
 
-## 包含图标和按钮
+## 包含图标
 
 ::: tabs
 
@@ -115,10 +115,10 @@
   <input type="password" class="form-control" placeholder="请输入密码"/>
   <span class="input-control-suffix"><i class="example-icon example-icon-eye" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2012c5-10%2015-10%2020%200-5%2010-15%2010-20%200zM9%2012a3%203%200%201%200%206%200%203%203%200%201%200-6%200%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
 </div>
-<div class="input-control has-prefix has-suffix">
+<div class="input-control has-prefix has-suffix-sm">
   <span class="input-control-prefix">用户名</span>
   <input type="text" class="form-control" placeholder="请输入用户名"/>
-  <span class="input-control-suffix">点击搜索</span>
+  <span class="input-control-suffix"><i class="magnifier"></i></span>
 </div>
 <div class="input-control has-prefix-lg">
   <span class="input-control-prefix">项目访问地址</span>
@@ -137,64 +137,64 @@
 == 示例
 
 <Example class="col gap-2">
-  <div class="flex gap-2">
-    <p class="w-36">小号尺寸</p>
+  <div class="col gap-2">
+    <p>小号尺寸</p>
     <div class="col gap-2">
-      <div class="input-control size-sm w-96">
+      <div class="input-control size-sm w-full max-w-sm">
         <input type="text" class="form-control" placeholder="请输入用户名" />
       </div>
-      <div class="input-control size-sm has-prefix has-suffix w-96">
+      <div class="input-control size-sm has-prefix has-suffix w-full max-w-sm">
         <span class="input-control-prefix">用户名</span>
         <input type="text" class="form-control size-sm" placeholder="请输入用户名"/>
         <span class="input-control-suffix"><i class="magnifier"></i></span>
       </div>
-      <div class="input-control size-sm has-prefix-sm w-96">
+      <div class="input-control size-sm has-prefix-sm w-full max-w-sm">
         <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
         <input type="password" class="form-control size-sm" placeholder="请输入密码"/>
       </div>
-      <div class="input-control size-sm has-prefix-lg w-96">
+      <div class="input-control size-sm has-prefix-lg w-full max-w-sm">
         <span class="input-control-prefix">项目访问地址</span>
         <input type="text" class="form-control size-sm" placeholder="例如 https://portal.example.com"/>
       </div>
     </div>
   </div>
-  <div class="flex gap-2">
-    <p class="w-36">默认尺寸</p>
+  <div class="col gap-2">
+    <p>默认尺寸</p>
     <div class="col gap-2">
-      <div class="input-control w-96">
+      <div class="input-control w-full max-w-sm">
         <input type="text" class="form-control" placeholder="请输入用户名" />
       </div>
-      <div class="input-control has-prefix has-suffix w-96">
+      <div class="input-control has-prefix has-suffix w-full max-w-sm">
         <span class="input-control-prefix">用户名</span>
         <input type="text" class="form-control" placeholder="请输入用户名"/>
         <span class="input-control-suffix"><i class="magnifier"></i></span>
       </div>
-      <div class="input-control has-prefix-sm w-96">
+      <div class="input-control has-prefix-sm w-full max-w-sm">
         <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
         <input type="password" class="form-control" placeholder="请输入密码"/>
       </div>
-      <div class="input-control has-prefix-lg w-96">
+      <div class="input-control has-prefix-lg w-full max-w-sm">
         <span class="input-control-prefix">项目访问地址</span>
         <input type="text" class="form-control" placeholder="例如 https://portal.example.com"/>
       </div>
     </div>
   </div>
-  <div class="flex gap-2">
-    <p class="w-36">大号尺寸</p>
+  <div class="col gap-2">
+    <p>大号尺寸</p>
     <div class="col gap-2">
-      <div class="input-control size-lg w-96">
+      <div class="input-control size-lg w-full max-w-sm">
         <input type="text" class="form-control" placeholder="请输入用户名" />
       </div>
-      <div class="input-control size-lg has-prefix has-suffix w-96">
+      <div class="input-control size-lg has-prefix has-suffix w-full max-w-sm">
         <span class="input-control-prefix">用户名</span>
         <input type="text" class="form-control size-lg" placeholder="请输入用户名"/>
         <span class="input-control-suffix"><i class="magnifier"></i></span>
       </div>
-      <div class="input-control size-lg has-prefix-sm w-96">
+      <div class="input-control size-lg has-prefix-sm w-full max-w-sm">
         <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
         <input type="password" class="form-control size-lg" placeholder="请输入密码"/>
       </div>
-      <div class="input-control size-lg has-prefix-lg w-96">
+      <div class="input-control size-lg has-prefix-lg w-full max-w-sm">
         <span class="input-control-prefix">项目访问地址</span>
         <input type="text" class="form-control size-lg" placeholder="例如 https://portal.example.com"/>
       </div>
@@ -205,64 +205,64 @@
 == HTML
 
 ```html
-<div class="flex gap-2">
-  <p class="w-36">小号尺寸</p>
+<div class="col gap-2">
+  <p>小号尺寸</p>
   <div class="col gap-2">
-    <div class="input-control size-sm w-96">
+    <div class="input-control size-sm w-full max-w-sm">
       <input type="text" class="form-control" placeholder="请输入用户名" />
     </div>
-    <div class="input-control size-sm has-prefix has-suffix w-96">
+    <div class="input-control size-sm has-prefix has-suffix w-full max-w-sm">
       <span class="input-control-prefix">用户名</span>
       <input type="text" class="form-control size-sm" placeholder="请输入用户名"/>
       <span class="input-control-suffix"><i class="magnifier"></i></span>
     </div>
-    <div class="input-control size-sm has-prefix-sm w-96">
+    <div class="input-control size-sm has-prefix-sm w-full max-w-sm">
       <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
       <input type="password" class="form-control size-sm" placeholder="请输入密码"/>
     </div>
-    <div class="input-control size-sm has-prefix-lg w-96">
+    <div class="input-control size-sm has-prefix-lg w-full max-w-sm">
       <span class="input-control-prefix">项目访问地址</span>
       <input type="text" class="form-control size-sm" placeholder="例如 https://portal.example.com"/>
     </div>
   </div>
 </div>
-<div class="flex gap-2">
-  <p class="w-36">默认尺寸</p>
+<div class="col gap-2">
+  <p>默认尺寸</p>
   <div class="col gap-2">
-    <div class="input-control w-96">
+    <div class="input-control w-full max-w-sm">
       <input type="text" class="form-control" placeholder="请输入用户名" />
     </div>
-    <div class="input-control has-prefix has-suffix w-96">
+    <div class="input-control has-prefix has-suffix w-full max-w-sm">
       <span class="input-control-prefix">用户名</span>
       <input type="text" class="form-control" placeholder="请输入用户名"/>
       <span class="input-control-suffix"><i class="magnifier"></i></span>
     </div>
-    <div class="input-control has-prefix-sm w-96">
+    <div class="input-control has-prefix-sm w-full max-w-sm">
       <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
       <input type="password" class="form-control" placeholder="请输入密码"/>
     </div>
-    <div class="input-control has-prefix-lg w-96">
+    <div class="input-control has-prefix-lg w-full max-w-sm">
       <span class="input-control-prefix">项目访问地址</span>
       <input type="text" class="form-control" placeholder="例如 https://portal.example.com"/>
     </div>
   </div>
 </div>
-<div class="flex gap-2">
-  <p class="w-36">大号尺寸</p>
+<div class="col gap-2">
+  <p>大号尺寸</p>
   <div class="col gap-2">
-    <div class="input-control size-lg w-96">
+    <div class="input-control size-lg w-full max-w-sm">
       <input type="text" class="form-control" placeholder="请输入用户名" />
     </div>
-    <div class="input-control size-lg has-prefix has-suffix w-96">
+    <div class="input-control size-lg has-prefix has-suffix w-full max-w-sm">
       <span class="input-control-prefix">用户名</span>
       <input type="text" class="form-control size-lg" placeholder="请输入用户名"/>
       <span class="input-control-suffix"><i class="magnifier"></i></span>
     </div>
-    <div class="input-control size-lg has-prefix-sm w-96">
+    <div class="input-control size-lg has-prefix-sm w-full max-w-sm">
       <span class="input-control-prefix"><i class="example-icon example-icon-lock" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2010h14v11H5zM8%2010V6a4%204%200%200%201%208%200v4M12%2014v3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></i></span>
       <input type="password" class="form-control size-lg" placeholder="请输入密码"/>
     </div>
-    <div class="input-control size-lg has-prefix-lg w-96">
+    <div class="input-control size-lg has-prefix-lg w-full max-w-sm">
       <span class="input-control-prefix">项目访问地址</span>
       <input type="text" class="form-control size-lg" placeholder="例如 https://portal.example.com"/>
     </div>
@@ -324,6 +324,6 @@
 
 | CSS 变量名        | 作用           |
 | ------------- |:------------- |
-| `--input-fix-width`      | 输入框前/后缀的默认宽度 |
-| `--input-fix-width-sm`      | 输入框前/后缀的小号宽度 |
-| `--input-fix-width-lg`      | 输入框前/后缀的大号宽度 |
+| `--input-control-fix-width`      | 输入框前/后缀的默认宽度 |
+| `--input-control-fix-width-sm`      | 输入框前/后缀的小号宽度 |
+| `--input-control-fix-width-lg`      | 输入框前/后缀的大号宽度 |

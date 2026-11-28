@@ -16,7 +16,7 @@
 
 <Example>
   <div id="resizableArea" class="ring rounded relative w-full" style="height: 240px;">
-    <div id="resizableBasic" class="center rounded canvas ring absolute" style="width: 140px; height: 100px; left: 24px; top: 24px;">附件预览区域</div>
+    <ZUI id="resizableBasic" use="Resizable" :options="{selector: 'self', container: 'parent', containerPadding: 8}" class="center rounded canvas ring absolute" :style="{width: '140px', height: '100px', left: '24px', top: '24px'}">附件预览区域</ZUI>
   </div>
 </Example>
 
@@ -48,7 +48,7 @@ new zui.Resizable('#resizableBasic', {
 
 <Example>
   <div class="ring rounded relative w-full" style="height: 240px;">
-    <div id="resizableLimit" class="center rounded primary-pale absolute" style="width: 140px; height: 100px; left: 24px; top: 24px;">100~240 × 80~180</div>
+    <ZUI id="resizableLimit" use="Resizable" :options="{selector: 'self', minWidth: 100, maxWidth: 240, minHeight: 80, maxHeight: 180}" class="center rounded primary-pale absolute" :style="{width: '140px', height: '100px', left: '24px', top: '24px'}">100~240 × 80~180</ZUI>
   </div>
 </Example>
 
@@ -183,25 +183,3 @@ const resizable = new Resizable('#panel', {
 ```js
 const resizable = new zui.Resizable('#panel', options);
 ```
-
-<script>
-export default {
-    mounted() {
-        onZUIReady(() => {
-            new zui.Resizable('#resizableBasic', {
-                selector: 'self',
-                container: 'parent',
-                containerPadding: 8,
-            });
-
-            new zui.Resizable('#resizableLimit', {
-                selector: 'self',
-                minWidth: 100,
-                maxWidth: 240,
-                minHeight: 80,
-                maxHeight: 180,
-            });
-        });
-    },
-};
-</script>

@@ -46,6 +46,7 @@
 .home-stage-canvas { display: grid; flex: 1; place-items: center; min-width: 0; padding: 40px 24px; }
 
 .home-install { display: grid; gap: 12px; }
+.home-install-note { color: var(--home-muted); font-size: 14px; line-height: 1.5; }
 .home-install-tabs { display: flex; gap: 4px; }
 .home-install-tabs button { padding: 6px 12px; border-radius: var(--radius); color: var(--home-muted); font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer; }
 .home-install-tabs button:hover { color: var(--home-ink); }

@@ -66,7 +66,7 @@ const datetimePicker2 = new zui.DatetimePicker('#datetimePicker2', {
 == 示例
 
 <Example>
-  <div zui-create="datetimePicker" data-format="yyyy/M/d HH:mm"></div>
+  <div zui-create="datetimePicker" data-format="yyyy/M/d hh:mm"></div>
 </Example>
 
 == HTML
@@ -76,7 +76,7 @@ const datetimePicker2 = new zui.DatetimePicker('#datetimePicker2', {
 
 <script>
 const datetimePicker = new zui.DatetimePicker('#datetimePicker', {
-    format: 'yyyy/M/d HH:mm',
+    format: 'yyyy/M/d hh:mm',
 });
 </script>
 ```
@@ -85,25 +85,25 @@ const datetimePicker = new zui.DatetimePicker('#datetimePicker', {
 
 ## 限制日期范围
 
-通过 `minDate` 和 `maxDate` 来限制可选的日期范围。
+使用 `minDate` 和 `maxDate` 限制可选范围。下例允许选择今天前两周到后一周的日期。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <div zui-create="datetimePicker" :data-min-date="minDate" :data-max-date="maxDate"></div>
+  <div zui-create="datetimePicker" data-min-date="today-2week" data-max-date="today+1week"></div>
 </Example>
 
 == HTML
 
-```html-vue
+```html
 <div id="datetimePicker"></div>
 
 <script>
 const datetimePicker = new zui.DatetimePicker('#datetimePicker', {
-    minDate: "{{new Date(minDate).toLocaleString()}}",
-    maxDate: "{{new Date(maxDate).toLocaleString()}}",
+    minDate: 'today-2week',
+    maxDate: 'today+1week',
 });
 </script>
 ```
@@ -122,8 +122,15 @@ const datetimePicker = new zui.DatetimePicker('#datetimePicker', {
 
 == 示例
 
-<Example>
-  <div zui-create="datetimePicker" data-menu='{"items":[{"text": "一周之后", "data-set-date": "today+1week"},{"text": "一个月之后", "data-set-date": "today+1month"}, {"text": "两个月之后", "data-set-date": "today+2month"}, {"text": "一年之后", "data-set-date": "today+1year"}]}'></div>
+<Example data-doc-example="datetime-menu">
+  <div zui-create zui-create-datetime-picker="{
+    menu: [
+      {text: '一周之后', 'data-set-date': zui.addDate(new Date(), 1, 'week').getTime()},
+      {text: '一个月之后', 'data-set-date': zui.addDate(new Date(), 1, 'month').getTime()},
+      {text: '两个月之后', 'data-set-date': zui.addDate(new Date(), 2, 'month').getTime()},
+      {text: '一年之后', 'data-set-date': zui.addDate(new Date(), 1, 'year').getTime()},
+    ],
+  }"></div>
 </Example>
 
 == HTML
@@ -154,8 +161,15 @@ const datetimePicker = new zui.DatetimePicker('#datetimePicker', {
 
 == 示例
 
-<Example>
-  <div zui-create="datetimePicker" data-actions='{"items":[{"text": "一周", "data-set-date": "today+1week"},{"text": "一个月", "data-set-date": "today+1month"}, {"text": "两个月", "data-set-date": "today+2month"}, {"text": "清除", "data-set-date": ""}]}'></div>
+<Example data-doc-example="datetime-actions">
+  <div zui-create zui-create-datetime-picker="{
+    actions: [
+      {text: '一周', 'data-set-date': zui.addDate(new Date(), 1, 'week').getTime()},
+      {text: '一个月', 'data-set-date': zui.addDate(new Date(), 1, 'month').getTime()},
+      {text: '两个月', 'data-set-date': zui.addDate(new Date(), 2, 'month').getTime()},
+      {text: '清除', 'data-set-date': ''},
+    ],
+  }"></div>
 </Example>
 
 == HTML
@@ -193,7 +207,7 @@ disabled?: boolean; // 是否禁用。
 readonly?: boolean; // 是否只读，不允许手动修改。
 required?: boolean; // 是否必须提供值（不能清除和选择空值）。
 placeholder?: string; // 输入框上占位文本。
-format?: string; // 日期格式，默认 yyyy-MM-dd。
+format?: string; // 日期时间格式，默认 yyyy-MM-dd hh:mm。
 icon?: string | object; // 在输入框右侧显示的图标。
 weekNames?: string[]; // 星期名称，索引为 0 表示周日。
 monthNames?: string[]; // 月份名称，索引为 0 表示一月份。
@@ -208,10 +222,3 @@ actions?: object[] | object; // 底部工具栏设置。
 onInvalid?: function; // 日期值无效时的回调函数。
 minuteStep?: number; // 分钟选择间隔，默认 5（分钟）。
 </Props>
-
-<script setup>
-const now = Date.now();
-const oneWeek = 3600 * 1000 * 24 * 7;
-const minDate = now - 2 * oneWeek;
-const maxDate = now + oneWeek;
-</script>

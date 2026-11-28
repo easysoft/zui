@@ -41,8 +41,8 @@
 == 示例
 
 <Example>
-  <select class="form-control" placeholder="选择负责部门..." >
-    <option value=""></option>
+  <select class="form-control" aria-label="负责部门">
+    <option value="">请选择负责部门</option>
     <option value="product">产品部</option>
     <option value="development">研发部</option>
     <option value="qa">测试部</option>
@@ -54,8 +54,8 @@
 == HTML
 
 ```html
-<select class="form-control" placeholder="选择负责部门..." >
-  <option value=""></option>
+<select class="form-control" aria-label="负责部门">
+  <option value="">请选择负责部门</option>
   <option value="product">产品部</option>
   <option value="development">研发部</option>
   <option value="qa">测试部</option>
@@ -73,8 +73,7 @@
 == 示例
 
 <Example>
-  <select class="form-control h-24" multiple placeholder="选择协作部门..." >
-    <option value=""></option>
+  <select class="form-control" size="5" multiple aria-label="协作部门">
     <option value="product">产品部</option>
     <option value="development">研发部</option>
     <option value="qa">测试部</option>
@@ -86,8 +85,7 @@
 == HTML
 
 ```html
-<select class="form-control h-24" multiple placeholder="选择协作部门..." >
-  <option value=""></option>
+<select class="form-control" size="5" multiple aria-label="协作部门">
   <option value="product">产品部</option>
   <option value="development">研发部</option>
   <option value="qa">测试部</option>
@@ -100,7 +98,7 @@
 
 ::: tip
 
-使用多选框时通常需要指定多选框高度。
+使用 `size` 指定多选框中可见的选项行数。
 
 :::
 
@@ -139,13 +137,13 @@
 == 示例
 
 <Example>
-  <input type="date" class="form-control" placeholder="选择日期" />
+  <input type="date" class="form-control" aria-label="选择日期" />
 </Example>
 
 == HTML
 
 ```html
-<input type="date" class="form-control" placeholder="选择日期" />
+<input type="date" class="form-control" aria-label="选择日期" />
 ```
 
 :::
@@ -159,13 +157,13 @@
 == 示例
 
 <Example>
-  <input type="time" class="form-control" placeholder="选择时间" />
+  <input type="time" class="form-control" aria-label="选择时间" />
 </Example>
 
 == HTML
 
 ```html
-<input type="time" class="form-control" placeholder="选择时间" />
+<input type="time" class="form-control" aria-label="选择时间" />
 ```
 
 :::
@@ -179,13 +177,13 @@
 == 示例
 
 <Example>
-  <input type="datetime-local" class="form-control" placeholder="选择日期时间" />
+  <input type="datetime-local" class="form-control" aria-label="选择日期时间" />
 </Example>
 
 == HTML
 
 ```html
-<input type="datetime-local" class="form-control" placeholder="选择日期时间" />
+<input type="datetime-local" class="form-control" aria-label="选择日期时间" />
 ```
 
 :::
@@ -199,13 +197,13 @@
 == 示例
 
 <Example>
-  <input type="month" class="form-control" placeholder="选择月份" />
+  <input type="month" class="form-control" aria-label="选择月份" />
 </Example>
 
 == HTML
 
 ```html
-<input type="month" class="form-control" placeholder="选择月份" />
+<input type="month" class="form-control" aria-label="选择月份" />
 ```
 
 :::
@@ -219,13 +217,13 @@
 == 示例
 
 <Example>
-  <input type="week" class="form-control" placeholder="选择周数" />
+  <input type="week" class="form-control" aria-label="选择周数" />
 </Example>
 
 == HTML
 
 ```html
-<input type="week" class="form-control" placeholder="选择周数" />
+<input type="week" class="form-control" aria-label="选择周数" />
 ```
 
 :::
@@ -239,13 +237,13 @@
 == 示例
 
 <Example>
-  <input type="range" class="form-control" placeholder="选择范围" />
+  <input type="range" class="form-control" aria-label="选择范围" />
 </Example>
 
 == HTML
 
 ```html
-<input type="range" class="form-control" placeholder="选择范围" />
+<input type="range" class="form-control" aria-label="选择范围" />
 ```
 
 :::
@@ -259,13 +257,13 @@
 == 示例
 
 <Example>
-  <input type="color" class="form-control" placeholder="选择颜色" />
+  <input type="color" class="form-control" aria-label="选择颜色" />
 </Example>
 
 == HTML
 
 ```html
-<input type="color" class="form-control" placeholder="选择颜色" />
+<input type="color" class="form-control" aria-label="选择颜色" />
 ```
 
 :::
@@ -279,13 +277,13 @@
 == 示例
 
 <Example>
-  <input type="file" class="form-control" placeholder="选择文件" />
+  <input type="file" class="form-control" aria-label="选择文件" />
 </Example>
 
 == HTML
 
 ```html
-<input type="file" class="form-control" placeholder="选择文件" />
+<input type="file" class="form-control" aria-label="选择文件" />
 ```
 
 :::
@@ -324,17 +322,16 @@
 
 <Example class="col gap-4">
   <input type="text" disabled class="form-control" placeholder="请输入项目名称" />
-  <input type="file" disabled class="form-control" placeholder="文件" />
-  <select class="form-control" disabled placeholder="选择负责部门..." >
-    <option value=""></option>
+  <input type="file" disabled class="form-control" aria-label="文件" />
+  <select class="form-control" disabled aria-label="负责部门">
+    <option value="">请选择负责部门</option>
     <option value="product">产品部</option>
     <option value="development">研发部</option>
     <option value="qa">测试部</option>
     <option value="design">设计部</option>
     <option value="support">客户支持部</option>
   </select>
-  <select class="form-control h-24" multiple disabled placeholder="选择协作部门..." >
-    <option value=""></option>
+  <select class="form-control" size="5" multiple disabled aria-label="协作部门">
     <option value="product">产品部</option>
     <option value="development">研发部</option>
     <option value="qa">测试部</option>
@@ -348,17 +345,16 @@
 
 ```html
 <input type="text" disabled class="form-control" placeholder="请输入项目名称" />
-<input type="file" disabled class="form-control" placeholder="文件" />
-<select class="form-control" disabled placeholder="选择负责部门..." >
-  <option value=""></option>
+<input type="file" disabled class="form-control" aria-label="文件" />
+<select class="form-control" disabled aria-label="负责部门">
+  <option value="">请选择负责部门</option>
   <option value="product">产品部</option>
   <option value="development">研发部</option>
   <option value="qa">测试部</option>
   <option value="design">设计部</option>
   <option value="support">客户支持部</option>
 </select>
-<select class="form-control h-24" multiple disabled placeholder="选择协作部门..." >
-  <option value=""></option>
+<select class="form-control" size="5" multiple disabled aria-label="协作部门">
   <option value="product">产品部</option>
   <option value="development">研发部</option>
   <option value="qa">测试部</option>
@@ -373,21 +369,21 @@
 
 ## 只读
 
-通过为表单控件添加 `readonly` 属性来表单控件只读。
+为输入框或多行文本框添加 `readonly` 属性可设为只读。
 
 ::: tabs
 
 == 示例
 
 <Example class="col gap-4">
-  <input type="text" readonly class="form-control" value="客户门户升级" />
+  <input type="text" readonly aria-label="项目名称" class="form-control" value="客户门户升级" />
   <textarea class="form-control" readonly rows="5" placeholder="说明项目目标与交付范围">让客户可以自助查询工单进展，并查看完整的处理记录。</textarea>
 </Example>
 
 == HTML
 
 ```html
-<input type="text" readonly class="form-control" value="客户门户升级" />
+<input type="text" readonly aria-label="项目名称" class="form-control" value="客户门户升级" />
 <textarea class="form-control" readonly rows="5" placeholder="说明项目目标与交付范围">让客户可以自助查询工单进展，并查看完整的处理记录。</textarea>
 ```
 
@@ -395,7 +391,7 @@
 
 ## 特殊状态
 
-通过为表单控件或者其直接父级元素添加工具类 `has-error`、`has-warning` 和 `has-error` 来让其拥有特殊语义的状态。
+在控件或容器上添加 `has-error`、`has-warning` 或 `has-success`，可分别显示错误、警告或成功边框。
 
 ::: tabs
 

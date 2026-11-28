@@ -2,29 +2,29 @@
 
 ## 效果
 
-通过为元素添加工具类 `state` 让按钮响应用户的鼠标交互，包括鼠标悬停、鼠标按下、获得焦点时拥有不同的样式。
+通过为元素添加工具类 `state` 让按钮在指针悬停、按下或键盘聚焦时显示相应样式。
 
 ::: tabs
 == 示例
 
 <Example class="col gap-2 items-start">
-  <a>普通链接</a>
-  <a class="state">State 链接</a>
+  <button type="button">普通按钮</button>
+  <button type="button" class="state">交互状态</button>
   <div>普通 DIV</div>
   <div class="state">State DIV</div>
-  <a class="state disabled">State Disabled</a>
-  <a class="state active">State Active</a>
+  <button type="button" class="state" disabled>禁用状态</button>
+  <button type="button" class="btn active">激活状态</button>
 </Example>
 
 == HTML
 
 ```html
-<a>普通链接</a>
-<a class="state">State 链接</a>
+<button type="button">普通按钮</button>
+<button type="button" class="state">交互状态</button>
 <div>普通 DIV</div>
 <div class="state">State DIV</div>
-<a class="state disabled">State Disabled</a>
-<a class="state active">State Active</a>
+<button type="button" class="state" disabled>禁用状态</button>
+<button type="button" class="btn active">激活状态</button>
 ```
 :::
 

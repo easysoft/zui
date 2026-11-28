@@ -12,8 +12,8 @@ ZUI 内置了 {{semanticColors.length}} 种语义化调色板，每种类型都�
       <div data-toggle="tooltip" :data-title="`Tailwind CSS 调色板名称：${color.tailwind}`"><strong :class="`text-${color.id}`">{{color.id.toUpperCase()}}</strong> <span class="muted">—</span> <span>{{color.name}}</span></div>
       <small class="text-sm muted">{{color.meaning}}</small>
     </div>
-    <div class="justify-between gap-2 row">
-      <div v-for="level in semanticLevels" :key="level" class="flex-auto">
+    <div class="palette-scale">
+      <div v-for="level in semanticLevels" :key="level">
         <ColorTile :color="`color-${color.id}-${level}`" />
         <div class="text-xs px-0.5 text-fore">{{level}}</div>
       </div>
@@ -143,7 +143,7 @@ Color Generator](https://uicolors.app/create) 等工具来生成调色板。
 ```
 
 <ClientOnly>
-  <button type="button" class="rounded btn primary" @click="toggleCssVars">切换使用上面的调色板定义</button>
+  <button type="button" class="rounded btn primary" :aria-pressed="!!paletteStyle" @click="toggleCssVars">预览紫色调色板</button>
 </ClientOnly>
 
 ::: tip 提示
@@ -157,6 +157,9 @@ Color Generator](https://uicolors.app/create) 等工具来生成调色板。
 更多关于主题的内容参考 [主题](/themes/) 文档。
 
 <script setup>
+import {onBeforeUnmount, shallowRef} from 'vue';
+
+const paletteStyle = shallowRef();
 const semanticColors = [
     {id: 'primary', tailwind: 'blue', name: '主要', meaning: '品牌、主题、可交互、正常'},
     {id: 'secondary', tailwind: 'sky', name: '次要', meaning: '品牌、主题、次级、常态的'},
@@ -192,15 +195,14 @@ const specialColors = [
   {code: 'current', name: '当前色', meaning: '继承父元素文本颜色属性的值，由 CSS color 属性值 <code>currentColor</code> 提供。'},
 ];
 
-const toggleCssVars = import.meta.env.SSR ? null : () => {
-  let style = document.getElementById('doc-css-vars');
-  if (style) {
-    style.remove();
+function toggleCssVars() {
+  if (paletteStyle.value) {
+    paletteStyle.value.remove();
+    paletteStyle.value = undefined;
   } else {
-    style = document.createElement('style');
-    style.id = 'doc-css-vars';
-    style.innerHTML = [
-      ':root {',
+    const style = document.createElement('style');
+    style.textContent = [
+      ':root, :root[data-zui-theme], :root[data-zui-theme].dark {',
       '  --color-primary-50: #faf5ff;',
       '  --color-primary-100: #f3e8ff;',
       '  --color-primary-200: #e9d5ff;',
@@ -226,6 +228,25 @@ const toggleCssVars = import.meta.env.SSR ? null : () => {
       '}',
     ].join('\n');
     document.head.appendChild(style);
+    paletteStyle.value = style;
   }
-};
+}
+
+onBeforeUnmount(() => paletteStyle.value?.remove());
 </script>
+
+<style scoped>
+.palette-scale {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr));
+  gap: 0.5rem;
+}
+.palette-scale :deep(.semantic-color-item) {
+  position: static;
+}
+.palette-scale :deep(.semantic-color-name) {
+  inset: auto 0 100% auto;
+  pointer-events: none;
+}
+</style>

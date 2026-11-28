@@ -2,14 +2,14 @@
 
 ## 使用方法
 
-将多个按钮放置在 `<div class="pager">` 内即可创建一个分页组件。
+用 `.pager` 排列页码和翻页按钮。需要切换页码、计算总页数时，可使用[分页生成器](/lib/components/pager/js)。
 
 ::: tabs
 
 == 示例
 
 <Example class="gap-2 col">
-  <nav class="pager">
+  <nav class="pager flex-wrap">
     <div>共 38 条工单，每页 10 条</div>
     <a class="btn ghost">第一页</a>
     <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
@@ -25,7 +25,7 @@
 == HTML
 
 ```html
-<nav class="pager">
+<nav class="pager flex-wrap">
   <div>共 38 条工单，每页 10 条</div>
   <a class="btn ghost">第一页</a>
   <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
@@ -49,7 +49,7 @@
 == 示例
 
 <Example class="flex-wrap gap-2 row">
-  <nav class="gap-1 pager">
+  <nav class="gap-1 pager flex-wrap">
     <a class="btn ghost square size-sm" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square size-sm" title="上一页"><i class="chevron-left"></i></a>
     <div>2/11</div>
@@ -61,7 +61,7 @@
 == HTML
 
 ```html
-<nav class="gap-1 pager">
+<nav class="gap-1 pager flex-wrap">
   <a class="btn ghost square size-sm" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square size-sm" title="上一页"><i class="chevron-left"></i></a>
   <div>2/11</div>
@@ -81,7 +81,7 @@
 == 示例
 
 <Example>
-  <nav class="pager">
+  <nav class="pager flex-wrap">
     <a class="btn ghost square size-sm disabled" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square size-sm disabled" title="上一页"><i class="chevron-left"></i></a>
     <a class="btn ghost size-sm active">1</a>
@@ -96,7 +96,7 @@
 == HTML
 
 ```html
-<nav class="pager">
+<nav class="pager flex-wrap">
   <a class="btn ghost square size-sm disabled" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square size-sm disabled" title="上一页"><i class="chevron-left"></i></a>
   <a class="btn ghost size-sm active">1</a>
@@ -121,7 +121,7 @@
 == 示例
 
 <Example>
-  <nav class="gap-4 pager">
+  <nav class="gap-4 pager flex-wrap">
     <a class="border btn size-sm square" title="上一页"><i class="chevron-left"></i></a>
     <a class="border btn size-sm primary-outline">1</a>
     <a class="border btn size-sm">2</a>
@@ -135,7 +135,7 @@
 == HTML
 
 ```html
-<nav class="gap-4 pager">
+<nav class="gap-4 pager flex-wrap">
   <a class="border btn size-sm square" title="上一页"><i class="chevron-left"></i></a>
   <a class="border btn size-sm primary-outline">1</a>
   <a class="border btn size-sm">2</a>
@@ -157,7 +157,7 @@
 == 示例
 
 <Example>
-  <nav class="justify-between pager">
+  <nav class="justify-between pager flex-wrap">
     <a class="btn size-sm square" title="上一页"><i class="chevron-left"></i></a>
     <div>2/11</div>
     <a class="btn size-sm square" title="下一页"><i class="chevron-right"></i></a>
@@ -167,7 +167,7 @@
 == HTML
 
 ```html
-<nav class="justify-between pager">
+<nav class="justify-between pager flex-wrap">
   <a class="btn size-sm square" title="上一页"><i class="chevron-left"></i></a>
   <div>2/11</div>
   <a class="btn size-sm square" title="下一页"><i class="chevron-right"></i></a>
@@ -185,7 +185,7 @@
 == 示例
 
 <Example class="gap-2 col">
-  <nav class="pager size-sm">
+  <nav class="pager size-sm flex-wrap">
     <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
     <a class="btn ghost">1</a>
@@ -195,7 +195,7 @@
     <a class="btn ghost square" title="下一页"><i class="chevron-right"></i></a>
     <a class="btn ghost square" title="最后一页"><i class="i-last-page"></i></a>
   </nav>
-  <nav class="pager">
+  <nav class="pager flex-wrap">
     <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
     <a class="btn ghost">1</a>
@@ -205,7 +205,7 @@
     <a class="btn ghost square" title="下一页"><i class="chevron-right"></i></a>
     <a class="btn ghost square" title="最后一页"><i class="i-last-page"></i></a>
   </nav>
-  <nav class="pager size-lg">
+  <nav class="pager size-lg flex-wrap">
     <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
     <a class="btn ghost">1</a>
@@ -220,7 +220,7 @@
 == HTML
 
 ```html
-<nav class="pager size-sm">
+<nav class="pager size-sm flex-wrap">
   <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
   <a class="btn ghost">1</a>
@@ -230,7 +230,7 @@
   <a class="btn ghost square" title="下一页"><i class="chevron-right"></i></a>
   <a class="btn ghost square" title="最后一页"><i class="i-last-page"></i></a>
 </nav>
-<nav class="pager">
+<nav class="pager flex-wrap">
   <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
   <a class="btn ghost">1</a>
@@ -240,7 +240,7 @@
   <a class="btn ghost square" title="下一页"><i class="chevron-right"></i></a>
   <a class="btn ghost square" title="最后一页"><i class="i-last-page"></i></a>
 </nav>
-<nav class="pager size-lg">
+<nav class="pager size-lg flex-wrap">
   <a class="btn ghost square" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square" title="上一页"><i class="chevron-left"></i></a>
   <a class="btn ghost">1</a>
@@ -263,7 +263,7 @@
 == 示例
 
 <Example>
-  <nav class="gap-1 pager">
+  <nav class="gap-1 pager flex-wrap">
     <div>共 56 条工单</div>
     <button class="btn ghost dropdown pager-size-menu size-sm" type="button" data-toggle="dropdown" data-placement="top-start" data-target="#dropdownMenu">
       <span class="text">每页 10 项</span><span class="caret-up"></span>
@@ -280,7 +280,7 @@
     <a class="btn ghost square size-sm" title="最后一页"><i class="i-last-page"></i></a>
   </nav>
   <div class="dropdown-menu" id="dropdownMenu" data-popper-placement="top">
-    <menu class="menu pager-size-menu menu-context">
+    <menu class="menu pager-size-menu">
       <li class="menu-item"><a href="#?page=2&amp;recPerPage=5">5</a></li>
       <li class="menu-item"><a href="#?page=2&amp;recPerPage=10">10</a></li>
       <li class="menu-item"><a href="#?page=2&amp;recPerPage=15">15</a></li>
@@ -299,7 +299,7 @@
 == HTML
 
 ```html
-<nav class="gap-1 pager">
+<nav class="gap-1 pager flex-wrap">
   <div>共 56 条工单</div>
   <button class="btn ghost dropdown pager-size-menu size-sm" type="button" data-toggle="dropdown" data-placement="top-start" data-target="#dropdownMenu">
     <span class="text">每页 10 项</span><span class="caret-up"></span>
@@ -316,7 +316,7 @@
   <a class="btn ghost square size-sm" title="最后一页"><i class="i-last-page"></i></a>
 </nav>
 <div class="dropdown-menu" id="dropdownMenu" data-popper-placement="top">
-  <menu class="menu pager-size-menu menu-context">
+  <menu class="menu pager-size-menu">
     <li class="menu-item"><a href="#?page=2&amp;recPerPage=5">5</a></li>
     <li class="menu-item"><a href="#?page=2&amp;recPerPage=10">10</a></li>
     <li class="menu-item"><a href="#?page=2&amp;recPerPage=15">15</a></li>
@@ -343,7 +343,7 @@
 == 示例
 
 <Example>
-  <nav class="pager">
+  <nav class="pager flex-wrap">
     <a class="btn ghost square size-sm" title="第一页"><i class="i-first-page"></i></a>
     <a class="btn ghost square size-sm" title="上一页"><i class="chevron-left"></i></a>
     <a class="btn ghost size-sm">1</a>
@@ -355,7 +355,7 @@
     <a class="btn ghost square size-sm" title="下一页"><i class="chevron-right"></i></a>
     <a class="btn ghost square size-sm" title="最后一页"><i class="i-last-page"></i></a>
     <div class="input-group size-sm">
-      <input type="number" class="form-control" max="6" min="1">
+      <input type="number" aria-label="目标页码" class="form-control" max="6" min="1">
       <button class="btn" type="button"><span class="text">跳转</span></button>
     </div>
   </nav>
@@ -364,7 +364,7 @@
 == HTML
 
 ```html
-<nav class="pager">
+<nav class="pager flex-wrap">
   <a class="btn ghost square size-sm" title="第一页"><i class="i-first-page"></i></a>
   <a class="btn ghost square size-sm" title="上一页"><i class="chevron-left"></i></a>
   <a class="btn ghost size-sm">1</a>
@@ -376,7 +376,7 @@
   <a class="btn ghost square size-sm" title="下一页"><i class="chevron-right"></i></a>
   <a class="btn ghost square size-sm" title="最后一页"><i class="i-last-page"></i></a>
   <div class="input-group size-sm">
-    <input type="number" class="form-control" max="6" min="1">
+    <input type="number" aria-label="目标页码" class="form-control" max="6" min="1">
     <button class="btn" type="button"><span class="text">跳转</span></button>
   </div>
 </nav>

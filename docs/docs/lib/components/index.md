@@ -7,8 +7,8 @@ next: false
 
 # 组件总览
 
-按界面需求选择组件，点击名称查看示例和 API。
+按用途查找组件，或通过[组件封面](/lib/previews.md)按外观浏览。
 
-首次接入请先阅读[快速上手](/guide/start/)；只需调整布局与外观时，查看 [CSS 工具类](/utilities/)。也可使用顶部搜索查找组件名称。
+首次接入请阅读[快速上手](/guide/start/)。调整布局与外观可查阅 [CSS 工具类](/utilities/)。
 
 <!-- zui-component-overview -->

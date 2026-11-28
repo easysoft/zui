@@ -118,7 +118,6 @@
         {name: 'border-opacity-50', hint: '不透明度：50%'},
         {name: 'border-opacity-60', hint: '不透明度：60%'},
         {name: 'border-opacity-70', hint: '不透明度：70%'},
-        {name: 'border-opacity-75', hint: '不透明度：75%'},
         {name: 'border-opacity-80', hint: '不透明度：80%'},
         {name: 'border-opacity-90', hint: '不透明度：90%'},
         {name: 'border-opacity-95', hint: '不透明度：95%'},

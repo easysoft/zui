@@ -5,21 +5,13 @@ aside: false
 
 # 组件封面
 
-57 个组件封面，以 **120 × 120** 原尺寸呈现。点击卡片名称查看文档，切换站点主题查看深浅模式。
+点击组件名称查看用法和示例。封面按 120 × 120 像素展示，可随站点主题切换深浅外观。
 
 ## 基础控件
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/segmented/">分段选择器</a></figcaption>
-        <div class="component-cover-stage center bg-surface-light border border-light rounded">
-            <div class="component-cover-frame vp-raw">
-<!--@include: @/public/assets/segmented/preview.html-->
-</div>
-        </div>
-    </figure>
-    <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/button/">按钮</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/button/">按钮</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/button/preview.html-->
@@ -27,7 +19,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/btn-group/">按钮组</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/btn-group/">按钮组</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/btn-group/preview.html-->
@@ -35,7 +27,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/avatar/">头像</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/avatar/">头像</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/avatar/preview.html-->
@@ -43,7 +35,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/avatar-group/">头像组</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/avatar-group/">头像组</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/avatar-group/preview.html-->
@@ -51,15 +43,25 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/label/">标签</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/label/">标签</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/label/preview.html-->
 </div>
         </div>
     </figure>
+<!-- zui-if-lib: icons -->
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/icons/css-icons/">CSS 图标</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./icons/icons/">字体图标</a></figcaption>
+        <div class="component-cover-stage center bg-surface-light border border-light rounded">
+            <div class="component-cover-frame vp-raw">
+<!--@include: @/public/assets/icons/preview.html-->
+</div>
+        </div>
+    </figure>
+<!-- zui-endif -->
+    <figure class="rounded-lg border border-strong bg-surface-light p-1">
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./icons/css-icons/">CSS 图标</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/css-icons/preview.html-->
@@ -67,7 +69,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/time-span/">时间标签</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/time-span/">时间标签</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/time-span/preview.html-->
@@ -75,7 +77,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/copy-btn/">复制按钮</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/copy-btn/">复制按钮</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/copy-btn/preview.html-->
@@ -88,7 +90,15 @@ aside: false
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/form/">表单</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/segmented/">分段选择器</a></figcaption>
+        <div class="component-cover-stage center bg-surface-light border border-light rounded">
+            <div class="component-cover-frame vp-raw">
+<!--@include: @/public/assets/segmented/preview.html-->
+</div>
+        </div>
+    </figure>
+    <figure class="rounded-lg border border-strong bg-surface-light p-1">
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/form/">表单</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/form/preview.html-->
@@ -96,7 +106,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/form-control/">表单控件</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/form-control/">表单控件</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/form-control/preview.html-->
@@ -104,7 +114,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/input-control/">输入框</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/input-control/">输入框</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/input-control/preview.html-->
@@ -112,7 +122,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/input-group/">输入组</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/input-group/">输入组</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/input-group/preview.html-->
@@ -120,7 +130,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/checkbox/">选择和开关</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/checkbox/">选择和开关</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/checkbox/preview.html-->
@@ -128,7 +138,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/form-builder/">表单生成器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/form-builder/">表单生成器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/form-builder/preview.html-->
@@ -136,7 +146,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/pick/">通用弹出选择器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/pick/">通用弹出选择器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/pick/preview.html-->
@@ -144,7 +154,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/picker/">下拉选择器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/picker/">下拉选择器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/picker/preview.html-->
@@ -152,7 +162,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/search-box/">搜索框</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/search-box/">搜索框</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/search-box/preview.html-->
@@ -160,7 +170,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/forms/datetime-picker/date.html">日期时间选择器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./forms/datetime-picker/date.html">日期时间选择器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/datetime-picker/preview.html-->
@@ -168,7 +178,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/color-picker/">颜色选择器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/color-picker/">颜色选择器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/color-picker/preview.html-->
@@ -176,7 +186,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/file-selector/">文件选择器</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/file-selector/">文件选择器</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/file-selector/preview.html-->
@@ -189,7 +199,7 @@ aside: false
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/nav/">导航</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/nav/">导航</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/nav/preview.html-->
@@ -197,7 +207,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/responsive-nav/">响应式导航</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/responsive-nav/">响应式导航</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/responsive-nav/preview.html-->
@@ -205,7 +215,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/breadcrumb/">面包屑</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/breadcrumb/">面包屑</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/breadcrumb/preview.html-->
@@ -213,7 +223,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/menu/">菜单</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/menu/">菜单</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/menu/preview.html-->
@@ -221,7 +231,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/dropdown/">下拉菜单</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/dropdown/">下拉菜单</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/dropdown/preview.html-->
@@ -229,7 +239,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/contextmenu/">上下文菜单</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/contextmenu/">上下文菜单</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/contextmenu/preview.html-->
@@ -237,7 +247,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/tree/">树形菜单</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/tree/">树形菜单</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/tree/preview.html-->
@@ -245,7 +255,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/tabs/">标签页</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/tabs/">标签页</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/tabs/preview.html-->
@@ -253,7 +263,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/pager/">分页</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/pager/">分页</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/pager/preview.html-->
@@ -261,7 +271,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/toolbar/">工具栏</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/toolbar/">工具栏</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/toolbar/preview.html-->
@@ -274,7 +284,7 @@ aside: false
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/table/">表格</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/table/">表格</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/table/preview.html-->
@@ -282,7 +292,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/dtable/">数据表格</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/dtable/">数据表格</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/dtable/preview.html-->
@@ -290,7 +300,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/list/">列表</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/list/">列表</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/list/preview.html-->
@@ -298,7 +308,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/common-list/">通用列表</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/common-list/">通用列表</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/common-list/preview.html-->
@@ -306,7 +316,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/file-list/">文件列表</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/file-list/">文件列表</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/file-list/preview.html-->
@@ -314,7 +324,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/cards/">卡片</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/cards/">卡片</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/cards/preview.html-->
@@ -322,7 +332,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/calendar/">日历</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/calendar/">日历</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/calendar/preview.html-->
@@ -330,28 +340,30 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/virtualize/">虚拟渲染</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/virtualize/">虚拟渲染</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/virtualize/preview.html-->
 </div>
         </div>
     </figure>
+<!-- zui-if-lib: vtable -->
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/vtable/">高级表格</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/vtable/">高级表格</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/vtable/preview.html-->
 </div>
         </div>
     </figure>
+<!-- zui-endif -->
 </div>
 
 ## 布局与交互
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/panel/">面板</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/panel/">面板</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/panel/preview.html-->
@@ -359,7 +371,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/dashboard/">仪表盘</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/dashboard/">仪表盘</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/dashboard/preview.html-->
@@ -367,7 +379,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/collapsible/">折叠</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/collapsible/">折叠</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/collapsible/preview.html-->
@@ -375,7 +387,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/sidebar/">侧边栏</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/sidebar/">侧边栏</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/sidebar/preview.html-->
@@ -383,7 +395,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/split/split.html">分栏</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/split/split.html">分栏</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/split/preview.html-->
@@ -391,7 +403,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/dnd/draggable.html">拖放</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/dnd/draggable.html">拖放</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/dnd/preview.html-->
@@ -399,7 +411,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/helpers/sortable/">拖拽排序</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./helpers/sortable/">拖拽排序</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/sortable/preview.html-->
@@ -407,7 +419,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/json-ui/">JSON UI</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/json-ui/">JSON UI</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/json-ui/preview.html-->
@@ -415,7 +427,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/scrollbar/">滚动条</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/scrollbar/">滚动条</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/scrollbar/preview.html-->
@@ -428,7 +440,7 @@ aside: false
 
 <div class="component-cover-gallery">
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/alert/">消息框</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/alert/">消息框</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/alert/preview.html-->
@@ -436,7 +448,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/messager/">浮动消息</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/messager/">浮动消息</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/messager/preview.html-->
@@ -444,7 +456,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/modal/">模态框</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/modal/">模态框</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/modal/preview.html-->
@@ -452,7 +464,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/popover/">弹出面板</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/popover/">弹出面板</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/popover/preview.html-->
@@ -460,7 +472,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/tooltip/">提示消息</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/tooltip/">提示消息</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/tooltip/preview.html-->
@@ -468,7 +480,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/progress/">进度条</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/progress/">进度条</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/progress/preview.html-->
@@ -476,7 +488,7 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
-        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="/lib/components/progress-circle/">环形进度条</a></figcaption>
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./components/progress-circle/">环形进度条</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">
 <!--@include: @/public/assets/progress-circle/preview.html-->

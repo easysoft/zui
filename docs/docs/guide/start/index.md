@@ -155,7 +155,7 @@
 
 ## 使用 CDN
 
-CDN 使用 npm 上已发布的固定版本。将下载示例中的 CSS、UMD 脚本地址替换为以下地址即可；每行均为完整 URL：
+本站示例面向 ZUI 3.1.0，可直接使用[本站构建](#下载使用)。待 `zui@3.1.0` 发布到 npm 后，下列 CDN 地址可用于替换下载示例中的本地文件。
 
 | 资源 | jsDelivr | unpkg |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ CDN 使用 npm 上已发布的固定版本。将下载示例中的 CSS、UMD 脚
 
 ## 使用 npm
 
-在支持 ESM 和 CSS 导入的构建工具项目中安装：
+使用支持 ESM 和 CSS 导入的构建工具。当前可以从 ZUI 源码[构建 npm 候选包](/guide/customize/build.html#npm-候选包与发布)，然后在应用中安装生成的 `.tgz`。待公共 npm 仓库提供 3.1.0 后，可按版本号安装：
 
 ```sh
 npm install zui@3.1.0
@@ -182,7 +182,7 @@ import 'zui/css';
 const nav = new Nav('#npmNav', {items: [{text: '首页'}, {text: '文档'}]});
 ```
 
-zui 是发布包；@zui/* 是源码工作区的库名，不作为上述 npm 安装方式的独立发布包使用。选择所需组件组合见[定制打包](/guide/customize/build.html)。
+`zui` 是发布包，`@zui/*` 是源码工作区的库名。选择所需组件组合见[定制打包](/guide/customize/build.html)。
 
 ## 更新、销毁与框架接入
 

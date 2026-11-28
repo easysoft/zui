@@ -342,7 +342,7 @@
 
 == 示例
 
-<Example class="flex gap-4 items-end">
+<Example class="flex flex-wrap gap-4 items-end">
   <button class="btn" type="button">待办 <span class="label size-sm rounded-full">8</span></button>
   <button class="btn success-outline" type="button">已完成 <span class="label size-sm success rounded-full">24</span></button>
   <button class="btn danger-pale" type="button">未读通知 <span class="label label-dot danger"></span></button>
@@ -351,9 +351,11 @@
 == HTML
 
 ```html
-<button class="btn" type="button">待办 <span class="label size-sm rounded-full">8</span></button>
-<button class="btn success-outline" type="button">已完成 <span class="label size-sm success rounded-full">24</span></button>
-<button class="btn danger-pale" type="button">未读通知 <span class="label label-dot danger"></span></button>
+<div class="flex flex-wrap gap-4 items-end">
+  <button class="btn" type="button">待办 <span class="label size-sm rounded-full">8</span></button>
+  <button class="btn success-outline" type="button">已完成 <span class="label size-sm success rounded-full">24</span></button>
+  <button class="btn danger-pale" type="button">未读通知 <span class="label label-dot danger"></span></button>
+</div>
 ```
 
 :::

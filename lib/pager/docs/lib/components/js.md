@@ -19,6 +19,7 @@
 
 ```html
 <div id="resultPager"></div>
+<p id="resultPagerStatus" role="status">第 1 页，每页 10 条工单</p>
 ```
 
 == JS
@@ -29,6 +30,7 @@ const pager = new zui.Pager('#resultPager', {
     recTotal: 101,
     recPerPage: 10,
     useState: true,
+    className: 'flex-wrap',
     items: [
         {type: 'info', text: '共 {recTotal} 条工单'},
         {type: 'link', page: 'prev', text: '上一页'},
@@ -36,8 +38,8 @@ const pager = new zui.Pager('#resultPager', {
         {type: 'link', page: 'next', text: '下一页'},
         {type: 'size-menu', text: '每页 {recPerPage} 条', items: [10, 20, 50]},
     ],
-    onChangePageInfo(info, event) {
-        console.log('加载分页数据', info.page, info.recPerPage);
+    onChangePageInfo(info) {
+        document.getElementById('resultPagerStatus').textContent = `第 ${info.page} 页，每页 ${info.recPerPage} 条工单`;
     },
 });
 ```
@@ -52,6 +54,7 @@ const pagerOptions = {
     recTotal: 101,
     recPerPage: 10,
     useState: true,
+    className: 'flex-wrap',
     items: [
         {type: 'info', text: '共 {recTotal} 条工单'},
         {type: 'link', page: 'prev', text: '上一页'},

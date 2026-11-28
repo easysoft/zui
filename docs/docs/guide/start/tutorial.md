@@ -7,7 +7,7 @@
 
 ## 全局配置机制
 
-全局配置机制通过 CSS 变量实现，包括[颜色](/guide/config/base/color.html)、[字体](/guide/config/base/font.html)、[圆角](/guide/config/base/rounded.html)、[屏幕断点](/guide/config/base/screens.html)、[阴影](/guide/config/base/shadow.html)和[间距](/guide/config/base/spacing.html)。
+[颜色](/guide/config/base/color.html)、[圆角](/guide/config/base/rounded.html)和[阴影](/guide/config/base/shadow.html)等样式可通过 CSS 变量调整。[字体](/guide/config/base/font.html)、[间距](/guide/config/base/spacing.html)和[屏幕断点](/guide/config/base/screens.html)还涉及构建时生成的规则。
 
 统一的全局配置有如下好处：
 
@@ -46,7 +46,7 @@ CSS 组件通常可以配合 CSS 工具类来实现更多的外观样式。
 
 ### 全局对象 `zui`
 
-在没有使用 ES Module 的情况下，ZUI 3 会在全局对象 `zui` 上暴露所有的 JS 辅助方法和组件类，例如：
+加载 `zui.js` 后，可以通过全局对象 `zui` 使用本次构建包含的组件和辅助方法。例如，页面中已有 `<nav id="myNav"></nav>` 时，可以创建导航并显示当前日期。
 
 ```js
 const nav = new zui.Nav('#myNav', {
@@ -61,67 +61,7 @@ zui.Messager.show('你好，今天是：' + zui.formatDate(new Date(), 'yyyy年M
 
 ### Component 类
 
-在 ZUI 3 中所有 JS 组件继承自 `Component` 类，`Component` 类为组件提供了统一的属性和方法：
-
-```ts
-/**
- * 组件基类。
- */
-class Component {
-    /**
-     * 组件名称。
-     */
-    static NAME: string;
-
-    /**
-     * 组件默认配置。
-     */
-    static DEFAULT: object;
-
-    /**
-     * 组件构造方法。
-     *
-     * @param element 组件对应的元素或用于获取对应元素的选择器。
-     * @param options 组件的配置选项。
-     */
-    constructor(element: HTMLElement | string, options: object);
-
-    /**
-     * 渲染组件，可以选择在渲染组件时重新指定组件的部分配置。
-     *
-     * @param options 可选的组件的配置选项。
-     */
-    render(options?: object): void;
-
-    /**
-     * 销毁组件。
-     */
-    destroy(): void;
-
-    /**
-     * 监听组件事件。
-     *
-     * @param event 事件名称。
-     * @param handler 事件处理函数。
-     */
-    on(event: string, handler: Function): void;
-
-    /**
-     * 取消监听组件事件。
-     *
-     * @param event 事件名称。
-     */
-    off(event: string): void;
-
-    /**
-     * 获取指定元素上的组件实例。
-     *
-     * @param element 元素或元素选择器。
-     * @param key 组件的唯一标识。
-     */
-    static query(element: HTMLElement | string, key?: string): Component;
-}
-```
+原生 JS 组件继承 `zui.Component`。可以用构造器创建实例，用 `render()` 更新配置，用 `destroy()` 释放实例。完整的基类接口见[组件实例与生命周期](/lib/basic/core/component.html#component-类)。
 
 ### 创建组件实例
 
@@ -180,7 +120,7 @@ const nav = new zui.Nav('#myNav', {
 
 ```html
 <nav id="myNav"></nav>
-<button id="myNavRenderBtn">重新渲染</button>
+<button id="myNavRenderBtn" type="button" class="btn">重新渲染</button>
 
 <script>
 const nav = new zui.Nav('#myNav', {
@@ -414,7 +354,7 @@ createCounter();
 参考[打包](/guide/customize/build.html)、[开发](/guide/customize/dev.html)、[扩展](/guide/customize/exts-lib.html)文档。
 
 <script setup>
-import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {ref, shallowRef, watch} from 'vue';
 
 const navExample = shallowRef();
 
@@ -424,7 +364,7 @@ const counterReady = ref(false);
 const counterStatus = ref('正在初始化计数器……');
 let CounterClass;
 let counter;
-let disposed = false;
+
 
 function createCounter() {
     counter = new CounterClass(counterElement.value);
@@ -447,9 +387,20 @@ function destroyCounter() {
     counterStatus.value = `已销毁，get() 返回 ${CounterClass.get(counterElement.value)}；点击计数按钮不再累加。`;
 }
 
-onMounted(() => {
+watch(counterElement, (element, _, onCleanup) => {
+    if (!element) {
+        return;
+    }
+    let active = true;
+    onCleanup(() => {
+        active = false;
+        counter?.destroy();
+        counter = undefined;
+        counterActive.value = false;
+        counterReady.value = false;
+    });
     onZUIReady(() => {
-        if (disposed || !counterElement.value) {
+        if (!active) {
             return;
         }
         CounterClass = class TutorialCounter extends zui.Component {
@@ -472,11 +423,5 @@ onMounted(() => {
         counterReady.value = true;
         createCounter();
     });
-});
-
-onBeforeUnmount(() => {
-    disposed = true;
-    counter?.destroy();
-    counter = undefined;
-});
+}, {flush: 'post'});
 </script>

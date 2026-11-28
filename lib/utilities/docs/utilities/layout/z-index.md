@@ -27,26 +27,22 @@
 
 == 示例
 
-<Example class="flex justify-center relative text-center -h-32" background="light-grid">
-  <div class="relative w-14 h-14 bg-secondary text-white rounded flex justify-center items-center shadow-md z-50">z-50</div>
-  <div class="relative w-14 h-14 --left-2 -top-2 bg-secondary text-white rounded flex justify-center items-center shadow-md z-40">z-40</div>
-  <div class="relative w-14 h-14 --left-4 -top-3 bg-secondary text-white rounded flex justify-center items-center shadow-md z-30">z-30</div>
-  <div class="relative w-14 h-14 --left-6 -top-4 bg-secondary text-white rounded flex justify-center items-center shadow-md z-20">z-20</div>
-  <div class="relative w-14 h-14 --left-8 -top-6 bg-secondary text-white rounded flex justify-center items-center shadow-md z-10">z-10</div>
-  <div class="relative w-14 h-14 --left-10 -top-8 bg-secondary text-white rounded flex justify-center items-center shadow-md z-0">z-0</div>
-  <div class="relative w-14 h-14 --left-12 -top-10 bg-secondary text-white rounded flex justify-center items-center shadow-md z-auto">z-auto</div>
+<Example background="light-grid">
+  <div class="relative h-32">
+    <div class="absolute top-0 left-0 z-20 w-20 h-16 secondary rounded center shadow-md">z-20</div>
+    <div class="absolute top-4 left-6 z-10 w-20 h-16 primary rounded center shadow-md">z-10</div>
+    <div class="absolute top-8 left-8 z-0 w-20 h-16 gray rounded center shadow-md">z-0</div>
+  </div>
 </Example>
 
 == HTML
 
 ```html
-<div class="z-50 ...">z-50</div>
-<div class="z-40 ...">z-40</div>
-<div class="z-30 ...">z-30</div>
-<div class="z-20 ...">z-20</div>
-<div class="z-10 ...">z-10</div>
-<div class="z-0 ...">z-0</div>
-<div class="z-auto ...">z-auto</div>
+<div class="relative h-32">
+  <div class="absolute top-0 left-0 z-20 w-20 h-16 secondary rounded center shadow-md">z-20</div>
+  <div class="absolute top-4 left-6 z-10 w-20 h-16 primary rounded center shadow-md">z-10</div>
+  <div class="absolute top-8 left-8 z-0 w-20 h-16 gray rounded center shadow-md">z-0</div>
+</div>
 ```
 
 :::

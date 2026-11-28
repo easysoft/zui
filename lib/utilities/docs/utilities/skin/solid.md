@@ -44,7 +44,7 @@
 ```html
 <button class="btn primary">Primary Button</button>
 <span class="label success">Success Label</span>
-<div class="gray-200">Gray-200 Element2</div>
+<div class="p-2 gray-200">Gray Element</div>
 ```
 
 :::

@@ -1,23 +1,21 @@
 # Cash（jQuery）扩展
 
-在 ZUI 3 一些 JS 组件依赖了 [Cash](https://github.com/fabiospampinato/cash)，这是一个轻量级的 jQuery 替代品，它的 API 与 jQuery 保持一致，但体积更小，性能更好。需要注意的是 Cash 与 jQuery 存在一些差异，详情参考 [Migration Guide](https://github.com/fabiospampinato/cash/blob/master/docs/migration_guide.md)。
+ZUI 3 通过 `zui.$` 提供 [Cash](https://github.com/fabiospampinato/cash) 和组件插件。Cash 实现了常用的 jQuery API，具体差异见[迁移指南](https://github.com/fabiospampinato/cash/blob/master/docs/migration_guide.md)。
 
 ## Cash 组件调用方式
-
-为了方便手动构造、调用组件，增加了一系列 jQuery 风格的方法。
 
 ### 获取组件实例 `$.fn.zui`
 
 **定义：**
 
 ```ts
-/* 获取元素上的找到的最后一个组件实例。 */
+/* 获取元素上最近创建的组件实例。 */
 $(selector).zui();
 
-/* 获取元素上的找到的所有组件实例。 */
+/* 获取元素上全部组件实例的映射。 */
 $(selector).zui(true);
 
-/* 获取元素上指定名称的最后一个组件实例，当前元素没有对应实例时，自动向父级元素查找，直到找到。 */
+/* 按已注册的名称查找当前元素或最近祖先上的组件实例。 */
 $(selector).zui(componentName);
 
 /* 当元素上被初始化了多个同名组件实例的情况下，获取元素上指定名称的最后一个符合特定 key 组件实例，当前元素没有对应实例时，自动向父级元素查找，直到找到。 */
@@ -27,23 +25,20 @@ $(selector).zui(componentName, key);
 $(selector).zui(componentName, true);
 ```
 
-**举例：**
+下面在导航元素上创建组件，再取回同一个实例更新菜单：
 
-```js
-/* 获取 picker 实例。 */
-const picker = $('#myPicker').zui('picker');
-
-/* 执行重新渲染。 */
-picker.render({items: newItems, name: newName});
-
-/* 修改 picker 的当前值。 */
-picker.$.setValue('newValue');
-
-/* 销毁组件。 */
-picker.destroy();
+```html
+<nav id="cashNav"></nav>
+<script>
+new zui.Nav('#cashNav', {items: [{text: '项目概览'}]});
+const nav = zui.$('#cashNav').zui();
+nav.render({items: [{text: '项目概览'}, {text: '任务看板'}]});
+</script>
 ```
 
 ### 初始化组件实例或调用组件方法
+
+使用 `zui.defineFn(组件名)` 注册对应的 Cash 插件方法，每种组件在应用入口注册一次即可。
 
 **定义：**
 
@@ -64,36 +59,22 @@ $(selector).componentName(methodName);
 $(selector).componentName(methodName, ...args);
 ```
 
-**举例：**
+下面用插件方法初始化下拉选择器。点击按钮后，可通过插件调用实例方法：
 
-```js
-/* 在 #myColor 上初始化 color */
-$('#myColor').colorPicker();
-
-/* 在 #myPicker 上使用选项初始化 picker */
-$('#myPicker').picker({name: 'product', items: productItems});
-
-/* 重新渲染修改 items。 */
-$('#myPicker').picker({items: newProductItems});
-
-/* 调用实例 $.setValue 方法。 */
-$('#myPicker').picker('setValue', newValue);
-
-/* 调用 destroy 方法销毁组件。 */
-$('#myPicker').picker('destroy');
-
-/* 综合使用：初始化 datePicker 并获取实例。 */
-const datePicker = $('#myDate').datePicker({defaultValue: 'today'}).zui();
-
-/* 修改 placeholder 和类名。 */
-datePicker.render({placeholder: '请输入日期', className: 'has-error'});
-
-/* 设置值。 */
-datePicker.$.setValue('2023-07-13');
-
-/* 销毁。 */
-datePicker.destroy();
+```html
+<div id="cashPicker"></div>
+<button id="cashSelect" type="button" class="btn">选择禅道</button>
+<script>
+zui.defineFn('picker');
+const $picker = zui.$('#cashPicker');
+$picker.picker({items: [{value: 'zentao', text: '禅道'}, {value: 'zui', text: 'ZUI'}]});
+document.querySelector('#cashSelect').addEventListener('click', () => {
+    $picker.picker('setValue', 'zentao');
+});
+</script>
 ```
+
+组件卸载前可调用 `$picker.picker('destroy')` 销毁实例。
 
 ## 辅助方法
 

@@ -38,6 +38,20 @@ const test = baseTest.extend({
     },
 });
 
+test('API types keep their union syntax and scroll inside the table on narrow screens', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto('lib/forms/segmented/');
+    const table = page.locator('.zui-component-props').first();
+    const row = table.getByRole('row').filter({has: page.getByRole('cell', {name: 'items', exact: true})});
+    await expect(row.getByRole('cell').nth(1)).toHaveText('(string | number | SegmentedItem)[]');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const scrolled = await table.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+        return element.scrollLeft;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+});
+
 async function switchTablePage(page: Page, title: string) {
     await page.evaluate(() => {
         const target = window as unknown as RegressionWindow;
@@ -232,5 +246,24 @@ for (const width of [1280, 390]) {
         expect(bodyBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
         expect(await panel.locator('.panel-body').evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
         await expect(panel.locator('.panel-body')).toHaveCSS('overflow-y', 'auto');
+    });
+}
+
+for (const kind of ['date', 'datetime']) {
+    test(`date shortcuts fill the ${kind} picker from the menu and footer`, async ({page}) => {
+        await page.goto(`lib/forms/datetime-picker/${kind}.html`);
+        const fixedTime = await page.evaluate(() => new Date(2026, 8, 14, 15, 30).getTime());
+        await page.clock.setFixedTime(fixedTime);
+        // Shortcuts calculate their dates when the component initializes.
+        await page.reload();
+
+        const time = kind === 'datetime' ? ' 15:30' : '';
+        for (const [section, label, expected] of [['menu', '一周之后', '2026-09-21'], ['actions', '一个月', '2026-10-14']]) {
+            const input = page.locator(`[data-doc-example="${kind}-${section}"] input`).first();
+            await input.click();
+            await page.getByText(label, {exact: true}).click();
+            await expect(input).toHaveValue(`${expected}${time}`);
+            await page.locator('h1').click();
+        }
     });
 }

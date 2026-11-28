@@ -23,7 +23,7 @@
           <div class="modal-title">客户门户 v1.2 发布说明</div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+          <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
         </div>
         <div class="modal-body">
           <p>本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。</p>
@@ -52,7 +52,7 @@
         <div class="modal-title">客户门户 v1.2 发布说明</div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+        <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
       </div>
       <div class="modal-body">
         <p>本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。</p>
@@ -93,7 +93,7 @@
           <div class="modal-title">客户门户 v1.2 发布说明</div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+          <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
         </div>
         <div class="modal-body">
           本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。
@@ -115,7 +115,7 @@
 <button type="button" class="btn primary" data-position="center" data-toggle="modal"
 data-target="#positionModal">窗口中间</button>
 <button type="button" class="btn primary" data-position="0" data-toggle="modal"
-data-target="#positionModal">靠近上方</button>
+data-target="#positionModal">上方</button>
 <button type="button" class="btn primary" data-position="100px" data-toggle="modal"
 data-target="#positionModal">距离上方100px</button>
 
@@ -126,7 +126,7 @@ data-target="#positionModal">距离上方100px</button>
         <div class="modal-title">客户门户 v1.2 发布说明</div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+        <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
       </div>
       <div class="modal-body">
         本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。
@@ -170,7 +170,7 @@ data-target="#positionModal">距离上方100px</button>
           <div class="modal-title">客户门户 v1.2 发布说明</div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+          <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
         </div>
         <div class="modal-body">
           <h4>交付范围</h4><p>客户门户 v1.2 新增工单附件预览，支持直接查看图片和 PDF。客户可以在工单详情中补充材料，处理人员可以按上传时间查看历史附件。</p>
@@ -208,7 +208,7 @@ data-target="#sizeModal">全屏对话框</button>
         <div class="modal-title">客户门户 v1.2 发布说明</div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+        <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
       </div>
       <div class="modal-body">
         <h4>交付范围</h4><p>客户门户 v1.2 新增工单附件预览，支持直接查看图片和 PDF。客户可以在工单详情中补充材料，处理人员可以按上传时间查看历史附件。</p>
@@ -239,10 +239,10 @@ data-target="#sizeModal">全屏对话框</button>
   data-target="#customModal">点击打开</button>
 
   <div class="modal" id="customModal">
-    <div class="modal-dialog shadow size-sm bd-none">
+    <div class="modal-dialog shadow size-sm">
       <div class="modal-content">
         <div class="modal-actions top-1.5 right-1.5">
-          <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+          <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
         </div>
         <div class="modal-body">
           <p>验收报告已生成，可在项目文档库中查看。</p>
@@ -259,10 +259,10 @@ data-target="#sizeModal">全屏对话框</button>
   data-target="#customModal">点击打开</button>
 
 <div class="modal" id="customModal">
-  <div class="modal-dialog shadow size-sm bd-none">
+  <div class="modal-dialog shadow size-sm">
     <div class="modal-content">
       <div class="modal-actions top-1.5 right-1.5">
-        <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+        <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
       </div>
       <div class="modal-body">
         <p>验收报告已生成，可在项目文档库中查看。</p>
@@ -291,7 +291,7 @@ data-target="#sizeModal">全屏对话框</button>
           <div class="modal-title">客户门户 v1.2 发布说明</div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+          <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
         </div>
         <div class="modal-body">
             <p>本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。</p>
@@ -316,7 +316,7 @@ data-target="#sizeModal">全屏对话框</button>
           <div class="modal-title">客户门户 v1.2 发布说明</div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn square ghost" data-dismiss="modal"><span class="close"></span></button>
+        <button type="button" class="btn square ghost" aria-label="关闭对话框" data-dismiss="modal"><span class="close"></span></button>
       </div>
       <div class="modal-body">
           <p>本次更新支持工单附件预览，并优化了移动端图片上传。现有工单和附件将继续保留。</p>

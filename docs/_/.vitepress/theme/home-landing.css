@@ -30,6 +30,7 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
   right: 0;
   width: var(--home-glass-width);
   height: 1000px;
+  overflow: hidden;
   pointer-events: none;
   mask-image: linear-gradient(#000 45%, transparent 100%);
 }

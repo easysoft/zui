@@ -4,12 +4,13 @@ import {describe, expect, it} from 'vitest';
 import ts from 'typescript';
 
 const scripts = resolve('lib/dtable/docs/lib/components');
+const siteBase = new URL('https://example.test/zui/3/');
 
 // Read the actual documentation options without requiring the VitePress runtime.
 function loadScript(file: string): Record<string, unknown> {
     const {outputText} = ts.transpileModule(readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}});
     const compiled = {exports: {} as Record<string, unknown>};
-    const require = (id: string) => id === 'vitepress' ? {withBase: (url: string) => url} : loadScript(resolve(dirname(file), id));
+    const require = (id: string) => id === 'vitepress' ? {withBase: (url: string) => siteBase.pathname + url.slice(1)} : loadScript(resolve(dirname(file), id));
     new Function('require', 'module', 'exports', outputText)(require, compiled, compiled.exports);
     return compiled.exports;
 }
@@ -25,7 +26,10 @@ describe('documentation DTable example options', () => {
         const markdown = readFileSync(resolve(scripts, 'index.md'), 'utf8');
         const snippets = [...markdown.matchAll(/```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
         const page = pages.index;
-        const serialize = (value: unknown) => JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'function' ? '[function]' : item));
+        const serialize = (value: unknown, pageUrl: URL) => JSON.parse(JSON.stringify(value, (key, item) => {
+            if (key === 'managerAvatar') return new URL(item, pageUrl).href;
+            return typeof item === 'function' ? '[function]' : item;
+        }));
         for (const id of ['dtable-basic', 'dtable-advanced']) {
             const snippet = snippets.find(code => code.includes(`new zui.DTable('#${id}'`))!;
             expect(snippet).toContain(`<div id="${id}"></div>`);
@@ -35,7 +39,7 @@ describe('documentation DTable example options', () => {
                 copied = options;
             }});
             const preview = page.methods.getExampleOptions(id);
-            expect(serialize(copied)).toEqual(serialize(preview));
+            expect(serialize(copied, siteBase)).toEqual(serialize(preview, new URL('lib/components/dtable/', siteBase)));
             const getActions = (options: Record<string, unknown>) => (options.cols as {name: string; onRenderCell: (result: unknown[], info: unknown) => unknown}[]).find(col => col.name === 'actions')!;
             const row = {data: (preview.data as unknown[])[0]};
             expect(getActions(copied).onRenderCell([], {row, col: {name: 'actions'}})).toEqual(getActions(preview).onRenderCell([], {row, col: {name: 'actions'}}));

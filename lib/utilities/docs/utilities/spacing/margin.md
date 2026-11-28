@@ -15,7 +15,7 @@
     <tbody>
       <tr v-for="p in marginList" :key="p">
         <td class="font-mono">{{p}}</td>
-        <td><code>{{getPadding(p)}}</code></td>
+        <td><code>{{getMargin(p)}}</code></td>
       </tr>
     </tbody>
   </table>
@@ -27,7 +27,30 @@
 
 == 示例
 
-<Example class="row justify-around items-center">
+<Example>
+  <div class="row flex-wrap justify-around items-center gap-3">
+    <div class="inline-block ring ring-border-strong surface-strong rounded">
+      <div class="secondary w-16 h-16 rounded m-3"></div>
+    </div>
+    <div class="inline-block ring ring-border-strong surface-strong rounded">
+      <div class="secondary w-16 h-16 rounded mt-6"></div>
+    </div>
+    <div class="inline-block ring ring-border-strong surface-strong rounded">
+      <div class="secondary w-16 h-16 rounded mr-4"></div>
+    </div>
+    <div class="inline-block ring ring-border-strong surface-strong rounded">
+      <div class="secondary w-16 h-16 rounded mb-8"></div>
+    </div>
+    <div class="inline-block ring ring-border-strong surface-strong rounded">
+      <div class="secondary w-16 h-16 rounded ml-2"></div>
+    </div>
+  </div>
+</Example>
+
+== HTML
+
+```html
+<div class="row flex-wrap justify-around items-center gap-3">
   <div class="inline-block ring ring-border-strong surface-strong rounded">
     <div class="secondary w-16 h-16 rounded m-3"></div>
   </div>
@@ -43,25 +66,6 @@
   <div class="inline-block ring ring-border-strong surface-strong rounded">
     <div class="secondary w-16 h-16 rounded ml-2"></div>
   </div>
-</Example>
-
-== HTML
-
-```html
-<div class="inline-block ring ring-border-strong surface-strong rounded">
-  <div class="secondary w-16 h-16 rounded m-3"></div>
-</div>
-<div class="inline-block ring ring-border-strong surface-strong rounded">
-  <div class="secondary w-16 h-16 rounded mt-6"></div>
-</div>
-<div class="inline-block ring ring-border-strong surface-strong rounded">
-  <div class="secondary w-16 h-16 rounded mr-4"></div>
-</div>
-<div class="inline-block ring ring-border-strong surface-strong rounded">
-  <div class="secondary w-16 h-16 rounded mb-8"></div>
-</div>
-<div class="inline-block ring ring-border-strong surface-strong rounded">
-  <div class="secondary w-16 h-16 rounded ml-2"></div>
 </div>
 ```
 
@@ -78,9 +82,9 @@ const marginTypes = {
     mx: 'margin-left: {0}; margin-right: {0};',
     my: 'margin-top: {0}; margin-bottom: {0};',
 };
-const getPadding = (margin) => {
+const getMargin = (margin) => {
     const [type, value] = margin.split('-');
-    const cssValue = value === 'auto' ? 'auto' : (`${value === 'px' ? 1 : (4 * value)}px`);
+    const cssValue = value === 'auto' ? 'auto' : value === 'px' ? '1px' : `${value / 4}rem`;
     return marginTypes[type].replaceAll('{0}', cssValue);
 };
 </script>

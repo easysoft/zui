@@ -7,17 +7,18 @@
 :::: info 定义：
 
 ```ts
-function createDate(dateLike: string | number | Date): Date;
+function createDate(dateLike?: string | number | Date, forceNew?: boolean): Date;
 ```
 
 **参数**：
 
-* `dateLike`：日期时间对象或者日期时间字符串或者时间戳。
+* `dateLike`：日期对象、日期字符串或时间戳。省略时使用当前时间。
+* `forceNew`：传入日期对象时，设为 `true` 会创建副本，默认返回原对象。
 
 **返回值**：`Date`：日期时间对象。
 
 ::: tip 提示
-形如 `2026-09-17` 的纯日期字符串会按**本地时区的零点**解析（`Date` 构造函数本身会把这种字符串当作 UTC 零点，在 UTC 以西的时区会得到前一天）。带时间的字符串和时间戳按 `Date` 构造函数的规则处理。
+形如 `2026-09-17` 的纯日期字符串会按**本地时区的零点**解析（`Date` 构造函数本身会把这种字符串当作 UTC 零点，在 UTC 以西的时区会得到前一天）。纯数字字符串会转为数字。数值小于 `10000000000` 时按秒计算，其余数值按毫秒计算。
 :::
 
 ::::
@@ -29,14 +30,15 @@ function createDate(dateLike: string | number | Date): Date;
 ::: info **定义：**
 
 ```ts
-function addDate(dateLike: string | number | Date, value: number, unit: string): Date;
+type DurationType = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second';
+function addDate(dateLike: string | number | Date, value: number | string, unit?: DurationType): Date;
 ```
 
 **参数：**
 
 * `dateLike`：日期时间对象或者日期时间字符串或者时间戳；
-* `value`：增加的时间值；
-* `unit`：增加的时间单位，可选值为：`year`、`month`、`day`、`hour`、`minute`、`second`。
+* `value`：增加的时间值，可使用负数向前推算，也可使用带单位的字符串，如 `'2week'`；
+* `unit`：`value` 为数字时使用的时间单位，默认为 `day`。
 
 **返回值：** `Date`：日期时间对象。
 
@@ -49,35 +51,28 @@ function addDate(dateLike: string | number | Date, value: number, unit: string):
 ::: info **定义：**
 
 ```ts
-function formatDate(dateLike: string | number | Date, format = 'yyyy-MM-dd hh:mm', invalidDateValue = ''): string;
+function formatDate(dateLike: string | number | Date, format?: string | ((date: Date) => string), invalidDateValue?: string): string;
 ```
 
 **参数：**
 
 * `dateLike`：日期时间对象或者日期时间字符串或者时间戳；
-* `format`：格式化字符串，可选值为：`yyyy`、`MM`、`dd`、`hh`、`mm`、`ss`、`SSS`；
-* `invalidDateValue`：无效日期时间对象时的返回值。
+* `format`：默认模板为 `yyyy-MM-dd hh:mm`，也可传入接收日期并返回字符串的函数；
+* `invalidDateValue`：无效日期的返回值，默认为空字符串。
 
 **返回值：** `string`：格式化后的日期时间字符串。
 
 :::
 
-所有支持的格式化占位符包括：
+常用占位符如下。示例取本地时间 `2026-09-17T13:05:09.007`。
 
- * - `yyyy`，例如：`2018`，表示四位数字表示的年份
- * - `yy`，例如：`18`，表示两位数字表示的年份
- * - `MM`，例如：`07`，表示两位数字表示的月份，不足两位在起始用 0 填充
- * - `M`，例如：`10`，表示一位或两位数字表示的月份
- * - `dd`，例如：`05`，表示两位数字表示的日期，不足两位在起始用 0 填充
- * - `d`，例如：`5`，表示一位或两位数字表示的日期
- * - `hh`，例如：`08`，表示两位数字表示的小时，不足两位在起始用 0 填充
- * - `h`，例如：`8`，表示一位或两位数字表示的小时
- * - `mm`，例如：`03`，表示两位数字表示的分钟，不足两位在起始用 0 填充
- * - `m`，例如：`3`，表示一位或两位数字表示的分钟
- * - `ss`，例如：`05`，表示两位数字表示的秒数，不足两位在起始用 0 填充
- * - `s`，例如：`5`，表示一位或两位数字表示的秒数
- * - `S`，例如：`236`，表示毫秒数
- * - `SSS`，例如：`005`，表示毫秒数，不足 3 位在起始用 0 填充
+| 组成 | 占位符 | 对应结果 |
+| --- | --- | --- |
+| 年 | `yyyy`、`yy` | `2026`、`26` |
+| 月、日 | `MM`、`M`；`dd`、`d` | `09`、`9`；`17`、`17` |
+| 小时（0–23） | `hh`、`h` | `13`、`13` |
+| 分、秒 | `mm`、`m`；`ss`、`s` | `05`、`5`；`09`、`9` |
+| 毫秒 | `SSS`、`S` | `007`、`7` |
 
 ## 日期比较
 

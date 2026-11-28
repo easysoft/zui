@@ -62,7 +62,7 @@
 | `selector` | 事件是否仅能触发在符合指定选择器的内部元素上，相当于事件委托 |
 | `do` | 要执行的 JS 代码，可选 |
 | `call` | 要执行的回调函数，可选 |
-| `params` | 需要传递给 JS 代码的参数，多个参数使用 `,` 分隔，也可以通过 JSON 数组的形式指定 |
+| `params` | 传给 `call` 回调的参数。常量可用数组，引用内置参数时使用字符串，多个值用逗号和空格分隔 |
 | `if` | 在执行 JS 代码和回调函数之前进行判断，如果结果为 `false` 则不会执行 |
 | `once` | 是否只执行一次，默认 `false` |
 | `stop` | 是否阻止事件冒泡，相当于调用 `stopPropagation`，默认 `false` |
@@ -85,31 +85,31 @@
 == 示例
 
 <Example>
-  <button type="button" class="btn" zui-on-click="{call: 'console.log', params: ['事件', event]}">事件类型</button>
+  <button type="button" class="btn" zui-on-click="{call: 'alert', params: 'event.type'}">查看事件类型</button>
 </Example>
 
 == HTML
 
 ```html
-<button type="button" class="btn" zui-on-click="{call: 'console.log', params: ['事件', event]}">事件类型</button>
+<button type="button" class="btn" zui-on-click="{call: 'alert', params: 'event.type'}">查看事件类型</button>
 ```
 
 :::
 
-内置参数还可以直接用于 `do` 代码中和 `call` 回调函数定义中，例如：
+`do` 接受代码字符串，也可以在代码中读取 `event.type`。
 
 ::: tabs
 
 == 示例
 
 <Example>
-<button type="button" class="btn" zui-on-click="{do: alert('事件类型：' + event.type)}" data-on="click">显示事件类型</button>
+<button type="button" class="btn" zui-on-click="{do: 'zui.Messager.show(event.type)'}">显示事件类型</button>
 </Example>
 
 == HTML
 
 ```html
-<button type="button" class="btn" zui-on-click="{do: alert('事件类型：' + event.type)}" data-on="click">显示事件类型</button>
+<button type="button" class="btn" zui-on-click="{do: 'zui.Messager.show(event.type)'}">显示事件类型</button>
 ```
 
 :::

@@ -29,7 +29,6 @@
 
 <Example class="leading-7" background="light-circle">
   <div class="text-root">text-root 字体大小</div>
-  <div class="text-xs">text-xs 字体大小</div>
   <div class="text-sm">text-sm 字体大小</div>
   <div class="text-base">text-base 字体大小</div>
   <div class="text-md">text-md 字体大小</div>
@@ -44,7 +43,6 @@
 
 ```html
 <div class="text-root">text-root 字体大小</div>
-<div class="text-xs">text-xs 字体大小</div>
 <div class="text-sm">text-sm 字体大小</div>
 <div class="text-base">text-base 字体大小</div>
 <div class="text-md">text-md 字体大小</div>

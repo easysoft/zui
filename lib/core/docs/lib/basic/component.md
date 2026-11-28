@@ -67,7 +67,7 @@ const nav = new zui.Nav('#myNav', {
 
 ```html
 <nav id="myNav"></nav>
-<button id="myNavRenderBtn">重新渲染</button>
+<button id="myNavRenderBtn" type="button" class="btn">重新渲染</button>
 
 <script>
 const nav = new zui.Nav('#myNav', {
@@ -135,7 +135,7 @@ class Component {
      * @param element 组件对应的元素或用于获取对应元素的选择器。
      * @param options 组件的配置选项。
      */
-    constructor(element: HTMLElement | string, options: object);
+    constructor(element: HTMLElement | string, options?: object);
 
     /**
      * 渲染组件，可以选择在渲染组件时重新指定组件的部分配置。
@@ -170,7 +170,10 @@ class Component {
      * @param element 元素或元素选择器。
      * @param key 组件的唯一标识。
      */
-    static query(element: HTMLElement | string, key?: string): Component;
+    static get(element: HTMLElement | string, key?: string | number): Component | undefined;
+
+    /** 从当前元素沿祖先查找最近的匹配实例。 */
+    static query(element: HTMLElement | string, key?: string | number): Component | undefined;
 }
 ```
 

@@ -32,13 +32,13 @@
 == 示例
 
 <Example background="light-circle">
-  <div class="break-normal border canvas w-56" v-html="exampleText"></div>
+  <div class="break-normal border canvas w-56 max-w-full overflow-x-auto">{{exampleText}}</div>
 </Example>
 
 == HTML
 
 ```html
-<div class="break-normal border canvas w-56">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
+<div class="break-normal border canvas w-56 max-w-full overflow-x-auto">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
   客户门户附件预览验收报告，包含图片、PDF 和移动端上传的检查结果。</div>
 ```
 
@@ -53,13 +53,13 @@
 == 示例
 
 <Example background="light-circle">
-  <div class="break-words border canvas w-56" v-html="exampleText"></div>
+  <div class="break-words border canvas w-56 max-w-full overflow-x-auto">{{exampleText}}</div>
 </Example>
 
 == HTML
 
 ```html
-<div class="break-words border canvas w-56">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
+<div class="break-words border canvas w-56 max-w-full overflow-x-auto">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
   客户门户附件预览验收报告，包含图片、PDF 和移动端上传的检查结果。</div>
 ```
 
@@ -74,13 +74,13 @@
 == 示例
 
 <Example background="light-circle">
-  <div class="break-all border canvas w-56" v-html="exampleText"></div>
+  <div class="break-all border canvas w-56 max-w-full overflow-x-auto">{{exampleText}}</div>
 </Example>
 
 == HTML
 
 ```html
-<div class="break-all border canvas w-56">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
+<div class="break-all border canvas w-56 max-w-full overflow-x-auto">CustomerPortalAttachmentPreviewAcceptanceReport20260924.pdf
   客户门户附件预览验收报告，包含图片、PDF 和移动端上传的检查结果。</div>
 ```
 

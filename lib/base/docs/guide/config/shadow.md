@@ -5,23 +5,23 @@
 阴影能让界面元素更加具有层次感，在 ZUI 中预设了一系列的阴影，具体如下：
 
 <Example background="light-grid" class="space-y-6">
-  <div class="gap-4 row">
-    <div class="font-bold w-14 muted">预览</div>
-    <div class="w-20 font-bold muted">阴影名称</div>
-    <div class="font-bold w-28 muted">CSS 变量名</div>
+  <div class="shadow-row shadow-head">
+    <div class="font-bold muted">预览</div>
+    <div class="font-bold muted">阴影名称</div>
+    <div class="font-bold muted">CSS 变量名</div>
     <div class="font-bold muted">box-shadow 实际值</div>
   </div>
-  <div v-for="shadow in shadowList" :key="shadow.code" class="items-center gap-4 row">
+  <div v-for="shadow in shadowList" :key="shadow.code" class="shadow-row">
     <CopyCode
-      :class="`flex-none bg-canvas hover-scale mx-auto w-14 h-14 ${shadow.code === 'DEFAULT' ? 'shadow' : `shadow-${shadow.code}`}`"
+      :class="`bg-canvas hover-scale w-14 h-14 ${shadow.code === 'DEFAULT' ? 'shadow' : `shadow-${shadow.code}`}`"
       :code="shadow.code === 'DEFAULT' ? 'shadow' : `shadow-${shadow.code}`"
       :tip="`.${shadow.code === 'DEFAULT' ? 'shadow' : `shadow-${shadow.code}`}`"
       :id="`example-shadow-${shadow.code}`"
       copyTip="已复制类名"
     />
-    <div class="flex-none w-20 mt-2 font-bold">{{shadow.name}}</div>
-    <CopyCode class="flex-none mt-1 font-mono text-sm w-28" :code="shadow.code === 'DEFAULT' ? '--shadow' : `--shadow-${shadow.code}`" copyTip="已复制变量名">{{shadow.code === 'DEFAULT' ? '--shadow' : `--shadow-${shadow.code}`}}</CopyCode>
-    <div class="flex-auto" data-toggle="tooltip" data-title="实际值">
+    <div class="font-bold">{{shadow.name}}</div>
+    <CopyCode class="font-mono text-sm" :code="shadow.code === 'DEFAULT' ? '--shadow' : `--shadow-${shadow.code}`" copyTip="已复制变量名">{{shadow.code === 'DEFAULT' ? '--shadow' : `--shadow-${shadow.code}`}}</CopyCode>
+    <div class="shadow-value">
       <CssPropValue
         class="font-mono text-sm muted"
         :target="`#example-shadow-${shadow.code}`"
@@ -115,3 +115,25 @@ const shadowList = [
     {code: '2xl', name: '2x 超大阴影'},
 ];
 </script>
+
+
+<style scoped>
+.shadow-row {
+  display: grid;
+  grid-template-columns: 3.5rem 5rem 7rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .shadow-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr) 7rem;
+    gap: 0.5rem;
+  }
+  .shadow-head > :last-child {
+    display: none;
+  }
+  .shadow-value {
+    grid-column: 1 / -1;
+  }
+}
+</style>

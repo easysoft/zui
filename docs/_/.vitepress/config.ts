@@ -12,6 +12,7 @@ const base = process.env.BASE_PATH ?? '/';
 // Social crawlers require an absolute image URL.
 const shareImage = `${process.env.SITE_ORIGIN ?? 'https://easysoft.github.io'}${base}og-image.png`;
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+const preparedLibs = new Set(zuiLibs.map(lib => lib.zui.name));
 
 /** Define vitepress config */
 export default defineConfig({
@@ -49,6 +50,14 @@ export default defineConfig({
         defaultHighlightLang: 'html',
         config(md) {
             md.use(tabsMarkdownPlugin);
+            md.core.ruler.before('normalize', 'zui-optional-previews', (state) => {
+                if (state.env.relativePath === 'lib/previews.md') {
+                    state.src = state.src.replace(
+                        /^<!-- zui-if-lib: ([\w-]+) -->\r?\n([\s\S]*?)^<!-- zui-endif -->\r?\n/gm,
+                        (_, name, preview) => preparedLibs.has(name) ? preview : '',
+                    );
+                }
+            });
             // Expand before parsing so the catalog also reaches the local search index.
             md.core.ruler.before('normalize', 'zui-component-overview', (state) => {
                 if (state.src.includes('<!-- zui-component-overview -->')) {

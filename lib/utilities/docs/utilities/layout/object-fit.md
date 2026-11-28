@@ -23,6 +23,8 @@
 
 ## 效果展示
 
+复制示例时，将 [favicon.svg](/favicon.svg) 放在 HTML 文件旁，或将 `src` 换成自己的图片路径。
+
 ### 包含
 
 使用工具类 `object-contain` 调整元素内容的大小，使其保持在容器内。
@@ -32,7 +34,7 @@
 
 <Example padding="p-0">
   <div class="surface">
-    <img src="/favicon.svg" class="object-contain h-48 w-full">
+    <img src="/favicon.svg" alt="ZUI 标志" class="object-contain h-48 w-full">
   </div>
 </Example>
 
@@ -40,7 +42,7 @@
 
 ```html
 <div class="surface">
-  <img src="/favicon.svg" class="object-contain h-48 w-full">
+  <img src="favicon.svg" alt="ZUI 标志" class="object-contain h-48 w-full">
 </div>
 ```
 
@@ -55,7 +57,7 @@
 
 <Example padding="p-0">
   <div class="surface">
-    <img src="/favicon.svg" class="object-cover h-48 w-full">
+    <img src="/favicon.svg" alt="ZUI 标志" class="object-cover h-48 w-full">
   </div>
 </Example>
 
@@ -63,7 +65,7 @@
 
 ```html
 <div class="surface">
-  <img src="/favicon.svg" class="object-cover h-48 w-full">
+  <img src="favicon.svg" alt="ZUI 标志" class="object-cover h-48 w-full">
 </div>
 ```
 :::
@@ -77,7 +79,7 @@
 
 <Example padding="p-0">
   <div class="surface">
-    <img src="/favicon.svg" class="object-fill h-48 w-full">
+    <img src="/favicon.svg" alt="ZUI 标志" class="object-fill h-48 w-full">
   </div>
 </Example>
 
@@ -85,7 +87,7 @@
 
 ```html
 <div class="surface">
-  <img src="/favicon.svg" class="object-fill h-48 w-full">
+  <img src="favicon.svg" alt="ZUI 标志" class="object-fill h-48 w-full">
 </div>
 ```
 
@@ -100,7 +102,7 @@
 
 <Example padding="p-0">
   <div class="surface">
-    <img src="/favicon.svg" class="object-none h-48 w-full">
+    <img src="/favicon.svg" alt="ZUI 标志" class="object-none h-48 w-full">
   </div>
 </Example>
 
@@ -108,7 +110,7 @@
 
 ```html
 <div class="surface">
-  <img src="/favicon.svg" class="object-none h-48 w-full">
+  <img src="favicon.svg" alt="ZUI 标志" class="object-none h-48 w-full">
 </div>
 ```
 
@@ -123,7 +125,7 @@
 
 <Example padding="p-0">
   <div class="surface">
-    <img src="/favicon.svg" class="object-scale-down h-48 w-full">
+    <img src="/favicon.svg" alt="ZUI 标志" class="object-scale-down h-48 w-full">
   </div>
 </Example>
 
@@ -131,7 +133,7 @@
 
 ```html
 <div class="surface">
-  <img src="/favicon.svg" class="object-scale-down h-48 w-full">
+  <img src="favicon.svg" alt="ZUI 标志" class="object-scale-down h-48 w-full">
 </div>
 ```
 :::

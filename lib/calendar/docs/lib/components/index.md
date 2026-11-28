@@ -66,7 +66,7 @@ const calendar = new zui.Calendar(element, options);
 
 ## 头部与操作栏
 
-通过 `headerTitle` 设置标题，通过 `headerActions` 配置头部右侧的操作按钮（基于 [工具栏](/lib/components/toolbar/) ）。
+通过 `headerTitle` 设置标题，通过 `headerActions` 配置头部右侧的操作按钮（基于[工具栏](/lib/components/toolbar/)）。点击“今日安排”可查看示例会议的时间。
 
 ::: tabs
 
@@ -78,8 +78,7 @@ const calendar = new zui.Calendar(element, options);
     :options="{
         headerTitle: '团队日历',
         headerActions: [
-            {text: '导出'},
-            {text: '新建日程', btnType: 'primary'},
+            {text: '今日安排', btnType: 'primary', onClick: showSchedule},
         ],
         events: [
             {id: '1', title: '移动端工单需求评审', start: new Date().setHours(9, 30, 0, 0)},
@@ -91,14 +90,17 @@ const calendar = new zui.Calendar(element, options);
 == HTML
 
 ```html
+<style>
+#calendarHeader .calendar-header { flex-wrap: wrap; }
+</style>
+
 <div id="calendarHeader"></div>
 
 <script>
 new zui.Calendar('#calendarHeader', {
     headerTitle: '团队日历',
     headerActions: [
-        {text: '导出'},
-        {text: '新建日程', btnType: 'primary'},
+        {text: '今日安排', btnType: 'primary', onClick: () => zui.Messager.show('09:30 · 移动端工单需求评审')},
     ],
     events: [
         {id: '1', title: '移动端工单需求评审', start: new Date().setHours(9, 30, 0, 0)},
@@ -360,3 +362,13 @@ type CalendarCategory = {
 | 变量 | 作用 | 默认值 |
 | --- | --- | --- |
 | `--calendar-event-color` | 事件项的默认主题色 | `var(--color-primary-500)` |
+
+<script setup>
+function showSchedule() {
+    window.zui.Messager.show('09:30 · 移动端工单需求评审');
+}
+</script>
+
+<style scoped>
+#calendarHeader :deep(.calendar-header) { flex-wrap: wrap; }
+</style>

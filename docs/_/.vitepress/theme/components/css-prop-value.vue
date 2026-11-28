@@ -3,7 +3,9 @@
 </template>
 
 <script setup lang="ts">
-import {onMounted, onBeforeUnmount, nextTick, ref, computed} from 'vue';
+import {onMounted, onBeforeUnmount, nextTick, ref, computed, watch} from 'vue';
+import {useData} from 'vitepress';
+import {theme} from '../theme-state';
 
 const props = defineProps<{
   prop: string,
@@ -13,6 +15,7 @@ const props = defineProps<{
   fake?: string,
 }>();
 
+const {isDark} = useData();
 const value = ref<string>();
 const ele = ref<HTMLElement>();
 const display = computed(() => {
@@ -67,6 +70,12 @@ async function updateValue() {
     }
   }
 }
+
+watch([theme, isDark], () => {
+  if (stylesheet?.sheet) {
+    void updateValue();
+  }
+}, {flush: 'post'});
 
 onMounted(() => {
   stylesheet = document.querySelector<HTMLLinkElement>('#zui-stylesheet');

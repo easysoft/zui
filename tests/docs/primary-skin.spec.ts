@@ -37,7 +37,7 @@ for (const mode of ['light', 'dark'] as const) {
             await page.keyboard.press('Enter');
             await expect(page.locator('.messager').filter({hasText: '你好，ZUI！'})).toBeVisible();
 
-            const themes = page.getByRole('group', {name: '换个主题试试'});
+            const themes = page.getByRole('group', {name: '主题', exact: true});
             await themes.getByRole('button', {name: '应用森林绿主题'}).click();
             await expect(message).toHaveCSS('background-color', 'rgb(53, 100, 75)');
             await themes.getByRole('button', {name: '应用ZUI 蓝主题'}).click();

@@ -3,6 +3,7 @@ import {expect, test} from '@playwright/test';
 test('ZUI-DOC-009: component navigation starts with task groups and exposes the current button', async ({page, baseURL}) => {
     const libraries = await (await page.request.get(new URL('zui-libs.json', baseURL).href)).json() as {name: string}[];
     const hasFontIcons = libraries.some(lib => lib.name === '@zui/icons');
+    const hasVTable = libraries.some(lib => lib.name === '@zui/vtable');
     await page.setViewportSize({width: 1280, height: 720});
     await page.goto('lib/components/button/');
     const sidebar = page.locator('.VPSidebar');
@@ -24,11 +25,13 @@ test('ZUI-DOC-009: component navigation starts with task groups and exposes the 
     for (const [name, href] of [
         ['数据表格', /\/lib\/components\/dtable\/(?:index\.html)?$/],
         ['数据表格插件', /\/lib\/components\/dtable\/plugins\.html$/],
-        ['高级表格', /\/lib\/components\/vtable\/(?:index\.html)?$/],
     ] as const) {
         await expect(sidebar.getByRole('link', {name, exact: true})).toHaveCount(1);
         await expect(data.getByRole('link', {name, exact: true})).toHaveAttribute('href', href);
     }
+    const vtable = data.getByRole('link', {name: /^高级表格(?:\s*DEV)?$/});
+    await expect(vtable).toHaveCount(hasVTable ? 1 : 0);
+    if (hasVTable) await expect(vtable).toHaveAttribute('href', /\/lib\/components\/vtable\/(?:index\.html)?$/);
 });
 
 test('ZUI-DOC-009: client navigation opens the new current group and preserves manually opened groups', async ({page}) => {
@@ -90,15 +93,18 @@ test('ZUI-DOC-009: mobile menu reveals the current helper without taking over ma
     await menu.press('Enter');
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(current).toBeInViewport({ratio: 1});
+    const gapBelow = await current.evaluate((link) => {
+        const sidebar = link.closest('.VPSidebar')!;
+        return sidebar.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom;
+    });
+    expect(gapBelow).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeReopen);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(menu).toBeFocused();
 });
 
-test('ZUI-DOC-009: component overview provides grouped document links with purpose descriptions', async ({page, baseURL}) => {
-    const libraries = await (await page.request.get(new URL('zui-libs.json', baseURL).href)).json() as {name: string}[];
-    const entryCount = libraries.some(lib => lib.name === '@zui/icons') ? 70 : 69;
+test('ZUI-DOC-009: component overview provides grouped document links with purpose descriptions', async ({page}) => {
     await page.goto('lib/components/button/');
     const overviewLink = page.locator('.VPSidebar').getByRole('link', {name: '组件总览', exact: true});
     await expect(overviewLink).toHaveCount(1);
@@ -112,6 +118,9 @@ test('ZUI-DOC-009: component overview provides grouped document links with purpo
     await expect(groups.locator('h2')).toHaveText([
         '基础控件', '表单与输入', '导航与菜单', '数据展示', '布局与交互', '反馈与浮层',
     ]);
+    const sidebarPaths = await page.locator('.VPSidebarItem.level-0.collapsible a.link').evaluateAll(links =>
+        links.map(link => (link as HTMLAnchorElement).pathname.replace(/\/index\.html$/, '/')).sort());
+    const entryCount = sidebarPaths.length;
     const descriptions = groups.locator('.component-overview-description');
     await expect(descriptions).toHaveCount(entryCount);
     await expect(groups.locator(':scope > ul > li > a[href]')).toHaveCount(entryCount);
@@ -126,6 +135,7 @@ test('ZUI-DOC-009: component overview provides grouped document links with purpo
         };
     }));
     expect(new Set(entries.map(entry => entry.url)).size).toBe(entryCount);
+    expect(entries.map(entry => new URL(entry.url).pathname.replace(/\/index\.html$/, '/')).sort()).toEqual(sidebarPaths);
     for (const entry of entries) {
         expect(entry.linkCount, entry.description).toBe(1);
         expect(entry.name, entry.url).toBeTruthy();

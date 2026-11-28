@@ -7,12 +7,13 @@
 <Example class="flex flex-wrap gap-6 p-6">
   <div v-for="item in blurList" :key="item">
     <StyleTile
+      noHover
       :tileClass="['w-16 h-16', item]"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>
@@ -24,12 +25,13 @@
 <Example class="flex flex-wrap gap-6 p-6">
   <div v-for="item in grayList" :key="item">
     <StyleTile
+      noHover
       :tileClass="['w-16 h-16', item]"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>
@@ -41,12 +43,13 @@
 <Example class="flex flex-wrap gap-6 p-6">
   <div v-for="item in dropShadowList" :key="item">
     <StyleTile
+      noHover
       :tileClass="['w-32 h-16', item]"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img :class="['w-16', item]" src="/favicon.svg">
+      <img class="w-16" src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>
@@ -58,11 +61,13 @@
 <Example class="flex flex-wrap gap-6 p-6">
   <div v-for="item in bgBlurList" :key="item">
     <StyleTile
-      :tileClass="['w-32 h-32 bg-contain', item]"
+      noHover
+      tileClass="w-32 h-32 bg-contain"
+      noNameClass
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
-      :tileStyle="{backgroundImage: 'url(/favicon.svg)'}"
+      :tileStyle="{backgroundImage: `url(${withBase('/favicon.svg')})`}"
     >
       <span :class="['w-16 h-16 bg-white bg-opacity-30', item]"></span>
     </StyleTile>
@@ -75,16 +80,18 @@
 
 <Example class="flex flex-wrap gap-6 p-6">
   <StyleTile
-    :tileClass="['w-16 h-16', 'filter-none']"
-    :name="'filter-none'"
-    :labelClass="['text-center', 'filter-none' ? 'font-mono text-sm' : '']"
-    :label="'filter-none' || '原始'"
+    noHover
+    tileClass="w-16 h-16"
+    name="filter-none"
+    labelClass="text-center font-mono text-sm"
+    label="filter-none"
   >
-    <img src="/favicon.svg">
+    <img src="/favicon.svg" alt="">
   </StyleTile>
 </Example>
 
 <script setup>
+    import {withBase} from 'vitepress';
     const blurList = [
         '',
         'blur-none',

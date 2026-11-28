@@ -13,12 +13,14 @@
 == 示例
 
 <Example>
-  <menu id="draggableBasic" class="col gap-2 w-48">
-    <li draggable="true" class="item ring rounded p-2 canvas cursor-move">梳理客户反馈</li>
-    <li draggable="true" class="item ring rounded p-2 canvas cursor-move">确认交付范围</li>
-    <li draggable="true" class="item ring rounded p-2 canvas cursor-move">编写验收用例</li>
-    <li draggable="true" class="item ring rounded p-2 canvas cursor-move">安排发布评审</li>
-  </menu>
+  <ZUI id="draggableBasic" use="Draggable" :options="{onDrop: insertBeforeTarget}">
+    <menu class="col gap-2 w-48">
+      <li draggable="true" class="item ring rounded p-2 canvas cursor-move">梳理客户反馈</li>
+      <li draggable="true" class="item ring rounded p-2 canvas cursor-move">确认交付范围</li>
+      <li draggable="true" class="item ring rounded p-2 canvas cursor-move">编写验收用例</li>
+      <li draggable="true" class="item ring rounded p-2 canvas cursor-move">安排发布评审</li>
+    </menu>
+  </ZUI>
 </Example>
 
 == HTML
@@ -52,21 +54,21 @@ new zui.Draggable('#draggableBasic', {
 
 == 示例
 
-<Example class="row gap-6 items-start">
-  <div id="draggableTarget" class="row gap-6 items-start">
+<Example>
+  <ZUI id="draggableTarget" use="Draggable" :options="{target: '#draggableDropZone', onDrop: appendToTarget}" class="row flex-wrap gap-6 items-start">
     <div class="col gap-2 w-32">
       <div draggable="true" class="item ring rounded p-2 canvas cursor-move text-center">需求说明.pdf</div>
       <div draggable="true" class="item ring rounded p-2 canvas cursor-move text-center">验收清单.xlsx</div>
       <div draggable="true" class="item ring rounded p-2 canvas cursor-move text-center">发布说明.txt</div>
     </div>
     <div id="draggableDropZone" class="col gap-2 center w-40 h-40 ring rounded text-muted">发布资料：拖放文件到此处</div>
-  </div>
+  </ZUI>
 </Example>
 
 == HTML
 
 ```html
-<div id="draggableTarget" class="row gap-6 items-start">
+<div id="draggableTarget" class="row flex-wrap gap-6 items-start">
   <div class="col gap-2 w-32">
     <div draggable="true" class="item ring rounded p-2 canvas cursor-move text-center">需求说明.pdf</div>
     <div draggable="true" class="item ring rounded p-2 canvas cursor-move text-center">验收清单.xlsx</div>
@@ -96,20 +98,22 @@ new zui.Draggable('#draggableTarget', {
 == 示例
 
 <Example>
-  <menu id="draggableHandle" class="col gap-2 w-56">
-    <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
-      <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
-      <span>工单查询优化</span>
-    </li>
-    <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
-      <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
-      <span>附件在线预览</span>
-    </li>
-    <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
-      <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
-      <span>消息提醒设置</span>
-    </li>
-  </menu>
+  <ZUI id="draggableHandle" use="Draggable" :options="{handle: '.drag-handle', onDrop: insertBeforeTarget}">
+    <menu class="col gap-2 w-56">
+      <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
+        <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
+        <span>工单查询优化</span>
+      </li>
+      <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
+        <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
+        <span>附件在线预览</span>
+      </li>
+      <li draggable="true" class="item ring rounded canvas row items-center gap-2 pr-2">
+        <span class="drag-handle center w-8 h-8 cursor-move text-muted" aria-hidden="true"><i class="i-move"></i></span>
+        <span>消息提醒设置</span>
+      </li>
+    </menu>
+  </ZUI>
 </Example>
 
 == HTML
@@ -254,48 +258,14 @@ const draggable = new Draggable('#list', {
 const draggable = new zui.Draggable('#list', options);
 ```
 
-<script>
-export default {
-    mounted() {
-        onZUIReady(() => {
-            new zui.Draggable('#draggableBasic', {
-                onDrop(event, dragElement, dropElement) {
-                    if (dragElement !== dropElement) {
-                        dropElement.parentNode.insertBefore(dragElement, dropElement);
-                    }
-                },
-            });
+<script setup>
+function insertBeforeTarget(event, dragElement, dropElement) {
+    if (dragElement !== dropElement) {
+        dropElement.parentNode.insertBefore(dragElement, dropElement);
+    }
+}
 
-            new zui.Draggable('#draggableTarget', {
-                target: '#draggableDropZone',
-                onDrop(event, dragElement, dropElement) {
-                    dropElement.appendChild(dragElement);
-                },
-            });
-
-            new zui.Draggable('#draggableHandle', {
-                handle: '.drag-handle',
-                onDrop(event, dragElement, dropElement) {
-                    if (dragElement !== dropElement) {
-                        dropElement.parentNode.insertBefore(dragElement, dropElement);
-                    }
-                },
-            });
-        });
-    },
-};
+function appendToTarget(event, dragElement, dropElement) {
+    dropElement.appendChild(dragElement);
+}
 </script>
-
-<style>
-.is-dragging {
-  opacity: 0.4;
-}
-.is-droppable {
-  outline: 1px dashed var(--color-primary-400);
-  outline-offset: 2px;
-}
-.is-dropping {
-  background-color: var(--color-primary-100);
-  border-color: var(--color-primary-500);
-}
-</style>

@@ -32,14 +32,14 @@
 
 ## 多组按钮
 
-使用 [CSS 工具类](/utilities/) `.row` 搭配  `.gap-*` 实现多组按钮效果。
+用 [CSS 工具类](/utilities/) `.row` 横向排列按钮组，`.gap-*` 设置组间距，`.flex-wrap` 让按钮组在空间不足时整组换行。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <div class="row gap-3">
+  <div class="row flex-wrap gap-3">
     <div class="btn-group">
       <button type="button" class="btn">剪切</button>
       <button type="button" class="btn">复制</button>
@@ -58,7 +58,7 @@
 == HTML
 
 ```html
-<div class="flex gap-3">
+<div class="row flex-wrap gap-3">
   <div class="btn-group">
     <button type="button" class="btn">剪切</button>
     <button type="button" class="btn">复制</button>
@@ -229,7 +229,7 @@
 <Example class="flex gap-4">
   <div class="btn-group">
     <button type="button" class="btn"><span class="text">创建项目</span></button>
-    <button type="button" class="btn btn-caret" data-toggle="dropdown" data-target="#dropdownExample" data-placement="bottom-end"><span class="caret"></span></button>
+    <button type="button" class="btn btn-caret" aria-label="更多操作" data-toggle="dropdown" data-target="#dropdownExample" data-placement="bottom-end"><span class="caret"></span></button>
   </div>
   <div class="dropdown-menu" id="dropdownExample">
     <menu class="menu menu-context">
@@ -244,7 +244,7 @@
 ```html
 <div class="btn-group">
   <button type="button" class="btn"><span class="text">创建项目</span></button>
-  <button type="button" class="btn btn-caret" data-toggle="dropdown" data-target="#dropdownExample" data-placement="bottom-end"><span class="caret"></span></button>
+  <button type="button" class="btn btn-caret" aria-label="更多操作" data-toggle="dropdown" data-target="#dropdownExample" data-placement="bottom-end"><span class="caret"></span></button>
 </div>
 <div class="dropdown-menu" id="dropdownExample">
   <menu class="menu menu-context">
@@ -258,7 +258,7 @@
 
 ## CSS 类
 
-按钮提供了如下 CSS 类：
+按钮组提供了如下 CSS 类：
 
 | 类        | 类型           | 作用  |
 | ------------- |:-------------:| ----- |

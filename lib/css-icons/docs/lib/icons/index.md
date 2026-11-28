@@ -156,12 +156,12 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 <Example class="flex items-center gap-3">
   <span class="toggle-icon-collapse"></span>
   <span class="toggle-icon-expand"></span>
-  <button type="button" class="btn is-collapsed"><span class="toggle-icon"></span></button>
-  <button type="button" class="btn is-expanded"><span class="toggle-icon"></span></button>
+  <button type="button" class="btn is-collapsed" aria-label="展开状态" aria-pressed="false" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon"></span></button>
+  <button type="button" class="btn is-expanded" aria-label="展开状态" aria-pressed="true" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon"></span></button>
   <span class="toggle-icon-collapse rounded-full"></span>
   <span class="toggle-icon-expand rounded-full"></span>
-  <button type="button" class="btn is-collapsed"><span class="toggle-icon rounded-full"></span></button>
-  <button type="button" class="btn is-expanded"><span class="toggle-icon rounded-full"></span></button>
+  <button type="button" class="btn is-collapsed" aria-label="展开状态" aria-pressed="false" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon rounded-full"></span></button>
+  <button type="button" class="btn is-expanded" aria-label="展开状态" aria-pressed="true" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon rounded-full"></span></button>
 </Example>
 
 == HTML
@@ -169,13 +169,13 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 ```html
 <span class="toggle-icon-collapse"></span>
 <span class="toggle-icon-expand"></span>
-<button type="button" class="btn is-collapsed"><span class="toggle-icon"></span></button>
-<button type="button" class="btn is-expanded"><span class="toggle-icon"></span></button>
+<button type="button" class="btn is-collapsed" aria-label="展开状态" aria-pressed="false" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon"></span></button>
+<button type="button" class="btn is-expanded" aria-label="展开状态" aria-pressed="true" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon"></span></button>
 
 <span class="toggle-icon-collapse rounded-full"></span>
 <span class="toggle-icon-expand rounded-full"></span>
-<button type="button" class="btn is-collapsed"><span class="toggle-icon rounded-full"></span></button>
-<button type="button" class="btn is-expanded"><span class="toggle-icon rounded-full"></span></button>
+<button type="button" class="btn is-collapsed" aria-label="展开状态" aria-pressed="false" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon rounded-full"></span></button>
+<button type="button" class="btn is-expanded" aria-label="展开状态" aria-pressed="true" zui-on-click="$element.toggleClass('is-expanded is-collapsed').attr('aria-pressed', String($element.hasClass('is-expanded')))"><span class="toggle-icon rounded-full"></span></button>
 ```
 
 :::
@@ -329,16 +329,16 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 == 示例
 
 <Example class="flex items-center gap-4">
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-up" style="left: 50%"></span>
   </div>
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-down" style="left: 50%"></span>
   </div>
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-left" style="top: 50%"></span>
   </div>
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-right" style="top: 50%"></span>
   </div>
 </Example>
@@ -346,7 +346,7 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 == HTML
 
 ```html
-<div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+<div class="relative w-24 h-16 rounded border bg-surface">
   <span class="arrow arrow-up" style="left: 50%"></span>
 </div>
 ```
@@ -360,13 +360,13 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 == 示例
 
 <Example class="flex items-center gap-4">
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-down" style="left: 50%; --arrow-size: 5px"></span>
   </div>
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-down" style="left: 50%; --arrow-size: 10px"></span>
   </div>
-  <div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+  <div class="relative w-24 h-16 rounded border bg-surface">
     <span class="arrow arrow-down" style="left: 50%; --arrow-size: 16px"></span>
   </div>
 </Example>
@@ -374,7 +374,7 @@ Preact 源码还可以直接传入 SVG VNode；图标会保留 SVG 的形状、�
 == HTML
 
 ```html
-<div class="-relative -w-24 -h-16 -rounded -border -border-[--color-border] -bg-surface">
+<div class="relative w-24 h-16 rounded border bg-surface">
   <span class="arrow arrow-down" style="left: 50%; --arrow-size: 10px"></span>
 </div>
 ```

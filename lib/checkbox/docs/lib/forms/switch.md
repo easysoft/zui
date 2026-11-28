@@ -14,8 +14,8 @@
     <label for="darkModeExample1">深色模式</label>
   </div>
   <div class="switch">
-    <input type="checkbox" disabled="disabled">
-    <label>短信提醒（需绑定手机）</label>
+    <input type="checkbox" disabled id="smsSwitch">
+    <label for="smsSwitch">短信提醒（需绑定手机）</label>
   </div>
 </Example>
 
@@ -27,8 +27,8 @@
   <label for="darkModeExample1">深色模式</label>
 </div>
 <div class="switch">
-  <input type="checkbox" disabled="disabled">
-  <label>短信提醒（需绑定手机）</label>
+  <input type="checkbox" disabled id="smsSwitch">
+  <label for="smsSwitch">短信提醒（需绑定手机）</label>
 </div>
 ```
 
@@ -126,7 +126,7 @@
 
 ### 内联列表
 
-通过将多个开关放置在 `.check-list` 中，可以实现一个开关内联列表：
+将多个开关放在 `.check-list-inline` 中，可让它们在同一行排列。
 
 ::: tabs
 

@@ -141,7 +141,7 @@ const dropdown = new zui.Dropdown('#myDropdownBtn', {
 
 == 示例
 
-<Example class="flex">
+<Example class="flex flex-wrap gap-4">
   <div v-for="item in 3" class="flex-1">
     <div class="font-bold pb-4">
       {{'data-arrow = ' + 4*item }}
@@ -158,24 +158,35 @@ const dropdown = new zui.Dropdown('#myDropdownBtn', {
 == HTML
 
 ```html
-<button class="btn" type="button" data-toggle="dropdown" data-arrow="4">文件操作 <span class="caret"></span></button>
-<menu class="dropdown-menu menu">
-  <li class="menu-item"><a>复制链接</a></li>
-  <li class="menu-item"><a>重命名</a></li>
-  <li class="menu-item"><a>导出文件</a></li>
-</menu>
-<button class="btn" type="button" data-toggle="dropdown" data-arrow="8">文件操作 <span class="caret"></span></button>
-<menu class="dropdown-menu menu">
-  <li class="menu-item"><a>复制链接</a></li>
-  <li class="menu-item"><a>重命名</a></li>
-  <li class="menu-item"><a>导出文件</a></li>
-</menu>
-<button class="btn" type="button" data-toggle="dropdown" data-arrow="12">文件操作 <span class="caret"></span></button>
-<menu class="dropdown-menu menu">
-  <li class="menu-item"><a>复制链接</a></li>
-  <li class="menu-item"><a>重命名</a></li>
-  <li class="menu-item"><a>导出文件</a></li>
-</menu>
+<div class="flex flex-wrap gap-4">
+  <div class="flex-1">
+    <div class="font-bold pb-4">data-arrow = 4</div>
+    <button class="btn" type="button" data-toggle="dropdown" data-arrow="4">文件操作 <span class="caret"></span></button>
+    <menu class="dropdown-menu menu">
+      <li class="menu-item"><a>复制链接</a></li>
+      <li class="menu-item"><a>重命名</a></li>
+      <li class="menu-item"><a>导出文件</a></li>
+    </menu>
+  </div>
+  <div class="flex-1">
+    <div class="font-bold pb-4">data-arrow = 8</div>
+    <button class="btn" type="button" data-toggle="dropdown" data-arrow="8">文件操作 <span class="caret"></span></button>
+    <menu class="dropdown-menu menu">
+      <li class="menu-item"><a>复制链接</a></li>
+      <li class="menu-item"><a>重命名</a></li>
+      <li class="menu-item"><a>导出文件</a></li>
+    </menu>
+  </div>
+  <div class="flex-1">
+    <div class="font-bold pb-4">data-arrow = 12</div>
+    <button class="btn" type="button" data-toggle="dropdown" data-arrow="12">文件操作 <span class="caret"></span></button>
+    <menu class="dropdown-menu menu">
+      <li class="menu-item"><a>复制链接</a></li>
+      <li class="menu-item"><a>重命名</a></li>
+      <li class="menu-item"><a>导出文件</a></li>
+    </menu>
+  </div>
+</div>
 ```
 
 :::
@@ -428,7 +439,7 @@ const dropdown = new zui.Dropdown('#dropdownToggle', {
 
 ## 标题和分割线
 
-在 `.dropdown-menu` 内 `li` 标签使用 `.dropdown-header`类 来显示标题，使用 `.divider` 来创建分割线。
+在菜单的 `<li>` 上使用 `.menu-heading` 显示分组标题，使用 `.divider` 显示分割线。
 
 ::: tabs
 
@@ -454,7 +465,7 @@ const dropdown = new zui.Dropdown('#dropdownToggle', {
     <li class="menu-heading">文件操作</li>
     <li class="menu-item"><a>复制链接</a></li>
     <li class="menu-item"><a>重命名</a></li>
-    <li class="menu-divider"></li>
+    <li class="divider"></li>
     <li class="menu-heading">更多操作</li>
     <li class="menu-item"><a>修改</a></li>
 </menu>
@@ -464,27 +475,24 @@ const dropdown = new zui.Dropdown('#dropdownToggle', {
 
 ## CSS 类
 
-按钮提供了如下 CSS 类：
+下拉菜单使用以下 CSS 类。
 
 | 类        | 类型           | 作用  |
 | -------------|:-------------:| ----- |
 | `dropdown`         | 实体类 | 元素作为下拉菜单组件 |
 | `dropdown-menu`    | 实体类 | 元素作为下拉菜单列表   |
-| `dropdown-header`  | 实体类 | 元素作为下拉菜单中的标题 |
+| `menu-heading`  | 实体类 | 元素作为下拉菜单中的标题 |
 | `caret`            | 实体类 | 元素作为下拉菜单icon图标 |
 | `divider`            | 实体类 | 元素作为下拉菜单分割线 |
-| `dropup`           | 工具类 | 下拉框浮动方向为上方 |
 
 ## CSS 变量
 
 | 变量名称 | 变量含义 |
 | -------- | ---------|
-| `--dropmenu-radius`       | 下拉菜单圆角 |
-| `--dropmenu-border-color` | 下拉菜单边框颜色 |
-| `--dropmenu-bg`           | 下拉菜单背景颜色 |
-| `--dropmenu-active-color` | 下拉菜单条目激活状态文字颜色 |
-| `--dropmenu-active-bg`    | 下拉菜单条目激活状态背景颜色 |
+| `--menu-min-width` | 下拉菜单最小宽度，默认 `7rem` |
+| `--menu-max-width` | 下拉菜单最大宽度，默认 `20rem` |
 
+在 `.dropdown-menu` 上设置宽度变量。背景、悬停和选中颜色见[菜单 CSS 变量](/lib/components/menu/#css-变量)。
 
 ## API
 

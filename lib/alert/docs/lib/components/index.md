@@ -42,7 +42,7 @@
 
 ## 包含关闭按钮
 
-使用 `.alert-close` 类来为消息框内的关闭按钮添加样式。需要注意的是当需要在消息框中包含更多内容时，需要将消息文本放置在 `.alert-text` 中。
+将正文放入 `.alert-text`，在右侧添加 `.alert-close` 按钮。下例使用 `zui-on-click` 隐藏当前消息。
 
 ::: tabs
 == 示例
@@ -50,7 +50,7 @@
 <Example>
   <div class="alert">
     <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -59,7 +59,7 @@
 ```html
 <div class="alert">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -75,9 +75,9 @@
 
 <Example>
   <div class="alert">
-    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
-    <button type="button" class="btn size-sm">不再显示</button>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
+    <a class="btn size-sm" href="/guide/start/">查看指南</a>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -85,9 +85,9 @@
 
 ```html
 <div class="alert">
-  <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
-  <button type="button" class="btn size-sm">不再显示</button>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
+  <a class="btn size-sm" href="/guide/start/">查看指南</a>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -100,10 +100,10 @@
 
 <Example>
  <div class="alert">
-    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
+    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
     <div class="toolbar gap-3">
-      <button type="button" class="btn size-sm">不再显示</button>
-      <button type="button" class="btn success size-sm">知道了</button>
+      <a class="btn size-sm" href="/guide/start/">查看指南</a>
+      <button type="button" class="btn success size-sm" zui-on-click="$element.closest('.alert').hide()">知道了</button>
     </div>
   </div>
 </Example>
@@ -112,10 +112,10 @@
 
 ```html
 <div class="alert">
-  <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
+  <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
   <div class="toolbar gap-3">
-    <button type="button" class="btn size-sm">不再显示</button>
-    <button type="button" class="btn success size-sm">知道了</button>
+    <a class="btn size-sm" href="/guide/start/">查看指南</a>
+    <button type="button" class="btn success size-sm" zui-on-click="$element.closest('.alert').hide()">知道了</button>
   </div>
 </div>
 ```
@@ -135,31 +135,31 @@
 <Example class="space-y-2">
   <div class="alert primary">
     <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert success">
     <div class="alert-text"><i class="i-info"></i> 文件已上传，可以继续添加附件。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert danger-pale">
     <div class="alert-text"><i class="i-info"></i> 文件上传失败，请检查网络后重试。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert warning-pale">
     <div class="alert-text"><i class="i-info"></i> 附件超过 10 MB，请压缩后再上传。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert gray-pale">
     <div class="alert-text"><i class="i-info"></i> 暂无新通知，项目动态会显示在这里。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert gray rounded-full">
     <div class="alert-text"><i class="i-info"></i> 所有变更均已保存。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
   <div class="alert black rounded-none">
     <div class="alert-text"><i class="i-info"></i> 系统将在今晚 22:00 进行例行维护。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -168,31 +168,31 @@
 ```html
 <div class="alert primary">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert success">
   <div class="alert-text"><i class="i-info"></i> 文件已上传，可以继续添加附件。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert danger-pale">
   <div class="alert-text"><i class="i-info"></i> 文件上传失败，请检查网络后重试。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert warning-pale">
   <div class="alert-text"><i class="i-info"></i> 附件超过 10 MB，请压缩后再上传。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-pale">
   <div class="alert-text"><i class="i-info"></i> 暂无新通知，项目动态会显示在这里。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray rounded-full">
   <div class="alert-text"><i class="i-info"></i> 所有变更均已保存。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert black rounded-none">
   <div class="alert-text"><i class="i-info"></i> 系统将在今晚 22:00 进行例行维护。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -207,7 +207,7 @@
 <Example class="space-y-2">
   <div v-for="skin in skinList" class="alert" :class="skin">
     <div class="alert-text"><i class="i-info"></i> {{ messages[skin] }}</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -216,35 +216,35 @@
 ```html
 <div class="alert primary">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert secondary">
   <div class="alert-text"><i class="i-info"></i> 邀请链接已复制，可发送给团队成员。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert success">
   <div class="alert-text"><i class="i-info"></i> 文件已上传，可以继续添加附件。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert warning">
   <div class="alert-text"><i class="i-info"></i> 附件超过 10 MB，请压缩后再上传。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert danger">
   <div class="alert-text"><i class="i-info"></i> 文件上传失败，请检查网络后重试。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert important">
   <div class="alert-text"><i class="i-info"></i> 本周发布评审安排在周五 15:00。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert special">
   <div class="alert-text"><i class="i-info"></i> 新成员指南已更新，欢迎查看。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray">
   <div class="alert-text"><i class="i-info"></i> 暂无新通知，项目动态会显示在这里。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -259,7 +259,7 @@
 <Example class="space-y-2">
   <div v-for="skin in shadeLevels" class="alert" :class="`gray-${skin}`">
     <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -268,47 +268,47 @@
 ```html
 <div class="alert gray-50">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-100">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-200">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-300">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-400">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-500">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-600">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-700">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-800">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-900">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-950">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -323,7 +323,7 @@
 <Example class="space-y-2">
   <div v-for="skin in skinList" class="alert" :class="`${skin}-outline`">
     <div class="alert-text"><i class="i-info"></i> {{ messages[skin] }}</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -332,35 +332,35 @@
 ```html
 <div class="alert primary-outline">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert secondary-outline">
   <div class="alert-text"><i class="i-info"></i> 邀请链接已复制，可发送给团队成员。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert success-outline">
   <div class="alert-text"><i class="i-info"></i> 文件已上传，可以继续添加附件。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert warning-outline">
   <div class="alert-text"><i class="i-info"></i> 附件超过 10 MB，请压缩后再上传。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert danger-outline">
   <div class="alert-text"><i class="i-info"></i> 文件上传失败，请检查网络后重试。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert important-outline">
   <div class="alert-text"><i class="i-info"></i> 本周发布评审安排在周五 15:00。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert special-outline">
   <div class="alert-text"><i class="i-info"></i> 新成员指南已更新，欢迎查看。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-outline">
   <div class="alert-text"><i class="i-info"></i> 暂无新通知，项目动态会显示在这里。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 
@@ -375,7 +375,7 @@
 <Example class="space-y-2">
   <div v-for="skin in skinList" class="alert" :class="`${skin}-pale`">
     <div class="alert-text"><i class="i-info"></i> {{ messages[skin] }}</div>
-    <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+    <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
 
@@ -384,35 +384,35 @@
 ```html
 <div class="alert primary-pale">
   <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert secondary-pale">
   <div class="alert-text"><i class="i-info"></i> 邀请链接已复制，可发送给团队成员。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert success-pale">
   <div class="alert-text"><i class="i-info"></i> 文件已上传，可以继续添加附件。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert warning-pale">
   <div class="alert-text"><i class="i-info"></i> 附件超过 10 MB，请压缩后再上传。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert danger-pale">
   <div class="alert-text"><i class="i-info"></i> 文件上传失败，请检查网络后重试。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert important-pale">
   <div class="alert-text"><i class="i-info"></i> 本周发布评审安排在周五 15:00。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert special-pale">
   <div class="alert-text"><i class="i-info"></i> 新成员指南已更新，欢迎查看。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 <div class="alert gray-pale">
   <div class="alert-text"><i class="i-info"></i> 暂无新通知，项目动态会显示在这里。</div>
-  <button type="button" class="alert-close btn ghost square"><span class="close"></span></button>
+  <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
 </div>
 ```
 

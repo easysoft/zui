@@ -99,7 +99,6 @@
                 {name: 'ring-inverse', hint: '反色'},
                 {name: 'ring-surface', hint: '控件'},
                 {name: 'ring-fore', hint: '前景色'},
-                {name: 'ring-focus', hint: '焦点色'},
             ],
         }, {
             name: 'special',
@@ -116,16 +115,13 @@
         {name: 'ring-opacity-5', hint: '不透明度：5%'},
         {name: 'ring-opacity-10', hint: '不透明度：10%'},
         {name: 'ring-opacity-20', hint: '不透明度：20%'},
-        {name: 'ring-opacity-25', hint: '不透明度：25%'},
         {name: 'ring-opacity-30', hint: '不透明度：30%'},
         {name: 'ring-opacity-40', hint: '不透明度：40%'},
         {name: 'ring-opacity-50', hint: '不透明度：50%'},
         {name: 'ring-opacity-60', hint: '不透明度：60%'},
         {name: 'ring-opacity-70', hint: '不透明度：70%'},
-        {name: 'ring-opacity-75', hint: '不透明度：75%'},
         {name: 'ring-opacity-80', hint: '不透明度：80%'},
         {name: 'ring-opacity-90', hint: '不透明度：90%'},
-        {name: 'ring-opacity-95', hint: '不透明度：95%'},
         {name: 'ring-opacity-100', hint: '不透明度：100%'},
     ];
 </script>

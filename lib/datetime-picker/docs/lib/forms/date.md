@@ -83,25 +83,25 @@ const datePicker = new zui.DatePicker('#datePicker', {
 
 ## 限制日期范围
 
-通过 `minDate` 和 `maxDate` 来限制可选的日期范围。
+使用 `minDate` 和 `maxDate` 限制可选范围。下例允许选择今天前两周到后一周的日期。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <div id="dateRangePicker" zui-create="datePicker" :data-min-date="minDate" :data-max-date="maxDate"></div>
+  <div id="dateRangePicker" zui-create="datePicker" data-min-date="today-2week" data-max-date="today+1week"></div>
 </Example>
 
 == HTML
 
-```html-vue
+```html
 <div id="dateRangePicker"></div>
 
 <script>
 const dateRangePicker = new zui.DatePicker('#dateRangePicker', {
-    minDate: "{{new Date(minDate).toLocaleDateString()}}",
-    maxDate: "{{new Date(maxDate).toLocaleDateString()}}",
+    minDate: 'today-2week',
+    maxDate: 'today+1week',
 });
 </script>
 ```
@@ -120,7 +120,7 @@ const dateRangePicker = new zui.DatePicker('#dateRangePicker', {
 
 == 示例
 
-<Example>
+<Example data-doc-example="date-menu">
   <div zui-create="datePicker" data-menu='{"items":[{"text": "一周之后", "data-set-date": "today+1week"},{"text": "一个月之后", "data-set-date": "today+1month"}, {"text": "两个月之后", "data-set-date": "today+2month"}, {"text": "一年之后", "data-set-date": "today+1year"}]}'></div>
 </Example>
 
@@ -130,13 +130,12 @@ const dateRangePicker = new zui.DatePicker('#dateRangePicker', {
 <div id="datePicker"></div>
 
 <script>
-const today = new Date();
 const datePicker = new zui.DatePicker('#datePicker', {
     menu: [
-        {text: '一周之后', 'data-set-date': zui.addDate('today', 1, 'week').getTime()},
-        {text: '一个月之后', 'data-set-date': zui.addDate('today', 1, 'month').getTime()},
-        {text: '两个月之后', 'data-set-date': zui.addDate('today', 2, 'month').getTime()},
-        {text: '一年之后', 'data-set-date': zui.addDate('today', 1, 'year').getTime()},
+        {text: '一周之后', 'data-set-date': 'today+1week'},
+        {text: '一个月之后', 'data-set-date': 'today+1month'},
+        {text: '两个月之后', 'data-set-date': 'today+2month'},
+        {text: '一年之后', 'data-set-date': 'today+1year'},
     ]
 });
 </script>
@@ -152,7 +151,7 @@ const datePicker = new zui.DatePicker('#datePicker', {
 
 == 示例
 
-<Example>
+<Example data-doc-example="date-actions">
   <div zui-create="datePicker" data-actions='{"items":[{"text": "一周", "data-set-date": "today+1week"},{"text": "一个月", "data-set-date": "today+1month"}, {"text": "两个月", "data-set-date": "today+2month"}, {"text": "清除", "data-set-date": ""}]}'></div>
 </Example>
 
@@ -162,12 +161,11 @@ const datePicker = new zui.DatePicker('#datePicker', {
 <div id="datePicker"></div>
 
 <script>
-const today = new Date();
 const datePicker = new zui.DatePicker('#datePicker', {
     actions: [
-        {text: '一周', 'data-set-date': zui.addDate(today, 1, 'week').getTime()},
-        {text: '一个月', 'data-set-date': zui.addDate(today, 1, 'month').getTime()},
-        {text: '两个月', 'data-set-date': zui.addDate(today, 2, 'month').getTime()},
+        {text: '一周', 'data-set-date': 'today+1week'},
+        {text: '一个月', 'data-set-date': 'today+1month'},
+        {text: '两个月', 'data-set-date': 'today+2month'},
         {text: '清除', 'data-set-date': ""},
     ]
 });
@@ -205,10 +203,3 @@ menu?: object[] | object; // 左侧显示的菜单设置。
 actions?: object[] | object; // 底部工具栏设置。
 onInvalid?: function; // 日期值无效时的回调函数。
 </Props>
-
-<script setup>
-const now = Date.now();
-const oneWeek = 3600 * 1000 * 24 * 7;
-const minDate = now - 2 * oneWeek;
-const maxDate = now + oneWeek;
-</script>

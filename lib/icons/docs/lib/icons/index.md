@@ -72,7 +72,7 @@
 
 == 示例
 
-<Example class="flex items-center gap-4">
+<Example class="flex flex-wrap items-center gap-4">
   <i class="icon icon-star" aria-hidden="true"></i>
   <i class="icon icon-star icon-lg" aria-hidden="true"></i>
   <i class="icon icon-star icon-2x text-primary" aria-hidden="true"></i>
@@ -84,12 +84,14 @@
 == HTML
 
 ```html
-<i class="icon icon-star" aria-hidden="true"></i>
-<i class="icon icon-star icon-lg" aria-hidden="true"></i>
-<i class="icon icon-star icon-2x text-primary" aria-hidden="true"></i>
-<i class="icon icon-star icon-3x text-success" aria-hidden="true"></i>
-<i class="icon icon-star icon-4x" aria-hidden="true"></i>
-<i class="icon icon-star icon-5x" aria-hidden="true"></i>
+<div class="flex flex-wrap items-center gap-4">
+  <i class="icon icon-star" aria-hidden="true"></i>
+  <i class="icon icon-star icon-lg" aria-hidden="true"></i>
+  <i class="icon icon-star icon-2x text-primary" aria-hidden="true"></i>
+  <i class="icon icon-star icon-3x text-success" aria-hidden="true"></i>
+  <i class="icon icon-star icon-4x" aria-hidden="true"></i>
+  <i class="icon icon-star icon-5x" aria-hidden="true"></i>
+</div>
 ```
 
 :::

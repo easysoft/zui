@@ -79,7 +79,7 @@ pnpm publish:npm --tarball ./dist/npm-candidate/zui-3.1.0.tgz
 
 发布命令先创建指定文件的同字节私有快照，执行 `pnpm check` 和 `pnpm test:build`，其中 npm 消费测试安装该快照。检查通过并再次核对摘要后，命令通过 `npm publish --ignore-scripts` 上传同一快照。该流程不重新构建或打包候选包，不提供跳过检查的参数，也不会自动递增版本或创建 Git tag；缺少 `--tarball` 时不会发布。
 
-PR 和 main/nightly CI 保存 `test:build` 本次生成并验证的同一候选包与摘要清单，分别保留 7 天和 14 天，不自动发布到 npm。下载 CI 包后仍须通过上述发布命令的检查。
+PR 和 main/nightly CI 将 `test:build` 生成并验证的同一候选包与摘要清单保存在自托管 runner 上，保留 14 天。归档路径见 Job Summary。下载 CI 包后仍须通过上述发布命令的检查。
 
 ### 工作目录、并发与失败处理
 

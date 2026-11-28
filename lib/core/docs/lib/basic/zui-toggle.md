@@ -35,7 +35,7 @@
 == HTML
 
 ```html
-<button type="button" class="btn primary" zui-toggle="dropdown" data-toggle-dropdown="{items: [{text: '复制'}, {text: '粘贴'}]}">下拉菜单</button>
+<button type="button" class="btn primary" data-toggle="dropdown" data-items='[{"text": "复制"}, {"text": "粘贴"}]'>下拉菜单</button>
 ```
 
 :::

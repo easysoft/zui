@@ -2,7 +2,7 @@
 
 ## 过渡属性
 
-通过 `transition-*` 为元素应用过渡动画，并制定过渡目标属性。
+通过 `transition-*` 为元素应用过渡动画，并指定参与过渡的属性。
 
 <Example class="flex flex-wrap gap-8 p-8">
   <div v-for="item in transitions" :key="item">
@@ -80,7 +80,7 @@
 </script>
 
 <style>
-.transition-tile:hover {
+.style-tile-item:is(:hover, :focus-visible) .transition-tile {
   transform: scale(1.2)!important;
   border-color: var(--color-primary-500);
   border-width: 4px;
@@ -90,7 +90,7 @@
   box-shadow: var(--shadow-xl);
   opacity: 1;
 }
-.style-tile-item:hover .fade-tile {
+.style-tile-item:is(:hover, :focus-visible) .fade-tile {
   transform: scale(1) translate(0, 0)!important;
   opacity: 1;
 }

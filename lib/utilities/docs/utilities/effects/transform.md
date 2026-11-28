@@ -9,12 +9,14 @@
 <Example class="flex flex-wrap gap-8 p-8">
   <div v-for="item in scaleList" :key="item">
     <StyleTile
-      :tileClass="['w-16 h-16', item]"
+      noHover
+      noNameClass
+      tileClass="w-16 h-16"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img :class="item" src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>
@@ -26,12 +28,14 @@
 <Example class="flex flex-wrap gap-8 p-8">
   <div v-for="item in rotateList" :key="item">
     <StyleTile
-      :tileClass="['w-16 h-16', item]"
+      noHover
+      noNameClass
+      tileClass="w-16 h-16"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img :class="item" src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>
@@ -43,12 +47,14 @@
 <Example class="flex flex-wrap gap-8 p-8">
   <div v-for="item in flipList" :key="item">
     <StyleTile
-      :tileClass="['w-16 h-16', item]"
+      noHover
+      noNameClass
+      tileClass="w-16 h-16"
       :name="item"
       :labelClass="['text-center', item ? 'font-mono text-sm' : '']"
       :label="item || '原始'"
     >
-      <img src="/favicon.svg">
+      <img :class="item" src="/favicon.svg" alt="">
     </StyleTile>
   </div>
 </Example>

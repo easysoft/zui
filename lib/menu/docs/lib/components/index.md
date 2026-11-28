@@ -234,16 +234,16 @@
 
 ## 自定义菜单项
 
-在 `.menu` 内可以放置其他内容来自定义菜单项：
+可以在 `.menu` 内放置头像、身份信息等自定义内容。将示例中的图片路径换成自己的头像地址。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <menu class="menu -w-36">
+  <menu class="menu w-36">
     <li class="row items-center gap-2 py-1 px-2">
-      <div class="avatar circle flex-none"><img src="/assets/avatar/avatar.png"></div>
+      <div class="avatar circle flex-none"><img src="/assets/avatar/avatar.png" alt=""></div>
       <div class="flex-auto">
         <div>林悦</div>
         <div class="text-gray text-sm">linyue</div>
@@ -253,7 +253,7 @@
     <li class="menu-item"><a href="#">个人资料</a></li>
     <li class="menu-item"><a href="#">修改密码</a></li>
     <li class="menu-item"><a href="#">主题</a></li>
-    <li class="menu-divider"></li>
+    <li class="divider"></li>
     <li class="text-danger menu-item"><a href="#">退出</a></li>
   </menu>
 </Example>
@@ -261,9 +261,9 @@
 == HTML
 
 ```html
-<menu class="menu -w-36">
+<menu class="menu w-36">
   <li class="row items-center gap-2 py-1 px-2">
-    <div class="avatar circle flex-none"><img src="/assets/avatar/avatar.png"></div>
+    <div class="avatar circle flex-none"><img src="./assets/avatar/avatar.png" alt=""></div>
     <div class="flex-auto">
       <div>林悦</div>
       <div class="text-gray text-sm">linyue</div>
@@ -273,7 +273,7 @@
   <li class="menu-item"><a href="#">个人资料</a></li>
   <li class="menu-item"><a href="#">修改密码</a></li>
   <li class="menu-item"><a href="#">主题</a></li>
-  <li class="menu-divider"></li>
+  <li class="divider"></li>
   <li class="text-danger menu-item"><a href="#">退出</a></li>
 </menu>
 ```
@@ -282,7 +282,7 @@
 
 ## CSS 类
 
-头像提供了如下 CSS 类：
+菜单提供了如下 CSS 类：
 
 | 类        | 类型           | 作用  |
 | ------------- |:-------------:| ----- |
@@ -297,17 +297,14 @@
 
 ## CSS 变量
 
-头像提供了如下 CSS 变量，可进行全局修改：
+可在菜单容器上覆盖以下变量。
 
 | CSS 变量名        | 作用           | 默认值 |
 | ------------- |:------------- | --- |
-| `--menu-radius` | 菜单圆角 | `var(--radius)` |
 | `--menu-bg` | 菜单背景颜色 | `var(--color-canvas)` |
-| `--menu-border` | 菜单边框 | `1px solid var(--color-border)` |
-| `--menu-shadow` | 菜单阴影 | `var(--shadow-lg)` |
-| `--menu-hover-bg` | 菜单项鼠标悬停背景色 | `var(--color-primary-500)` |
-| `--menu-hover-color` | 菜单项鼠标悬停文字颜色 | `var(--color-canvas)` |
-| `--menu-active-bg` | 菜单项激活状态背景色 | `var(--color-primary-50)` |
-| `--menu-active-color` | 菜单项激活状态文字颜色 | `var(--color-primary-500)` |
+| `--menu-active-bg` | 悬停或激活项的背景色 | `var(--color-primary-500)` |
+| `--menu-active-color` | 悬停或激活项的文字颜色 | `var(--color-canvas)` |
+| `--menu-selected-bg` | 选中项的背景色 | `var(--color-primary-50)` |
+| `--menu-selected-color` | 选中项的文字颜色 | `var(--color-primary-500)` |
 | `--menu-icon-opacity` | 菜单项图标透明度 | `.5` |
 | `--menu-heading-color` | 菜单标题文字颜色 | `var(--color-gray-500)` |
