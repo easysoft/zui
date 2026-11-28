@@ -181,9 +181,25 @@ test('F04: DTable and plugin examples release instances on tab and page changes'
     await expect.poll(() => page.evaluate(() => (window as unknown as RegressionWindow).zui.DTable.getAll().length)).toBe(0);
 });
 
-async function expectDashboardTextLayout(page: Page) {
+async function expectDashboardExampleLayout(page: Page) {
     const blocks = page.locator('#dashboardExample .dashboard-block');
-    await expect(blocks).toHaveCount(4);
+    await expect(blocks).toHaveCount(6);
+    const [pending, progress, acceptance, release, team, notice] = await blocks.evaluateAll(elements => elements.map((element) => {
+        const {left, top, right, bottom} = element.getBoundingClientRect();
+        return {left, top, right, bottom};
+    }));
+    expect(progress.top).toBe(pending.top);
+    expect(acceptance.top).toBe(pending.top);
+    expect(progress.left).toBeGreaterThan(pending.right);
+    expect(acceptance.left).toBeGreaterThan(progress.right);
+    expect(release.top).toBeGreaterThan(pending.bottom);
+    expect(team.top).toBe(release.top);
+    expect(release.right).toBeCloseTo(progress.right, 0);
+    expect(team.left).toBeCloseTo(acceptance.left, 0);
+    expect(notice.top).toBeGreaterThan(release.bottom);
+    expect(notice.left).toBe(pending.left);
+    expect(notice.right).toBeCloseTo(acceptance.right, 0);
+
     for (const block of await blocks.all()) {
         const title = block.locator('.dashboard-block-title');
         const body = block.locator('.dashboard-block-body');
@@ -193,15 +209,16 @@ async function expectDashboardTextLayout(page: Page) {
         const bodyBox = await body.boundingBox();
         expect(bodyBox!.y, await title.innerText()).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
         expect(bodyBox!.height).toBeGreaterThan(0);
+        expect(await body.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
         await expect(body).toHaveCSS('overflow-y', 'auto');
     }
 }
 
 for (const width of [1280, 390]) {
-    test(`F06: Dashboard preview and copied HTML preserve text and full-panel layout at ${width}px`, async ({page, baseURL}) => {
+    test(`F06: Dashboard preview and copied HTML preserve multi-column, text and full-panel layouts at ${width}px`, async ({page, baseURL}) => {
         await page.setViewportSize({width, height: 900});
         await page.goto('lib/components/dashboard/');
-        await expectDashboardTextLayout(page);
+        await expectDashboardExampleLayout(page);
         await page.getByRole('tab', {name: 'HTML', exact: true}).click();
         const snippet = page.locator('.language-html').first();
         const code = await snippet.locator('pre code').innerText();
@@ -217,7 +234,7 @@ for (const width of [1280, 390]) {
             body: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="zui/zui.css"><script src="zui/zui.js"></script></head><body>${code}</body></html>`,
         }));
         await page.goto(url);
-        await expectDashboardTextLayout(page);
+        await expectDashboardExampleLayout(page);
         expect(await page.locator('script[src]').evaluateAll(nodes => nodes.map(node => (node as HTMLScriptElement).src))).toEqual([new URL('zui/zui.js', baseURL).href]);
         expect(await page.locator('link[rel="stylesheet"]').evaluateAll(nodes => nodes.map(node => (node as HTMLLinkElement).href))).toEqual([new URL('zui/zui.css', baseURL).href]);
 

@@ -6,7 +6,7 @@
 
 ### 一般用法
 
-下面以项目工作台展示待办、发布安排、团队分工和公告；使用本地 `content`，复制后即可查看不同尺寸区块，无需准备远程接口。
+设置 `grid: 3` 将工作台分为三列。`left` 和 `top` 从 0 开始，指定区块的起始列和行，`size: [宽, 高]` 指定占用的格数。示例首行并排展示三个区块，第二行的发布安排占两列，底部公告横跨三列。所有区块都使用本地 `content`。
 
 ::: tabs
 
@@ -16,12 +16,15 @@
   <ZUI
     id="dashboardExample" use="dashboard"
     :options="{
-        grid: 2,
+        grid: 3,
+        gap: 12,
         blocks: [
-            {id: 'pending', title: '我的待办', size: 'sm', content: '待处理 8 项：需求评审 2 项、开发任务 4 项、待验收 2 项。'},
-            {id: 'release', title: '本周发布', size: 'xsWide', content: '客户门户 v1.2：周五 15:00 发布，功能验收已完成，升级演练待确认。'},
-            {id: 'team', title: '团队协作', size: 'xs', content: '林悦负责需求确认，陈晨负责开发，王宁负责验收，李航负责发布。'},
-            {id: 'notice', title: '项目公告', size: 'smWide', content: '请在周四下班前补齐发布说明，并将验收记录附在对应任务中。'},
+            {id: 'pending', title: '待办', left: 0, top: 0, size: [1, 2], content: '8 项待处理'},
+            {id: 'progress', title: '进度', left: 1, top: 0, size: [1, 2], content: '已完成 9 / 12 项'},
+            {id: 'acceptance', title: '验收', left: 2, top: 0, size: [1, 2], content: '2 项待确认'},
+            {id: 'release', title: '本周发布', left: 0, top: 2, size: [2, 3], content: '客户门户 v1.2 将于周五 15:00 发布，功能验收已完成，升级演练待确认。'},
+            {id: 'team', title: '分工', left: 2, top: 2, size: [1, 3], content: {html: '需求 林悦<br>开发 陈晨<br>验收 王宁<br>发布 李航'}},
+            {id: 'notice', title: '项目公告', left: 0, top: 5, size: [3, 2], content: '请在周四下班前补齐发布说明，并将验收记录附在对应任务中。'},
         ],
         blockClass: 'panel',
     }"
@@ -35,12 +38,15 @@
 
 <script>
 const dashboard = new zui.Dashboard('#dashboardExample', {
-    grid: 2,
+    grid: 3,
+    gap: 12,
     blocks: [
-        {id: 'pending', title: '我的待办', size: 'sm', content: '待处理 8 项：需求评审 2 项、开发任务 4 项、待验收 2 项。'},
-        {id: 'release', title: '本周发布', size: 'xsWide', content: '客户门户 v1.2：周五 15:00 发布，功能验收已完成，升级演练待确认。'},
-        {id: 'team', title: '团队协作', size: 'xs', content: '林悦负责需求确认，陈晨负责开发，王宁负责验收，李航负责发布。'},
-        {id: 'notice', title: '项目公告', size: 'smWide', content: '请在周四下班前补齐发布说明，并将验收记录附在对应任务中。'},
+        {id: 'pending', title: '待办', left: 0, top: 0, size: [1, 2], content: '8 项待处理'},
+        {id: 'progress', title: '进度', left: 1, top: 0, size: [1, 2], content: '已完成 9 / 12 项'},
+        {id: 'acceptance', title: '验收', left: 2, top: 0, size: [1, 2], content: '2 项待确认'},
+        {id: 'release', title: '本周发布', left: 0, top: 2, size: [2, 3], content: '客户门户 v1.2 将于周五 15:00 发布，功能验收已完成，升级演练待确认。'},
+        {id: 'team', title: '分工', left: 2, top: 2, size: [1, 3], content: {html: '需求 林悦<br>开发 陈晨<br>验收 王宁<br>发布 李航'}},
+        {id: 'notice', title: '项目公告', left: 0, top: 5, size: [3, 2], content: '请在周四下班前补齐发布说明，并将验收记录附在对应任务中。'},
     ],
     blockClass: 'panel',
 });
@@ -101,8 +107,8 @@ blockSizeMap: {
 | --- | --- | --- |
 | `id` | `string` | 区块的唯一标识，必须 |
 | `size` | `string` \| `{width: number, height: number}` \| `[width: number, height: number]` | 区块的大小，可选，默认为 `md` |
-| `left` | `number` | 区块的左边距，可选，如果不指定位置则自动根据顺序排列 |
-| `top` | `number` | 区块的上边距，可选，如果不指定位置则自动根据顺序排列 |
+| `left` | `number` | 区块的起始列，从 0 计数，可选 |
+| `top` | `number` | 区块的起始行，从 0 计数，可选 |
 | `fetch` | `BlockFetcher` | 区块内容的获取方式，可选，默认为 `undefined` |
 | `title` | `string` | 区块的标题，可选，默认为 `undefined` |
 | `toolbar` | `ToolbarOptions` | 区块的工具栏，可选，默认为 `undefined` |
