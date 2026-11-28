@@ -3,14 +3,14 @@ layout: home
 markdownStyles: false
 pageClass: zui-home-page
 title: 回归 HTML，声明即界面
-description: 无需编译，无需搭建脚手架。引入 ZUI，直接书写 HTML，就能组合布局、表单、数据表格与丰富的交互组件。
+description: 无需编译，无需搭建脚手架。引入 ZUI 的 CSS 和 JS，就能用 HTML 组合布局、表单与交互组件。
 head:
   - - meta
     - property: og:title
       content: ZUI 3 · 回归 HTML，声明即界面
   - - meta
     - property: og:description
-      content: 无需编译，无需搭建脚手架。引入 ZUI，直接书写 HTML，就能组合布局、表单、数据表格与丰富的交互组件。
+      content: 无需编译，无需搭建脚手架。引入 ZUI 的 CSS 和 JS，就能用 HTML 组合布局、表单与交互组件。
   - - meta
     - property: og:type
       content: website
@@ -22,7 +22,7 @@ head:
       content: ZUI 3 · 回归 HTML，声明即界面
   - - meta
     - name: twitter:description
-      content: 无需编译，无需搭建脚手架。引入 ZUI，直接书写 HTML，就能组合布局、表单、数据表格与丰富的交互组件。
+      content: 无需编译，无需搭建脚手架。引入 ZUI 的 CSS 和 JS，就能用 HTML 组合布局、表单与交互组件。
 ---
 
 <script setup>
@@ -32,14 +32,15 @@ import HomeCode from './.vitepress/theme/components/home-code.vue';
 
 <HomeLanding>
 <template #demo-code>
-<HomeCode label="代码">
+<HomeCode label="index.html">
 
 ```html
-<link rel="stylesheet" href="./zui/zui.css">
-<script src="./zui/zui.js"></script>
+<link rel="stylesheet" href="zui/zui.css">
+<script src="zui/zui.js"></script>
 
 <button class="btn primary" type="button"
-  onclick="zui.Messager.show('你好，ZUI！')">
+  zui-on-click="
+    zui.Messager.show('你好，ZUI！')">
   显示消息
 </button>
 ```

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted, onUnmounted, ref} from 'vue';
-import {withBase} from 'vitepress';
+import {useData, withBase} from 'vitepress';
 import HomeFeatureTile from './home-feature-tile.vue';
 import HomeBrandBackdrop from './home-brand-backdrop.vue';
 import HomeShowcase from './home-showcase.vue';
@@ -11,6 +11,7 @@ import '../home-landing.css';
 import '../home-showcase.css';
 
 const repository = 'https://github.com/easysoft/zui';
+const {page} = useData();
 const resources = [
     {text: 'GitHub 源码', href: repository},
     {text: '更新日志', href: `${repository}/blob/main/CHANGELOG.md`},
@@ -19,20 +20,16 @@ const resources = [
 ];
 const demoPresets = ['zui', 'forest', 'iris', 'sunset', 'ink', 'pop'].map(id => presets.find(preset => preset.id === id)!);
 
-function showMessage() {
-    (window as unknown as {zui?: {Messager: {show: (content: string) => void}}}).zui?.Messager.show('你好，ZUI！');
-}
-
 function applyPreset(id: string) {
     changeTheme(() => updateTheme(createTheme(id)));
 }
 
 const features = [
-    {id: 'compose', category: 'CSS 组合', title: '用工具类拼出界面', description: '布局、间距和外观，都有现成的工具类。', href: '/utilities/'},
-    {id: 'interact', category: '交互组件', title: '现成的交互组件', description: '菜单、弹窗和消息提示，让每次操作都有反馈。', href: '/lib/components/'},
-    {id: 'table', category: '数据表格', title: '能排序、能选择的表格', description: '支持排序和行选择，还能用插件继续扩展。', href: '/lib/components/dtable/'},
-    {id: 'theme', category: '主题定制', title: '一套组件，换成你的风格', description: '颜色、圆角和深浅色，一处调整全局生效。', href: '/guide/config/theme.html'},
-    {id: 'build', category: '按需构建', title: '只打包用得到的部分', description: '挑选模块，生成项目需要的样式和脚本。', href: '/guide/customize/build.html'},
+    {id: 'compose', title: 'CSS 工具类', description: '组合布局、间距和配色。', href: '/utilities/'},
+    {id: 'interact', title: '交互组件', description: '添加菜单、弹窗和消息提示。', href: '/lib/components/'},
+    {id: 'table', title: '数据表格', description: '支持排序、行选择和插件扩展。', href: '/lib/components/dtable/'},
+    {id: 'theme', title: '主题定制', description: '统一调整配色、圆角和深浅模式。', href: '/guide/config/theme.html'},
+    {id: 'build', title: '按需构建', description: '选取模块，生成项目所需的 CSS 和 JS。', href: '/guide/customize/build.html'},
 ];
 const tiles = ref<InstanceType<typeof HomeFeatureTile>[]>([]);
 const reducedMotion = ref(false);
@@ -117,9 +114,9 @@ onUnmounted(() => {
         <HomeBrandBackdrop />
         <section class="home-hero" aria-labelledby="home-title">
             <div class="home-hero-copy">
-                <a class="home-release" :href="resources[1].href"><b>3.1.0</b>新增 JSON UI、表单生成器和虚拟列表<span class="vpi-arrow-right" aria-hidden="true"></span></a>
-                <h1 id="home-title"><span class="home-title-line">回归 <span class="code text-primary bg-transparent">&lt;HTML&gt;</span></span><span class="home-title-line">声明即界面</span></h1>
-                <p class="home-intro">无需编译，无需搭建脚手架。引入 ZUI，直接书写 HTML，就能组合布局、表单、数据表格与丰富的交互组件。</p>
+                <a class="home-release" :href="resources[1].href"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right" aria-hidden="true"></span></a>
+                <h1 id="home-title"><span class="home-title-line">回归 <code>&lt;HTML&gt;</code></span><span class="home-title-line">声明即界面</span></h1>
+                <p class="home-intro">{{ page.description }}</p>
                 <div class="home-actions">
                     <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right" aria-hidden="true"></span></a>
                     <a class="btn size-lg home-secondary" :href="withBase('/lib/components/')">
@@ -131,16 +128,15 @@ onUnmounted(() => {
                         </svg>
                         浏览组件
                     </a>
-                    <a class="btn size-lg home-secondary" :href="repository" target="_blank" rel="noreferrer"><i class="icon icon-github" aria-hidden="true"></i>GitHub</a>
                 </div>
             </div>
             <div class="home-demo rounded-lg">
                 <slot name="demo-code" />
                 <div class="home-demo-result" role="group" aria-labelledby="home-demo-label">
                     <span id="home-demo-label" class="home-demo-label">运行效果</span>
-                    <button type="button" class="btn primary" @click="showMessage">显示消息</button>
+                    <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
                     <div class="home-demo-themes" role="group" aria-labelledby="home-demo-themes-label">
-                        <span id="home-demo-themes-label">换个主题试试</span>
+                        <span id="home-demo-themes-label">主题</span>
                         <div class="home-swatches">
                             <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)"></button>
                         </div>

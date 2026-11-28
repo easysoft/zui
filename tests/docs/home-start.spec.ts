@@ -22,7 +22,7 @@ test('hero demo runs its code and applies site-wide theme presets', async ({page
     await page.getByRole('group', {name: '运行效果'}).getByRole('button', {name: '显示消息', exact: true}).click();
     await expect(page.locator('.messager').filter({hasText: '你好，ZUI！'})).toBeVisible();
 
-    const themes = page.getByRole('group', {name: '换个主题试试'});
+    const themes = page.getByRole('group', {name: '主题', exact: true});
     await expect(themes.getByRole('button', {name: '应用ZUI 蓝主题'})).toHaveAttribute('aria-pressed', 'true');
     await themes.getByRole('button', {name: '应用落日橙主题'}).click();
     await expect(themes.getByRole('button', {name: '应用落日橙主题'})).toHaveAttribute('aria-pressed', 'true');

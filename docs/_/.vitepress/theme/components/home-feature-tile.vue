@@ -4,7 +4,6 @@ import {withBase} from 'vitepress';
 
 const props = defineProps<{
     id: string;
-    category: string;
     title: string;
     description: string;
     href: string;
@@ -63,8 +62,7 @@ defineExpose({element, enter, settle});
         @pointerenter="onPointerEnter" @focus="replay">
         <span class="home-feature-glow" aria-hidden="true"></span>
         <div class="home-feature-copy">
-            <span class="home-category">{{ category }}<span class="vpi-arrow-right" aria-hidden="true"></span></span>
-            <h2 :id="`home-${id}-title`">{{ title }}</h2>
+            <h2 :id="`home-${id}-title`">{{ title }}<span class="vpi-arrow-right" aria-hidden="true"></span></h2>
             <p :id="`home-${id}-description`">{{ description }}</p>
         </div>
         <div class="home-art" aria-hidden="true">
