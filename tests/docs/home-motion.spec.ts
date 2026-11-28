@@ -227,6 +227,23 @@ test('build beams lead to a completed artifact and settle without a loop', async
     await expect(card.locator('.build-beam').first()).toHaveCSS('opacity', '0');
 });
 
+test('hovering the site title sweeps the logo once and respects reduced motion', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.goto('./guide/start/');
+    const title = page.getByRole('link', {name: 'ZUI 3', exact: true});
+    const logo = title.locator('.nav-logo');
+    const animations = () => logo.evaluate(element => element.getAnimations({subtree: true}).map(animation => animation.playState));
+
+    await title.hover();
+    await expect.poll(animations).toEqual(['finished']);
+    expect(await logo.evaluate(element => getComputedStyle(element, '::after').opacity)).toBe('0');
+    await page.mouse.move(0, 0);
+    expect(await animations()).toEqual([]);
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await title.hover();
+    expect(await animations()).toEqual([]);
+});
+
 test('quick start sheen runs once and preserves keyboard focus and navigation', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.goto('./');

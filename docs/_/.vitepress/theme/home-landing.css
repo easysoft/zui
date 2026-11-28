@@ -98,11 +98,11 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
 .home-primary-sheen::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .03) 50%, transparent 65%); opacity: 0; transform: translateX(-100%); }
 @media (prefers-reduced-motion: no-preference) {
   .home-primary .vpi-arrow-right { transition: transform 160ms var(--home-ease); }
-  .home-primary:focus-visible .home-primary-sheen::before { animation: home-action-sheen 600ms ease-out both; }
+  .home-primary:focus-visible .home-primary-sheen::before { animation: docs-sheen 600ms ease-out both; }
   .home-primary:focus-visible .vpi-arrow-right { transform: translateX(3px); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .home-primary:hover .home-primary-sheen::before { animation: home-action-sheen 600ms ease-out both; }
+  .home-primary:hover .home-primary-sheen::before { animation: docs-sheen 600ms ease-out both; }
   .home-primary:hover .vpi-arrow-right { transform: translateX(3px); }
 }
 .home-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
@@ -288,7 +288,6 @@ html:not(.dark) .home-code-body span[style*='#E36209'] { color: #b45309; }
 [data-motion='playing'] .build-result .home-wire-check { animation: home-opacity 300ms 2200ms var(--home-ease) both; }
 
 @keyframes home-hero-enter { from { transform: translateY(8px); } to { transform: none; } }
-@keyframes home-action-sheen { 0% { opacity: 0; transform: translateX(-100%); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
 @keyframes home-scene-enter { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes home-arrive { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes home-opacity { from { opacity: 0; } to { opacity: 1; } }
