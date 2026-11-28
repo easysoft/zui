@@ -10,14 +10,14 @@
 
 <Example>
   <ZUI use="Segmented" :options="{items: viewItems, defaultValue: 'list', attrs: {'aria-label': '视图'}, onChange: value => selectedView = value}" />
-  <p aria-live="polite">当前视图：{{ selectedView }}</p>
+  <p class="mt-2" aria-live="polite">当前视图：{{ selectedView }}</p>
 </Example>
 
 == 完整代码
 
 ```html
 <div id="viewSelector"></div>
-<p>当前视图：<output id="viewValue" aria-live="polite">list</output></p>
+<p class="mt-2">当前视图：<output id="viewValue" aria-live="polite">list</output></p>
 <script>
 const viewSelector = new zui.Segmented('#viewSelector', {
     items: [{value: 'list', text: '列表'}, {value: 'card', text: '卡片'}, {value: 'board', text: '看板'}],
