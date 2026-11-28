@@ -30,6 +30,34 @@
 
 :::
 
+## 弹出层外观
+
+给 `.menu` 添加 `.popup`，菜单就会带有圆角、背景和阴影。需要点击按钮展开菜单并将其定位在按钮旁时，参见[下拉菜单](/lib/components/dropdown/)。
+
+::: tabs
+
+== 示例
+
+<Example background="light-grid">
+  <menu class="menu popup w-32">
+    <li class="menu-item"><a href="/guide/start/">快速开始</a></li>
+    <li class="menu-item"><a href="/lib/components/">组件总览</a></li>
+    <li class="menu-item"><a href="/utilities/">CSS 工具类</a></li>
+  </menu>
+</Example>
+
+== HTML
+
+```html
+<menu class="menu popup w-32">
+  <li class="menu-item"><a href="/guide/start/">快速开始</a></li>
+  <li class="menu-item"><a href="/lib/components/">组件总览</a></li>
+  <li class="menu-item"><a href="/utilities/">CSS 工具类</a></li>
+</menu>
+```
+
+:::
+
 ## 标题
 
 使用类 `.menu-heading` 来创建一个标题：
