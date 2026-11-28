@@ -9,9 +9,8 @@
 输入名称或别名筛选图标，多个关键词用空格分隔。点击图标复制完整类名（例如 `icon icon-expand-full`），也可以用 Tab 键定位图标并按 Enter 或空格复制。
 
 <Example class="docs-icons-catalog">
-  <label for="docs-icons-search">搜索图标</label>
   <div class="flex items-center gap-2">
-    <input id="docs-icons-search" v-model="iconSearch" class="form-control min-w-0" type="search" placeholder="名称或别名，例如 fullscreen" :disabled="iconsLoading || !!iconsError" @input="copyMessage = ''">
+    <input id="docs-icons-search" v-model="iconSearch" class="form-control min-w-0" type="search" aria-label="搜索图标" placeholder="搜索图标" :disabled="iconsLoading || !!iconsError" @input="copyMessage = ''">
     <button type="button" class="btn" :disabled="!iconSearch" @click="iconSearch = ''; copyMessage = ''">清空</button>
   </div>
   <p role="status" aria-live="polite">
