@@ -20,15 +20,28 @@
     <li class="nav-item"><a data-toggle="tab" href="#tabContent2">团队成员</a></li>
     <li class="nav-item"><a data-toggle="tab" href="#tabContent3">活动记录</a></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content p-4 leading-relaxed">
     <div class="tab-pane active" id="tabContent1">
-      <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+      <h3 class="text-md mb-2">客服工作台 · 本周交付</h3>
+      <ul class="col gap-1">
+        <li>按负责人和状态筛选工单，找出待跟进的请求。</li>
+        <li>在工单详情中预览客户上传的截图和 PDF。</li>
+        <li>转交工单时，给新负责人发送站内通知。</li>
+      </ul>
     </div>
     <div class="tab-pane" id="tabContent2">
-      <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+      <dl class="col gap-2">
+        <div class="row gap-3"><dt class="flex-none">林悦</dt><dd class="pl-0">产品设计，和客服组确认筛选条件与通知规则。</dd></div>
+        <div class="row gap-3"><dt class="flex-none">陈晨</dt><dd class="pl-0">开发，负责工单查询和附件预览。</dd></div>
+        <div class="row gap-3"><dt class="flex-none">王宁</dt><dd class="pl-0">测试，验证权限和消息送达情况。</dd></div>
+      </dl>
     </div>
     <div class="tab-pane" id="tabContent3">
-      <p>周三完成需求评审，周五提交验收报告。</p>
+      <ol class="col gap-2 list-unstyled">
+        <li><strong>周三</strong>，林悦与客服组完成需求评审，确定本次交付范围。</li>
+        <li><strong>周四</strong>，陈晨提交测试版本，开放附件预览。</li>
+        <li><strong>周五</strong>，王宁完成回归测试并提交验收报告。</li>
+      </ol>
     </div>
   </div>
 </Example>
@@ -41,15 +54,28 @@
   <li class="nav-item"><a data-toggle="tab" href="#tabContent2">团队成员</a></li>
   <li class="nav-item"><a data-toggle="tab" href="#tabContent3">活动记录</a></li>
 </ul>
-<div class="tab-content">
+<div class="tab-content p-4 leading-relaxed">
   <div class="tab-pane active" id="tabContent1">
-    <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+    <h3 class="text-md mb-2">客服工作台 · 本周交付</h3>
+    <ul class="col gap-1">
+      <li>按负责人和状态筛选工单，找出待跟进的请求。</li>
+      <li>在工单详情中预览客户上传的截图和 PDF。</li>
+      <li>转交工单时，给新负责人发送站内通知。</li>
+    </ul>
   </div>
   <div class="tab-pane" id="tabContent2">
-    <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+    <dl class="col gap-2">
+      <div class="row gap-3"><dt class="flex-none">林悦</dt><dd class="pl-0">产品设计，和客服组确认筛选条件与通知规则。</dd></div>
+      <div class="row gap-3"><dt class="flex-none">陈晨</dt><dd class="pl-0">开发，负责工单查询和附件预览。</dd></div>
+      <div class="row gap-3"><dt class="flex-none">王宁</dt><dd class="pl-0">测试，验证权限和消息送达情况。</dd></div>
+    </dl>
   </div>
   <div class="tab-pane" id="tabContent3">
-    <p>周三完成需求评审，周五提交验收报告。</p>
+    <ol class="col gap-2 list-unstyled">
+      <li><strong>周三</strong>，林悦与客服组完成需求评审，确定本次交付范围。</li>
+      <li><strong>周四</strong>，陈晨提交测试版本，开放附件预览。</li>
+      <li><strong>周五</strong>，王宁完成回归测试并提交验收报告。</li>
+    </ol>
   </div>
 </div>
 ```
@@ -70,15 +96,22 @@
     <li class="nav-item"><a data-toggle="tab" href="#tab3Content11">团队成员</a></li>
     <li class="nav-item"><a data-toggle="tab" href="#tab3Content12">活动记录</a></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content p-4 leading-relaxed">
     <div class="tab-pane fade duration-500 active in" id="tab3Content10">
-      <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+      <h3 class="text-md mb-2">工单附件预览</h3>
+      <p>客服可以在工单详情中翻阅多页 PDF，也可以放大客户上传的截图，核对报错信息。</p>
     </div>
     <div class="tab-pane fade duration-500" id="tab3Content11">
-      <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+      <ul class="col gap-2">
+        <li><strong>陈晨</strong>负责 PDF 翻页和图片缩放。</li>
+        <li><strong>王宁</strong>用多页合同和手机截图验收预览效果。</li>
+      </ul>
     </div>
     <div class="tab-pane fade duration-500" id="tab3Content12">
-      <p>周三完成需求评审，周五提交验收报告。</p>
+      <ol class="col gap-2 list-unstyled">
+        <li><strong>周三</strong>，团队选定 PDF 和图片作为首批支持的格式。</li>
+        <li><strong>周五</strong>，王宁复测了大图缩放和多页文档翻页。</li>
+      </ol>
     </div>
   </div>
 </Example>
@@ -91,15 +124,22 @@
   <li class="nav-item"><a data-toggle="tab" href="#tab3Content11">团队成员</a></li>
   <li class="nav-item"><a data-toggle="tab" href="#tab3Content12">活动记录</a></li>
 </ul>
-<div class="tab-content">
+<div class="tab-content p-4 leading-relaxed">
   <div class="tab-pane fade duration-500 active in" id="tab3Content10">
-    <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+    <h3 class="text-md mb-2">工单附件预览</h3>
+    <p>客服可以在工单详情中翻阅多页 PDF，也可以放大客户上传的截图，核对报错信息。</p>
   </div>
   <div class="tab-pane fade duration-500" id="tab3Content11">
-    <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+    <ul class="col gap-2">
+      <li><strong>陈晨</strong>负责 PDF 翻页和图片缩放。</li>
+      <li><strong>王宁</strong>用多页合同和手机截图验收预览效果。</li>
+    </ul>
   </div>
   <div class="tab-pane fade duration-500" id="tab3Content12">
-    <p>周三完成需求评审，周五提交验收报告。</p>
+    <ol class="col gap-2 list-unstyled">
+      <li><strong>周三</strong>，团队选定 PDF 和图片作为首批支持的格式。</li>
+      <li><strong>周五</strong>，王宁复测了大图缩放和多页文档翻页。</li>
+    </ol>
   </div>
 </div>
 ```
@@ -116,20 +156,30 @@
 
 <Example>
   <div class="flex">
-    <ul class="nav nav-tabs nav-stacked">
+    <ul class="nav nav-tabs nav-stacked flex-none">
       <li class="nav-item"><a class="active" data-toggle="tab" href="#tab4Content13">项目概览</a></li>
       <li class="nav-item"><a data-toggle="tab" href="#tab4Content14">团队成员</a></li>
       <li class="nav-item"><a data-toggle="tab" href="#tab4Content15">活动记录</a></li>
     </ul>
-    <div class="tab-content">
+    <div class="tab-content p-4 leading-relaxed flex-auto min-w-0">
       <div class="tab-pane fade active in" id="tab4Content13">
-        <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+        <h3 class="text-md mb-2">工单消息通知</h3>
+        <ul class="col gap-1">
+          <li>转交工单时提醒新负责人。</li>
+          <li>处理完成后通知工单提交人。</li>
+        </ul>
       </div>
       <div class="tab-pane fade" id="tab4Content14">
-        <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+        <ul class="col gap-2">
+          <li><strong>林悦</strong>确定每种通知的接收人和文案。</li>
+          <li><strong>陈晨</strong>把通知中的链接指向对应工单。</li>
+        </ul>
       </div>
       <div class="tab-pane fade" id="tab4Content15">
-        <p>周三完成需求评审，周五提交验收报告。</p>
+        <ol class="col gap-2 list-unstyled">
+          <li><strong>周三</strong>，客服组确认了工单转交提醒的文案。</li>
+          <li><strong>周五</strong>，王宁验证新负责人能从通知进入工单。</li>
+        </ol>
       </div>
     </div>
   </div>
@@ -139,20 +189,30 @@
 
 ```html
 <div class="flex">
-  <ul class="nav nav-tabs nav-stacked">
+  <ul class="nav nav-tabs nav-stacked flex-none">
     <li class="nav-item"><a class="active" data-toggle="tab" href="#tab4Content13">项目概览</a></li>
     <li class="nav-item"><a data-toggle="tab" href="#tab4Content14">团队成员</a></li>
     <li class="nav-item"><a data-toggle="tab" href="#tab4Content15">活动记录</a></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content p-4 leading-relaxed flex-auto min-w-0">
     <div class="tab-pane fade active in" id="tab4Content13">
-      <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+      <h3 class="text-md mb-2">工单消息通知</h3>
+      <ul class="col gap-1">
+        <li>转交工单时提醒新负责人。</li>
+        <li>处理完成后通知工单提交人。</li>
+      </ul>
     </div>
     <div class="tab-pane fade" id="tab4Content14">
-      <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+      <ul class="col gap-2">
+        <li><strong>林悦</strong>确定每种通知的接收人和文案。</li>
+        <li><strong>陈晨</strong>把通知中的链接指向对应工单。</li>
+      </ul>
     </div>
     <div class="tab-pane fade" id="tab4Content15">
-      <p>周三完成需求评审，周五提交验收报告。</p>
+      <ol class="col gap-2 list-unstyled">
+        <li><strong>周三</strong>，客服组确认了工单转交提醒的文案。</li>
+        <li><strong>周五</strong>，王宁验证新负责人能从通知进入工单。</li>
+      </ol>
     </div>
   </div>
 </div>
@@ -179,15 +239,22 @@
     <li class="nav-item"><a data-toggle="tab" data-name="tab2" href="#tabContent17">团队成员</a></li>
     <li class="nav-item"><a data-toggle="tab" href="#tabContent18">活动记录</a></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content p-4 leading-relaxed">
     <div class="tab-pane active" id="tabContent16">
-      <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+      <h3 class="text-md mb-2">我的待办工单</h3>
+      <p>将负责人设为「我」、状态设为「待处理」，就能从工单列表中找出下一批要跟进的请求。</p>
     </div>
     <div class="tab-pane" id="tabContent17">
-      <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+      <ul class="col gap-2">
+        <li><strong>林悦</strong>整理客服每天使用的查询条件。</li>
+        <li><strong>王宁</strong>核对组合筛选后的工单数量。</li>
+      </ul>
     </div>
     <div class="tab-pane" id="tabContent18">
-      <p>周三完成需求评审，周五提交验收报告。</p>
+      <ol class="col gap-2 list-unstyled">
+        <li><strong>周三</strong>，需求评审确定支持负责人和状态组合筛选。</li>
+        <li><strong>周五</strong>，客服组用待办工单清单核对了查询结果。</li>
+      </ol>
     </div>
   </div>
 </Example>
@@ -200,15 +267,22 @@
   <li class="nav-item"><a data-toggle="tab" data-name="tab2" href="#tabContent17">团队成员</a></li>
   <li class="nav-item"><a data-toggle="tab" href="#tabContent18">活动记录</a></li>
 </ul>
-<div class="tab-content">
+<div class="tab-content p-4 leading-relaxed">
   <div class="tab-pane active" id="tabContent16">
-    <p>本次迭代交付工单查询、附件预览和消息通知。</p>
+    <h3 class="text-md mb-2">我的待办工单</h3>
+    <p>将负责人设为「我」、状态设为「待处理」，就能从工单列表中找出下一批要跟进的请求。</p>
   </div>
   <div class="tab-pane" id="tabContent17">
-    <p>林悦负责需求，陈晨负责开发，王宁负责验收。</p>
+    <ul class="col gap-2">
+      <li><strong>林悦</strong>整理客服每天使用的查询条件。</li>
+      <li><strong>王宁</strong>核对组合筛选后的工单数量。</li>
+    </ul>
   </div>
   <div class="tab-pane" id="tabContent18">
-    <p>周三完成需求评审，周五提交验收报告。</p>
+    <ol class="col gap-2 list-unstyled">
+      <li><strong>周三</strong>，需求评审确定支持负责人和状态组合筛选。</li>
+      <li><strong>周五</strong>，客服组用待办工单清单核对了查询结果。</li>
+    </ol>
   </div>
 </div>
 
