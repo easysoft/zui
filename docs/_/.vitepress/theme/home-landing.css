@@ -15,7 +15,7 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
   --home-card-radius: min(var(--radius-2xl), 16px);
   max-width: 1216px;
   margin: 0 auto;
-  padding: 64px 32px;
+  padding: 0 32px 64px;
   color: var(--home-ink);
 }
 .home-landing :is(h1, h2, p) { margin: 0; }
@@ -76,7 +76,7 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .home-glass-light { display: none; }
 }
-.home-hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); padding-bottom: 64px; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); padding-block: 112px; }
 .home-hero-copy { max-width: 680px; }
 .home-release { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin-bottom: 20px; color: var(--home-muted); font-size: 13px; line-height: 20px; }
 .home-release b { flex-shrink: 0; padding: 2px 7px; border-radius: var(--radius); background: var(--home-wash); color: var(--home-accent); font-family: var(--vp-font-family-mono); font-size: 12px; font-weight: 600; }
@@ -308,6 +308,7 @@ html:not(.dark) .home-code-body span[style*='#E36209'] { color: #b45309; }
   .home-feature-compose .home-art, .home-feature-interact .home-art { flex: 3 1 240px; }
 }
 @media (max-width: 1023px) {
+  .home-hero { padding-block: 88px; }
   .home-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-feature { grid-column: span 1; }
   .home-feature-compose { grid-column: span 2; }
@@ -316,9 +317,9 @@ html:not(.dark) .home-code-body span[style*='#E36209'] { color: #b45309; }
   .home-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
 @media (max-width: 639px) {
-  .home-landing { padding: 40px 16px; }
+  .home-landing { padding: 0 16px 40px; }
   .home-brand-backdrop { --home-glass-width: 100vw; height: 760px; opacity: .5; }
-  .home-hero { padding-bottom: 40px; }
+  .home-hero { padding-block: 64px; }
   .home-release { font-size: 12px; margin-bottom: 16px; }
   .home-hero .home-intro { font-size: 16px; line-height: 24px; }
   .home-features { grid-template-columns: minmax(0, 1fr); }
