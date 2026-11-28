@@ -1,15 +1,21 @@
-
 .arrow,
 .arrow::before {
   @apply -absolute;
-  width: calc(var(--arrow-size) * 1.4142);
-  height: calc(var(--arrow-size) * 1.4142);
+  width: var(--arrow-side);
+  height: var(--arrow-side);
   background: inherit;
 }
 
 .arrow {
   @apply -invisible;
   --arrow-size: 5px;
+  --arrow-side: calc(var(--arrow-size) * 1.4142);
+  /* The rotated square meets the panel edge at its center. */
+  --arrow-inset: calc(var(--arrow-side) / -2);
+}
+
+.white > .arrow {
+  --arrow-inset: calc(var(--arrow-side) / -2 - 1px);
 }
 
 .arrow::before {
@@ -20,48 +26,43 @@
 
 .arrow-top,
 .arrow-up {
-  top: calc(1px - var(--arrow-size));
+  top: var(--arrow-inset);
   border-bottom: inherit;
   border-right: inherit;
   border-width: 1px 0 0 1px;
 }
 
-.white > .arrow-top,
-.white > .arrow-up {
-  top: calc(0px - var(--arrow-size));
-}
-
 .arrow-bottom,
 .arrow-down {
-  bottom: calc(1px - var(--arrow-size));
+  bottom: var(--arrow-inset);
   border-top: inherit;
   border-left: inherit;
   border-width: 0 1px 1px 0;
 }
 
-.white > .arrow-bottom,
-.white > .arrow-down {
-  bottom: calc(0px - var(--arrow-size));
-}
-
 .arrow-left {
-  left: calc(1px - var(--arrow-size));
+  left: var(--arrow-inset);
   border-top: inherit;
   border-right: inherit;
   border-width: 0 0 1px 1px;
 }
 
-.white > .arrow-left {
-  left: calc(0px - var(--arrow-size));
-}
-
 .arrow-right {
-  right: calc(1px - var(--arrow-size));
+  right: var(--arrow-inset);
   border-bottom: inherit;
   border-left: inherit;
   border-width: 1px 1px 0 0;
 }
 
-.white > .arrow-right {
-  right: calc(0px - var(--arrow-size));
+/* Position the painted square from the wrapper's borderless sides. */
+.arrow-top::before,
+.arrow-up::before,
+.arrow-left::before {
+  @apply -right-0;
+}
+
+.arrow-top::before,
+.arrow-up::before,
+.arrow-right::before {
+  @apply -bottom-0;
 }

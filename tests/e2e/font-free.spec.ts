@@ -67,6 +67,34 @@ test('CSS and SVG icons respect explicit font-size utilities', async ({page}) =>
     await expect(page.locator('#sizedIcons svg')).toHaveCSS('width', '24px');
 });
 
+test('CSS arrow bases stay on the panel edge as their size changes', async ({page}) => {
+    await page.goto('/css-icons/');
+    const arrow = page.locator('#libPage.is-loaded .arrow').first();
+    for (const white of [false, true]) {
+        for (const size of [5, 10, 16]) {
+            const insets = await arrow.evaluate((element, {white, size}) => {
+                const panel = element.parentElement!;
+                panel.classList.toggle('white', white);
+                panel.style.border = '1px solid';
+                element.removeAttribute('style');
+                element.style.setProperty('--arrow-size', `${size}px`);
+                const edge = panel.getBoundingClientRect();
+                return (['top', 'right', 'bottom', 'left'] as const).map((side) => {
+                    element.setAttribute('class', `arrow arrow-${side}`);
+                    const box = element.getBoundingClientRect();
+                    const square = getComputedStyle(element, '::before');
+                    const x = box.left + element.clientLeft + parseFloat(square.left) + parseFloat(square.width) / 2;
+                    const y = box.top + element.clientTop + parseFloat(square.top) + parseFloat(square.height) / 2;
+                    return {side, inset: {top: y - edge.top, right: edge.right - x, bottom: edge.bottom - y, left: x - edge.left}[side]};
+                });
+            }, {white, size});
+            for (const {side, inset} of insets) {
+                expect(inset, `${side} arrow at ${size}px (white: ${white})`).toBeCloseTo(white ? 0 : 1, 1);
+            }
+        }
+    }
+});
+
 test('copy feedback shows CSS icons above the hidden original content', async ({page}) => {
     await page.goto('/copy-btn/');
     await page.locator('#libPage.is-loaded').waitFor();

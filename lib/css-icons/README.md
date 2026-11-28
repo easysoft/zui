@@ -63,6 +63,25 @@
 </div>
 ```
 
+### 箭头尺寸
+
+在 `.arrow` 元素上设置 `--arrow-size` 可调整尖角大小。
+
+```html:example:row flex-wrap gap-4
+<div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
+  5px（默认）
+  <span class="arrow arrow-down border-inherit" aria-hidden="true"></span>
+</div>
+<div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
+  10px
+  <span class="arrow arrow-down border-inherit" style="--arrow-size: 10px" aria-hidden="true"></span>
+</div>
+<div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
+  16px
+  <span class="arrow arrow-down border-inherit" style="--arrow-size: 16px" aria-hidden="true"></span>
+</div>
+```
+
 ## V 形
 
 ```html:example:relative
