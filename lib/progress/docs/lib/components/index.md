@@ -9,7 +9,7 @@
 == 示例
 
 <Example>
-  <p>验收进度：已完成 8 / 20 项（40%）</p>
+  <p class="mb-2">验收进度：已完成 8 / 20 项（40%）</p>
   <div class="progress">
     <div class="progress-bar" style="width: 40%"></div>
   </div>
@@ -18,7 +18,7 @@
 == HTML
 
 ```html
-<p>验收进度：已完成 8 / 20 项（40%）</p>
+<p class="mb-2">验收进度：已完成 8 / 20 项（40%）</p>
 <div class="progress">
   <div class="progress-bar"  style="width: 40%"></div>
 </div>
