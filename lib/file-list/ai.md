@@ -88,7 +88,7 @@ ref 为类实例，列表查询、激活、复选和加载方法见 [List](../li
 
 仅在 /react 的 FileList 类上。`getFileIcon(file:FileInfo, setting:FileIconSetting):IconType|null`：false/空值返回 null；字符串原样作为图标；函数调用返回图标；映射按 extension 查找，缺失回退 'file'。不自动从 fileIconOfTypes 开启映射。
 
-`getFileIconMap(groups?:Record<string,string[]>):FileIconMap` 将图标→扩展名数组反转成扩展名→图标，默认使用静态 fileIconOfTypes，不修改输入。默认组包括 file-image（png/jpg/jpeg/gif/bmp/webp/tiff/ico/svg）、file-audio（mp3/wav/flac/ogg/m4a/wma/aac/aiff/alac）、file-video（mp4/avi/mkv/mov/flv/wmv/webm）、file-archive（zip/rar/7z/tar/gz/bz2/xz）、file-code（js/ts/jsx/tsx/html/css/scss/less/json/xml/yml/yaml/toml/ini）、markdown（md/markdown）、file-pdf（pdf）、file-word（doc/docx）、file-excel（xls/xlsx）、file-powerpoint（ppt/pptx）、file-text（txt/csv/log）。
+`getFileIconMap(groups?:Record<string,string[]>):FileIconMap` 将图标→扩展名数组反转成扩展名→图标，默认使用静态 fileIconOfTypes，不修改输入。默认组包括 file-image（png/jpg/jpeg/gif/bmp/webp/tiff/ico/svg）、file-audio（mp3/wav/flac/ogg/m4a/wma/aac/aiff/alac）、file-video（mp4/avi/mkv/mov/flv/wmv/webm）、file-archive（zip/rar/7z/tar/gz/bz2/xz）、file-code（js/ts/jsx/tsx/html/css/scss/less/json/xml/yml/yaml/toml/ini）、markdown（md/markdown）、file（pdf）、file-word（doc/docx）、file-excel（xls/xlsx）、file-powerpoint（ppt/pptx）、file-text（txt/csv/log）。
 
 workspace：`const icons = FileList.getFileIconMap()`，FileList 来自 `@zui/file-list/react`；再传 `fileIcon={icons}`。内置图标名解析为本地 SVG，自定义字体名需应用加载资源。
 

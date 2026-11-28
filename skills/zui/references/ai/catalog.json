@@ -3201,7 +3201,7 @@
     }
   },
   "lib/file-list/ai.md": {
-    "integrity": "sha256-20c0ed7755c7f3e20ebaf8618472579b528904df97fbc41e76c9c1ce4a8270a5",
+    "integrity": "sha256-31d860ffc6688a27397f83ca377c7c26db233196c70b007c6d5800dc01f5c243",
     "sections": {
       "meta": [
         176,
@@ -3237,23 +3237,23 @@
       ],
       "javascript": [
         2713,
-        3688
+        3684
       ],
       "types": [
-        3688,
-        5602
+        3684,
+        5598
       ],
       "recipes": [
-        5602,
-        5841
+        5598,
+        5837
       ],
       "constraints": [
-        5841,
-        6000
+        5837,
+        5996
       ],
       "references": [
-        6000,
-        6451
+        5996,
+        6447
       ]
     },
     "entries": {
@@ -3275,19 +3275,19 @@
       ],
       "javascript/javascript-file-icons": [
         2728,
-        3688
+        3684
       ],
       "types/types-file-list-props": [
-        3698,
-        5136
+        3694,
+        5132
       ],
       "types/types-file-info": [
-        5136,
-        5602
+        5132,
+        5598
       ],
       "recipes/recipe-file-grid": [
-        5614,
-        5841
+        5610,
+        5837
       ]
     }
   },

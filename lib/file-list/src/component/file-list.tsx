@@ -363,7 +363,7 @@ export class FileList<T extends FileListProps = FileListProps, S extends ListSta
         'file-archive': ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'],
         'file-code': ['js', 'ts', 'jsx', 'tsx', 'html', 'css', 'scss', 'less', 'json', 'xml', 'yml', 'yaml', 'toml', 'ini'],
         markdown: ['md', 'markdown'],
-        'file-pdf': ['pdf'],
+        file: ['pdf'],
         'file-word': ['doc', 'docx'],
         'file-excel': ['xls', 'xlsx'],
         'file-powerpoint': ['ppt', 'pptx'],

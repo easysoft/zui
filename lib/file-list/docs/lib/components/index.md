@@ -52,7 +52,7 @@ instance.render({renderTag: tag => tag === '文档' ? null : {tag: 'strong', chi
 
 ## 图标与链接
 
-`fileIcon` 默认为 `false`。字符串指定统一图标，对象按 `extension` 匹配，未命中时使用 `file` 图标；函数接收补齐元信息的文件对象。使用图标时需包含相应图标资源。
+`fileIcon` 默认为 `false`。字符串指定统一图标，对象按 `extension` 匹配，未命中时使用 `file` 图标；函数接收补齐元信息的文件对象。内置文件图标随组件提供，自定义字体图标需加载对应资源。
 
 `fileUrl` 可指定固定地址、使用 `'/files/{id}'` 这样的模板，或通过函数返回地址。此处链接仅定位本示例，业务中可改为真实下载地址。
 
@@ -72,7 +72,7 @@ instance.render({renderTag: tag => tag === '文档' ? null : {tag: 'strong', chi
 <div id="filesIcons"></div>
 
 <script>
-const instance = new zui.FileList('#filesIcons', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], fileIcon: {pdf: 'file-pdf'}, fileUrl: '#filesIcons'});
+const instance = new zui.FileList('#filesIcons', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], fileIcon: {pdf: 'file'}, fileUrl: '#filesIcons'});
 </script>
 ```
 
@@ -104,7 +104,7 @@ const instance = new zui.FileList('#filesMultiline', {
     items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}],
     multiline: true,
     thumbnail: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
     fileSizeFormat: '大小：{size}',
 });
 </script>
@@ -124,7 +124,7 @@ const instance = new zui.FileList('#filesMultiline', {
 
 `thumbnail` 默认为 `false`；`true` 使用默认 [Avatar](/lib/components/avatar/)，选项对象可自定义大小、圆角等外观。仅有文件名不会自动产生图片，需提供封面地址、原生图片文件或回退图标。
 
-本例启用 `thumbnailPreview`，悬停图片可查看完整内容，默认最大宽高为 200 × 200px。第二条故意使用无法解码的图片，展示加载失败后回退到 `fileIcon`；图标不会触发悬停预览。
+本例启用 `thumbnailPreview`，悬停图片可查看完整内容，默认最大宽高为 200 × 200px。第二条故意使用无法解码的图片，加载失败后显示 `fileIcon` 指定的普通文件图标。只有图片支持悬停预览。
 
 <div id="files-thumbnails" data-doc-example="files-thumbnails">
 
@@ -149,7 +149,7 @@ const instance = new zui.FileList('#filesThumbnails', {
     ],
     thumbnail: {size: 'lg'},
     thumbnailPreview: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
 });
 </script>
 ```
@@ -178,7 +178,7 @@ const instance = new zui.FileList('#filesThumbnails', {
 <div id="filesCards"></div>
 
 <script>
-const instance = new zui.FileList('#filesCards', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards', thumbnail: true, fileIcon: {pdf: 'file-pdf'}});
+const instance = new zui.FileList('#filesCards', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards', thumbnail: true, fileIcon: 'file'});
 </script>
 ```
 
@@ -206,7 +206,7 @@ const instance = new zui.FileList('#filesCards', {items: [{id: 'guide', title: '
 <div id="filesInline"></div>
 
 <script>
-const instance = new zui.FileList('#filesInline', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards-inline', thumbnail: true, fileIcon: {pdf: 'file-pdf'}});
+const instance = new zui.FileList('#filesInline', {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards-inline', thumbnail: true, fileIcon: 'file'});
 </script>
 ```
 
@@ -253,7 +253,7 @@ const instance = new zui.FileList('#filesGrid', {
     gridGap: 12,
     multiline: true,
     thumbnail: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
     hoverItemActions: true,
     fileActions(file) {
         return [{text: '查看', icon: {"className": "example-icon example-icon-eye", "style": {"display": "inline-block", "width": "1em", "height": "1em", "backgroundColor": "currentColor", "mask": "url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2012c5-10%2015-10%2020%200-5%2010-15%2010-20%200zM9%2012a3%203%200%201%200%206%200%203%203%200%201%200-6%200%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"}}, onClick() {
@@ -476,13 +476,13 @@ import type {FileInfoLike, FileListFileInfo, FileListProps} from 'zui';
 <script setup>
 const filesBasicOptions = {heading: '附件', items: [{id: 'guide', title: '使用指南.pdf', tags: ['共享', '文档'], size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}]};
 
-const filesIconsOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], fileIcon: {pdf: 'file-pdf'}, fileUrl: '#filesIcons'};
+const filesIconsOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], fileIcon: {pdf: 'file'}, fileUrl: '#filesIcons'};
 
 const filesMultilineOptions = {
     items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}],
     multiline: true,
     thumbnail: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
     fileSizeFormat: '大小：{size}',
 };
 
@@ -493,12 +493,12 @@ const filesThumbnailsOptions = {
     ],
     thumbnail: {size: 'lg'},
     thumbnailPreview: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
 };
 
-const filesCardsOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards', thumbnail: true, fileIcon: {pdf: 'file-pdf'}};
+const filesCardsOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards', thumbnail: true, fileIcon: 'file'};
 
-const filesInlineOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards-inline', thumbnail: true, fileIcon: {pdf: 'file-pdf'}};
+const filesInlineOptions = {items: [{id: 'guide', title: '使用指南.pdf', extension: 'pdf', size: 2048, pathname: 'guide.pdf', addedBy: '团队', addedDate: '2026-09-01'}], mode: 'cards-inline', thumbnail: true, fileIcon: 'file'};
 
 const filesGridOptions = {
     items: [
@@ -510,7 +510,7 @@ const filesGridOptions = {
     gridGap: 12,
     multiline: true,
     thumbnail: true,
-    fileIcon: {pdf: 'file-pdf'},
+    fileIcon: 'file',
     hoverItemActions: true,
     fileActions(file) {
         return [{text: '查看', icon: {"className": "example-icon example-icon-eye", "style": {"display": "inline-block", "width": "1em", "height": "1em", "backgroundColor": "currentColor", "mask": "url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2012c5-10%2015-10%2020%200-5%2010-15%2010-20%200zM9%2012a3%203%200%201%200%206%200%203%203%200%201%200-6%200%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"}}, onClick() {

@@ -143,14 +143,14 @@ async function exercise(page: Page, key: string) {
         } else if (key === 'files-thumbnails') {
             await expect(list.locator('img')).toHaveCount(1);
             await expect.poll(() => list.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-            await expect(list.locator('.file-icon-file-pdf')).toBeVisible();
+            await expect(list.locator('[z-key="broken"] svg.file-icon-file')).toBeVisible();
         } else {
             await expect(list).toContainText('使用指南.pdf');
             if (key === 'files-basic') {
                 await expect(list.locator('.avatar, .item-icon')).toHaveCount(0);
             }
             if (key === 'files-icons') {
-                await expect(list.locator('.file-icon-file-pdf')).toBeVisible();
+                await expect(list.locator('svg.file-icon-file')).toBeVisible();
                 await list.getByRole('link', {name: /使用指南\.pdf/}).click();
                 await expect(page).toHaveURL(/#filesIcons$/);
             }

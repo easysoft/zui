@@ -106,7 +106,7 @@ Preact 组件从 `@zui/file-list/react` 导入。`FileInfo`、`FileListProps` �
 import {FileList} from '@zui/file-list/react';
 import '@zui/css-icons';
 
-<FileList items={files} fileIcon={{pdf: 'file-pdf', md: 'file-code'}} />;
+<FileList items={files} fileIcon={{pdf: 'file', md: 'file-code'}} />;
 ```
 
 ## 原生文件

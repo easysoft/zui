@@ -90,7 +90,7 @@ describe('FileList', () => {
 
     it('infers omitted extensions from remote titles without changing source metadata', () => {
         const source: FileInfo = Object.freeze({id: 'remote', title: 'Guide.PDF', size: 0, pathname: '', addedBy: '', addedDate: ''});
-        const fileIcon = vi.fn((info: FileInfo) => FileListView.getFileIcon(info, {pdf: 'file-pdf'}) || 'file');
+        const fileIcon = vi.fn((info: FileInfo) => FileListView.getFileIcon(info, {pdf: 'file-text'}) || 'file');
         const fileUrl = vi.fn((info: FileInfo) => `/files/${info.extension}`);
         const {container} = render(
             <FileListView
@@ -109,7 +109,7 @@ describe('FileList', () => {
         );
 
         expect(fileIcon.mock.calls.map(([info]) => info.extension)).toEqual(['pdf', '', '', '', 'txt', '']);
-        expect(container.querySelector('[z-key="remote"] .file-icon-file-pdf')).not.toBeNull();
+        expect(container.querySelector('[z-key="remote"] .file-icon-file-text')).not.toBeNull();
         expect(fileUrl).toHaveBeenCalledWith(expect.objectContaining({id: 'remote', extension: 'pdf'}));
         expect(FileListView.getFileIcon(source, {})).toBe('file');
         expect(source).not.toHaveProperty('extension');
@@ -180,12 +180,12 @@ describe('FileList', () => {
 
     it('updates grid dimensions without mutating a reused style object', () => {
         const style = {maxWidth: '600px'};
-        const {container, rerender} = render(<FileListView items={files} mode="grid" thumbnail fileIcon="file-pdf" style={style} />);
+        const {container, rerender} = render(<FileListView items={files} mode="grid" thumbnail fileIcon="file" style={style} />);
         const root = container.querySelector<HTMLElement>('.file-list')!;
 
         expect(root.style.getPropertyValue('--file-list-grid-cell-width')).toBe('120px');
         expect(root.style.getPropertyValue('--file-list-grid-gap')).toBe('8px');
-        rerender(<FileListView items={files} mode="grid" thumbnail fileIcon="file-pdf" style={style} gridCellWidth={160} gridGap={16} />);
+        rerender(<FileListView items={files} mode="grid" thumbnail fileIcon="file" style={style} gridCellWidth={160} gridGap={16} />);
 
         expect(root.style.getPropertyValue('--file-list-grid-cell-width')).toBe('160px');
         expect(root.style.getPropertyValue('--file-list-grid-gap')).toBe('16px');
@@ -198,8 +198,8 @@ describe('FileList', () => {
         const {container, rerender, getByRole} = render(<FileListView items={files} fileIcon="paper-clip" />);
         expect(container.querySelector('.icon-paper-clip')).not.toBeNull();
 
-        rerender(<FileListView items={files} fileIcon={{pdf: 'file-pdf'}} />);
-        expect(container.querySelector('.file-icon-file-pdf')).not.toBeNull();
+        rerender(<FileListView items={files} fileIcon={{pdf: 'file-code'}} />);
+        expect(container.querySelector('.file-icon-file-code')).not.toBeNull();
 
         rerender(<FileListView items={files} fileIcon={{}} />);
         expect(container.querySelector('.file-icon-file')).not.toBeNull();
@@ -228,7 +228,8 @@ describe('FileList', () => {
         );
 
         expect(getByText('2.00KB')).toBeInTheDocument();
-        expect(container.querySelector('.file-icon-file-pdf')).not.toBeNull();
+        expect(fileIcon).toHaveReturnedWith('file');
+        expect(container.querySelectorAll('svg.file-icon-file > path')).toHaveLength(1);
         const info = fileIcon.mock.calls[0][0];
         expect(info).toEqual({
             file,
@@ -428,7 +429,7 @@ describe('FileList', () => {
         const {container, rerender} = render(<FileListView items={[file]} fileIcon="file-pdf" thumbnail />);
         fireEvent.error(container.querySelector('img')!);
         expect(container.querySelector('img')).toBeNull();
-        expect(container.querySelector('.item-avatar .file-icon-file-pdf')).not.toBeNull();
+        expect(container.querySelectorAll('.item-avatar svg.file-icon-file > path')).toHaveLength(1);
 
         rerender(<FileListView items={[file]} fileIcon={() => 'paper-clip'} thumbnail />);
         expect(container.querySelector('img')).toBeNull();
@@ -439,7 +440,7 @@ describe('FileList', () => {
         fireEvent.error(container.querySelector('img')!);
         expect(container.querySelector('.item-icon')).toBeNull();
 
-        rerender(<FileListView items={[file]} fileIcon="file-pdf" thumbnail />);
+        rerender(<FileListView items={[file]} fileIcon="file" thumbnail />);
         expect(container.querySelector('img')).toHaveAttribute('src', '/covers/broken.png');
     });
 
@@ -603,7 +604,7 @@ describe('FileList', () => {
 
         it('is opt-in and only opens for actual thumbnail images', async () => {
             const onClickItem = vi.fn();
-            const options = {items, thumbnail: true, fileIcon: 'file-pdf', fileUrl: '#file', onClickItem};
+            const options = {items, thumbnail: true, fileIcon: 'icon-file-pdf', fileUrl: '#file', onClickItem};
             const {container, rerender, getByRole} = render(<FileListView {...options} />);
             await hover(container.querySelector('img')!);
             expect(preview()).toBeNull();
@@ -623,10 +624,10 @@ describe('FileList', () => {
 
             fireEvent.error(image);
             expect(preview()).toBeNull();
-            await hover(container.querySelector('.file-icon-file-pdf')!);
+            await hover(container.querySelector('svg.file-icon-file')!);
             expect(preview()).toBeNull();
             rerender(<FileListView {...options} thumbnail={false} thumbnailPreview />);
-            await hover(container.querySelector('.file-icon-file-pdf')!);
+            await hover(container.querySelector('svg.file-icon-file')!);
             expect(preview()).toBeNull();
         });
 
