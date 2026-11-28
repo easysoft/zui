@@ -13,13 +13,13 @@
 <Example>
   <div class="row gap-3 h-40">
     <ZUI use="sidebar" class="sidebar" id="projectSidebar" role="complementary" aria-label="项目导航" :options="sidebarOptions">
-      <div class="p-3 surface rounded">
+      <div class="h-full p-3 surface border rounded">
         <strong>客户门户</strong>
         <div>需求与任务</div>
         <div>发布记录</div>
       </div>
     </ZUI>
-    <div class="flex-auto min-w-0 p-3">
+    <div class="flex-auto min-w-0 p-3 border rounded">
       <strong>本周迭代</strong>
       <div>完善客户资料与工单流程。</div>
     </div>
@@ -31,13 +31,13 @@
 ```html
 <div class="row gap-3 h-40">
   <aside class="sidebar" id="projectSidebar" aria-label="项目导航">
-    <div class="p-3 surface rounded">
+    <div class="h-full p-3 surface border rounded">
       <strong>客户门户</strong>
       <div>需求与任务</div>
       <div>发布记录</div>
     </div>
   </aside>
-  <div class="flex-auto min-w-0 p-3">
+  <div class="flex-auto min-w-0 p-3 border rounded">
     <strong>本周迭代</strong>
     <div>完善客户资料与工单流程。</div>
   </div>
@@ -73,24 +73,24 @@ const sidebar = new zui.Sidebar('#projectSidebar', {
   <div class="col gap-4">
     <div class="row gap-3 h-40">
       <ZUI use="sidebar" class="sidebar" id="sharedSidebarLeft" role="complementary" aria-label="项目目录" :options="sharedSidebarOptions">
-        <div class="p-3 surface rounded">
+        <div class="h-full p-3 surface border rounded">
           <strong>项目目录</strong>
           <div>客户门户</div>
           <div>团队知识库</div>
         </div>
       </ZUI>
-      <div class="flex-auto min-w-0 p-3">
+      <div class="flex-auto min-w-0 p-3 border rounded">
         <strong>本周迭代</strong>
         <div>完善客户资料与工单流程。</div>
       </div>
     </div>
     <div class="row gap-3 h-40">
-      <div class="flex-auto min-w-0 p-3">
+      <div class="flex-auto min-w-0 p-3 border rounded">
         <strong>工单验收</strong>
         <div>核对资料填写与提交结果。</div>
       </div>
       <ZUI use="sidebar" class="sidebar" id="sharedSidebarRight" role="complementary" aria-label="任务详情" :options="{...sharedSidebarOptions, side: 'right'}">
-        <div class="p-3 surface rounded">
+        <div class="h-full p-3 surface border rounded">
           <strong>任务详情</strong>
           <div>负责人：小李</div>
           <div>计划：本周五</div>
@@ -106,24 +106,24 @@ const sidebar = new zui.Sidebar('#projectSidebar', {
 <div class="col gap-4">
   <div class="row gap-3 h-40">
     <aside class="sidebar" id="sharedSidebarLeft" aria-label="项目目录">
-      <div class="p-3 surface rounded">
+      <div class="h-full p-3 surface border rounded">
         <strong>项目目录</strong>
         <div>客户门户</div>
         <div>团队知识库</div>
       </div>
     </aside>
-    <div class="flex-auto min-w-0 p-3">
+    <div class="flex-auto min-w-0 p-3 border rounded">
       <strong>本周迭代</strong>
       <div>完善客户资料与工单流程。</div>
     </div>
   </div>
   <div class="row gap-3 h-40">
-    <div class="flex-auto min-w-0 p-3">
+    <div class="flex-auto min-w-0 p-3 border rounded">
       <strong>工单验收</strong>
       <div>核对资料填写与提交结果。</div>
     </div>
     <aside class="sidebar" id="sharedSidebarRight" aria-label="任务详情">
-      <div class="p-3 surface rounded">
+      <div class="h-full p-3 surface border rounded">
         <strong>任务详情</strong>
         <div>负责人：小李</div>
         <div>计划：本周五</div>
