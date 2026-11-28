@@ -23,6 +23,8 @@ test('showcase tabs switch by click and keyboard with live code results', async 
     await expect(tab('上手引入')).toHaveAttribute('aria-selected', 'true');
     await expect(tab('上手引入')).toHaveAccessibleDescription('一份 CSS，一份 JS');
     await expect(root.locator('.home-stage-panel[aria-hidden="false"]')).toHaveCount(1);
+    const frameHeight = () => root.locator('.home-stage-frame').evaluate(element => element.getBoundingClientRect().height);
+    const installHeight = await frameHeight();
 
     const nav = page.getByRole('navigation', {name: '示例导航'});
     await expect(nav.locator('.nav-item')).toHaveCount(3);
@@ -34,6 +36,7 @@ test('showcase tabs switch by click and keyboard with live code results', async 
     await expect(tab('样式组合')).toBeFocused();
     await expect(tab('样式组合')).toHaveAttribute('aria-selected', 'true');
     await expect(tab('上手引入')).toHaveAttribute('tabindex', '-1');
+    expect(await frameHeight()).toBeLessThan(installHeight);
     const compose = page.getByRole('tabpanel', {name: '样式组合'});
     const card = compose.locator('.home-playground-result > div');
     await expect(card).toHaveClass(/(^| )row( |$)/);
