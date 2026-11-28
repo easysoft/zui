@@ -35,10 +35,11 @@ for (const name of libraries) {
 test('CSS and embedded SVG icons retain geometry, color and size without fonts', async ({page}) => {
     await page.goto('/css-icons/');
     await page.locator('#libPage.is-loaded').waitFor();
+    const actionIcons = page.locator('#libPage .example').filter({has: page.locator('.i-upload')});
     for (const size of [14, 24]) {
-        await page.locator('#libPage').evaluate((element, value) => element.style.fontSize = `${value}px`, size);
+        await actionIcons.evaluate((element, value) => element.style.fontSize = `${value}px`, size);
         for (const name of ['i-plus', 'i-minus', 'i-check', 'i-edit', 'i-trash', 'i-info', 'i-first-page', 'i-last-page', 'i-upload', 'i-download', 'i-copy', 'i-menu', 'i-move']) {
-            const icon = page.locator(`#libPage .${name}`).first();
+            const icon = actionIcons.locator(`.${name}`);
             await expect(icon).toBeVisible();
             await expect(icon).toHaveCSS('width', `${size}px`);
             await expect(icon).toHaveCSS('height', `${size}px`);
@@ -65,6 +66,42 @@ test('CSS and SVG icons respect explicit font-size utilities', async ({page}) =>
     const expectedSize = await page.locator('#sizedIcons span').evaluate(element => getComputedStyle(element).fontSize);
     await expect(page.locator('#sizedIcons .i-info')).toHaveCSS('font-size', expectedSize);
     await expect(page.locator('#sizedIcons svg')).toHaveCSS('width', '24px');
+});
+
+test('upload and download arrows are centered in their context menu slots', async ({page}) => {
+    await page.goto('/contextmenu/');
+    await page.locator('#libPage.is-loaded #menuToggle1').click({button: 'right'});
+    const centerOffsets: number[] = [];
+    for (const name of ['i-upload', 'i-download']) {
+        const icon = page.locator(`.contextmenu .${name}`);
+        const png = await icon.screenshot({
+            animations: 'disabled',
+            style: '.contextmenu .item-icon { background: white; color: black; opacity: 1; }',
+        });
+        const offsets = await page.evaluate(async (pngData) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${pngData}`;
+            await image.decode();
+            const context = document.createElement('canvas').getContext('2d')!;
+            context.drawImage(image, 0, 0);
+            // Sample both the arrowhead and the shaft, in either direction.
+            return [0.3, 0.65].map((row) => {
+                const {data} = context.getImageData(0, Math.floor(image.height * row), image.width, 1);
+                let ink = 0;
+                let weightedX = 0;
+                for (let x = 0; x < image.width; x++) {
+                    const weight = 255 - data[x * 4];
+                    ink += weight;
+                    weightedX += (x + 0.5) * weight;
+                }
+                return weightedX / ink - image.width / 2;
+            });
+        }, png.toString('base64'));
+        centerOffsets.push(...offsets);
+    }
+    // A 1px stroke can snap to either pixel beside the center of an even-width slot.
+    expect(Math.max(...centerOffsets.map(Math.abs))).toBeLessThan(0.6);
+    expect(Math.max(...centerOffsets) - Math.min(...centerOffsets)).toBeLessThan(0.25);
 });
 
 test('CSS arrow bases stay on the panel edge as their size changes', async ({page}) => {

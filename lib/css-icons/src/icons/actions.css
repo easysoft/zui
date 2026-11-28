@@ -132,28 +132,19 @@ svg.icon {
   border-radius: calc(.5em / 13);
 }
 .i-last-page { transform: rotate(180deg); }
+/* Draw the head and stem on one centered 13-unit grid, even in a larger menu slot. */
 .i-upload::before, .i-download::before {
   content: '';
-  @apply -absolute;
-  width: calc(6em / 13);
-  height: calc(6em / 13);
-  left: calc(3em / 13);
-  top: calc(2em / 13);
-  background:
-    linear-gradient(currentColor, currentColor) top / 100% calc(1em / 13) no-repeat,
-    linear-gradient(currentColor, currentColor) right / calc(1em / 13) 100% no-repeat;
-  transform: translateX(calc(.5em / 13)) rotate(-45deg);
+  @apply -absolute -inset-0 -m-auto -bg-current;
+  width: 1em;
+  height: 1em;
+  clip-path: polygon(
+    50% 6%, 83% 39%, 77.5% 44.5%, 53.85% 20.85%,
+    53.85% 88.5%, 52.7% 91.2%, 50% 92.3%, 47.3% 91.2%, 46.15% 88.5%,
+    46.15% 20.85%, 22.5% 44.5%, 17% 39%
+  );
 }
-.i-upload::after, .i-download::after {
-  content: '';
-  @apply -absolute -bg-current;
-  width: calc(1em / 13);
-  height: calc(10em / 13);
-  left: calc(6em / 13);
-  top: calc(2em / 13);
-  border-radius: calc(.5em / 13);
-}
-.i-download { transform: rotate(180deg); }
+.i-download { transform: scaleY(-1); }
 .i-copy::before, .i-copy::after {
   content: '';
   @apply -absolute;
