@@ -93,7 +93,7 @@
 .theme-export p { margin: 0; color: var(--vp-c-text-2); font-size: 13px; line-height: 1.8; }
 .theme-export code { font-family: var(--vp-font-family-mono); color: var(--vp-c-text-1); background: var(--vp-c-bg-soft); }
 .theme-export-status { min-height: 28px; padding-top: 4px; font-size: 12px; color: var(--vp-c-text-2); }
-.theme-export textarea { resize: none; height: 260px; font: 12px/1.7 var(--vp-font-family-mono); tab-size: 4; }
+.theme-export textarea.form-control { resize: none; min-height: calc(3 * (2 * 1.7em + .5rem)); font: 12px/1.7 var(--vp-font-family-mono); tab-size: 4; }
 .theme-export .theme-export-hint { margin-top: 12px; font-size: 12px; }
 @media (max-width: 1100px) { .theme-workbench { grid-template-columns: minmax(0, 1fr); } .theme-preview { position: static; } }
 @media (max-width: 639px) { .theme-preset-grid { --preset-row-height: 192px; } }
