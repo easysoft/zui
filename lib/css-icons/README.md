@@ -17,13 +17,13 @@
 ```html:example:flex items-center gap-2
 <span class="toggle-icon-collapse"></span>
 <span class="toggle-icon-expand"></span>
-<button type="button" class="btn is-collapsed"><span class="toggle-icon"></span></button>
-<button type="button" class="btn is-expanded"><span class="toggle-icon"></span></button>
+<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon" aria-hidden="true"></span></button>
+<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon" aria-hidden="true"></span></button>
 
 <span class="toggle-icon-collapse rounded-full"></span>
 <span class="toggle-icon-expand rounded-full"></span>
-<button type="button" class="btn is-collapsed"><span class="toggle-icon rounded-full"></span></button>
-<button type="button" class="btn is-expanded"><span class="toggle-icon rounded-full"></span></button>
+<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon rounded-full" aria-hidden="true"></span></button>
+<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon rounded-full" aria-hidden="true"></span></button>
 ```
 
 ## 加载中指示图标
