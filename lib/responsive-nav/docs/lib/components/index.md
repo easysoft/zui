@@ -4,39 +4,61 @@
 
 ## 基本使用
 
-拖动示例容器的右下角调整宽度，可以观察条目在导航和下拉菜单之间移动。
+左右拖动导航右侧的把手，可以观察条目在导航和“更多”菜单之间移动。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <div style="width: 320px; max-width: 100%; min-width: 180px; resize: horizontal; overflow: auto; padding-bottom: 12px;">
-    <ul id="responsiveNavDemo" class="nav" zui-create="responsiveNavHelper" data-scrollbar-detect="false" data-show-selected="false" data-more='{"html":"<button type=\"button\" class=\"btn\">更多</button>"}'>
+  <ZUI use="Split" class="split nav-width-demo py-0.5" :options="{sizes: [320, null], minSize: [180, 4], gutterSize: 24, snapOffset: 0, dblClickToggle: false}">
+    <ul id="responsiveNavDemo" class="nav split-cell" style="min-width: min(180px, 100% - 24px);" zui-create="responsiveNavHelper" data-scrollbar-detect="false" data-show-selected="false" data-more='{"html":"<button type=\"button\" class=\"btn\">更多</button>"}'>
       <li class="nav-item is-rsh-fixed"><a href="#基本使用"><span class="text">概览</span></a></li>
       <li class="nav-item"><a href="#条目规则"><span class="text">需求与迭代计划</span></a></li>
       <li class="nav-item"><a href="#尺寸更新"><span class="text">开发任务与进度</span></a></li>
       <li class="nav-item"><a href="#选项"><span class="text">测试用例与报告</span></a></li>
       <li class="nav-item"><a href="#实例方法"><span class="text">版本发布记录</span></a></li>
     </ul>
-  </div>
+    <div class="split-cell" aria-hidden="true"></div>
+  </ZUI>
 </Example>
 
 == HTML
 
 ```html
-<ul id="projectNav" class="nav">
-  <li class="nav-item is-rsh-fixed"><a href="#overview"><span class="text">概览</span></a></li>
-  <li class="nav-item"><a href="#stories"><span class="text">需求与迭代计划</span></a></li>
-  <li class="nav-item"><a href="#tasks"><span class="text">开发任务与进度</span></a></li>
-  <li class="nav-item"><a href="#tests"><span class="text">测试用例与报告</span></a></li>
-  <li class="nav-item"><a href="#releases"><span class="text">版本发布记录</span></a></li>
-</ul>
+<div id="projectNavDemo" class="split nav-width-demo py-0.5">
+  <ul id="projectNav" class="nav split-cell" style="min-width: min(180px, 100% - 24px);">
+    <li class="nav-item is-rsh-fixed"><a href="#overview"><span class="text">概览</span></a></li>
+    <li class="nav-item"><a href="#stories"><span class="text">需求与迭代计划</span></a></li>
+    <li class="nav-item"><a href="#tasks"><span class="text">开发任务与进度</span></a></li>
+    <li class="nav-item"><a href="#tests"><span class="text">测试用例与报告</span></a></li>
+    <li class="nav-item"><a href="#releases"><span class="text">版本发布记录</span></a></li>
+  </ul>
+  <div class="split-cell" aria-hidden="true"></div>
+</div>
+
+<style>
+.nav-width-demo > .gutter-horz::before {
+  align-self: center;
+  width: 8px;
+  height: 22px;
+  border-inline: 2px solid var(--color-primary-500);
+  border-radius: 3px;
+  background: var(--color-primary-100);
+}
+</style>
 ```
 
 == JS
 
 ```js
+new zui.Split('#projectNavDemo', {
+    sizes: [320, null],
+    minSize: [180, 4],
+    gutterSize: 24,
+    snapOffset: 0,
+    dblClickToggle: false,
+});
 const responsiveNav = new zui.ResponsiveNavHelper('#projectNav', {
     more: {html: '<button type="button" class="btn">更多</button>'},
     showSelected: false,
@@ -46,7 +68,7 @@ const responsiveNav = new zui.ResponsiveNavHelper('#projectNav', {
 
 :::
 
-导航需要位于宽度受约束的容器中。示例关闭滚动条宽度修正，直接按导航元素的宽度计算；“更多”使用原生按钮，支持 Tab 聚焦和键盘激活。
+导航需要位于宽度受约束的容器中。示例用[分栏](/lib/components/split/split.html)调整容器宽度，并关闭滚动条宽度修正，直接按导航元素的宽度计算。“更多”使用原生按钮，支持 Tab 聚焦和键盘激活。
 
 ## 条目规则
 
@@ -133,3 +155,14 @@ import type {ResponsiveNavHelperProps} from '@zui/responsive-nav';
 ```
 
 公开入口提供作用于已有 DOM 的 `ResponsiveNavHelper`。页面还需加载 ZUI 样式，或相应导航、按钮和下拉菜单样式。
+
+<style>
+.nav-width-demo > .gutter-horz::before {
+  align-self: center;
+  width: 8px;
+  height: 22px;
+  border-inline: 2px solid var(--color-primary-500);
+  border-radius: 3px;
+  background: var(--color-primary-100);
+}
+</style>
