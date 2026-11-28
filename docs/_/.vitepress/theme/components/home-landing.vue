@@ -114,13 +114,13 @@ onUnmounted(() => {
         <HomeBrandBackdrop />
         <section class="home-hero" aria-labelledby="home-title">
             <div class="home-hero-copy">
-                <a class="home-release" :href="resources[1].href"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right" aria-hidden="true"></span></a>
+                <a class="home-release" :href="resources[1].href"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right"></span></a>
                 <h1 id="home-title"><span class="home-title-line">回归 <code>&lt;HTML&gt;</code></span><span class="home-title-line">声明即界面</span></h1>
                 <p class="home-intro">{{ page.description }}</p>
                 <div class="home-actions">
-                    <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right" aria-hidden="true"></span></a>
+                    <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right"></span></a>
                     <a class="btn size-lg home-secondary" :href="withBase('/lib/components/')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
                             <rect x="3" y="3" width="7" height="7" rx="1.5" />
                             <rect x="14" y="3" width="7" height="7" rx="1.5" />
                             <rect x="3" y="14" width="7" height="7" rx="1.5" />

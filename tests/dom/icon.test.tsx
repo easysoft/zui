@@ -9,7 +9,7 @@ import {filterable} from '@zui/dtable/src/plugins/filter';
 
 describe('font-independent icons', () => {
     it('renders serializable CSS descriptors without a font glyph class', () => {
-        const {container} = render(<Icon icon={{className: 'i-check', 'aria-hidden': true}} className="item-icon" />);
+        const {container} = render(<Icon icon={{className: 'i-check'}} className="item-icon" />);
         expect(container.firstElementChild).toHaveClass('icon', 'i-check', 'item-icon');
         expect(container.firstElementChild).not.toHaveClass('icon-check');
         expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
@@ -17,7 +17,7 @@ describe('font-independent icons', () => {
     });
 
     it.each(['i-edit', 'i-trash'])('renders the CSS icon name %s without a font glyph prefix', (name) => {
-        const {container} = render(<Icon icon={name} className="item-icon" aria-hidden="true" />);
+        const {container} = render(<Icon icon={name} className="item-icon" />);
         expect(container.firstElementChild).toHaveClass('icon', name, 'item-icon');
         expect(container.firstElementChild).not.toHaveClass(`icon-${name}`);
         expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
@@ -26,7 +26,7 @@ describe('font-independent icons', () => {
 
     it('preserves SVG geometry and merges the consumer class, color and accessibility attributes', () => {
         const glyph = <svg className="file-icon" viewBox="0 0 24 24" style={{width: '1em'}}><path d="M2 2h20v20H2z" /></svg>;
-        const {container} = render(<Icon icon={glyph} className="item-icon text-gray" style={{color: 'red'}} aria-hidden="true" />);
+        const {container} = render(<Icon icon={glyph} className="item-icon text-gray" style={{color: 'red'}} />);
         const svg = container.querySelector('svg')!;
         expect(svg).toHaveClass('icon', 'file-icon', 'item-icon', 'text-gray');
         expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
@@ -35,6 +35,22 @@ describe('font-independent icons', () => {
         expect(svg.style.color).toBe('red');
         expect(glyph.props.className).toBe('file-icon');
         expect(glyph.props.style).toEqual({width: '1em'});
+    });
+
+    it.each(['i-check', {className: 'i-check'}, <svg />])('exposes a named icon when ariaHidden is false (%#)', (icon) => {
+        const {getByRole, queryByRole, rerender} = render(<Icon icon={icon} ariaHidden={false} role="img" aria-label="Complete" />);
+        expect(getByRole('img', {name: 'Complete'})).toHaveAttribute('aria-hidden', 'false');
+        rerender(<Icon icon={icon} role="img" aria-label="Complete" />);
+        expect(queryByRole('img')).toBeNull();
+    });
+
+    it.each([
+        <Icon icon="i-check" aria-hidden={false} />,
+        <Icon icon={{className: 'i-check', 'aria-hidden': false}} />,
+        <Icon icon={<svg aria-hidden={false} />} />,
+    ])('preserves an explicit native aria-hidden value (%#)', (element) => {
+        const {container} = render(element);
+        expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'false');
     });
 
     it('preserves caller-owned font names', () => {

@@ -19,7 +19,7 @@ onPageUpdate(() => {
 
     document.querySelector('#messageToggle1')?.addEventListener('click', () => {
         const messager = Messager.show({
-            icon: {className: 'i-check', 'aria-hidden': true},
+            icon: {className: 'i-check'},
             content: '包含标题和图标以及操作按钮',
             heading: '这是标题',
             style: {minWidth: 400, padding: 20},

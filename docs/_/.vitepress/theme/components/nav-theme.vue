@@ -58,24 +58,24 @@ onUnmounted(() => {
         <button ref="trigger" type="button" class="nav-theme-trigger" aria-label="主题" :aria-expanded="open" aria-controls="nav-theme-panel" @click="toggle">
             <span class="nav-theme-swatch" aria-hidden="true"></span>
             <span>主题</span>
-            <span class="vpi-chevron-down" aria-hidden="true"></span>
+            <span class="vpi-chevron-down"></span>
         </button>
         <section v-if="open" id="nav-theme-panel" class="nav-theme-panel" aria-label="主题设置">
             <div class="nav-theme-heading">
                 <strong>选择主题</strong>
                 <div class="theme-appearance" role="group" aria-label="主题外观">
-                    <button type="button" :aria-pressed="!isDark" @click="setAppearance(false)"><span class="example-icon example-icon-sun" aria-hidden="true" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8%2012a4%204%200%201%200%208%200%204%204%200%201%200-8%200M12%201v3m0%2016v3M1%2012h3m16%200h3M4%204l2%202m12%2012%202%202M4%2020l2-2M18%206l2-2%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></span>浅色</button>
-                    <button type="button" :aria-pressed="isDark" @click="setAppearance(true)"><span class="example-icon example-icon-moon" aria-hidden="true" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M20%2015.5A8.5%208.5%200%200%201%208.5%204a8.5%208.5%200%201%200%2011.5%2011.5Z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></span>深色</button>
+                    <button type="button" :aria-pressed="!isDark" @click="setAppearance(false)"><span class="example-icon example-icon-sun" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8%2012a4%204%200%201%200%208%200%204%204%200%201%200-8%200M12%201v3m0%2016v3M1%2012h3m16%200h3M4%204l2%202m12%2012%202%202M4%2020l2-2M18%206l2-2%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></span>浅色</button>
+                    <button type="button" :aria-pressed="isDark" @click="setAppearance(true)"><span class="example-icon example-icon-moon" style="display:inline-block;width:1em;height:1em;background-color:currentColor;mask:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M20%2015.5A8.5%208.5%200%200%201%208.5%204a8.5%208.5%200%201%200%2011.5%2011.5Z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E) center / contain no-repeat"></span>深色</button>
                 </div>
             </div>
             <div class="nav-theme-presets" role="group" aria-label="预设主题">
                 <button v-for="preset in presets" :key="preset.id" type="button" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="changeTheme(() => updateTheme(createTheme(preset.id)))">
                     <span class="nav-theme-swatch" :style="{background: preset.settings.colors.primary}" aria-hidden="true"></span>
                     <span>{{preset.name}}</span>
-                    <span class="nav-theme-check icon" :class="{'i-check': theme.preset === preset.id}" aria-hidden="true"></span>
+                    <span class="nav-theme-check icon" :class="{'i-check': theme.preset === preset.id}"></span>
                 </button>
             </div>
-            <a class="nav-theme-custom" :href="withBase('/guide/config/theme.html')" @click="open = false; closeScreen()">自定义主题<span class="chevron-right" aria-hidden="true"></span></a>
+            <a class="nav-theme-custom" :href="withBase('/guide/config/theme.html')" @click="open = false; closeScreen()">自定义主题<span class="chevron-right"></span></a>
         </section>
     </div>
 </template>

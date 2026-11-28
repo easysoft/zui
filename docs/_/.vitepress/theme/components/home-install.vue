@@ -39,7 +39,7 @@ onMounted(() => {
                 :aria-hidden="tabsReady && activeInstall !== install.id" :inert="tabsReady && activeInstall !== install.id">
                 <p v-if="install.id !== 'download'" class="home-install-note">以下示例适用于 npm 发布后的 3.1.0。现在可使用本站下载构建。</p>
                 <slot :name="install.id" />
-                <a class="btn size-sm home-download" :href="withBase(`/zui-${zuiData.version}.zip`)" download><span class="icon i-download" aria-hidden="true"></span>下载 zui-{{ zuiData.version }}.zip</a>
+                <a class="btn size-sm home-download" :href="withBase(`/zui-${zuiData.version}.zip`)" download><span class="icon i-download"></span>下载 zui-{{ zuiData.version }}.zip</a>
             </div>
         </div>
     </div>

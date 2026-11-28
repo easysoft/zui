@@ -61,7 +61,9 @@ function InputPreview({args, change, clear, invalid, submit}: {
                         event.currentTarget.focus();
                     }}
                 />
-                <span className="input-control-prefix" aria-hidden="true">{args.type === 'email' ? '@' : <span className="magnifier" />}</span>
+                <span className="input-control-prefix" aria-hidden={args.type === 'email' || undefined}>
+                    {args.type === 'email' ? '@' : <span className="magnifier" />}
+                </span>
                 {args.clearable && (
                     <button
                         type="button"
@@ -73,7 +75,7 @@ function InputPreview({args, change, clear, invalid, submit}: {
                             clear();
                         }}
                     >
-                        <span className="close" aria-hidden="true" />
+                        <span className="close" />
                     </button>
                 )}
             </div>

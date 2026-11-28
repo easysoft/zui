@@ -59,11 +59,11 @@ function renderDropdown(nested = false, longMenu = false) {
                 placement: args.placement,
                 dropdown,
                 items: [
-                    {key: 'copy', text: '复制', icon: {className: 'i-copy', 'aria-hidden': true}},
+                    {key: 'copy', text: '复制', icon: {className: 'i-copy'}},
                     {key: 'paste', text: '粘贴'},
                     {type: 'divider'},
                     ...(nested ? [{
-                        key: 'export', text: '导出', icon: {className: 'i-download', 'aria-hidden': true}, items: [
+                        key: 'export', text: '导出', icon: {className: 'i-download'}, items: [
                             {key: 'pdf', text: '导出为 PDF'},
                             {key: 'png', text: '导出为 PNG'},
                         ],

@@ -62,7 +62,7 @@ defineExpose({element, enter, settle});
         @pointerenter="onPointerEnter" @focus="replay">
         <span class="home-feature-glow" aria-hidden="true"></span>
         <div class="home-feature-copy">
-            <h2 :id="`home-${id}-title`">{{ title }}<span class="vpi-arrow-right" aria-hidden="true"></span></h2>
+            <h2 :id="`home-${id}-title`">{{ title }}<span class="vpi-arrow-right"></span></h2>
             <p :id="`home-${id}-description`">{{ description }}</p>
         </div>
         <div class="home-art" aria-hidden="true">

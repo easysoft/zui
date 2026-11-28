@@ -89,7 +89,7 @@
 == 示例
 
 <Example class="flex gap-4">
-  <button type="button" class="btn" zui-toggle="copyBtn" data-mode="overlay" data-copy="PORTAL-2026-018" data-copied-icon='{"className":"i-check","aria-hidden":true}'>
+  <button type="button" class="btn" zui-toggle="copyBtn" data-mode="overlay" data-copy="PORTAL-2026-018" data-copied-icon='{"className":"i-check"}'>
     <i class="i-copy"></i> <span class="text">内容覆盖</span>
   </button>
 </Example>
@@ -97,7 +97,7 @@
 == HTML
 
 ```html
-<button type="button" class="btn" zui-toggle="copyBtn" data-mode="overlay" data-copy="PORTAL-2026-018" data-copied-icon='{"className":"i-check","aria-hidden":true}'>
+<button type="button" class="btn" zui-toggle="copyBtn" data-mode="overlay" data-copy="PORTAL-2026-018" data-copied-icon='{"className":"i-check"}'>
   <i class="i-copy"></i> <span class="text">内容覆盖</span>
 </button>
 ```

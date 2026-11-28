@@ -18,7 +18,7 @@ function copyCode() {
             <span class="home-code-label">{{ label }}</span>
             <span class="home-code-status" role="status" aria-live="polite">{{ message }}</span>
             <button type="button" class="home-code-copy" :class="{'is-copied': copied}" :aria-label="`复制${label}`" :aria-busy="copying" @click="copyCode">
-                <span class="icon" :class="copied ? 'i-check' : 'i-copy'" aria-hidden="true"></span>
+                <span class="icon" :class="copied ? 'i-check' : 'i-copy'"></span>
             </button>
         </div>
         <div ref="body" class="home-code-body"><slot /></div>

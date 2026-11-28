@@ -29,7 +29,7 @@
       :title="icon.aliases.length ? `别名：${icon.aliases.map(name => `icon-${name}`).join('、')}` : `icon icon-${icon.name}`"
       @click="copyIcon(icon.name)"
     >
-      <i :class="`icon icon-${icon.name} icon-2x`" aria-hidden="true"></i>
+      <i :class="`icon icon-${icon.name} icon-2x`"></i>
       <span>icon-{{ icon.name }}</span>
       <span v-if="icon.aliases.length" class="text-sm text-gray">别名：{{ icon.aliases.join('、') }}</span>
     </button>
@@ -46,18 +46,18 @@
 == 示例
 
 <Example class="flex items-center gap-4">
-  <span><i class="icon icon-check" aria-hidden="true"></i> 已完成</span>
-  <span><i class="icon icon-search" aria-hidden="true"></i> 搜索任务</span>
-  <button type="button" class="btn primary"><i class="icon icon-plus" aria-hidden="true"></i> 新建任务</button>
+  <span><i class="icon icon-check"></i> 已完成</span>
+  <span><i class="icon icon-search"></i> 搜索任务</span>
+  <button type="button" class="btn primary" aria-label="新建任务"><i class="icon icon-plus"></i> 新建任务</button>
 </Example>
 
 == HTML
 
 ```html
-<span><i class="icon icon-check" aria-hidden="true"></i> 已完成</span>
-<span><i class="icon icon-search" aria-hidden="true"></i> 搜索任务</span>
-<button type="button" class="btn primary">
-  <i class="icon icon-plus" aria-hidden="true"></i> 新建任务
+<span><i class="icon icon-check"></i> 已完成</span>
+<span><i class="icon icon-search"></i> 搜索任务</span>
+<button type="button" class="btn primary" aria-label="新建任务">
+  <i class="icon icon-plus"></i> 新建任务
 </button>
 ```
 
@@ -72,24 +72,24 @@
 == 示例
 
 <Example class="flex flex-wrap items-center gap-4">
-  <i class="icon icon-star" aria-hidden="true"></i>
-  <i class="icon icon-star icon-lg" aria-hidden="true"></i>
-  <i class="icon icon-star icon-2x text-primary" aria-hidden="true"></i>
-  <i class="icon icon-star icon-3x text-success" aria-hidden="true"></i>
-  <i class="icon icon-star icon-4x" aria-hidden="true"></i>
-  <i class="icon icon-star icon-5x" aria-hidden="true"></i>
+  <i class="icon icon-star"></i>
+  <i class="icon icon-star icon-lg"></i>
+  <i class="icon icon-star icon-2x text-primary"></i>
+  <i class="icon icon-star icon-3x text-success"></i>
+  <i class="icon icon-star icon-4x"></i>
+  <i class="icon icon-star icon-5x"></i>
 </Example>
 
 == HTML
 
 ```html
 <div class="flex flex-wrap items-center gap-4">
-  <i class="icon icon-star" aria-hidden="true"></i>
-  <i class="icon icon-star icon-lg" aria-hidden="true"></i>
-  <i class="icon icon-star icon-2x text-primary" aria-hidden="true"></i>
-  <i class="icon icon-star icon-3x text-success" aria-hidden="true"></i>
-  <i class="icon icon-star icon-4x" aria-hidden="true"></i>
-  <i class="icon icon-star icon-5x" aria-hidden="true"></i>
+  <i class="icon icon-star"></i>
+  <i class="icon icon-star icon-lg"></i>
+  <i class="icon icon-star icon-2x text-primary"></i>
+  <i class="icon icon-star icon-3x text-success"></i>
+  <i class="icon icon-star icon-4x"></i>
+  <i class="icon icon-star icon-5x"></i>
 </div>
 ```
 
@@ -108,21 +108,21 @@
 
 ## 只有图标的按钮
 
-装饰性图标使用 `aria-hidden="true"`，按钮本身提供清晰的可访问名称。
+在按钮上用 `aria-label` 描述操作，例如“搜索任务”。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <button type="button" class="btn square" aria-label="搜索任务"><i class="icon icon-search" aria-hidden="true"></i></button>
+  <button type="button" class="btn square" aria-label="搜索任务"><i class="icon icon-search"></i></button>
 </Example>
 
 == HTML
 
 ```html
 <button type="button" class="btn square" aria-label="搜索任务">
-  <i class="icon icon-search" aria-hidden="true"></i>
+  <i class="icon icon-search"></i>
 </button>
 ```
 

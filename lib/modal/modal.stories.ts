@@ -31,7 +31,7 @@ function makeModalRender(scenario: 'playground' | 'confirmation' | 'long-content
                 <div class="modal-content">
                     <div class="modal-header"><h2 class="modal-title pr-8"></h2></div>
                     <div class="modal-actions">
-                        <button type="button" class="btn square ghost" data-dismiss="modal" aria-label="关闭对话框"><span class="close" aria-hidden="true"></span></button>
+                        <button type="button" class="btn square ghost" data-dismiss="modal" aria-label="关闭对话框"><span class="close"></span></button>
                     </div>
                     <div class="modal-body"></div>
                     <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal" autofocus>关闭</button></div>

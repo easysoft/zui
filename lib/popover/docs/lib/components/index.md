@@ -86,7 +86,7 @@ const popover = new zui.Popover('#popoverTrigger', {
   <div class="popover popup" id="existingPopover">
     <div class="popover-heading">
       <strong class="popover-title">验收清单</strong>
-      <button type="button" class="btn ghost square size-sm" data-dismiss="popover" aria-label="关闭"><span class="close" aria-hidden="true"></span></button>
+      <button type="button" class="btn ghost square size-sm" data-dismiss="popover" aria-label="关闭"><span class="close"></span></button>
     </div>
     <div class="popover-content">工单查询、附件预览和移动端上传均已通过验收。</div>
   </div>
@@ -101,7 +101,7 @@ const popover = new zui.Popover('#popoverTrigger', {
   <div class="popover-heading">
     <strong class="popover-title">验收清单</strong>
     <button type="button" class="btn ghost square size-sm"
-      data-dismiss="popover" aria-label="关闭"><span class="close" aria-hidden="true"></span></button>
+      data-dismiss="popover" aria-label="关闭"><span class="close"></span></button>
   </div>
   <div class="popover-content">工单查询、附件预览和移动端上传均已通过验收。</div>
 </div>

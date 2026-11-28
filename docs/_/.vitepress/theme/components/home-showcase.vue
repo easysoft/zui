@@ -123,7 +123,7 @@ onUnmounted(() => {
                 <h2 id="home-showcase-title">从第一行代码到完整界面</h2>
                 <p>引入资源、组合样式、声明组件，每段代码旁边都是真实的运行效果。</p>
             </div>
-            <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right" aria-hidden="true"></span></a>
+            <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right"></span></a>
         </div>
 
         <div class="home-stage-frame">
@@ -138,8 +138,8 @@ onUnmounted(() => {
                     </button>
                 </div>
                 <button v-if="canAutoplay" type="button" class="home-showcase-toggle" :aria-label="userPaused ? '继续自动切换示例' : '暂停自动切换示例'" :title="userPaused ? '继续自动切换' : '暂停自动切换'" @click="togglePlay">
-                    <svg v-if="userPaused" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
-                    <svg v-else width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                    <svg v-if="userPaused" width="16" height="16" viewBox="0 0 16 16" focusable="false"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
+                    <svg v-else width="16" height="16" viewBox="0 0 16 16" focusable="false"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
                 </button>
             </div>
 

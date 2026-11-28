@@ -19,10 +19,11 @@ export function getIconClass(icon: string | IconClass, className?: ClassNameLike
  * @returns Icon element.
  */
 export function Icon(props: IconProps) {
-    const {icon, className, ...others} = props;
+    const {icon, className, ariaHidden = true, ...others} = props;
     if (!icon) {
         return null;
     }
+    others['aria-hidden'] ??= ariaHidden;
     if (isValidElement(icon)) {
         const {class: iconClass, ...iconProps} = icon.props as Record<string, unknown>;
         const style = typeof others.style === 'object' && typeof iconProps.style === 'object'

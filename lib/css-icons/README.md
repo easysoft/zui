@@ -17,13 +17,13 @@
 ```html:example:flex items-center gap-2
 <span class="toggle-icon-collapse"></span>
 <span class="toggle-icon-expand"></span>
-<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon" aria-hidden="true"></span></button>
-<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon" aria-hidden="true"></span></button>
+<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon"></span></button>
+<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon"></span></button>
 
 <span class="toggle-icon-collapse rounded-full"></span>
 <span class="toggle-icon-expand rounded-full"></span>
-<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon rounded-full" aria-hidden="true"></span></button>
-<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon rounded-full" aria-hidden="true"></span></button>
+<button type="button" class="btn square is-collapsed" aria-label="展开"><span class="toggle-icon rounded-full"></span></button>
+<button type="button" class="btn square is-expanded" aria-label="收起"><span class="toggle-icon rounded-full"></span></button>
 ```
 
 ## 加载中指示图标
@@ -70,15 +70,15 @@
 ```html:example:row flex-wrap gap-4
 <div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
   5px（默认）
-  <span class="arrow arrow-down border-inherit" aria-hidden="true"></span>
+  <span class="arrow arrow-down border-inherit"></span>
 </div>
 <div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
   10px
-  <span class="arrow arrow-down border-inherit" style="--arrow-size: 10px" aria-hidden="true"></span>
+  <span class="arrow arrow-down border-inherit" style="--arrow-size: 10px"></span>
 </div>
 <div class="relative center w-24 h-16 mb-2 rounded border border-gray-600 bg-gray-600 text-canvas">
   16px
-  <span class="arrow arrow-down border-inherit" style="--arrow-size: 16px" aria-hidden="true"></span>
+  <span class="arrow arrow-down border-inherit" style="--arrow-size: 16px"></span>
 </div>
 ```
 
@@ -128,28 +128,28 @@
 使用 `currentColor`，边长为 `1em`，随字号缩放。按 13px 网格设计，13px 时线宽为 1px。仅图标按钮应在按钮上设置 `aria-label`。
 
 ```html:example:flex items-center gap-4
-<span class="i-plus" style="font-size: 13px" aria-hidden="true"></span>
-<span class="i-check" style="font-size: 13px" aria-hidden="true"></span>
-<span class="i-trash" style="font-size: 13px" aria-hidden="true"></span>
-<span class="i-plus" style="font-size: 26px" aria-hidden="true"></span>
-<span class="i-check" style="font-size: 26px" aria-hidden="true"></span>
-<span class="i-trash" style="font-size: 26px" aria-hidden="true"></span>
+<span class="i-plus" style="font-size: 13px"></span>
+<span class="i-check" style="font-size: 13px"></span>
+<span class="i-trash" style="font-size: 13px"></span>
+<span class="i-plus" style="font-size: 26px"></span>
+<span class="i-check" style="font-size: 26px"></span>
+<span class="i-trash" style="font-size: 26px"></span>
 ```
 
 ```html:example:flex items-center gap-4
-<span class="i-plus" title="添加" aria-hidden="true"></span>
-<span class="i-minus" title="减去" aria-hidden="true"></span>
-<span class="i-check" title="确认" aria-hidden="true"></span>
-<span class="i-edit" title="编辑" aria-hidden="true"></span>
-<span class="i-trash" title="删除" aria-hidden="true"></span>
-<span class="i-info" title="信息" aria-hidden="true"></span>
-<span class="i-first-page" title="首页" aria-hidden="true"></span>
-<span class="i-last-page" title="末页" aria-hidden="true"></span>
-<span class="i-upload" title="上传" aria-hidden="true"></span>
-<span class="i-download" title="下载" aria-hidden="true"></span>
-<span class="i-copy" title="复制" aria-hidden="true"></span>
-<span class="i-menu" title="菜单" aria-hidden="true"></span>
-<span class="i-move" title="拖动" aria-hidden="true"></span>
+<span class="i-plus" title="添加"></span>
+<span class="i-minus" title="减去"></span>
+<span class="i-check" title="确认"></span>
+<span class="i-edit" title="编辑"></span>
+<span class="i-trash" title="删除"></span>
+<span class="i-info" title="信息"></span>
+<span class="i-first-page" title="首页"></span>
+<span class="i-last-page" title="末页"></span>
+<span class="i-upload" title="上传"></span>
+<span class="i-download" title="下载"></span>
+<span class="i-copy" title="复制"></span>
+<span class="i-menu" title="菜单"></span>
+<span class="i-move" title="拖动"></span>
 ```
 
 ## 组件配置
@@ -157,7 +157,7 @@
 支持 `IconType` 的组件可以用 CSS 描述对象，无需字体库：
 
 ```js
-{icon: {className: 'i-plus', 'aria-hidden': true}, text: '添加'}
+{icon: {className: 'i-plus'}, text: '添加'}
 ```
 
 复杂图形由组件库自身维护内嵌 SVG；Preact 图标可直接传入 SVG VNode。字符串图标名保持兼容，使用自定义字体名时需要由调用方加载对应字体资源。

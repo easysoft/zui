@@ -7,24 +7,24 @@ ZUI 提供一组用纯 CSS 绘制的小图标，不依赖图标字体，也不�
 以下图标使用 `currentColor`，边长为 `1em`，随字号缩放。图形按 13px 网格设计，13px 时线宽为 1px、显示最清晰，13px 的整数倍字号同样保持整像素线条。仅图标按钮应在按钮上设置 `aria-label`。
 
 <Example class="flex flex-wrap items-center gap-4">
-<span class="i-plus" title="添加" aria-hidden="true"></span>
-<span class="i-minus" title="减去" aria-hidden="true"></span>
-<span class="i-check" title="确认" aria-hidden="true"></span>
-<span class="i-edit" title="编辑" aria-hidden="true"></span>
-<span class="i-trash" title="删除" aria-hidden="true"></span>
-<span class="i-info" title="信息" aria-hidden="true"></span>
-<span class="i-first-page" title="首页" aria-hidden="true"></span>
-<span class="i-last-page" title="末页" aria-hidden="true"></span>
-<span class="i-upload" title="上传" aria-hidden="true"></span>
-<span class="i-download" title="下载" aria-hidden="true"></span>
-<span class="i-copy" title="复制" aria-hidden="true"></span>
-<span class="i-menu" title="菜单" aria-hidden="true"></span>
-<span class="i-move" title="拖动" aria-hidden="true"></span>
+<span class="i-plus" title="添加"></span>
+<span class="i-minus" title="减去"></span>
+<span class="i-check" title="确认"></span>
+<span class="i-edit" title="编辑"></span>
+<span class="i-trash" title="删除"></span>
+<span class="i-info" title="信息"></span>
+<span class="i-first-page" title="首页"></span>
+<span class="i-last-page" title="末页"></span>
+<span class="i-upload" title="上传"></span>
+<span class="i-download" title="下载"></span>
+<span class="i-copy" title="复制"></span>
+<span class="i-menu" title="菜单"></span>
+<span class="i-move" title="拖动"></span>
 </Example>
 
 ```html
 <button class="btn" type="button" aria-label="添加">
-  <span class="i-plus" aria-hidden="true"></span>
+  <span class="i-plus"></span>
 </button>
 ```
 
@@ -51,7 +51,7 @@ ZUI 提供一组用纯 CSS 绘制的小图标，不依赖图标字体，也不�
 ```js
 const button = new zui.Button('#addButton', {
     text: '添加',
-    icon: {className: 'i-plus', 'aria-hidden': true},
+    icon: {className: 'i-plus'},
 });
 ```
 

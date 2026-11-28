@@ -1795,7 +1795,7 @@
     }
   },
   "lib/core/ai.md": {
-    "integrity": "sha256-9edba6f778f61b14d2b52aec0f91b12eb552f0b51811407e65c3960475ea11e4",
+    "integrity": "sha256-009ae1368bd3b37783549c2cb5fa84b4652551c06492e90a3e88b56097e69121",
     "sections": {
       "meta": [
         179,
@@ -1815,39 +1815,39 @@
       ],
       "preact": [
         5015,
-        9242
+        9320
       ],
       "web-components": [
-        9242,
-        11406
+        9320,
+        11484
       ],
       "css": [
-        11406,
-        11502
+        11484,
+        11580
       ],
       "css-variables": [
-        11502,
-        11524
+        11580,
+        11602
       ],
       "javascript": [
-        11524,
-        35023
+        11602,
+        35101
       ],
       "types": [
-        35023,
-        58178
+        35101,
+        58282
       ],
       "recipes": [
-        58178,
-        58540
+        58282,
+        58644
       ],
       "constraints": [
-        58540,
-        58900
+        58644,
+        59004
       ],
       "references": [
-        58900,
-        59518
+        59004,
+        59622
       ]
     },
     "entries": {
@@ -1873,187 +1873,187 @@
       ],
       "preact/preact-content": [
         5964,
-        7951
+        8029
       ],
       "preact/preact-bridge": [
-        7951,
-        9242
+        8029,
+        9320
       ],
       "web-components/web-components-factory": [
-        9261,
-        11406
+        9339,
+        11484
       ],
       "javascript/javascript-cash": [
-        11539,
-        12222
+        11617,
+        12300
       ],
       "javascript/javascript-creator": [
-        12222,
-        13295
+        12300,
+        13373
       ],
       "javascript/javascript-signals": [
-        13295,
-        14210
+        13373,
+        14288
       ],
       "javascript/javascript-query": [
-        14210,
-        15808
+        14288,
+        15886
       ],
       "javascript/javascript-ajax": [
-        15808,
-        17101
+        15886,
+        17179
       ],
       "javascript/javascript-classes": [
-        17101,
-        17523
+        17179,
+        17601
       ],
       "javascript/javascript-data": [
-        17523,
-        18311
+        17601,
+        18389
       ],
       "javascript/javascript-raw-data": [
-        18311,
-        18916
+        18389,
+        18994
       ],
       "javascript/javascript-z": [
-        18916,
-        19474
+        18994,
+        19552
       ],
       "javascript/javascript-merge-props": [
-        19474,
-        20100
+        19552,
+        20178
       ],
       "javascript/javascript-size": [
-        20100,
-        20667
+        20178,
+        20745
       ],
       "javascript/javascript-is-diff": [
-        20667,
-        21022
+        20745,
+        21100
       ],
       "javascript/javascript-gid": [
-        21022,
-        21297
+        21100,
+        21375
       ],
       "javascript/javascript-delay": [
-        21297,
-        21668
+        21375,
+        21746
       ],
       "javascript/javascript-debounce": [
-        21668,
-        22187
+        21746,
+        22265
       ],
       "javascript/javascript-wait-until": [
-        22187,
-        22821
+        22265,
+        22899
       ],
       "javascript/javascript-try-exec": [
-        22821,
-        23275
+        22899,
+        23353
       ],
       "javascript/javascript-copy": [
-        23275,
-        23760
+        23353,
+        23838
       ],
       "javascript/javascript-read-file": [
-        23760,
-        24133
+        23838,
+        24211
       ],
       "javascript/javascript-select-file": [
-        24133,
-        24707
+        24211,
+        24785
       ],
       "javascript/javascript-download-file": [
-        24707,
-        25178
+        24785,
+        25256
       ],
       "javascript/javascript-scroll": [
-        25178,
-        25587
+        25256,
+        25665
       ],
       "javascript/javascript-hotkeys": [
-        25587,
-        26482
+        25665,
+        26560
       ],
       "javascript/javascript-fullscreen": [
-        26482,
-        27199
+        26560,
+        27277
       ],
       "javascript/javascript-commands": [
-        27199,
-        28356
+        27277,
+        28434
       ],
       "javascript/javascript-global-event": [
-        28356,
-        28837
+        28434,
+        28915
       ],
       "javascript/javascript-run-js": [
-        28837,
-        29278
+        28915,
+        29356
       ],
       "javascript/javascript-computed": [
-        29278,
-        29771
+        29356,
+        29849
       ],
       "javascript/javascript-bus": [
-        29771,
-        30354
+        29849,
+        30432
       ],
       "javascript/javascript-loader": [
-        30354,
-        31813
+        30432,
+        31891
       ],
       "javascript/javascript-dom": [
-        31813,
-        32837
+        31891,
+        32915
       ],
       "javascript/javascript-form-i18n-registry": [
-        32837,
-        35023
+        32915,
+        35101
       ],
       "types/types-component-options": [
-        35033,
-        36166
+        35111,
+        36244
       ],
       "types/types-helement-props": [
-        36166,
-        37113
+        36244,
+        37191
       ],
       "types/types-ajax": [
-        37113,
-        39265
+        37191,
+        39343
       ],
       "types/types-content": [
-        39265,
-        42221
+        39343,
+        42325
       ],
       "types/types-helper-options": [
-        42221,
-        43884
+        42325,
+        43988
       ],
       "types/types-command-options": [
-        43884,
-        45573
+        43988,
+        45677
       ],
       "types/types-loading-options": [
-        45573,
-        47080
+        45677,
+        47184
       ],
       "types/types-interaction-options": [
-        47080,
-        49552
+        47184,
+        49656
       ],
       "types/types-component-events": [
-        49552,
-        52785
+        49656,
+        52889
       ],
       "types/types-web-component-config": [
-        52785,
-        56549
+        52889,
+        56653
       ],
       "types/types-query-controllers": [
-        56549,
-        58178
+        56653,
+        58282
       ]
     }
   },
