@@ -11,17 +11,19 @@
 == 示例
 
 <Example class="col gap-3">
-  <form ref="formElement" class="col gap-3" @submit.prevent="readValues">
-    <label for="formHelperUsername">用户名
+  <form ref="formElement" class="form" @submit.prevent="readValues">
+    <div class="form-group">
+      <label class="form-label" for="formHelperUsername">用户名</label>
       <input id="formHelperUsername" name="username" class="form-control" value="linyue">
-    </label>
-    <label for="formHelperNotification">通知方式
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="formHelperNotification">通知方式</label>
       <select id="formHelperNotification" name="notification" class="form-control">
         <option value="email">邮件通知</option>
         <option value="desktop">桌面通知</option>
       </select>
-    </label>
-    <div class="row gap-2">
+    </div>
+    <div class="form-actions">
       <button type="button" class="btn" :disabled="!helper" @click="readValues">读取数据</button>
       <button type="button" class="btn" :disabled="!helper" @click="fillValues">填入示例数据</button>
     </div>
@@ -32,22 +34,24 @@
 == HTML
 
 ```html
-<form id="formHelperExample" class="col gap-3">
-  <label for="formHelperUsername">用户名
+<form id="formHelperExample" class="form">
+  <div class="form-group">
+    <label class="form-label" for="formHelperUsername">用户名</label>
     <input id="formHelperUsername" name="username" class="form-control" value="linyue">
-  </label>
-  <label for="formHelperNotification">通知方式
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="formHelperNotification">通知方式</label>
     <select id="formHelperNotification" name="notification" class="form-control">
       <option value="email">邮件通知</option>
       <option value="desktop">桌面通知</option>
     </select>
-  </label>
-  <div class="row gap-2">
+  </div>
+  <div class="form-actions">
     <button id="formHelperRead" type="button" class="btn">读取数据</button>
     <button id="formHelperFill" type="button" class="btn">填入示例数据</button>
   </div>
 </form>
-<pre id="formHelperResult" class="p-3 surface rounded overflow-auto" role="status" aria-live="polite"></pre>
+<pre id="formHelperResult" class="mt-3 p-3 surface rounded overflow-auto" role="status" aria-live="polite"></pre>
 ```
 
 == JS
