@@ -4,24 +4,14 @@
 
 ## 使用方法
 
-通过 `new zui.Calendar(element, options)` 在指定容器内渲染一个日历，最少只需要传入 `events` 数据。示例以今天为起点安排日程，会议固定在 09:30 开始，全天事件用于表示发布日或出差。
+通过 `new zui.Calendar(element, options)` 在指定容器内渲染一个日历，最少只需要传入 `events` 数据。本例展示本月的工作和个人日程。6 日的原型评审和设计交接各有开始时间，驻场调研和版本发布则通过 `allDay: true` 标记为全天。
 
 ::: tabs
 
 == 示例
 
 <Example>
-  <ZUI
-    id="calendarBasic" use="calendar"
-    :options="{
-        headerTitle: '我的日程',
-        events: [
-            {id: '1', title: '客户门户迭代周会',  start: new Date().setHours(9, 30, 0, 0)},
-            {id: '2', title: '客户门户版本发布日',  start: new Date().setHours(9, 30, 0, 0) + 86400000, allDay: true},
-            {id: '3', title: '客户工单流程访谈',  start: new Date().setHours(9, 30, 0, 0) + 2 * 86400000, color: 'var(--color-warning-500)'},
-        ],
-    }"
-  />
+  <ZUI id="calendarBasic" use="calendar" :options="{headerTitle: '我的日程', date: today, events: basicEvents}" />
 </Example>
 
 == HTML
@@ -30,12 +20,32 @@
 <div id="calendarBasic"></div>
 
 <script>
+const today = new Date();
+const year = today.getFullYear();
+const month = today.getMonth();
+
+function dateInMonth(day, hour = 0, minute = 0) {
+    return new Date(year, month, day, hour, minute);
+}
+
 new zui.Calendar('#calendarBasic', {
     headerTitle: '我的日程',
+    date: today,
     events: [
-        {id: '1', title: '客户门户迭代周会',  start: new Date().setHours(9, 30, 0, 0)},
-        {id: '2', title: '客户门户版本发布日',  start: new Date().setHours(9, 30, 0, 0) + 86400000, allDay: true},
-        {id: '3', title: '客户工单流程访谈',  start: new Date().setHours(9, 30, 0, 0) + 2 * 86400000, color: 'var(--color-warning-500)'},
+        {id: 'planning', title: '迭代规划', start: dateInMonth(2, 10)},
+        {id: 'interview', title: '工单访谈', start: dateInMonth(4, 14, 30), color: 'var(--color-warning-500)'},
+        {id: 'review', title: '原型评审', start: dateInMonth(6, 10)},
+        {id: 'handoff', title: '设计交接', start: dateInMonth(6, 15)},
+        {id: 'visit', title: '驻场调研', start: dateInMonth(9), allDay: true, color: 'var(--color-warning-500)'},
+        {id: 'training', title: '现场培训', start: dateInMonth(10, 10), color: 'var(--color-warning-500)'},
+        {id: 'book-club', title: '读书会', start: dateInMonth(12, 19, 30), color: 'var(--color-special-500)'},
+        {id: 'integration', title: '接口联调', start: dateInMonth(15, 14)},
+        {id: 'acceptance', title: '用户验收', start: dateInMonth(18, 10)},
+        {id: 'release', title: '版本发布', start: dateInMonth(21), allDay: true, color: 'var(--color-success-500)'},
+        {id: 'follow-up', title: '客户回访', start: dateInMonth(24, 15, 30)},
+        {id: 'badminton', title: '羽毛球', start: dateInMonth(27, 19), color: 'var(--color-special-500)'},
+        {id: 'retro', title: '月末复盘', start: new Date(year, month + 1, 0, 16)},
+        {id: 'meeting', title: '迭代周会', start: dateInMonth(today.getDate(), 9, 30)},
     ],
 });
 </script>
@@ -364,6 +374,31 @@ type CalendarCategory = {
 | `--calendar-event-color` | 事件项的默认主题色 | `var(--color-primary-500)` |
 
 <script setup>
+const today = new Date();
+const year = today.getFullYear();
+const month = today.getMonth();
+
+function dateInMonth(day, hour = 0, minute = 0) {
+    return new Date(year, month, day, hour, minute);
+}
+
+const basicEvents = [
+    {id: 'planning', title: '迭代规划', start: dateInMonth(2, 10)},
+    {id: 'interview', title: '工单访谈', start: dateInMonth(4, 14, 30), color: 'var(--color-warning-500)'},
+    {id: 'review', title: '原型评审', start: dateInMonth(6, 10)},
+    {id: 'handoff', title: '设计交接', start: dateInMonth(6, 15)},
+    {id: 'visit', title: '驻场调研', start: dateInMonth(9), allDay: true, color: 'var(--color-warning-500)'},
+    {id: 'training', title: '现场培训', start: dateInMonth(10, 10), color: 'var(--color-warning-500)'},
+    {id: 'book-club', title: '读书会', start: dateInMonth(12, 19, 30), color: 'var(--color-special-500)'},
+    {id: 'integration', title: '接口联调', start: dateInMonth(15, 14)},
+    {id: 'acceptance', title: '用户验收', start: dateInMonth(18, 10)},
+    {id: 'release', title: '版本发布', start: dateInMonth(21), allDay: true, color: 'var(--color-success-500)'},
+    {id: 'follow-up', title: '客户回访', start: dateInMonth(24, 15, 30)},
+    {id: 'badminton', title: '羽毛球', start: dateInMonth(27, 19), color: 'var(--color-special-500)'},
+    {id: 'retro', title: '月末复盘', start: new Date(year, month + 1, 0, 16)},
+    {id: 'meeting', title: '迭代周会', start: dateInMonth(today.getDate(), 9, 30)},
+];
+
 function showSchedule() {
     window.zui.Messager.show('09:30 · 移动端工单需求评审');
 }
