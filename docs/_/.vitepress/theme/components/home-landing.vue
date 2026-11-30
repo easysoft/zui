@@ -39,27 +39,27 @@ let tileObserver: IntersectionObserver | undefined;
 let glowFrame = 0;
 let glowX = 0;
 let glowY = 0;
-let glowActive = false;
+let glowLayers: HTMLElement[] = [];
 
 function clearGlow() {
     cancelAnimationFrame(glowFrame);
     glowFrame = 0;
-    if (!glowActive) return;
-    glowActive = false;
-    tiles.value.forEach(tile => tile.element?.style.removeProperty('--home-glow-visible'));
+    glowLayers.forEach(layer => layer.style.removeProperty('--home-glow-visible'));
+    glowLayers.length = 0;
 }
 
-function onFeaturePointerMove(event: PointerEvent) {
+function onGlowPointerMove(event: PointerEvent) {
     if (event.pointerType !== 'mouse' || reducedMotion.value) return;
     glowX = event.clientX;
     glowY = event.clientY;
-    glowActive = true;
+    if (!glowLayers.length) {
+        glowLayers = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('.home-feature-glow'));
+    }
     if (glowFrame) return;
     glowFrame = requestAnimationFrame(() => {
         glowFrame = 0;
-        const positions = tiles.value.map(tile => ({element: tile.element, rect: tile.element?.getBoundingClientRect()}));
+        const positions = glowLayers.map(element => ({element, rect: element.getBoundingClientRect()}));
         for (const {element, rect} of positions) {
-            if (!element || !rect) continue;
             element.style.setProperty('--home-glow-x', `${glowX - rect.left}px`);
             element.style.setProperty('--home-glow-y', `${glowY - rect.top}px`);
             element.style.setProperty('--home-glow-visible', '1');
@@ -131,22 +131,25 @@ onUnmounted(() => {
                     </a>
                 </div>
             </div>
-            <div class="home-demo rounded-lg">
-                <slot name="demo-code" />
-                <div class="home-demo-result" role="group" aria-labelledby="home-demo-label">
-                    <span id="home-demo-label" class="home-demo-label">运行效果</span>
-                    <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
-                    <div class="home-demo-themes" role="group" aria-label="主题">
-                        <div class="home-swatches">
-                            <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)"></button>
-                        </div>
-                        <a :href="withBase('/guide/config/theme.html')">自定义<i class="icon icon-paint-brush" aria-hidden="true"></i></a>
+            <div class="home-demo-column">
+                <div class="home-demo rounded-lg">
+                    <slot name="demo-code" />
+                    <div class="home-demo-result" role="group" aria-labelledby="home-demo-label">
+                        <span id="home-demo-label" class="home-demo-label">运行效果<span class="vpi-arrow-down" aria-hidden="true"></span></span>
+                        <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
                     </div>
+                </div>
+                <div class="home-demo-themes backdrop-blur" role="group" aria-label="主题" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
+                    <span class="home-feature-glow" aria-hidden="true"></span>
+                    <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
+                        <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
+                    </button>
+                    <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题"><i class="icon icon-paint-brush" aria-hidden="true"></i></a>
                 </div>
             </div>
         </section>
 
-        <section class="home-features" aria-labelledby="home-features-title" @pointermove="onFeaturePointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
+        <section class="home-features" aria-labelledby="home-features-title" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
             <h2 id="home-features-title" class="home-section-title">从布局到交互，按需组合</h2>
             <HomeFeatureTile v-for="feature in features" :key="feature.id" ref="tiles" v-bind="feature" :reduced-motion="reducedMotion">
                 <div v-if="feature.id === 'compose'" class="home-compose">

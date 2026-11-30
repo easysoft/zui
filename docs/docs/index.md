@@ -32,7 +32,7 @@ import HomeCode from './.vitepress/theme/components/home-code.vue';
 
 <HomeLanding>
 <template #demo-code>
-<HomeCode label="index.html">
+<HomeCode label="HTML">
 
 ```html
 <link rel="stylesheet" href="zui/zui.css">
