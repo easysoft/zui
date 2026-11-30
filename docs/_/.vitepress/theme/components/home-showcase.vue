@@ -167,7 +167,7 @@ onUnmounted(() => {
         </div>
 
         <ul class="home-resources">
-            <li v-for="resource in resources" :key="resource.text"><a :href="resource.href" target="_blank" rel="noreferrer">{{ resource.text }}</a></li>
+            <li v-for="resource in resources" :key="resource.text"><a :href="resource.href" :target="resource.href.startsWith('https://') ? '_blank' : undefined" rel="noreferrer">{{ resource.text }}</a></li>
         </ul>
     </section>
 </template>

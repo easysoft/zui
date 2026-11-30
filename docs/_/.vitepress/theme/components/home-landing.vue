@@ -11,10 +11,11 @@ import '../home-landing.css';
 import '../home-showcase.css';
 
 const repository = 'https://github.com/easysoft/zui';
+const changelogHref = withBase('/guide/about/changelog.html');
 const {page} = useData();
 const resources = [
     {text: 'GitHub 源码', href: repository},
-    {text: '更新日志', href: `${repository}/blob/main/CHANGELOG.md`},
+    {text: '发布日志', href: changelogHref},
     {text: '问题反馈', href: `${repository}/issues`},
     {text: 'MIT 许可', href: `${repository}/blob/main/LICENSE`},
 ];
@@ -114,7 +115,7 @@ onUnmounted(() => {
         <HomeBrandBackdrop />
         <section class="home-hero" aria-labelledby="home-title">
             <div class="home-hero-copy">
-                <a class="home-release" :href="resources[1].href"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right"></span></a>
+                <a class="home-release" :href="changelogHref"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right"></span></a>
                 <h1 id="home-title"><span class="home-title-line">回归 <code>&lt;HTML&gt;</code></span><span class="home-title-line">声明即界面</span></h1>
                 <p class="home-intro">{{ page.description }}</p>
                 <div class="home-actions">

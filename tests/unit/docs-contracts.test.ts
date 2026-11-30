@@ -24,6 +24,7 @@ test('maps guides, library pages and nested pages to their source, hiding extern
         {zui: {name: '@demo/tree', path: Path.join(fixture, 'exts/tree'), sourceType: 'exts'}},
     ] as LibInfo[];
     for (const [page, source] of [
+        ['guide/about/changelog.md', 'CHANGELOG.md'],
         ['guide/start/index.md', 'docs/docs/guide/start/index.md'],
         ['lib/components/tree/index.md', 'lib/tree/docs/lib/components/index.md'],
         ['lib/components/tree/nested/more.md', 'lib/tree/docs/lib/components/nested/more.md'],

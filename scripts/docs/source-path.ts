@@ -5,6 +5,7 @@ import type {LibInfo} from '../libs/lib-info';
 
 /** Reverse the category/name insertion performed by syncLibDocs. */
 export function resolveDocSourcePath(filePath: string, libs: readonly LibInfo[], root: string): string | undefined {
+    if (filePath === 'guide/about/changelog.md') return 'CHANGELOG.md';
     const [sidebar, section, ...rest] = filePath.split('/');
     const suffix = rest.join('/');
     for (const lib of [...libs].reverse()) {

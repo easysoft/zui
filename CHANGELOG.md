@@ -70,13 +70,13 @@
 * **检查 npm 引入方式**：使用具名导入，例如 `import {DTable} from 'zui'`，样式使用 `import 'zui/css'`；旧文档中的默认导入及 `zui/lib/*` 路径不适用于本版 npm 包。
 * **数据表格本地排序需显式开启**：在表格选项中设置 `sort: true` 或自定义排序规则，仅在列上配置 `sort` 不再启用本地排序。
 * **旧版虚拟列表 API 调整**：使用过实验版 VirtualList 的项目需迁移至 `count`、`estimateSize`、`renderItem(item, virtualizer)` 等新接口。
-* **更新源码构建环境与命令**：源码开发要求 Node.js 22.13+。根 `package.json` 的 `packageManager` 已更新为 pnpm 12.16.1，`engines.pnpm` 仍为 12.10.1。组件选择改用 `--lib button --lib dropdown`，扩展选择使用 `--extension`／`--extensions`。旧位置参数、组合表达式和短别名的替代写法见[构建参数迁移说明](docs/docs/guide/customize/build.md#从旧参数迁移)。
+* **更新源码构建环境与命令**：源码开发要求 Node.js 22.13+。根 `package.json` 的 `packageManager` 已更新为 pnpm 12.16.1，`engines.pnpm` 仍为 12.10.1。组件选择改用 `--lib button --lib dropdown`，扩展选择使用 `--extension`／`--extensions`。旧位置参数、组合表达式和短别名的替代写法见[构建参数迁移说明][build-migration]。
 
-## [3.0.0](https:///github.com/easysoft/zui/compare/v3.0.0-alpha.4...v3.0.0) (2024-07-26)
+## [3.0.0](https://github.com/easysoft/zui/compare/v3.0.0-alpha.4...v3.0.0) (2024-07-26)
 
 ZUI 3 正式版，欢迎使用！
 
-## [3.0.0-alpha.4](https:///github.com/easysoft/zui/compare/v3.0.0-alpha.3...v3.0.0-alpha.4) (2024-02-07)
+## [3.0.0-alpha.4](https://github.com/easysoft/zui/compare/v3.0.0-alpha.3...v3.0.0-alpha.4) (2024-02-07)
 
 * 文件选择器：
   * 新增文件选择器用于在表单中选择文件，支持多选和多种界面模式；
@@ -137,3 +137,5 @@ ZUI 3 正式版，欢迎使用！
 访问 https://easysoft.github.io/zui/3/ 来提前预览组件库。
 
 👉 如果你需要访问 ZUI 1，请访问 https://openzui.com/ ，ZUI 1 源码已经转移到 zui1 分支。
+
+[build-migration]: docs/docs/guide/customize/build.md#从旧参数迁移

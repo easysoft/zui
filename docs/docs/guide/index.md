@@ -44,4 +44,5 @@
 
 ## 关于
 
+- [发布日志](/guide/about/changelog.html)：查看各版本的变更和升级注意事项。
 - [第三方依赖](/guide/about/dependencies.html)：查看依赖及许可证。
