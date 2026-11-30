@@ -1,0 +1,66 @@
+:where([z-use-autoscrollcontainer]) {
+    @apply -relative;
+}
+
+[z-use-autoscrollcontainer] {
+    @apply -overflow-auto;
+    scrollbar-width: none;
+}
+
+[z-use-autoscrollcontainer]::-webkit-scrollbar {
+    @apply -hidden;
+}
+
+.auto-scroll-hints {
+    @apply -absolute -inset-0 -z-10 -pointer-events-none;
+    /* Moving the hints must never enlarge the host's native scroll range. */
+    contain: layout;
+    --edge-size: min(var(--auto-scroll-edge-size, 40px), 50%);
+}
+
+.auto-scroll-hints > span {
+    @apply -absolute -inset-0;
+    background-image: linear-gradient(var(--edge-direction), rgb(96 96 96 / 45%), transparent);
+    translate: var(--auto-scroll-offset, 0px 0px);
+    opacity: var(--edge-opacity, 0);
+    transition: opacity var(--edge-duration, 160ms) linear;
+}
+
+.auto-scroll-hints > .is-left,
+.auto-scroll-hints > .is-right {
+    width: var(--edge-size);
+}
+.auto-scroll-hints > .is-top,
+.auto-scroll-hints > .is-bottom {
+    height: var(--edge-size);
+}
+.auto-scroll-hints > .is-left {
+    @apply -right-auto;
+    --edge-direction: to right;
+}
+.auto-scroll-hints > .is-right {
+    @apply -left-auto;
+    --edge-direction: to left;
+}
+.auto-scroll-hints > .is-top {
+    @apply -bottom-auto;
+    --edge-direction: to bottom;
+}
+.auto-scroll-hints > .is-bottom {
+    @apply -top-auto;
+    --edge-direction: to top;
+}
+
+[data-auto-scroll-edges~='left'] > .auto-scroll-hints > .is-left,
+[data-auto-scroll-edges~='right'] > .auto-scroll-hints > .is-right,
+[data-auto-scroll-edges~='top'] > .auto-scroll-hints > .is-top,
+[data-auto-scroll-edges~='bottom'] > .auto-scroll-hints > .is-bottom {
+    --edge-opacity: 1;
+    --edge-duration: 1s;
+}
+
+@starting-style {
+    .auto-scroll-hints > span {
+        opacity: 0;
+    }
+}

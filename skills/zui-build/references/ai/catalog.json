@@ -1522,93 +1522,105 @@
     }
   },
   "lib/scrollbar/ai.md": {
-    "integrity": "sha256-ba452bf3c185aa0195d5d608dd81270d513488edbdfcad33474216d39acce61a",
+    "integrity": "sha256-e666e7122b129ea6e58497b1daf8e6c812a6ed40beaf4d23ef600b1e17491c46",
     "sections": {
       "meta": [
         192,
-        345
+        382
       ],
       "overview": [
-        345,
-        911
+        382,
+        994
       ],
       "setup": [
-        911,
-        1480
+        994,
+        1584
       ],
       "vanilla": [
-        1480,
-        1527
+        1584,
+        2622
       ],
       "preact": [
-        1527,
-        2797
+        2622,
+        4558
       ],
       "web-components": [
-        2797,
-        2883
+        4558,
+        4644
       ],
       "css": [
-        2883,
-        5005
+        4644,
+        6885
       ],
       "css-variables": [
-        5005,
-        7194
+        6885,
+        9074
       ],
       "javascript": [
-        7194,
-        7213
+        9074,
+        9093
       ],
       "types": [
-        7213,
-        8992
+        9093,
+        11665
       ],
       "recipes": [
-        8992,
-        9131
+        11665,
+        11804
       ],
       "constraints": [
-        9131,
-        9735
+        11804,
+        12408
       ],
       "references": [
-        9735,
-        10257
+        12408,
+        12930
       ]
     },
     "entries": {
+      "vanilla/vanilla-auto-scroll-container": [
+        1596,
+        2622
+      ],
+      "preact/preact-auto-scroll-container": [
+        2633,
+        3349
+      ],
       "preact/preact-scrollbar": [
-        1538,
-        2797
+        3349,
+        4558
       ],
       "css/css-structure": [
-        2891,
-        3949
+        4652,
+        5829
       ],
       "css/css-modifiers": [
-        3949,
-        4419
+        5829,
+        6299
       ],
       "css/css-native-scrollbar": [
-        4419,
-        5005
+        6299,
+        6885
       ],
       "css-variables/css-variables-config": [
-        5023,
-        7194
+        6903,
+        9074
+      ],
+      "types/types-auto-scroll-container-options": [
+        9421,
+        10214
       ],
       "types/types-on-scroll-listener": [
-        7541,
-        7891
+        10214,
+        10564
       ],
       "types/types-scrollbar-props": [
-        7891,
-        8612
+        10564,
+        11285
       ],
       "types/types-scrollbar-state": [
-        8612,
-        8992
+        11285,
+        11665
       ]
     }
   },
@@ -6459,7 +6471,7 @@
     }
   },
   "ai.md": {
-    "integrity": "sha256-e0c4d58f056a02a1491eb09ab1a8d06e4f5bb8a979216e58c036a96d6668e31f",
+    "integrity": "sha256-93999ef78853d510395ba4c8b6d3e56d83b1ad0950d078bd892d43af02ec6050",
     "sections": {},
     "entries": {}
   }

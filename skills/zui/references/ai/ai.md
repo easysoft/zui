@@ -311,15 +311,18 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 
 包：`@zui/scrollbar`；状态：无额外构建标记。
 
-[使用参考](lib/scrollbar/ai.md) — 提供 Preact 自定义滚动条，以及浏览器原生滚动条样式工具类。
+[使用参考](lib/scrollbar/ai.md) — 提供边缘悬停自动滚动容器、Preact 虚拟滚动条和原生滚动条样式。
 
-关键词：滚动条、scrollbar、Scrollbar。
+关键词：滚动条、边缘悬停、自动滚动、scrollbar、Scrollbar、AutoScrollContainer。
 
+- [AutoScrollContainer](lib/scrollbar/ai.md#vanilla-auto-scroll-container)（vanilla）：给已有滚动容器添加边缘悬停滚动，保留子节点和原生滚轮、触控及键盘操作。
+- [AutoScrollContainer](lib/scrollbar/ai.md#preact-auto-scroll-container)（preact）：在 JSX 中包住任意子节点，将悬停滚动应用于根 div。
 - [Scrollbar](lib/scrollbar/ai.md#preact-scrollbar)（preact）：渲染 Scrollbar Preact 视图。
 - [结构与部件](lib/scrollbar/ai.md#css-structure)（css / js-component）：定义根节点和内部部件的样式。
 - [状态与尺寸辅助类](lib/scrollbar/ai.md#css-modifiers)（css / helper）：在指定组件节点和上下文中修改显示或交互外观。
 - [scrollbar-thin / scrollbar-hover / scrollbar-light](lib/scrollbar/ai.md#css-native-scrollbar)（css / utility）：调整原生滚动条细度、悬停显示和配色。
 - [CSS 变量](lib/scrollbar/ai.md#css-variables-config)（css-variables）：配置本库主题、尺寸和状态外观。
+- [AutoScrollContainerOptions / AutoScrollContainerProps](lib/scrollbar/ai.md#types-auto-scroll-container-options)（types）：配置边缘范围、滚动速度和方向，Preact Props 额外接受根 div 属性。
 - [OnScrollListener](lib/scrollbar/ai.md#types-on-scroll-listener)（types）：定义 OnScrollListener 的字段、参数或取值范围。
 - [ScrollbarProps](lib/scrollbar/ai.md#types-scrollbar-props)（types）：定义 ScrollbarProps 的字段、参数或取值范围。
 - [ScrollbarState](lib/scrollbar/ai.md#types-scrollbar-state)（types）：定义 ScrollbarState 的字段、参数或取值范围。

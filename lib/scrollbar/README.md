@@ -1,5 +1,13 @@
 # 滚动条
 
+## 边缘悬停滚动
+
+将鼠标停在表格边缘，灰色渐变会逐渐显现，1 秒后开始滚动。越靠近边缘越快，停在角落可沿两轴滚动。到达尽头时，对应边缘的渐变会淡出。
+
+```html:example
+<div id="autoScrollExample"></div>
+```
+
 ## JavaScript scrollbar
 
 ```html:example

@@ -3,12 +3,12 @@
 ## meta
 
 ```json
-{"schemaVersion":1,"library":"scrollbar","summary":"提供 Preact 自定义滚动条，以及浏览器原生滚动条样式工具类。","keywords":["滚动条","scrollbar","Scrollbar"]}
+{"schemaVersion":1,"library":"scrollbar","summary":"提供边缘悬停自动滚动容器、Preact 虚拟滚动条和原生滚动条样式。","keywords":["滚动条","边缘悬停","自动滚动","scrollbar","Scrollbar","AutoScrollContainer"]}
 ```
 
 ## overview
 
-提供 Preact 自定义滚动条，以及浏览器原生滚动条样式工具类。
+`AutoScrollContainer` 隐藏原生滚动条，鼠标悬停在边缘时直接移动容器内容。可用原生 JS 增强已有元素，也可用 Preact 包住子节点。
 
 主入口和 /react 的 Scrollbar 都是 Preact 类，没有 vanilla wrapper，不支持 `new Scrollbar(element,options)`。必须提供 scrollSize（内容总长度）和 clientSize（视口长度），单位像素；默认竖向、size=12px、minBarSize=3×size、defaultScrollPos=0、wheelSpeed=1。使用显式 type='vert' 可同时获得方向状态类。
 
@@ -18,7 +18,7 @@ scrollPos 存在时为受控：scroll/scrollOffset 只发 onScroll(newPos,type)�
 
 环境：`workspace`。需要 ZUI 源码工作区的 TypeScript、`@zui/*` 别名和 Vite/PostCSS 配置；涉及 JSX 时使用 Preact，不能使用 React 或 hooks。页面需要 DOM 和基础主题，示例统一先导入 `@zui/base` 与 `@zui/utilities`。
 
-主入口 [`@zui/scrollbar`](src/main.ts) 直接公开 Preact 组件和类型。
+主入口提供原生 `AutoScrollContainer` 构造器、Preact `Scrollbar` 和类型。[主入口](src/main.ts)
 
 Preact 入口 [`@zui/scrollbar/react`](src/main-react.ts)，其历史 `/react` 命名不表示 React 支持。为完整包含本库及依赖样式，JSX 示例同时导入主入口。
 
@@ -26,9 +26,57 @@ Preact 入口 [`@zui/scrollbar/react`](src/main-react.ts)，其历史 `/react` �
 
 ## vanilla
 
-无。主入口的 Scrollbar 是 Preact 类，见下一节。
+### vanilla-auto-scroll-container
+
+```json
+{"name":"AutoScrollContainer","summary":"给已有滚动容器添加边缘悬停滚动，保留子节点和原生滚轮、触控及键盘操作。"}
+```
+
+在源码工作区从 `@zui/scrollbar` 导入。为宿主设置可视宽度或高度。内容溢出时，鼠标在对应边缘停满 1 秒后平滑起步，越靠外缘越快。移回中间立即停止。角落可以同时沿两轴滚动，一轴到头后另一轴继续。鼠标换到对侧会重新等待，同一侧内移动保留计时。
+
+等待期间，可滚动的边缘逐渐显现一层半透明灰色，沿 `edgeSize` 向内渐变至透明。滚动时提示保持可见，移开鼠标或到达该方向的尽头后淡出。角落的两个提示独立显示和消退。
+
+```ts
+import {AutoScrollContainer} from '@zui/scrollbar';
+
+const panel = document.createElement('div');
+panel.style.height = '120px';
+const list = document.createElement('ol');
+for (let i = 1; i <= 40; i++) {
+    list.appendChild(document.createElement('li')).textContent = `条目 ${i}`;
+}
+panel.append(list);
+document.body.append(panel);
+const scroller = new AutoScrollContainer(panel, {direction: 'vert'});
+scroller.setOptions({edgeSize: '20%', speed: 1.5});
+// 页面卸载时调用 scroller.destroy()。
+```
+
+`setOptions(options)` 更新传入的选项，`destroy()` 解除监听和计时，保留宿主及内容。宿主默认可聚焦，显式 `tabindex` 优先。[原生实现](src/vanilla/auto-scroll-container.ts)
 
 ## preact
+
+### preact-auto-scroll-container
+
+```json
+{"name":"AutoScrollContainer","summary":"在 JSX 中包住任意子节点，将悬停滚动应用于根 div。"}
+```
+
+源码工作区通过 `@zui/scrollbar/react` 导入。与原生入口共享三个选项。根 `div` 接收 `children`、`className`、`style`、ARIA 属性和 DOM 事件，组件在卸载时销毁原生实例。
+
+```tsx
+import {render} from 'preact';
+import {AutoScrollContainer} from '@zui/scrollbar/react';
+
+const host = document.createElement('div');
+document.body.append(host);
+render(<AutoScrollContainer direction="horz" edgeSize="15%" style={{width: 280}}>
+    <div style={{width: 900}}>一条横向内容</div>
+</AutoScrollContainer>, host);
+// 页面卸载时调用 render(null, host)。
+```
+
+来源：[Preact 组件](src/component/auto-scroll-container.tsx)。
 
 ### preact-scrollbar
 
@@ -36,7 +84,7 @@ Preact 入口 [`@zui/scrollbar/react`](src/main-react.ts)，其历史 `/react` �
 {"name":"Scrollbar","summary":"渲染 Scrollbar Preact 视图。"}
 ```
 
-入口：`import {Scrollbar} from '@zui/scrollbar/react';`。Props 完整定义见 [types](#types)，与同名 vanilla wrapper 共享选项；ref 指向此 Preact 类实例，不能用 vanilla 类代替 JSX 组件。
+从 `@zui/scrollbar/react` 导入 `Scrollbar`，ref 指向 Preact 类实例。[ScrollbarProps](#types-scrollbar-props)
 
 | 成员 | 签名与返回值 |
 | --- | --- |
@@ -87,13 +135,14 @@ const dispose = mountExample();
 
 | 选择器或部件 | 功能/样式契约 |
 | --- | --- |
+| `[z-use-autoscrollcontainer]` | 实例管理的宿主，启用原生 `overflow: auto` 并隐藏两轴滚动条 |
 | `.scrollbar` | 绝对定位；`transition-opacity`（内部样式）；opacity: var(--scrollbar-opacity)；background: var(--scrollbar-bg)；box-shadow: var(--scrollbar-shadow)；transition-duration: var(--scrollbar-duration) |
 | `.scrollbar-hover .scrollbar` | 透明 |
 | `.scrollbar-hover:hover .scrollbar` | opacity: var(--scrollbar-opacity) |
 | `.scrollbar-bar` | 绝对定位；background: var(--scrollbar-bar-bg)；border-radius: var(--scrollbar-radius) |
 | `.scrollbar-bar:hover` | background: var(--scrollbar-hover-bg) |
 
-来源：[src/component/scrollbar.css](src/component/scrollbar.css), [src/style/vars.css](src/style/vars.css), [src/style/scrollbar.css](src/style/scrollbar.css)。最小结构由前面的组件示例生成。
+最小结构由前面的组件示例生成。[容器样式](src/style/auto-scroll-container.css)、[虚拟滚动条样式](src/component/scrollbar.css)、[变量](src/style/vars.css)、[原生滚动条样式](src/style/scrollbar.css)
 
 ### css-modifiers
 
@@ -163,6 +212,22 @@ const dispose = mountExample();
 ## types
 
 下列声明保留字段可选标记、完整参数/回调和联合类型；它们是 API 参考，不是可以单独粘贴执行的模块。跨库类型如 HElementProps、CustomContentType、MenuOptions 等分别遵循 [core](../core/ai.md#types)、[menu](../menu/ai.md#types)、[list](../list/ai.md#types)、[toolbar](../toolbar/ai.md#types) 的定义；DateLike 来自 [helpers](../helpers/ai.md#types)。未列默认值的可选项默认未设置，运行时明确默认值见对应组件条目与 overview。
+
+### types-auto-scroll-container-options
+
+```json
+{"name":"AutoScrollContainerOptions / AutoScrollContainerProps","summary":"配置边缘范围、滚动速度和方向，Preact Props 额外接受根 div 属性。"}
+```
+
+两个入口都导出这两个类型。`AutoScrollContainerProps` 包含 `AutoScrollContainerOptions` 和 Preact `div` 的 HTML 属性。
+
+| 选项 | 类型和默认值 | 行为 |
+| --- | --- | --- |
+| `edgeSize` | 数字或带 `px`、`%` 的长度，默认 `'40px'` | 数字按像素。百分比按各轴的可视尺寸计算，每侧最多占一半。 |
+| `speed` | `number`，默认 `1` | `2` 为两倍速，`0` 暂停悬停滚动。默认最外沿每轴 480px/s，约 360ms 达到目标速度的 95%。 |
+| `direction` | `'vert'`、`'horz'` 或 `'all'`，默认 `'all'` | 只控制悬停触发的轴。滚轮、触控和聚焦后的键盘滚动仍由浏览器处理。 |
+
+来源：[选项](src/vanilla/auto-scroll-container.ts)、[Preact Props](src/component/auto-scroll-container.tsx)。
 
 ### types-on-scroll-listener
 
