@@ -5,6 +5,7 @@ export interface AutoScrollContainerOptions {
     edgeSize?: number | `${number}px` | `${number}%`;
     speed?: number;
     direction?: 'vert' | 'horz' | 'all';
+    alwaysShowHints?: boolean;
 }
 
 const HOVER_DELAY = 1000;
@@ -63,6 +64,27 @@ class HoverAxis {
         return this._target < 0 ? this._start : this._end;
     }
 
+    private _offsetFromStart(position: number, range: number, element: HTMLElement) {
+        const negative = position < 0 || (position === 0 && hasNegativeRange(getComputedStyle(element), this._start === 'left'));
+        return negative ? position + range : position;
+    }
+
+    availableEdges(position: number, range: number, element: HTMLElement) {
+        if (range <= 0) {
+            return '';
+        }
+        const offset = this._offsetFromStart(position, range, element);
+        // The scroll range is rounded to CSS pixels but the current offset can be fractional.
+        const tolerance = Math.min(1, range / 2);
+        if (offset < tolerance) {
+            return this._end;
+        }
+        if (offset > range - tolerance) {
+            return this._start;
+        }
+        return `${this._start} ${this._end}`;
+    }
+
     reset() {
         this.readyAt = Infinity;
         this._target = 0;
@@ -73,9 +95,8 @@ class HoverAxis {
 
     aim(target: number, now: number, position: number, range: number, element: HTMLElement) {
         if (target) {
-            const negative = position < 0 || (position === 0 && hasNegativeRange(getComputedStyle(element), this._start === 'left'));
-            const min = negative ? -range : 0;
-            if (target < 0 ? position <= min : position >= min + range) {
+            const offset = this._offsetFromStart(position, range, element);
+            if (target < 0 ? offset <= 0 : offset >= range) {
                 target = 0;
             }
         }
@@ -112,7 +133,7 @@ class HoverAxis {
 
 export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
     static NAME = 'AutoScrollContainer';
-    static DEFAULT = {edgeSize: '40px', speed: 1, direction: 'all'} as const;
+    static DEFAULT = {edgeSize: '40px', speed: 1, direction: 'all', alwaysShowHints: false} as const;
 
     private _horizontal = new HoverAxis('left', 'right');
     private _vertical = new HoverAxis('top', 'bottom');
@@ -125,6 +146,7 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
     private _addedTabIndex: boolean;
     private _edges = '';
     private _hints?: HTMLSpanElement;
+    private _unwatchHints?: () => void;
 
     constructor(selector: Selector, options?: Partial<ComponentOptions<AutoScrollContainerOptions>>) {
         super(selector, options);
@@ -140,17 +162,14 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
         element.addEventListener('pointerleave', this._stop, listener);
         element.addEventListener('pointercancel', this._stop, listener);
         element.addEventListener('pointerdown', this._stop, listener);
-        element.addEventListener('scroll', () => {
-            if (this._point && this._frame === undefined) {
-                this._update();
-            }
-        }, listener);
+        element.addEventListener('scroll', this._onGeometryChange, listener);
         window.addEventListener('blur', this._stop, listener);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 this._stop();
             }
         }, listener);
+        this._syncHintOptions();
     }
 
     setOptions(options?: Partial<ComponentOptions<AutoScrollContainerOptions>>, reset?: boolean) {
@@ -158,10 +177,73 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
         this._edge = parseSize(updated.edgeSize ?? AutoScrollContainer.DEFAULT.edgeSize);
         const [size, unit = 'px'] = this._edge;
         this.element.style.setProperty('--auto-scroll-edge-size', `${size}${unit}`);
-        if (this._point) {
+        // The base constructor also sets options, before the hover axes have been initialized.
+        this._syncHintOptions?.();
+        return updated;
+    }
+
+    private _syncHintOptions = () => {
+        if (this.destroyed) {
+            return;
+        }
+        const [size] = this._edge;
+        if (this.options.alwaysShowHints && size > 0 && Number.isFinite(size)) {
+            this._unwatchHints ??= this._watchContentSize();
+        } else if (this._unwatchHints) {
+            this._unwatchHints();
+            this._unwatchHints = undefined;
+        }
+        this._update();
+    };
+
+    private _onGeometryChange = () => {
+        if (this._frame === undefined && (this._point || this._unwatchHints)) {
             this._update();
         }
-        return updated;
+    };
+
+    private _watchContentSize() {
+        const {element} = this;
+        const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(this._onGeometryChange);
+        if (!resize) {
+            window.addEventListener('resize', this._onGeometryChange);
+        }
+        element.addEventListener('load', this._onGeometryChange, true);
+        const observeChild = (node: Node) => {
+            if (node.nodeType === Node.ELEMENT_NODE && node !== this._hints) {
+                resize?.observe(node as Element);
+            }
+        };
+        resize?.observe(element);
+        element.childNodes.forEach(observeChild);
+        const mutations = new MutationObserver((records) => {
+            const onlyHintsChanged = records.every(({target, attributeName}) => (
+                this._hints?.contains(target) || (target === element && attributeName === 'data-auto-scroll-edges')
+            ));
+            if (onlyHintsChanged) {
+                return;
+            }
+            for (const record of records) {
+                if (record.target === element && record.type === 'childList') {
+                    record.removedNodes.forEach((node) => {
+                        if (node.nodeType === Node.ELEMENT_NODE) {
+                            resize?.unobserve(node as Element);
+                        }
+                    });
+                    record.addedNodes.forEach(observeChild);
+                }
+            }
+            this._onGeometryChange();
+        });
+        mutations.observe(element, {childList: true, subtree: true, characterData: true, attributes: true});
+        return () => {
+            resize?.disconnect();
+            mutations.disconnect();
+            if (!resize) {
+                window.removeEventListener('resize', this._onGeometryChange);
+            }
+            element.removeEventListener('load', this._onGeometryChange, true);
+        };
     }
 
     private _onPointer = (event: PointerEvent) => {
@@ -174,6 +256,7 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
     private _update(now = performance.now(), previous = now) {
         const point = this._point;
         if (!point) {
+            this._refreshHints();
             return;
         }
         const {element, options} = this;
@@ -213,8 +296,26 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
                 this._vertical.stopAt(scrollTop, rangeY);
             }
         }
-        this._showEdges(`${this._horizontal.edge} ${this._vertical.edge}`.trim());
+        this._refreshHints(rangeX, rangeY);
         this._schedule(now);
+    }
+
+    private _refreshHints(rangeX?: number, rangeY?: number) {
+        if (!this._unwatchHints) {
+            this._showEdges(`${this._horizontal.edge} ${this._vertical.edge}`.trim());
+            return;
+        }
+        const {element, options} = this;
+        const {clientWidth, clientHeight} = element;
+        if (!clientWidth || !clientHeight) {
+            this._showEdges('');
+            return;
+        }
+        const horizontal = options.direction === 'vert' ? ''
+            : this._horizontal.availableEdges(element.scrollLeft, rangeX ?? element.scrollWidth - clientWidth, element);
+        const vertical = options.direction === 'horz' ? ''
+            : this._vertical.availableEdges(element.scrollTop, rangeY ?? element.scrollHeight - clientHeight, element);
+        this._showEdges(`${horizontal} ${vertical}`.trim());
     }
 
     private _showEdges(edges: string) {
@@ -227,7 +328,9 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
         if (edges && hints.parentNode !== element) {
             element.append(hints);
         }
-        hints.style.setProperty('--auto-scroll-offset', offset);
+        if (hints.style.getPropertyValue('--auto-scroll-offset') !== offset) {
+            hints.style.setProperty('--auto-scroll-offset', offset);
+        }
         if (this._edges !== edges) {
             this._edges = edges;
             if (edges) {
@@ -266,7 +369,7 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
         this._point = undefined;
         this._horizontal.reset();
         this._vertical.reset();
-        this._showEdges('');
+        this._refreshHints();
         this._schedule(0);
     };
 
@@ -274,6 +377,8 @@ export class AutoScrollContainer extends Component<AutoScrollContainerOptions> {
         if (this.destroyed) {
             return;
         }
+        this._unwatchHints?.();
+        this._unwatchHints = undefined;
         this._stop();
         this._events.abort();
         this._hints?.remove();

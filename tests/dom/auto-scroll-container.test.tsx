@@ -34,6 +34,66 @@ function fixture(options?: AutoScrollContainerOptions, scrollWidth = 2000, scrol
 }
 
 describe('AutoScrollContainer', () => {
+    it('shows all available edges while idle and preserves the hover delay when hints are toggled', () => {
+        const {element, instance, hover, scrollBy} = fixture({alwaysShowHints: true}, 400, 300);
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'right bottom');
+        vi.advanceTimersByTime(1500);
+        expect(scrollBy).not.toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
+
+        element.scrollLeft = 50;
+        element.scrollTop = 50;
+        element.dispatchEvent(new Event('scroll'));
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'left right top bottom');
+        hover(200, 50);
+        vi.advanceTimersByTime(600);
+        instance.setOptions({alwaysShowHints: false});
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'right');
+        instance.setOptions({alwaysShowHints: true});
+        vi.advanceTimersByTime(399);
+        expect(scrollBy).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(129);
+        expect(element.scrollLeft).toBeGreaterThan(50);
+        element.dispatchEvent(new PointerEvent('pointerleave'));
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'left right top bottom');
+        expect(vi.getTimerCount()).toBe(0);
+
+        element.scrollLeft = 200;
+        element.scrollTop = 200;
+        element.dispatchEvent(new Event('scroll'));
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'left top');
+        instance.setOptions({direction: 'vert', speed: 0});
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'top');
+        instance.setOptions({edgeSize: 0});
+        expect(element).not.toHaveAttribute('data-auto-scroll-edges');
+        instance.setOptions({edgeSize: '10%'});
+        expect(element).toHaveAttribute('data-auto-scroll-edges', 'top');
+        instance.destroy();
+        expect(element).not.toHaveAttribute('data-auto-scroll-edges');
+        expect(element.querySelector('.auto-scroll-hints')).toBeNull();
+    });
+
+    it('observes geometry only while persistent hints are enabled', () => {
+        const observe = vi.fn();
+        const disconnect = vi.fn();
+        vi.stubGlobal('ResizeObserver', class {
+            observe = observe;
+            unobserve = vi.fn();
+            disconnect = disconnect;
+        });
+        const {element, instance} = fixture({}, 200, 100);
+        const child = element.appendChild(document.createElement('div'));
+        expect(observe).not.toHaveBeenCalled();
+        instance.setOptions({alwaysShowHints: true});
+        expect(observe).toHaveBeenCalledWith(child);
+        expect(element).not.toHaveAttribute('data-auto-scroll-edges');
+        instance.setOptions({alwaysShowHints: false});
+        expect(disconnect).toHaveBeenCalledOnce();
+        instance.setOptions({alwaysShowHints: true});
+        instance.destroy();
+        expect(disconnect).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps the dwell when moving on the same edge and starts a new dwell on reversal', () => {
         const {element, hover} = fixture();
         element.scrollLeft = 500;
@@ -183,20 +243,22 @@ describe('AutoScrollContainer', () => {
     it('forwards DOM props and children and reuses the native instance across JSX updates', () => {
         const clicked = vi.fn();
         const view = render(
-            <ScrollView aria-label="Panel" className="example" style={{width: 180}} onClick={clicked} direction="horz" speed={2}>
+            <ScrollView aria-label="Panel" className="example" style={{width: 180}} onClick={clicked} direction="horz" speed={2} alwaysShowHints>
                 <button>Open</button>
             </ScrollView>,
         );
         const root = view.getByLabelText('Panel');
         const native = AutoScrollContainer.get(root)!;
         expect(native.options.direction).toBe('horz');
+        expect(native.options.alwaysShowHints).toBe(true);
+        expect(root).not.toHaveAttribute('alwaysShowHints');
         expect(root).toHaveClass('example');
         expect(root.style.width).toBe('180px');
         fireEvent.click(view.getByRole('button'));
         expect(clicked).toHaveBeenCalledOnce();
         view.rerender(<ScrollView aria-label="Panel" tabIndex={-1}>Updated</ScrollView>);
         expect(AutoScrollContainer.get(root)).toBe(native);
-        expect(native.options).toMatchObject({direction: 'all', speed: 1, edgeSize: '40px'});
+        expect(native.options).toMatchObject({direction: 'all', speed: 1, edgeSize: '40px', alwaysShowHints: false});
         expect(root).toHaveTextContent('Updated');
         expect(root.tabIndex).toBe(-1);
         view.unmount();

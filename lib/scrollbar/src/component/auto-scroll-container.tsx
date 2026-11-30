@@ -10,7 +10,8 @@ export function AutoScrollContainer({
     edgeSize = NativeContainer.DEFAULT.edgeSize,
     speed = NativeContainer.DEFAULT.speed,
     direction = NativeContainer.DEFAULT.direction,
+    alwaysShowHints = NativeContainer.DEFAULT.alwaysShowHints,
     ...rootAttrs
 }: AutoScrollContainerProps) {
-    return <ZUI $use={NativeContainer.NAME} $options={{edgeSize, speed, direction}} $rootAttrs={{tabIndex: 0, ...rootAttrs}} />;
+    return <ZUI $use={NativeContainer.NAME} $options={{edgeSize, speed, direction, alwaysShowHints}} $rootAttrs={{tabIndex: 0, ...rootAttrs}} />;
 }

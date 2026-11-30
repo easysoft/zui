@@ -34,7 +34,9 @@ Preact 入口 [`@zui/scrollbar/react`](src/main-react.ts)，其历史 `/react` �
 
 在源码工作区从 `@zui/scrollbar` 导入。为宿主设置可视宽度或高度。内容溢出时，鼠标在对应边缘停满 1 秒后平滑起步，越靠外缘越快。移回中间立即停止。角落可以同时沿两轴滚动，一轴到头后另一轴继续。鼠标换到对侧会重新等待，同一侧内移动保留计时。
 
-等待期间，可滚动的边缘逐渐显现一层半透明灰色，沿 `edgeSize` 向内渐变至透明。滚动时提示保持可见，移开鼠标或到达该方向的尽头后淡出。角落的两个提示独立显示和消退。
+默认在鼠标进入触发区后显示提示。等待期间，可滚动的边缘逐渐显现一层半透明灰色，沿 `edgeSize` 向内渐变至透明。滚动时提示保持可见，移开鼠标或到达该方向的尽头后淡出。角落的两个提示独立显示和消退。
+
+设置 `alwaysShowHints: true` 可在鼠标移开时继续显示有内容可滚动的边缘。滚轮、触控或键盘滚动到尽头后，对应方向的提示会淡出。此模式也可与 `speed: 0` 配合使用，只提示手动滚动。
 
 ```ts
 import {AutoScrollContainer} from '@zui/scrollbar';
@@ -47,7 +49,7 @@ for (let i = 1; i <= 40; i++) {
 }
 panel.append(list);
 document.body.append(panel);
-const scroller = new AutoScrollContainer(panel, {direction: 'vert'});
+const scroller = new AutoScrollContainer(panel, {direction: 'vert', alwaysShowHints: true});
 scroller.setOptions({edgeSize: '20%', speed: 1.5});
 // 页面卸载时调用 scroller.destroy()。
 ```
@@ -62,7 +64,7 @@ scroller.setOptions({edgeSize: '20%', speed: 1.5});
 {"name":"AutoScrollContainer","summary":"在 JSX 中包住任意子节点，将悬停滚动应用于根 div。"}
 ```
 
-源码工作区通过 `@zui/scrollbar/react` 导入。与原生入口共享三个选项。根 `div` 接收 `children`、`className`、`style`、ARIA 属性和 DOM 事件，组件在卸载时销毁原生实例。
+源码工作区通过 `@zui/scrollbar/react` 导入。与原生入口共享所有选项。根 `div` 接收 `children`、`className`、`style`、ARIA 属性和 DOM 事件，组件在卸载时销毁原生实例。
 
 ```tsx
 import {render} from 'preact';
@@ -70,7 +72,7 @@ import {AutoScrollContainer} from '@zui/scrollbar/react';
 
 const host = document.createElement('div');
 document.body.append(host);
-render(<AutoScrollContainer direction="horz" edgeSize="15%" style={{width: 280}}>
+render(<AutoScrollContainer direction="horz" edgeSize="15%" alwaysShowHints style={{width: 280}}>
     <div style={{width: 900}}>一条横向内容</div>
 </AutoScrollContainer>, host);
 // 页面卸载时调用 render(null, host)。
@@ -216,7 +218,7 @@ const dispose = mountExample();
 ### types-auto-scroll-container-options
 
 ```json
-{"name":"AutoScrollContainerOptions / AutoScrollContainerProps","summary":"配置边缘范围、滚动速度和方向，Preact Props 额外接受根 div 属性。"}
+{"name":"AutoScrollContainerOptions / AutoScrollContainerProps","summary":"配置边缘范围、滚动速度、方向和渐变是否常显，Preact Props 额外接受根 div 属性。"}
 ```
 
 两个入口都导出这两个类型。`AutoScrollContainerProps` 包含 `AutoScrollContainerOptions` 和 Preact `div` 的 HTML 属性。
@@ -225,7 +227,8 @@ const dispose = mountExample();
 | --- | --- | --- |
 | `edgeSize` | 数字或带 `px`、`%` 的长度，默认 `'40px'` | 数字按像素。百分比按各轴的可视尺寸计算，每侧最多占一半。 |
 | `speed` | `number`，默认 `1` | `2` 为两倍速，`0` 暂停悬停滚动。默认最外沿每轴 480px/s，约 360ms 达到目标速度的 95%。 |
-| `direction` | `'vert'`、`'horz'` 或 `'all'`，默认 `'all'` | 只控制悬停触发的轴。滚轮、触控和聚焦后的键盘滚动仍由浏览器处理。 |
+| `direction` | `'vert'`、`'horz'` 或 `'all'`，默认 `'all'` | 控制悬停滚动和渐变提示的轴。滚轮、触控和聚焦后的键盘滚动仍由浏览器处理。 |
+| `alwaysShowHints` | `boolean`，默认 `false` | 开启后，在可继续滚动的边缘常显渐变。自动滚动仍需鼠标在边缘停满 1 秒。 |
 
 来源：[选项](src/vanilla/auto-scroll-container.ts)、[Preact Props](src/component/auto-scroll-container.tsx)。
 
