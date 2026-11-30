@@ -134,7 +134,7 @@ onUnmounted(() => {
             <div class="home-demo-column">
                 <div class="home-demo rounded-lg">
                     <slot name="demo-code" />
-                    <div class="home-demo-result" role="group" aria-labelledby="home-demo-label">
+                    <div class="home-demo-result vp-raw text-base" role="group" aria-labelledby="home-demo-label">
                         <span id="home-demo-label" class="home-demo-label">运行效果<span class="vpi-arrow-down" aria-hidden="true"></span></span>
                         <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
                     </div>

@@ -30,9 +30,12 @@ for (const mode of ['light', 'dark'] as const) {
         test(`primary skins keep the standard appearance in ${mode} at ${width}px`, async ({page}) => {
             await page.setViewportSize({width, height: 900});
             await page.emulateMedia({colorScheme: mode, reducedMotion: 'reduce'});
+            await page.goto('lib/components/button/');
+            const referenceFont = await page.getByRole('button', {name: '发布文章', exact: true}).evaluate(button => getComputedStyle(button).font);
             await page.goto('./');
             const message = page.locator('.home-demo-result > .btn.primary');
             await expectStandardPrimary(message);
+            await expect(message).toHaveCSS('font', referenceFont);
             await message.focus();
             await page.keyboard.press('Enter');
             await expect(page.locator('.messager').filter({hasText: '你好，ZUI！'})).toBeVisible();
