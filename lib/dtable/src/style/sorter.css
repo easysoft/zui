@@ -1,5 +1,5 @@
 .dtable-sort {
-  @apply -relative -ml-1 -opacity-80 -inline-flex;
+  @apply -relative -pl-1 -opacity-80 -inline-flex -min-w-3.5;
   height: calc(var(--dtable-sorter-size) * 12 / 5);
 }
 .dtable-cell:hover .dtable-sort {
@@ -7,7 +7,7 @@
 }
 .dtable-sort::before,
 .dtable-sort::after {
-  @apply -content-[''] -absolute -w-0 -h-0 -border-solid -border-transparent -left-0 -opacity-40 -border-[length:var(--dtable-sorter-size)];
+  @apply -content-[''] -absolute -w-0 -h-0 -border-solid -border-transparent -right-0 -opacity-40 -border-[length:var(--dtable-sorter-size)];
 }
 .dtable-sort::before {
   @apply -top-0 -border-t-0 -border-b-current;
