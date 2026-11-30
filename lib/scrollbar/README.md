@@ -11,11 +11,34 @@
 ## JavaScript scrollbar
 
 ```html:example
-<div id="scrollbarExample"></div>
+<div id="scrollbarExample" class="flex w-96 max-w-full rounded border">
+  <ol id="scrollbarContent" class="flex-auto h-80 overflow-y-auto pl-10 list-decimal leading-10"
+      style="scrollbar-width: none; --scrollbar-size: 0px" tabindex="0" aria-label="组件目录">
+    <li>按钮</li><li>按钮组</li><li>图标</li><li>头像</li>
+    <li>面包屑</li><li>导航</li><li>菜单</li><li>标签页</li>
+    <li>分页</li><li>树形菜单</li><li>列表</li><li>工具栏</li>
+    <li>表单</li><li>选择和开关</li><li>搜索框</li><li>下拉选择器</li>
+    <li>日历</li><li>文件选择器</li><li>进度条</li><li>消息框</li>
+    <li>提示消息</li><li>下拉菜单</li><li>模态框</li><li>数据表格</li>
+  </ol>
+  <div id="scrollbarTrack" class="flex-none"></div>
+</div>
 ```
 
-```js
-render(<Scrollbar clientSize={320} scrollSize={960} defaultScrollPos={160} />, document.querySelector('#scrollbarExample'));
+```jsx
+const list = document.getElementById('scrollbarContent');
+const track = document.getElementById('scrollbarTrack');
+const update = () => render(
+    <Scrollbar style={{position: 'relative'}} wheelContainer={{current: track}}
+        clientSize={list.clientHeight} scrollSize={list.scrollHeight} scrollPos={list.scrollTop}
+        onScroll={position => {list.scrollTop = position;}} />,
+    track);
+
+list.scrollTop = 160;
+list.addEventListener('scroll', update);
+const resize = new ResizeObserver(update);
+resize.observe(list);
+update();
 ```
 
 ## CSS Scrollbar style

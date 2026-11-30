@@ -197,7 +197,7 @@ export class Scrollbar extends Component<ScrollbarProps, ScrollbarState> {
 
     render() {
         const {
-            type,
+            type = 'vert',
             size: configuredSize = 12,
             className,
             style,
