@@ -120,13 +120,13 @@ onUnmounted(() => {
                 <div class="home-actions">
                     <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right"></span></a>
                     <a class="btn size-lg home-secondary" :href="withBase('/lib/components/')">
+                        浏览组件
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
                             <rect x="3" y="3" width="7" height="7" rx="1.5" />
                             <rect x="14" y="3" width="7" height="7" rx="1.5" />
                             <rect x="3" y="14" width="7" height="7" rx="1.5" />
                             <rect x="14" y="14" width="7" height="7" rx="1.5" />
                         </svg>
-                        浏览组件
                     </a>
                 </div>
             </div>
@@ -135,18 +135,18 @@ onUnmounted(() => {
                 <div class="home-demo-result" role="group" aria-labelledby="home-demo-label">
                     <span id="home-demo-label" class="home-demo-label">运行效果</span>
                     <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
-                    <div class="home-demo-themes" role="group" aria-labelledby="home-demo-themes-label">
-                        <span id="home-demo-themes-label">主题</span>
+                    <div class="home-demo-themes" role="group" aria-label="主题">
                         <div class="home-swatches">
                             <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)"></button>
                         </div>
-                        <a :href="withBase('/guide/config/theme.html')">全部主题</a>
+                        <a :href="withBase('/guide/config/theme.html')">自定义<i class="icon icon-paint-brush" aria-hidden="true"></i></a>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="home-features" aria-label="ZUI 核心能力" @pointermove="onFeaturePointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
+        <section class="home-features" aria-labelledby="home-features-title" @pointermove="onFeaturePointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
+            <h2 id="home-features-title" class="home-section-title">从布局到交互，按需组合</h2>
             <HomeFeatureTile v-for="feature in features" :key="feature.id" ref="tiles" v-bind="feature" :reduced-motion="reducedMotion">
                 <div v-if="feature.id === 'compose'" class="home-compose">
                     <div class="home-wire-window compose-window">

@@ -120,7 +120,7 @@ onUnmounted(() => {
     <section ref="root" class="home-showcase" aria-labelledby="home-showcase-title" :data-autoplay="canAutoplay" :data-playing="playing" @focusin="onFocusIn" @focusout="onFocusOut">
         <div class="home-showcase-head">
             <div>
-                <h2 id="home-showcase-title">从第一行代码到完整界面</h2>
+                <h2 id="home-showcase-title" class="home-section-title">从第一行代码到完整界面</h2>
                 <p>引入资源、组合样式、声明组件，每段代码旁边都是真实的运行效果。</p>
             </div>
             <a class="btn primary size-lg home-primary" :href="withBase('/guide/start/')"><span class="home-primary-sheen" aria-hidden="true"></span>快速开始<span class="vpi-arrow-right"></span></a>
