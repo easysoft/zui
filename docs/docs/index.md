@@ -27,25 +27,34 @@ head:
 
 <script setup>
 import HomeLanding from './.vitepress/theme/components/home-landing.vue';
+import HomeDemoDeck from './.vitepress/theme/components/home-demo-deck.vue';
 import HomeCode from './.vitepress/theme/components/home-code.vue';
 </script>
 
 <HomeLanding>
-<template #demo-code>
-<HomeCode label="HTML">
+<template #demo>
+<HomeDemoDeck>
+<template #message>
 
-```html
-<link rel="stylesheet" href="zui/zui.css">
-<script src="zui/zui.js"></script>
+<<< ./.vitepress/theme/home-demo-examples/message.html
 
-<button class="btn primary" type="button"
-  zui-on-click="
-    zui.Messager.show('你好，ZUI！')">
-  显示消息
-</button>
-```
+</template>
+<template #release-checklist>
 
-</HomeCode>
+<<< ./.vitepress/theme/home-demo-examples/release-checklist.html
+
+</template>
+<template #member-search>
+
+<<< ./.vitepress/theme/home-demo-examples/member-search.html
+
+</template>
+<template #review-booking>
+
+<<< ./.vitepress/theme/home-demo-examples/review-booking.html
+
+</template>
+</HomeDemoDeck>
 </template>
 <template #install-download>
 <HomeCode label="下载构建">

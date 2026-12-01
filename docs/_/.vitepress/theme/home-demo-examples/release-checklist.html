@@ -1,0 +1,16 @@
+<form class="col gap-2" zui-on-change="
+  const done = $element.find(':checked').length;
+  const total = $element.find('input').length;
+  $element.find('output').text(done + ' / ' + total + ' 项完成');
+  $element.find('button').prop('disabled', done !== total);">
+  <div class="check-list-inline">
+    <label class="checkbox"><input type="checkbox" checked> 更新日志</label>
+    <label class="checkbox"><input type="checkbox"> 校对文档</label>
+    <label class="checkbox"><input type="checkbox"> 运行测试</label>
+  </div>
+  <div class="row items-center justify-between gap-2">
+    <output>1 / 3 项完成</output>
+    <button type="button" class="btn primary" disabled
+      zui-on-click="zui.Messager.show('已通过发布检查')">完成检查</button>
+  </div>
+</form>

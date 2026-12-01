@@ -1,0 +1,16 @@
+<div zui-create zui-create-search-menu="{
+  searchBox: {placeholder: '搜索姓名或职能', mergeIcon: true},
+  searchProps: ['text', 'trailing'],
+  noMatchHint: '未找到成员',
+  compact: true,
+  itemProps: {
+    innerComponent: 'button', innerClass: 'w-full text-left',
+    innerAttrs: {type: 'button', title: '查看邮箱'}, trailingClass: 'text-muted'
+  },
+  items: [
+    {text: '林悦', trailing: '设计', email: 'lin.yue@example.com'},
+    {text: '陈晨', trailing: '研发', email: 'chen.chen@example.com'},
+    {text: '周宁', trailing: '测试', email: 'zhou.ning@example.com'}
+  ],
+  onClickItem: ({item}) => zui.Messager.show(item.email)
+}"></div>

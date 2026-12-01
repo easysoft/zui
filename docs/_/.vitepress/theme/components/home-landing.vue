@@ -132,13 +132,7 @@ onUnmounted(() => {
                 </div>
             </div>
             <div class="home-demo-column">
-                <div class="home-demo rounded-lg">
-                    <slot name="demo-code" />
-                    <div class="home-demo-result vp-raw text-base" role="group" aria-labelledby="home-demo-label">
-                        <span id="home-demo-label" class="home-demo-label">运行效果<span class="vpi-arrow-down" aria-hidden="true"></span></span>
-                        <button type="button" class="btn primary" zui-on-click="zui.Messager.show('你好，ZUI！')">显示消息</button>
-                    </div>
-                </div>
+                <slot name="demo" />
                 <div class="home-demo-themes backdrop-blur" role="group" aria-label="主题" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
                     <span class="home-feature-glow" aria-hidden="true"></span>
                     <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">

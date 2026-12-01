@@ -1,0 +1,19 @@
+<form class="col gap-2">
+  <label class="col gap-1">
+    评审日期
+    <input class="form-control" type="date" name="day" required>
+  </label>
+  <div class="row flex-wrap items-center justify-between gap-2">
+    <div zui-create zui-create-segmented="{
+      name: 'slot', items: ['09:30', '14:00', '16:30'],
+      attrs: {'aria-label': '评审时段'}
+    }"></div>
+    <button type="submit" class="btn primary" zui-on-click="
+      event.preventDefault();
+      const form = $element[0].form;
+      if (form.reportValidity()) zui.Messager.show(
+        '已预约 ' + form.elements.day.value + ' ' + form.elements.slot.value);">
+      确认预约
+    </button>
+  </div>
+</form>
