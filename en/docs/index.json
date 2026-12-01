@@ -441,7 +441,10 @@
               "name": "Component list"
             },
             {
-              "name": "Use Gulp to customize"
+              "name": "Build with Node 24"
+            },
+            {
+              "name": "Use existing Gulp tasks"
             }
           ],
           "filter": "xuanzebanben xzbb version"

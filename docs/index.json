@@ -437,7 +437,10 @@
               "name": "组件清单"
             },
             {
-              "name": "使用 Gulp 定制"
+              "name": "用 Node 24 构建"
+            },
+            {
+              "name": "使用原有 Gulp 任务"
             }
           ],
           "filter": "xuanzebanben xzbb version"
