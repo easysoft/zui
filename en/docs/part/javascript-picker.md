@@ -31,7 +31,7 @@ $('#picker').picker(options); // options is initializing options.
 
 ### General use
 
-Use pattern `.picker>input` or `.picker>input` to build dom structure, then call method `$.fn.picker` to initialize. The `<input>` element type could be `text` or `hidden`. You must set options list for initializing.
+Use `.picker > input` to build dom structure, then call method `$.fn.picker` to initialize. The `<input>` element type could be `text` or `hidden`. You must set options list for initializing.
 
 <example>
   <div class="row">
@@ -835,26 +835,23 @@ You can use an object as the initialization option in initialize method or set o
 
 ### `setValue(value)`
 
-Set the selected value, where the parameter `value` is the value to set.
+Pass an option value for a single selection or an array for multiple selections. This example uses the pet and fruit selectors above.
 
 ```js
-// Get instance object of picker
-var myPicker = $('#myPicker').data('zui.picker');
+var pet = $('#picker3').data('zui.picker');
+pet.setValue('fish');
 
-// Set selected value.
-myPicker.setValue();
+var fruits = $('#picker4').data('zui.picker');
+fruits.setValue(['apple', 'strawberries']);
 ```
 
 ### `getValue()`
 
-Get selected value.
+Read the current selection. For a multi-select picker, the values are returned in selection order.
 
 ```js
-// Get instance object of picker
-var myPicker = $('#myPicker').data('zui.picker');
-
-// Get selected value.
-myPicker.getValue();
+pet.getValue();    // 'fish'
+fruits.getValue(); // ['apple', 'strawberries']
 ```
 
 ### `updateOptionList(optionList, reset)`
@@ -937,6 +934,8 @@ myPicker.setDisabled(true);
 
 ## Events
 
+Option callbacks receive the picker data directly. With jQuery `.on()`, the first argument is the jQuery event and the second is the picker data.
+
 ### `onSelect`
 
 Triggered when an option is selected, the callback function parameter `event` object property is defined as follows:
@@ -955,7 +954,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('select', function(event) {
+$('#picker').on('select', function(event, data) {
     // Handle event
 });
 ```
@@ -978,7 +977,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('deselect', function(event) {
+$('#picker').on('deselect', function(event, data) {
     // Handle event
 });
 ```
@@ -993,15 +992,16 @@ Triggered before selected value change, the callback function parameter `event` 
 ```js
 // Set event callback when initializing
 $('#picker').picker({
-    onBeforeChange: function(event) {
-        // Handle event
+    beforeChange: function(data) {
+        // Keep the previous selection if a fourth item is added.
+        if (Array.isArray(data.value) && data.value.length > 3) return false;
     }
 });
 ```
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('beforeChange', function(event) {
+$('#picker').on('beforeChange', function(event, data) {
     // Handle event
 });
 ```
@@ -1024,8 +1024,8 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('change', function(event) {
-    // Handle event
+$('#picker').on('change', function(event, data) {
+    console.log(data.oldValue, data.value);
 });
 ```
 
@@ -1046,7 +1046,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('ready', function(event) {
+$('#picker').on('ready', function(event, data) {
     // Handle event
 });
 ```
@@ -1069,7 +1069,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('noResults', function(event) {
+$('#picker').on('noResults', function(event, data) {
     // Handle event
 });
 ```
@@ -1091,7 +1091,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('showingDrop', function(event) {
+$('#picker').on('showingDrop', function(event, data) {
     // Handle event
 });
 ```
@@ -1113,7 +1113,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('hidingDrop', function(event) {
+$('#picker').on('hidingDrop', function(event, data) {
     // Handle event
 });
 ```
@@ -1135,7 +1135,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('showedDrop', function(event) {
+$('#picker').on('showedDrop', function(event, data) {
     // Handle event
 });
 ```
@@ -1157,7 +1157,7 @@ $('#picker').picker({
 
 ```js
 // Use jquery method $().on() to bind event
-$('#picker').on('hiddenDrop', function(event) {
+$('#picker').on('hiddenDrop', function(event, data) {
     // Handle event
 });
 ```
@@ -1177,7 +1177,7 @@ for (var i = 1; i <= 100; ++i) {
   allRemoteItems.push({text: 'Zentao project ' + i, value: 'zentao-' + i});
 }
 var fakeServerRoute = function(options) {
-    search = options.data.search.toLowerCase();
+    var search = options.data.search.toLowerCase();
     var items = [];
     for (var i = 0; i < allRemoteItems.length; ++i) {
       var item = allRemoteItems[i];

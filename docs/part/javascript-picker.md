@@ -38,7 +38,7 @@ $('#picker').picker(options); // options 为初始化选项对象
 
 ### 一般使用
 
-使用 `.picker>input` 或 `.picker>input` 来构建选择器组件所需的元素，然后调用 `$.fn.picker` 方法来进行初始化。其中 `<input>` 元素的类型可以为 `text` 或 `hidden`，在初始化时必须通过 `list` 选项指定可选项列表。
+使用 `.picker > input` 来构建选择器组件所需的元素，然后调用 `$.fn.picker` 方法来进行初始化。其中 `<input>` 元素的类型可以为 `text` 或 `hidden`，在初始化时必须通过 `list` 选项指定可选项列表。
 
 <example>
   <div class="row">
@@ -881,26 +881,23 @@ $('#picker12').chosen({
 
 ### `setValue(value)`
 
-设置选中的值，其中参数 `value` 为要设置的值。
+单选传入一个选项值，多选传入选项值数组。以下代码使用前面的宠物单选框和水果多选框。
 
 ```js
-// 获取选择器实例对象
-var myPicker = $('#myPicker').data('zui.picker');
+var pet = $('#picker3').data('zui.picker');
+pet.setValue('fish');
 
-// 设置选中的值。
-myPicker.setValue();
+var fruits = $('#picker4').data('zui.picker');
+fruits.setValue(['apple', 'strawberries']);
 ```
 
 ### `getValue()`
 
-获取选中的值。
+读取当前选中值。多选结果保留选择顺序。
 
 ```js
-// 获取选择器实例对象
-var myPicker = $('#myPicker').data('zui.picker');
-
-// 获取选中的值。
-myPicker.getValue();
+pet.getValue();    // 'fish'
+fruits.getValue(); // ['apple', 'strawberries']
 ```
 
 ### `updateOptionList(optionList, reset)`
@@ -982,6 +979,8 @@ myPicker.setDisabled(true);
 
 ## 事件
 
+选项回调直接接收组件数据。使用 jQuery `.on()` 监听时，第一个参数是 jQuery 事件，第二个参数才是组件数据。
+
 ### `onSelect`
 
 当有选项选中时触发，回调函数参数 `event` 对象属性定义如下：
@@ -1000,7 +999,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('select', function(event) {
+$('#picker').on('select', function(event, data) {
     // 处理事件
 });
 ```
@@ -1023,7 +1022,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('deselect', function(event) {
+$('#picker').on('deselect', function(event, data) {
     // 处理事件
 });
 ```
@@ -1038,15 +1037,16 @@ $('#picker').on('deselect', function(event) {
 ```js
 // 在初始化的时候设置事件回调函数
 $('#picker').picker({
-    onBeforeChange: function(event) {
-        // 处理事件
+    beforeChange: function(data) {
+        // 多选时最多选三项。返回 false 会保留之前的选择。
+        if (Array.isArray(data.value) && data.value.length > 3) return false;
     }
 });
 ```
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('beforeChange', function(event) {
+$('#picker').on('beforeChange', function(event, data) {
     // 处理事件
 });
 ```
@@ -1069,8 +1069,8 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('change', function(event) {
-    // 处理事件
+$('#picker').on('change', function(event, data) {
+    console.log(data.oldValue, data.value);
 });
 ```
 
@@ -1091,7 +1091,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('ready', function(event) {
+$('#picker').on('ready', function(event, data) {
     // 处理事件
 });
 ```
@@ -1114,7 +1114,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('noResults', function(event) {
+$('#picker').on('noResults', function(event, data) {
     // 处理事件
 });
 ```
@@ -1136,7 +1136,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('showingDrop', function(event) {
+$('#picker').on('showingDrop', function(event, data) {
     // 处理事件
 });
 ```
@@ -1158,7 +1158,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('hidingDrop', function(event) {
+$('#picker').on('hidingDrop', function(event, data) {
     // 处理事件
 });
 ```
@@ -1180,7 +1180,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('showedDrop', function(event) {
+$('#picker').on('showedDrop', function(event, data) {
     // 处理事件
 });
 ```
@@ -1202,7 +1202,7 @@ $('#picker').picker({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#picker').on('hiddenDrop', function(event) {
+$('#picker').on('hiddenDrop', function(event, data) {
     // 处理事件
 });
 ```
@@ -1222,7 +1222,7 @@ for (var i = 1; i <= 100; ++i) {
   allRemoteItems.push({text: '禅道项目管理第' + i + '期', value: 'zentao-' + i});
 }
 var fakeServerRoute = function(options) {
-    search = options.data.search.toLowerCase();
+    var search = options.data.search.toLowerCase();
     var items = [];
     for (var i = 0; i < allRemoteItems.length; ++i) {
       var item = allRemoteItems[i];
