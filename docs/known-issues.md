@@ -6,3 +6,10 @@
 
 * **Esc 清空抛出异常。** 执行 `$('#q').searchBox({escToClear: true})`，输入 `hello` 后按 Esc。预期搜索值清空，实际仍为 `hello`，并抛出 `this.setSearch is not a function`。在 `src/js/searchbox.js` 的 `keydown` 处理器中，`this` 指向输入元素。
 * **单独监听回车事件不会收到通知。** 执行 `$('#q').on('onPressEnter', function () { console.log('enter'); }).searchBox()`，聚焦后按 Enter。预期输出一次 `enter`，实际没有输出。同一处理器只有在初始化选项提供 `onPressEnter` 时才分发回车事件。
+
+## Calendar 日程修改与删除
+
+在已初始化的日历中，取实例 `var calendar = $('#calendar').data('zui.calendar')`，用 `calendar.addEvents({id: 'meeting', title: '周会', start: new Date(), end: new Date()})` 加入日程。以下操作可分别复现。
+
+* **更新后仍显示旧标题。** 执行 `calendar.updateEvents({event: 'meeting', changes: [{change: 'title', to: '评审会'}]})`，再读 `calendar.getEvent('meeting').title`，结果仍为“周会”。`src/js/calendar.js` 的 `updateEvents` 遍历外层更新对象，未读取其中的变更列表。
+* **按 ID 删除会抛出异常。** 执行 `calendar.removeEvents('meeting')` 会抛出 `ReferenceError: fasle is not defined`，日程仍存在。`removeEvents` 在处理已找到的 ID 时引用了拼错的布尔值。
