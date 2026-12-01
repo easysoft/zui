@@ -9,18 +9,12 @@
 
 ## 综合示例
 
-在下面的例子中点击 “选择文件” 按钮或者拖拽文件到页面指示区域来选择文件，点击 “开始上传” 按钮来批量上传文件到服务器。
-
-<div class="alert alert-primary">
-  <h4>提示</h4>
-  <p>在此页面内的测试文件上传时，你的文件会上传到服务器（<a target="_blank" class="alert-link text-hostname" href="http://httpbin.org/post"><strong>http://httpbin.org/</strong></a>），但不会在服务器保存你的文件，你可以放心进行测试。</p>
-</div>
-
+选择或拖入文件，比较同一批文件在列表、网格和表格中的展示方式。此页仅在浏览器内维护文件队列。在自己的项目中，把示例代码里的 `url` 替换为上传接口即可提交文件。
 
 ### 普通文件列表
 
 <div class="example">
-  <div id="uploaderExample" class="uploader" data-auto-upload="true">
+  <div id="uploaderExample" class="uploader">
     <div class="uploader-files file-list" data-drag-placeholder="请拖拽文件到此处"></div>
     <button type="button" class="btn btn-primary uploader-btn-browse"><i class="icon icon-cloud-upload"></i> 选择文件</button>
   </div>
@@ -52,7 +46,7 @@ $('#uploaderExample').uploader({
     <div class="uploader-actions">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> 选择文件</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> 开始上传</button>
+
     </div>
   </div>
 </div>
@@ -85,7 +79,7 @@ $('#uploaderExample').uploader({
       <hr class="divider">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> 选择文件</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> 开始上传</button>
+
     </div>
   </div>
 </div>
@@ -1088,7 +1082,7 @@ $('#myUploader').uploader().on('onUploadFile', function(file) {
 $('#myUploader').uploader({
     url: '...',
     // ...,
-    onUploadFile: function(file) {
+    onFileUploaded: function(file) {
        console.log('上传成功', file);
     }
 });
@@ -1112,9 +1106,9 @@ $('#myUploader').uploader({
     <div class="uploader-actions">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> 选择文件</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> 开始上传</button>
+
     </div>
-  <div class="uploader-btn-browse uploader-btn-hidden" style="z-index: 1;"></div><div id="html5_1c2e40kps1grtfnu12e91e0r1nb77_container" class="moxie-shim moxie-shim-html5" style="position: absolute; top: -1px; left: -1px; width: 1px; height: 1px; overflow: hidden; z-index: 0;"><input id="html5_1c2e40kps1grtfnu12e91e0r1nb77" type="file" style="font-size: 999px; opacity: 0; position: absolute; top: 0px; left: 0px; width: 100%; height: 100%;" multiple="" accept=""></div></div>
+  </div>
 </div>
 
 ```js
@@ -1125,8 +1119,8 @@ $('#uploaderStaticFilesExample').uploader({
           doRemoveFile();
       },
       staticFiles: [
-          {name: 'zui.js', size: 216159, url: 'http://openzui.com'},
-          {name: 'zui.css', size: 106091}
+          {name: 'img1.jpg', size: 14716, url: 'docs/img/img1.jpg'},
+          {name: 'img2.jpg', size: 27834, url: 'docs/img/img2.jpg'}
       ]
   });
 ```
@@ -1409,7 +1403,7 @@ $('#myUploader').uploader({
             <div style="position: relative;">
               <div class="uploader-status pull-right text-muted" style="margin-top: 5px;"></div>
               <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> 选择文件</button>
-              <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> 开始上传</button>
+
             </div>
           </td>
         </tr>
@@ -1561,12 +1555,12 @@ $('#myUploader').uploader({
   </tbody>
 </table>
 
-属性 `uptoken`、`uptoken_url`、`uptoken_func` 至少且仅需指定一个。以下为一个完整的七牛配置对象：
+属性 `uptoken`、`uptoken_url`、`uptoken_func` 至少且仅需指定一个。下面的示例从应用服务端获取上传凭证，`domain` 应替换为自己的存储空间域名。
 
 ```js
 {
-    uptoken : 'u0nP4wf4t7V3-5gniRcZ3EdvScOLpZkokruvCB7V:apjkB76CaKkP2nNFwuoEvmxE9NU=:eyJzY29wZSI6ImNhdG91c2UiLCJkZWFkbGluZSI6MTQ4MTcyODAzMH0=',
-    domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
+    uptoken_url: '/api/upload-token',
+    domain: 'https://files.example.com/'
 }
 ```
 
@@ -1574,11 +1568,11 @@ $('#myUploader').uploader({
 
 ### 使用七牛上传的步骤
 
-第一步：在页面引入七牛 [js-sdk](https://github.com/qiniu/js-sdk)：
+先将兼容的七牛 JavaScript SDK 1.x 保存为 `vendor/qiniu.min.js`，并在上传组件前引入。
 
 ```html
 <!-- 在 zui.js 和 uploader.js 加载之前引入七牛 js-sdk -->
-<script src="https://cdn.staticfile.org/qiniu-js-sdk/1.0.14-beta/qiniu.min.js"></script>
+<script src="vendor/qiniu.min.js"></script>
 ```
 
 第二步：在初始化选项中指定 `qiniu` 配置对象：
@@ -1586,27 +1580,13 @@ $('#myUploader').uploader({
 ```js
 $('#myUploader').uploader({
     qiniu: {
-        uptoken : '',
-        domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
+        uptoken_url: '/api/upload-token',
+        domain: 'https://files.example.com/'
     }
 });
 ```
 
 在选项中指定了 `qiniu` 配置对象之后，无需指定 `url` 选项。
-
-<div class="example">
-  <div class="input-group" style="margin-bottom: 10px; max-width: 400px">
-    <span class="input-group-addon">七牛 SDK token</span>
-    <input id="qiniuToken" type="text" class="form-control" placeholder="输入token 在下面测试" value="">
-  </div>
-  <div id="qiniuUploaderExample" class="uploader uploader-custom">
-    <div class="uploader-files file-list" data-drag-placeholder="请拖拽文件到此处，文件将上传到七牛"></div>
-    <button type="button" class="btn btn-primary uploader-btn-browse"><i class="icon icon-cloud-upload"></i> 选择文件</button>
-    <button type="button" class="btn btn-primary uploader-btn-start"><i class="icon icon-cloud-upload"></i> 开始上传文件到七牛</button>
-  </div>
-</div>
-
-如果仅仅需要测试七牛文件上传功能，可以使用 <a target="_blank" href="http://jsfiddle.net/gh/get/extjs/4.2/icattlecoder/jsfiddle/tree/master/uptoken">上传凭证在线生成工具</a>。
 
 ## 获取 plupload 对象
 
@@ -1661,40 +1641,21 @@ var plupload = uploader.plupload;
   <p>不推荐直接操作 `plupload` 对象，一般情况下 `uploader` 对象方法可以实现绝大部分功能。</p>
 </div>
 
-<!-- 在 zui.js 和 uploader.js 加载之前引入七牛 js-sdk -->
-<script src="https://cdn.staticfile.org/qiniu-js-sdk/1.0.14-beta/qiniu.min.js"></script>
 <script src="dist/lib/uploader/zui.uploader.js"></script>
 <link href="dist/lib/uploader/zui.uploader.css" rel="stylesheet">
 
 <script>
 function afterPageLoad() {
-    $('.uploader:not(.uploader-custom)').uploader({
-        chunk_size: '50kb',
-        url: window.location.protocol + '//httpbin.org/post'
-    });
+    $('.uploader:not(.uploader-custom)').uploader();
 
     $('#uploaderStaticFilesExample').uploader({
-        chunk_size: '50kb',
-        url: window.location.protocol + '//httpbin.org/post',
         deleteActionOnDone: function(file, doRemoveFile) {
             doRemoveFile();
         },
         staticFiles: [
-            {name: 'zui.js', size: 216159, url: 'http://openzui.com'},
-            {name: 'zui.css', size: 106091}
+            {name: 'img1.jpg', size: 14716, url: 'docs/img/img1.jpg'},
+            {name: 'img2.jpg', size: 27834, url: 'docs/img/img2.jpg'}
         ]
     });
-
-    $('#qiniuUploaderExample').uploader({
-        qiniu: {
-            uptoken : 'fake-qiniu-token',
-            domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
-        },
-        multipart_params: function(file) {
-            return {
-                token: $('#qiniuToken').val()
-            };
-        }
-    })
 }
 </script>

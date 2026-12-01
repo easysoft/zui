@@ -9,18 +9,12 @@ File uploader view provides file list management and file bulk upload function, 
 
 ## Examples
 
-Click “Select afile” Button of the example below or drag and drop files to the specified area. Click “Start uplad” Button to bulk upload files to the serve.
-
-<div class="alert alert-primary">
-  <h4>Tips</h4>
-  <p>When testing file uploader on this page, your file will be uploaded to the server（<a target="_blank" class="alert-link text-hostname" href="http://httpbin.org/post"><strong>http://httpbin.org/</strong></a>）, but it is not saved on the server. You can test it worry-free.</p>
-</div>
-
+Select or drop files to try the list, grid, and table layouts. This page keeps files in a local queue. To upload files in your application, set the `url` in the code samples to your upload endpoint.
 
 ### Common file list
 
 <div class="example">
-  <div id="uploaderExample" class="uploader" data-auto-upload="true">
+  <div id="uploaderExample" class="uploader">
     <div class="uploader-files file-list" data-drag-placeholder="Please drag and drop files here"></div>
     <button type="button" class="btn btn-primary uploader-btn-browse"><i class="icon icon-cloud-upload"></i> Select a file</button>
   </div>
@@ -52,7 +46,7 @@ $('#uploaderExample').uploader({
     <div class="uploader-actions">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> Select a file</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> Start upload</button>
+
     </div>
   </div>
 </div>
@@ -85,7 +79,7 @@ $('#uploaderExample').uploader({
       <hr class="divider">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> Select a file</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> Start upload</button>
+
     </div>
   </div>
 </div>
@@ -1088,7 +1082,7 @@ Method 2: Bind as an option at initialization:
 $('#myUploader').uploader({
     url: '...',
     // ...,
-    onUploadFile: function(file) {
+    onFileUploaded: function(file) {
        console.log('Uploaded.', file);
     }
 });
@@ -1112,9 +1106,9 @@ Used `staticFiles` option to specify an array of file objects when initializing 
     <div class="uploader-actions">
       <div class="uploader-status pull-right text-muted"></div>
       <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> Select File</button>
-      <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> Start upload</button>
+
     </div>
-  <div class="uploader-btn-browse uploader-btn-hidden" style="z-index: 1;"></div><div id="html5_1c2e40kps1grtfnu12e91e0r1nb77_container" class="moxie-shim moxie-shim-html5" style="position: absolute; top: -1px; left: -1px; width: 1px; height: 1px; overflow: hidden; z-index: 0;"><input id="html5_1c2e40kps1grtfnu12e91e0r1nb77" type="file" style="font-size: 999px; opacity: 0; position: absolute; top: 0px; left: 0px; width: 100%; height: 100%;" multiple="" accept=""></div></div>
+  </div>
 </div>
 
 ```js
@@ -1125,8 +1119,8 @@ $('#uploaderStaticFilesExample').uploader({
           doRemoveFile();
       },
       staticFiles: [
-          {name: 'zui.js', size: 216159, url: 'http://openzui.com'},
-          {name: 'zui.css', size: 106091}
+          {name: 'img1.jpg', size: 14716, url: '../docs/img/img1.jpg'},
+          {name: 'img2.jpg', size: 27834, url: '../docs/img/img2.jpg'}
       ]
   });
 ```
@@ -1409,7 +1403,7 @@ Here is an example of using a table to display a list of files.
             <div style="position: relative;">
               <div class="uploader-status pull-right text-muted" style="margin-top: 5px;"></div>
               <button type="button" class="btn btn-link uploader-btn-browse"><i class="icon icon-plus"></i> Select a document</button>
-              <button type="button" class="btn btn-link uploader-btn-start"><i class="icon icon-cloud-upload"></i> Start upload</button>
+
             </div>
           </td>
         </tr>
@@ -1561,12 +1555,12 @@ Initialization option `qiniu` is an object and it should contain the following p
   </tbody>
 </table>
 
-You have to specifiy at least one of the three properties, `uptoken`, `uptoken_url`, or `uptoken_func`. The following is a complete Qiniu configuration object:
+Choose one of `uptoken`, `uptoken_url`, or `uptoken_func`. This example requests a token from your application. Replace `domain` with your storage domain.
 
 ```js
 {
-    uptoken : 'u0nP4wf4t7V3-5gniRcZ3EdvScOLpZkokruvCB7V:apjkB76CaKkP2nNFwuoEvmxE9NU=:eyJzY29wZSI6ImNhdG91c2UiLCJkZWFkbGluZSI6MTQ4MTcyODAzMH0=',
-    domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
+    uptoken_url: '/api/upload-token',
+    domain: 'https://files.example.com/'
 }
 ```
 
@@ -1574,11 +1568,11 @@ For more details, please refer to <a href="https://developer.qiniu.com/kodo/sdk/
 
 ### Steps to use the Qiniu uploader
 
-Step 1: Introduce Qiniu on the page [js-sdk](https://github.com/qiniu/js-sdk)：
+Save the compatible Qiniu JavaScript SDK 1.x as `vendor/qiniu.min.js` and load it before the uploader.
 
 ```html
 <!-- Before loading zui.js and uploader.js, introduce Qiniu js-sdk -->
-<script src="https://cdn.staticfile.org/qiniu-js-sdk/1.0.14-beta/qiniu.min.js"></script>
+<script src="vendor/qiniu.min.js"></script>
 ```
 
 Step 2: Specify `qiniu` configuration object in the initialization options:
@@ -1586,27 +1580,13 @@ Step 2: Specify `qiniu` configuration object in the initialization options:
 ```js
 $('#myUploader').uploader({
     qiniu: {
-        uptoken : '',
-        domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
+        uptoken_url: '/api/upload-token',
+        domain: 'https://files.example.com/'
     }
 });
 ```
 
 After `qiniu` configuration is specified, you do not need to specify `url`.
-
-<div class="example">
-  <div class="input-group" style="margin-bottom: 10px; max-width: 400px">
-    <span class="input-group-addon">Qiniu SDK token</span>
-    <input id="qiniuToken" type="text" class="form-control" placeholder="Enter token to test it below" value="">
-  </div>
-  <div id="qiniuUploaderExample" class="uploader uploader-custom">
-    <div class="uploader-files file-list" data-drag-placeholder="Please drag and drop files here. The file will be uploaded to Qiniu."></div>
-    <button type="button" class="btn btn-primary uploader-btn-browse"><i class="icon icon-cloud-upload"></i> Select File</button>
-    <button type="button" class="btn btn-primary uploader-btn-start"><i class="icon icon-cloud-upload"></i> Start uploading files to Qiniu</button>
-  </div>
-</div>
-
-If you only need to test the Qiniu file upload function, use <a target="_blank" href="http://jsfiddle.net/gh/get/extjs/4.2/icattlecoder/jsfiddle/tree/master/uptoken">Upload Credentials Online Generation Tool</a>。
 
 ## Obtain plupload object
 
@@ -1661,40 +1641,21 @@ var plupload = uploader.plupload;
   <p>It is not recommended to use `plupload` object directly. Under normal circumstances `uploader` object methods can implement most of the functions.</p>
 </div>
 
-<!-- in zui.js with uploader.js Introducing seven cattle before loading js-sdk -->
-<script src="https://cdn.staticfile.org/qiniu-js-sdk/1.0.14-beta/qiniu.min.js"></script>
 <script src="../dist/lib/uploader/zui.uploader.js"></script>
 <link href="../dist/lib/uploader/zui.uploader.css" rel="stylesheet">
 
 <script>
 function afterPageLoad() {
-    $('.uploader:not(.uploader-custom)').uploader({
-        chunk_size: '50kb',
-        url: window.location.protocol + '//httpbin.org/post'
-    });
+    $('.uploader:not(.uploader-custom)').uploader();
 
     $('#uploaderStaticFilesExample').uploader({
-        chunk_size: '50kb',
-        url: window.location.protocol + '//httpbin.org/post',
         deleteActionOnDone: function(file, doRemoveFile) {
             doRemoveFile();
         },
         staticFiles: [
-            {name: 'zui.js', size: 216159, url: 'http://openzui.com'},
-            {name: 'zui.css', size: 106091}
+            {name: 'img1.jpg', size: 14716, url: '../docs/img/img1.jpg'},
+            {name: 'img2.jpg', size: 27834, url: '../docs/img/img2.jpg'}
         ]
     });
-
-    $('#qiniuUploaderExample').uploader({
-        qiniu: {
-            uptoken : 'fake-qiniu-token',
-            domain: 'http://7xjyuk.com1.z0.glb.clouddn.com'
-        },
-        multipart_params: function(file) {
-            return {
-                token: $('#qiniuToken').val()
-            };
-        }
-    })
 }
 </script>
