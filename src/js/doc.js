@@ -1332,7 +1332,7 @@
         // page attributes
         $pageAttrs.hide();
         $pageAttrs.children('.badge-author').toggle(!!section.author).find('.author-name').text(section.author);
-        $pageAttrs.children('.badge-source').toggle(!!section.url).attr('href', 'https://github.com/easysoft/zui/tree/master/' + section.url);
+        $pageAttrs.children('.badge-source').toggle(!!section.url).attr('href', 'https://github.com/easysoft/zui/blob/zui1/' + (langName === 'en' ? 'en/' : '') + section.url);
         var lib = section.lib;
         if(lib) {
             $pageAttrs.children('.badge-zui').toggle(!!lib.bundles.standard);
@@ -1401,7 +1401,7 @@
                         $dropdown.append('<li><a target="_blank" href="' + srcPrefix + 'dist/lib/' + section.id + '">dist/lib/' + section.id + '/**/*</a></li>');
                     }
                     if(lib.code === 'theme') {
-                        $dropdown.append('<li><a target="_blank" href="' + srcPrefix + 'dist/zui-theme.css">dist/css/zui-theme.css</a></li>');
+                        $dropdown.append('<li><a target="_blank" href="' + srcPrefix + 'dist/css/zui-theme.css">dist/css/zui-theme.css</a></li>');
                     }
                 }
             }

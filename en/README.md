@@ -1,10 +1,10 @@
-# ![ZUI](https://raw.githubusercontent.com/easysoft/zui/master/docs/img/zui-logo-48.png)
+# ![ZUI](../docs/img/zui-logo-48.png)
 
 [![npm version](https://badge.fury.io/js/zui.svg)](https://badge.fury.io/js/zui)
 [![Bower version](https://badge.fury.io/bo/zui.svg)](https://badge.fury.io/bo/zui)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/easysoft/zui/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 
-Language：[中文](https://github.com/easysoft/zui/blob/master/README.md) ｜ [English](https://github.com/easysoft/zui/blob/master/en/README.md)
+Language：[中文](../README.md) ｜ [English](README.md)
 
 An open source front-end customized solution based on Bootstrap and helps you quickly build modern multi-screen applications.
 
