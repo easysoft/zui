@@ -502,18 +502,6 @@ $('#myModal').on('shown.zui.modal', function() {
   </div>
 </div>
 
-<div class="modal modal-for-page" id="fastModal">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">×</span><span class="sr-only">关闭</span></button>
-        <h4 class="modal-title">禁用动画效果演示</h4>
-      </div>
-      <div class="modal-body">...</div>
-    </div>
-  </div>
-</div>
-
 <div class="modal fade modal-for-page" id="scrollInsideModal">
   <div class="modal-dialog">
     <div class="modal-content">

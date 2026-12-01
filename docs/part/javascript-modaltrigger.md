@@ -25,10 +25,10 @@ filter: duihuakuangchufaqi dhkcfq motaikuang mtk
 
 ```html
 <!-- 使用data-remote属性 -->
-<button type="button" class="btn btn-primary" data-remote="partial/remote-modal.html" data-toggle="modal">Ajax对话框</button>
+<button type="button" class="btn btn-primary" data-remote="docs/partial/remote-modal.html" data-toggle="modal">Ajax对话框</button>
 
 <!-- 使用data-type 和data-url属性 -->
-<button type="button" class="btn btn-primary" data-type="ajax" data-url="partial/remote-modal.html" data-toggle="modal">Ajax对话框≶/button>
+<button type="button" class="btn btn-primary" data-type="ajax" data-url="docs/partial/remote-modal.html" data-toggle="modal">Ajax对话框</button>
 ```
 
 在返回的ajax片段中，你可以包含一个完整的`.modal-dialog`内容，或者仅包含`.modal-content`，甚至不是任何静态modal结构，触发器会根据所包含的内容自动补全对话框的缺失部分。
@@ -43,10 +43,10 @@ filter: duihuakuangchufaqi dhkcfq motaikuang mtk
 
 ```html
 <!-- 使用data-iframe属性 -->
-<button type="button" class="btn btn-primary" data-iframe="partial/iframe-modal.html" data-toggle="modal">iframe对话框</button>
+<button type="button" class="btn btn-primary" data-iframe="docs/partial/iframe-modal.html" data-toggle="modal">iframe对话框</button>
 
 <!-- 使用data-type 和data-url属性 -->
-<button type="button" class="btn btn-primary" data-type="iframe" data-url="partial/iframe-modal.html" data-toggle="modal">iframe对话框≶/button>
+<button type="button" class="btn btn-primary" data-type="iframe" data-url="docs/partial/iframe-modal.html" data-toggle="modal">iframe对话框</button>
 ```
 
 ## 加载自定义内容
@@ -142,7 +142,7 @@ $('#triggerButton').modalTrigger({custom: function() {
 自动调整位置适合任何形式的对话框。
 
 <div class="example">
-  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="<div contenteditable='true' style='height: auto' class='form-control'>输入一些内容和换行来更改对话框大小</div>" id="modalTriggerByFunc">测试自动调整位置</button>
+  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="<div contenteditable='true' style='height: auto' class='form-control'>输入一些内容和换行来更改对话框大小</div>">测试自动调整位置</button>
 </div>
 
 ## 全屏对话框
@@ -162,7 +162,7 @@ $('#triggerButton').modalTrigger({custom: function() {
 不显示头部需要指定参数`showHeader`为`false`。
 
 <div class="example">
-  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="这个对话框不显示头部" data-show-header="false" id="modalTriggerByFunc">不显示头部</button>
+  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="这个对话框不显示头部" data-show-header="false">不显示头部</button>
 </div>
 
 ```html
@@ -182,11 +182,11 @@ $('#triggerButton').modalTrigger({showHeader: false});
 
 如果不指定对话框的标题，会自动使用触发按钮的title属性或文本作为对话框的标题。
 
-<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="此对话框的标题是新的" data-title="新的标题很重要" id="modalTriggerByFunc">自定义标题</button></div>
+<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="此对话框的标题是新的" data-title="新的标题很重要">自定义标题</button></div>
 
 ```html
 <!-- 使用data-title 属性 -->
-<button type="button" class="btn btn-primary" data-title="新的标题" data-toggle="modal">不显示头部</button>
+<button type="button" class="btn btn-primary" data-title="新的标题" data-custom="对话框内容" data-toggle="modal">自定义标题</button>
 ```
 
 ```js
@@ -203,11 +203,11 @@ $('#triggerButton').modalTrigger({title: '新的标题'});
 
 图标的定义请参考“控件->图标”章节。
 
-<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="此对话框标题包含一个图标" data-icon="heart" data-title="图标很重要" id="modalTriggerByFunc">看看图标是什么</button></div>
+<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="此对话框标题包含一个图标" data-icon="heart" data-title="图标很重要">看看图标是什么</button></div>
 
 ```html
-<!-- 使用data-title 属性 -->
-<button type="button" class="btn btn-primary" data-icon="heart" data-toggle="modal">不显示头部</button>
+<!-- 使用 data-icon 属性 -->
+<button type="button" class="btn btn-primary" data-icon="heart" data-custom="对话框内容" data-toggle="modal">显示标题图标</button>
 ```
 
 ```js
@@ -220,7 +220,7 @@ $('#triggerButton').modalTrigger({icon: 'heart'});
 
 ## 可拖动的对话框
 
-开启此选项可以允许用户在对话框显示之后通过拖拽头部移动对话框。完整例子参见 [JS 插件 -> 对话框](#javascript/modaltrigger/5)。
+开启此选项可以允许用户在对话框显示之后通过拖拽头部移动对话框。完整例子参见 [JS 插件 -> 对话框](#javascript/modal/3)。
 
 <div class="example">
   <button type="button" class="btn btn-primary" data-icon="move" data-moveable="true" data-toggle="modal" data-custom="<div><p>拖动我的头部来移动此对话框。</p><h1>:)</h1></div>" id="modalTriggerMoveable"><i class="icon icon-move"></i> 打开我 拖动我</button>
@@ -582,10 +582,12 @@ myModalTrigger.show({shown: function() {
 }});
 ```
 
-如果对话框的`name`参数是已知的，则可以获取对话框的jquery对象实例通过jQuery对象的on方法来绑定事件。
+对话框在打开时生成。可以按 `name` 对应的 ID 委托监听，在每次显示后将焦点移到关闭按钮。
 
 ```js
-$('#triggerModal').on('shown.zui.modal', function() {...});
+$(document).on('shown.zui.modal', '#triggerModal', function() {
+    $(this).find('.close').focus();
+});
 ```
 
 <style>
@@ -598,7 +600,7 @@ $('#triggerModal').on('shown.zui.modal', function() {...});
 
 <script>
 function afterPageLoad() {
-    $(document).on('click', '.modal-backdrop.in, .modal', function(e) {
+    $(document).on('click.modalTriggerDoc', '.modal-backdrop.in, .modal', function(e) {
         e.stopPropagation();
     });
 
@@ -610,5 +612,9 @@ function afterPageLoad() {
         }});
         $trigger.data('modalTriggerSetup', 1)
     }
+}
+
+function onPageClose() {
+    $(document).off('click.modalTriggerDoc');
 }
 </script>

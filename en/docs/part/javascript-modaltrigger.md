@@ -25,10 +25,10 @@ When getting remote content, the icon animation will be loaded.
 
 ```html
 <!-- use data-remote -->
-<button type="button" class="btn btn-primary" data-remote="partial/remote-modal.html" data-toggle="modal">Ajax Dialog</button>
+<button type="button" class="btn btn-primary" data-remote="docs/partial/remote-modal.html" data-toggle="modal">Ajax Dialog</button>
 
 <!-- use data-type and data-url -->
-<button type="button" class="btn btn-primary" data-type="ajax" data-url="partial/remote-modal.html" data-toggle="modal">Ajax Dialog≶/button>
+<button type="button" class="btn btn-primary" data-type="ajax" data-url="docs/partial/remote-modal.html" data-toggle="modal">Ajax Dialog</button>
 ```
 
 In the returned Ajax fragment, include a complete `.modal-dialog`, `.modal-content`. or any modal structure that is not static, then the trigger automatically fills in the missing part in the dialog based on what it includes.
@@ -43,10 +43,10 @@ In the returned Ajax fragment, include a complete `.modal-dialog`, `.modal-conte
 
 ```html
 <!-- data-iframe -->
-<button type="button" class="btn btn-primary" data-iframe="partial/iframe-modal.html" data-toggle="modal">iframe Dialog</button>
+<button type="button" class="btn btn-primary" data-iframe="docs/partial/iframe-modal.html" data-toggle="modal">iframe Dialog</button>
 
 <!-- data-type withdata-url -->
-<button type="button" class="btn btn-primary" data-type="iframe" data-url="partial/iframe-modal.html" data-toggle="modal">iframe Dialog≶/button>
+<button type="button" class="btn btn-primary" data-type="iframe" data-url="docs/partial/iframe-modal.html" data-toggle="modal">iframe Dialog</button>
 ```
 
 ## Load custom content
@@ -142,7 +142,7 @@ If the content of the dialog changes, the dialog size changes. Then the dialog w
 Automatically adjust position feature applies for any dialogs.
 
 <div class="example">
-  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="<div contenteditable='true' style='height: auto' class='form-control'>Enter some content and newline to change the dialog size</div>" id="modalTriggerByFunc">Test auto-adjust position</button>
+  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="<div contenteditable='true' style='height: auto' class='form-control'>Enter some content and newline to change the dialog size</div>">Test auto-adjust position</button>
 </div>
 
 ## Full screen dialog
@@ -162,7 +162,7 @@ Automatically adjust position feature applies for any dialogs.
 Set `showHeader` as `false` to hide a header of a dialog.
 
 <div class="example">
-  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="This dialog does not display the header" data-show-header="false" id="modalTriggerByFunc">Do not show the head</button>
+  <button type="button" class="btn btn-primary" data-toggle="modal" data-custom="This dialog does not display the header" data-show-header="false">Do not show the head</button>
 </div>
 
 ```html
@@ -182,11 +182,11 @@ $('#triggerButton').modalTrigger({showHeader: false});
 
 If you do not specify a title for the dialog box, it automatically use the title or the text of the trigger button as the title of the dialog.
 
-<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="The title of this dialog is new." data-title="The new title is important" id="modalTriggerByFunc">Custom title</button></div>
+<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="The title of this dialog is new." data-title="The new title is important">Custom title</button></div>
 
 ```html
 <!-- use data-title -->
-<button type="button" class="btn btn-primary" data-title="New title" data-toggle="modal">Do not show the header</button>
+<button type="button" class="btn btn-primary" data-title="New title" data-custom="Dialog content" data-toggle="modal">Custom title</button>
 ```
 
 ```js
@@ -203,11 +203,11 @@ Use `icon` to add an icon in front of the title.
 
 Please refer to the definition of the icon in “Control-Icon”.
 
-<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="This dialog title contains an icon" data-icon="heart" data-title="Icon is important" id="modalTriggerByFunc">Look at what the icon is.</button></div>
+<div class="example"><button type="button" class="btn btn-primary" data-toggle="modal" data-custom="This dialog title contains an icon" data-icon="heart" data-title="Icon is important">Look at what the icon is.</button></div>
 
 ```html
-<!-- use data-title -->
-<button type="button" class="btn btn-primary" data-icon="heart" data-toggle="modal">Do not show the header</button>
+<!-- Use data-icon -->
+<button type="button" class="btn btn-primary" data-icon="heart" data-custom="Dialog content" data-toggle="modal">Show title icon</button>
 ```
 
 ```js
@@ -220,7 +220,7 @@ $('#triggerButton').modalTrigger({icon: 'heart'});
 
 ## Draggable dialog
 
-Turning on this option allows the user to move the dialog by dragging its header after the dialog is displayed. See examples in [JS Plugin -> Dialog](#javascript/modaltrigger/5)。
+Turning on this option allows the user to move the dialog by dragging its header after the dialog is displayed. See examples in [JS Plugin -> Dialog](#javascript/modal/3)。
 
 <div class="example">
   <button type="button" class="btn btn-primary" data-icon="move" data-moveable="true" data-toggle="modal" data-custom="<div><p>Drag my head to move this dialog。</p><h1>:)</h1></div>" id="modalTriggerMoveable"><i class="icon icon-move"></i> Open and Drag me</button>
@@ -578,10 +578,12 @@ myModalTrigger.show({shown: function() {
 }});
 ```
 
-If the dialog `name` is known, get the dialog jQuery object instance and use jQuery object on method to bind events.
+The trigger creates the dialog when it opens. Delegate the event using the dialog ID from `name` to focus the close button each time the dialog appears.
 
 ```js
-$('#triggerModal').on('shown.zui.modal', function() {...});
+$(document).on('shown.zui.modal', '#triggerModal', function() {
+    $(this).find('.close').focus();
+});
 ```
 
 <style>
@@ -594,7 +596,7 @@ $('#triggerModal').on('shown.zui.modal', function() {...});
 
 <script>
 function afterPageLoad() {
-    $(document).on('click', '.modal-backdrop.in, .modal', function(e) {
+    $(document).on('click.modalTriggerDoc', '.modal-backdrop.in, .modal', function(e) {
         e.stopPropagation();
     });
 
@@ -606,5 +608,9 @@ function afterPageLoad() {
         }});
         $trigger.data('modalTriggerSetup', 1)
     }
+}
+
+function onPageClose() {
+    $(document).off('click.modalTriggerDoc');
 }
 </script>
