@@ -18,7 +18,7 @@ VTable 使用 TanStack Table Core 9.2.4 管理行列模型，通过 [Virtualize]
 | --- | --- |
 | workspace | `@zui/vtable` 导出原生类及公共类型，自动接入基础样式和组件注册；`@zui/vtable/react` 导出 Preact 类及公共类型；`@zui/vtable/css` 仅接入样式。必须解析工作区包并编译 TypeScript/Preact JSX。 |
 | browser | 加载包含 `vtable` 的 ZUI JS/CSS 后使用 `zui.VTable`。默认全量构建只含核心；插件须通过 [组合构建配置](build.plugins.json) 显式导出。 |
-| npm | 当前源码的标准 `zui` 候选包导出核心 `VTable` 和 `VTable` 前缀类型，样式为 `zui/css`；不提供插件、Preact 或 `zui/vtable` 子路径。以目标已发布版本的实际导出为准。 |
+| npm | ZUI 3.1.0 的标准 `zui` 包未收录 VTable 及其类型。使用上面的 workspace 入口或自定义浏览器构建。 |
 
 原生主入口注册 `VTable`，可由 ZUI 创建器使用 `zui-create="vtable"`；复杂列定义和回调仍须由 JavaScript 传入。没有专属 Web Component。
 

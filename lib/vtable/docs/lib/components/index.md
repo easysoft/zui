@@ -141,7 +141,7 @@ pnpm build --config lib/vtable/build.plugins.json
 
 加载组合产物后，浏览器通过 `zui.vtableSortingPlugin`、`zui.vtableRowSelectionPlugin`、`zui.vtableColumnResizePlugin` 和 `zui.createVTableSelectionColumn()` 使用插件。
 
-**当前源码的 npm 聚合包仅交付核心 `VTable`**，没有插件 npm 子路径；本版本不单独发布 `@zui/vtable` 包。不要将 workspace 路径理解为独立 npm 安装承诺。
+ZUI 3.1.0 的标准 `zui` npm 包未收录 VTable。使用工作区的 `@zui/vtable` 入口或上述浏览器构建接入。
 
 ## 受控状态
 

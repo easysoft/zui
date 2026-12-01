@@ -68,4 +68,4 @@ new VTable(element, {
 });
 ```
 
-插件集合在创建时固定，修改集合需销毁重建。npm 聚合包只公开 VTable 核心；插件仅使用上述 workspace 子入口或 JSON 组合构建，详见正式文档。
+插件集合在创建时固定，修改集合需销毁重建。ZUI 3.1.0 中的 VTable 为源码预览组件，浏览器项目可通过[组合构建配置](build.plugins.json)接入插件。

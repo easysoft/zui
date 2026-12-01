@@ -5827,7 +5827,7 @@
     }
   },
   "lib/vtable/ai.md": {
-    "integrity": "sha256-d43d099332cdcbab88217f5f03123b2da38ebc818ca04bbb8066c49bc0a26f79",
+    "integrity": "sha256-b9d91fecfb1ef820048b4f6a96c06496403e37980b0a5db61ca5d0f08f1a7f78",
     "sections": {
       "meta": [
         176,
@@ -5839,77 +5839,77 @@
       ],
       "setup": [
         596,
-        1402
+        1358
       ],
       "vanilla": [
-        1402,
-        3879
+        1358,
+        3835
       ],
       "preact": [
-        3879,
-        4551
+        3835,
+        4507
       ],
       "web-components": [
-        4551,
-        4574
+        4507,
+        4530
       ],
       "css": [
-        4574,
-        5045
+        4530,
+        5001
       ],
       "css-variables": [
-        5045,
-        5801
+        5001,
+        5757
       ],
       "javascript": [
-        5801,
-        6660
+        5757,
+        6616
       ],
       "types": [
-        6660,
-        8712
+        6616,
+        8668
       ],
       "recipes": [
-        8712,
-        9454
+        8668,
+        9410
       ],
       "constraints": [
-        9454,
-        9924
+        9410,
+        9880
       ],
       "references": [
-        9924,
-        10556
+        9880,
+        10512
       ]
     },
     "entries": {
       "vanilla/vanilla-vtable": [
-        1414,
-        3879
+        1370,
+        3835
       ],
       "preact/preact-vtable": [
-        3890,
-        4551
+        3846,
+        4507
       ],
       "css/css-vtable": [
-        4582,
-        5045
+        4538,
+        5001
       ],
       "css-variables/vars-vtable": [
-        5063,
-        5801
+        5019,
+        5757
       ],
       "javascript/javascript-vtable-plugins": [
-        5816,
-        6660
+        5772,
+        6616
       ],
       "types/types-vtable": [
-        6670,
-        8712
+        6626,
+        8668
       ],
       "recipes/recipe-vtable-sorting": [
-        8724,
-        9454
+        8680,
+        9410
       ]
     }
   },

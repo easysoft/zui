@@ -3,8 +3,10 @@ import {promises as fs} from 'node:fs';
 import Path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
-import {beforeAll, expect, test} from 'vitest';
+import {beforeAll, expect, expectTypeOf, test} from 'vitest';
 import {withBrowserGlobals} from '../helpers/browser-globals';
+
+import type {VTable, VTableColumnDef, VTableOptions} from '@zui/vtable';
 
 const execFileAsync = promisify(execFile);
 const root = Path.resolve(import.meta.dirname, '../..');
@@ -55,13 +57,14 @@ test('core CSS and source maps exclude optional plugin runtime code', async () =
     }
 });
 
-test('JSON exports include all three plugins alongside VTable and DTable in ESM and UMD', async () => {
+test('ESM and UMD custom builds render VTable and expose DTable and all three plugins', async () => {
     const name = 'vtable-combined';
     const css = await fs.readFile(Path.join(output, name, `zui.${name}.css`), 'utf8');
     expect(css).toContain('.vtable');
     expect(css).toContain('.dtable');
     await withBrowserGlobals(async (dom) => {
         const esm = await import(pathToFileURL(Path.join(output, name, `zui.${name}.esm.js`)).href) as Record<string, unknown>;
+        Object.assign(dom.window, {requestAnimationFrame, cancelAnimationFrame});
         dom.window.eval(await fs.readFile(Path.join(output, name, `zui.${name}.js`), 'utf8'));
         const umd = (dom.window as unknown as {zui: Record<string, unknown>}).zui;
         for (const distribution of [esm, umd]) {
@@ -71,6 +74,39 @@ test('JSON exports include all three plugins alongside VTable and DTable in ESM 
                 expect(distribution[plugin], plugin).toBeDefined();
             }
             expect(distribution.createVTableSelectionColumn).toBeTypeOf('function');
+
+            type ProjectRow = {id: string; title: string};
+            const Table = distribution.VTable as typeof VTable;
+            const host = document.createElement('div');
+            document.body.append(host);
+            const table = new Table<ProjectRow>(host, {
+                data: [{id: 'first', title: 'Custom build'}],
+                columns: [{id: 'title', accessorKey: 'title', header: 'Project', cell: ({row}) => row.original.title.toUpperCase()}],
+                getRowId: row => row.id,
+                state: {columnSizing: {title: 240}},
+                onColumnSizingChange(updater) {
+                    const next = typeof updater === 'function' ? updater({title: 240}) : updater;
+                    expectTypeOf(next.title).toBeNumber();
+                    expect(next.title).toBe(280);
+                },
+            });
+            expectTypeOf<{data: ProjectRow[]; columns: VTableColumnDef<ProjectRow>[]}>().not.toExtend<VTableOptions<ProjectRow>>();
+            expectTypeOf<{header: string}>().not.toExtend<VTableColumnDef<ProjectRow>>();
+            expectTypeOf<{data: {id: string; title: number}[]}>().not.toExtend<Parameters<typeof table.render>[0]>();
+            expect(table.table).toBeNull();
+            table.render();
+            const engine = table.table!;
+            expect(engine.getCoreRowModel().rows[0].id).toBe('first');
+            expect(host.querySelector('[role="table"]')).not.toBeNull();
+            engine.setColumnSizing({title: 280});
+            table.render({data: [{id: 'updated', title: 'Replacement'}]});
+            expect(table.table).toBe(engine);
+            expect(engine.getCoreRowModel().rows[0].id).toBe('updated');
+            expect(table.scrollToRow('updated', {align: 'center'})).toBe(true);
+            table.destroy();
+            expect(table.table).toBeNull();
+            expect(host.children).toHaveLength(0);
+            host.remove();
         }
         expect(Object.keys(umd).sort()).toEqual(Object.keys(esm).sort());
     });
