@@ -1,8 +1,8 @@
 /*!
- * ZUI: 下拉选择器 - v1.10.0 - 2024-06-17
+ * ZUI: 下拉选择器 - v1.10.0 - 2026-12-01
  * http://openzui.com
  * GitHub: https://github.com/easysoft/zui.git 
- * Copyright (c) 2024 cnezsoft.com; Licensed MIT
+ * Copyright (c) 2026 cnezsoft.com; Licensed MIT
  */
 
 /* ========================================================================
@@ -81,6 +81,7 @@
         onShowedDrop: null, // function
         onHiddenDrop: null, // function
         valueMustInList: true,
+        history: false,
     };
 
     var LANG = {
@@ -91,6 +92,8 @@
             remoteErrorHint: '无法从服务器获取结果 - {0}',
             selectAll: '全选',
             deselectAll: '取消选择',
+            reselect: '重选',
+            undo: '撤销',
         },
         zh_tw: {
             emptyResultHint: '沒有可選項',
@@ -99,6 +102,8 @@
             remoteErrorHint: '無法從服務器獲取結果 - {0}',
             selectAll: '全選',
             deselectAll: '取消選擇',
+            reselect: '重選',
+            undo: '撤銷',
         },
         en: {
             emptyResultHint: 'No options',
@@ -107,6 +112,8 @@
             remoteErrorHint: 'Unable to get result from server: {0}',
             selectAll: 'Select all',
             deselectAll: 'Deselect all',
+            reselect: 'Reselect',
+            undo: 'Undo',
         }
     };
 
@@ -213,6 +220,8 @@
         that.$selections = $selections;
         that.$search = $search;
         that.search = '';
+        that.history = [];
+        that.historyIndex = -1;
 
         // Init placeholder
         var placeholder = options.placeholder;
@@ -482,7 +491,7 @@
     };
 
     Picker.prototype.focus = function() {
-        this.$search.focus();
+        this.$search.trigger('focus');
     };
 
     Picker.prototype.select = function(value, notHideDropList) {
@@ -562,7 +571,22 @@
         if (!notHideDropList) {
             that.hideDropList();
         }
+    };
+
+    function restoreHistory(picker, index) {
+        if (index >= 0 && index < picker.history.length) {
+            var value = picker.history[index];
+            picker.setValue(Array.isArray(value) ? value.slice() : value, false, false, true, index);
+        }
     }
+
+    Picker.prototype.reselect = function() {
+        restoreHistory(this, this.historyIndex + 1);
+    };
+
+    Picker.prototype.undo = function() {
+        restoreHistory(this, this.historyIndex - 1);
+    };
 
     Picker.prototype.updateMessage = function(message, type, skipLayout) {
         var that = this;
@@ -922,7 +946,19 @@
 
         that.$dropMenu.toggleClass('picker-no-options', !optionsCount);
         that.layoutDropList(that.listRendered);
+        that.updateHistoryButtons();
         that.listRendered = true;
+    };
+
+    Picker.prototype.updateHistoryButtons = function() {
+        var that = this;
+        if (!that.options.history || !that.$actions) {
+            return;
+        }
+        var reselectEnabled = that.historyIndex < that.history.length - 1;
+        var undoEnabled = that.historyIndex > 0;
+        that.$actions.find('[data-type="reselect"]').attr('disabled', reselectEnabled ? null : 'disabled');
+        that.$actions.find('[data-type="undo"]').attr('disabled', undoEnabled ? null : 'disabled');
     };
 
     Picker.prototype.activeOption = function(activeValue, skipScroll) {
@@ -1074,6 +1110,7 @@
 
     Picker.prototype.showDropList = function() {
         var that = this;
+        var options = that.options;
 
         if (that.triggerEvent('showingDrop', {picker: that}) === false) {
             return;
@@ -1089,21 +1126,21 @@
         that.activeValue = null;
         SHOWS[that.id] = that;
 
-        if(that.options.disableScrollOnShow) {
+        if(options.disableScrollOnShow) {
             $.zui.fixBodyScrollbar();
         }
 
         if (!that.$dropMenu) {
             var $dropMenu = $('<div class="picker-drop-menu" id="pickerDropMenu-' + that.id + '"></div>').attr('data-id', that.id);
             var $optionsList = $('<div class="picker-option-list"></div>').appendTo($dropMenu);
-            var checkable = that.options.checkable;
+            var checkable = options.checkable;
             $dropMenu.data(NAME, that)
                 .toggleClass('picker-multi', that.multi)
                 .toggleClass('picker-single', !that.multi)
                 .toggleClass('picker-checkable', !!checkable)
                 .appendTo('body');
 
-            if (that.options.chosenMode) {
+            if (options.chosenMode) {
                 $dropMenu.addClass('chosen-up');
             }
 
@@ -1122,11 +1159,12 @@
                 }
             });
 
-            if (that.multi && !that.options.remote) {
+            if (that.multi && !options.remote) {
                 that.$actions = $([
                     '<div class="picker-actions">',
                         '<button type="button" class="btn btn-sm btn-link picker-action" data-type="select-all">' + that.lang.selectAll + '</button>',
                         '<button type="button" class="btn btn-sm btn-link picker-action" data-type="deselect-all">' + that.lang.deselectAll + '</button>',
+                        options.history ? ('<button type="button" class="btn btn-sm btn-link picker-action" data-type="reselect">' + that.lang.reselect + '</button><button type="button" class="btn btn-sm btn-link picker-action" data-type="undo">' + that.lang.undo + '</button>') : '',
                     '</div>'
                 ].join('')).appendTo($dropMenu);
 
@@ -1136,6 +1174,10 @@
                         that.selectAll(checkable);
                     } else if (actionType === 'deselect-all') {
                         that.deselectAll(checkable);
+                    } else if (actionType === 'reselect') {
+                        that.reselect();
+                    } else if (actionType === 'undo') {
+                        that.undo();
                     }
                 });
             }
@@ -1387,7 +1429,7 @@
         }
     };
 
-    Picker.prototype.setValue = function(value, silent, skipRenderSelections) {
+    Picker.prototype.setValue = function(value, silent, skipRenderSelections, skipHistory, restoreIndex) {
         var that = this;
         var options = that.options;
         var needTriggerChange;
@@ -1440,6 +1482,19 @@
 
         if (isMulti) {
             that.valueSet = null;
+
+            if (restoreIndex !== undefined) {
+                that.historyIndex = restoreIndex;
+            } else if (options.history && !skipHistory && (needTriggerChange || !that.history.length)) {
+                var history = that.history;
+                var maxHistory = typeof options.history === 'number' ? Math.max(1, options.history) : 100;
+                history.length = that.historyIndex + 1;
+                history.push(Array.isArray(value) ? value.slice() : value);
+                if (history.length > maxHistory) {
+                    history.shift();
+                }
+                that.historyIndex = history.length - 1;
+            }
         }
 
         // Update form item

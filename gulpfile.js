@@ -20,6 +20,7 @@ var extend = require('extend'),
     colors = require('colors'),
     gulp = require('gulp'),
     jsonminify = require('gulp-jsonminify'),
+    getBuildSources = require('./tools/build-sources'),
     zui = require('./zui.json'),
     pkg = require('./package.json'),
     babel = require('gulp-babel'),
@@ -52,32 +53,33 @@ function fixPipe(stream) {
     };
     return stream;
 }
-// try load zui.templates.json and merge into zui.
-try {
-    extend(true, zui, require('./zui.templates.json'));
-} catch (e) { }
-
-// try load zui.custom.json and merge into zui.
-try {
-    var zuiCustom = require('./zui.custom.json');
-    if (zuiCustom) extend(true, zui, zuiCustom);
-} catch (e) { }
-
-// try load specific config from file by process argument
-const configFileArg = process.argv[4];
-if (configFileArg && configFileArg.startsWith('--config=')) {
-    let configFile = configFileArg.substring('--config='.length);
-    if (configFile) {
-        try {
-            const zuiCustom = require(configFile.replace('~t/', './templates/'));
-            if (zuiCustom) extend(true, zui, zuiCustom);
-        } catch (e) { }
+function mergeConfig(file) {
+    var overlay;
+    try {
+        overlay = require(file);
+    } catch (error) {
+        throw new Error('Cannot load ZUI config "' + file + '" (' + (error.code || error.name) + ')');
     }
+    if (overlay) extend(true, zui, overlay);
 }
 
+['./zui.templates.json', './zui.custom.json'].forEach(function (file) {
+    if (fs.existsSync(__dirname + '/' + file)) mergeConfig(file);
+});
+
+var taskArgs = [];
+process.argv.slice(2).forEach(function (arg) {
+    if (arg.indexOf('--config=') === 0) {
+        var file = arg.slice('--config='.length);
+        if (!file) throw new Error('Expected a module path after --config=');
+        mergeConfig(file.replace('~t/', './templates/'));
+    } else {
+        taskArgs.push(arg);
+    }
+});
+
 var today = moment();
-var typeSet = ['less', 'js', 'resource'],
-    lib = zui.lib,
+var lib = zui.lib,
     builds = zui.builds,
     BANNER = ('/*!\n' +
         ' * {title} - v{version} - {date}\n' +
@@ -116,62 +118,6 @@ function tryStatSync(path) {
 function isFileExist(path) {
     var stats = tryStatSync(path);
     return stats && stats.isFile();
-}
-
-function getItemList(list, items, ignoreDpds, ignoreBasic) {
-    items = items || [];
-
-    if (Array.isArray(list)) {
-        list.forEach(function (name) {
-            if (name === 'basic' && ignoreBasic) return;
-            getItemList(name, items, ignoreDpds, ignoreBasic);
-        });
-    } else if (!(list === 'basic' && ignoreBasic)) {
-        var item = lib[list];
-        if (item && items.indexOf(list) < 0) {
-            if (!ignoreDpds && item.dpds) {
-                getItemList(item.dpds, items, ignoreDpds, ignoreBasic);
-            }
-            if (item.libDpds) {
-                getItemList(item.libDpds, items, ignoreDpds, ignoreBasic);
-            }
-            if (item.src) items.push(list);
-        }
-    }
-
-    return items;
-}
-
-function getBuildSource(build) {
-    var list = [];
-
-    var sources = {
-        less: [],
-        js: [],
-        resource: []
-    };
-
-    if (!Array.isArray(list)) list = [list];
-
-    if (build.settingDpds) list = getItemList(build.settingDpds, list);
-    list = getItemList(build.includes, list, build.ignoreDpds, build.ignoreBasic);
-
-    list.forEach(function (item) {
-        var libItem = lib[item];
-        if (libItem && libItem.src) {
-            typeSet.forEach(function (type) {
-                if (libItem.src[type]) {
-                    libItem.src[type].forEach(function (file) {
-                        if (sources[type].indexOf(file) < 0) {
-                            sources[type].push(file);
-                        }
-                    });
-                }
-            });
-        }
-    });
-
-    return sources;
 }
 
 function getSourceConfig(src) {
@@ -230,6 +176,20 @@ function gulpBuildColorsetJS(build, lessSrc, bannerContent) {
         });
 }
 
+// run-sequence listens globally for task_err. Let other active sequences receive the
+// original event before a parent callback emits its own task_err.
+function reportBuild(message, callback) {
+    return function (error) {
+        if (error) {
+            if (callback) process.nextTick(callback, error);
+            else console.error(error);
+            return;
+        }
+        console.log(message);
+        if (callback) callback();
+    };
+}
+
 function buildBundle(name, callback, type) {
     name = name || 'all';
     var build = builds[name];
@@ -261,10 +221,9 @@ function buildBundle(name, callback, type) {
                     taskList.push(taskName);
                 }
             });
-            if (taskList.length) runSequence(taskList, function () {
-                console.log(('        √  Build ' + 'ALL'.bold + ' success! ').green);
-                callback && callback();
-            });
+            var finishAll = reportBuild(('        √  Build ' + 'ALL'.bold + ' success! ').green, callback);
+            if (taskList.length) runSequence(taskList, finishAll);
+            else finishAll();
             return;
         } else {
             var buildLib = lib[name];
@@ -281,8 +240,10 @@ function buildBundle(name, callback, type) {
                     babel: buildLib.babel
                 };
             } else {
-                console.log(('           Cannot found the build config: ' + name).red);
-                return false;
+                var error = new Error('Unknown build: ' + name);
+                if (callback) callback(error);
+                else throw error;
+                return;
             }
         }
     } else if (build.bundles) {
@@ -297,25 +258,14 @@ function buildBundle(name, callback, type) {
         });
 
         gulp.task('build:' + name + ':bundles', function (cb) {
-            runSequence(bundlesTaskList, function () {
-                console.log(('         √ Build BUNDLES ' + name.toUpperCase() + ' [' + build.bundles.map(function (x) { return x.bold; }).join(', ') + '] success! ').green);
-                cb();
-            });
+            runSequence(bundlesTaskList, reportBuild(('         √ Build BUNDLES ' + name.toUpperCase() + ' [' + build.bundles.join(', ') + '] success! ').green, cb));
         });
 
         depTaskList.push('build:' + name + ':bundles');
     }
 
-    if (build.preBuilds) {
-        build.preBuilds.forEach(function (pBuildName) {
-            var pBuild = builds[pBuildName];
-            if (pBuild && pBuild.includes) {
-                build.includes = pBuild.includes.concat(build.includes);
-            }
-        });
-    }
-
-    if (build.includes && build.includes.indexOf('colorset.js') > -1) {
+    var plan = getBuildSources(zui, build);
+    if (plan.includes.indexOf('colorset.js') > -1) {
         gulp.task('build:colorset.less2js', function (cb) {
             buildBundle('colorset.less2js', cb, 'less');
         });
@@ -326,16 +276,13 @@ function buildBundle(name, callback, type) {
     console.log(('           --- build ' + name + ' ---').cyan.bold);
 
     var banner = formatBanner({ title: build.title || name });
-    var source = getBuildSource(build),
+    var source = plan.sources,
         bannerContent = (build.source && build.source !== 'Bootstrap') ?
             '' : banner + (build.bootstrapStatement ? BOOTSTRAP_STATEMENT : '');
 
     if (source.js && source.js.length && (!type || type === 'js')) {
         console.log(('         + Ready to process ' + source.js.length + ' javascript files.').bold);
-        source.js.forEach(function (f, idx) {
-            if (f.indexOf('~/') === 0) {
-                source.js[idx] = f = 'src/js/' + f.substr(2);
-            }
+        source.js.forEach(function (f) {
             if (showFileDetail) console.log(('         | ' + f).italic);
         });
 
@@ -374,11 +321,7 @@ function buildBundle(name, callback, type) {
     if (source.less && source.less.length && (!type || type === 'less')) {
         var lessFileContent = '// \n// ' + build.title + '\n// Build config: ' + name + '\n//\n// This file generated by ZUI builder automatically at ' + today.toString() + '.\n//\n\n';
         console.log(('         + Ready to process ' + source.less.length + ' less files.').bold);
-        source.less.forEach(function (f, idx) {
-            if (f.indexOf('~/') === 0) {
-                source.less[idx] = f = 'src/less/' + f.substr(2);
-            }
-
+        source.less.forEach(function (f) {
             if (isFileExist(f)) {
                 lessFileContent += '@import "';
                 lessFileContent += '../../' + f;
@@ -448,9 +391,6 @@ function buildBundle(name, callback, type) {
         console.log(('         + Ready to process ' + source.resource.length + ' resource files.').bold);
         var destPath = getBuildPath(build, '');
         source.resource.forEach(function (f, idx) {
-            if (f.indexOf('~/') === 0) {
-                source.resource[idx] = f = 'src//' + f.substr(2);
-            }
             if (showFileDetail) console.log(('         | [' + idx + '] ' + f).italic);
             gulp.task('build:' + name + ':resource:' + idx, function () {
                 var sourceConfig = getSourceConfig(f);
@@ -468,10 +408,7 @@ function buildBundle(name, callback, type) {
     }
 
     if (taskList.length || depTaskList.length) {
-        var completeCallback = function () {
-            console.log(('         √ Build ' + name.bold + ' success! ').green);
-            callback && callback();
-        };
+        var completeCallback = reportBuild(('         √ Build ' + name.bold + ' success! ').green, callback);
 
         if (taskList.length) {
             if (depTaskList.length) {
@@ -490,16 +427,14 @@ function buildBundle(name, callback, type) {
 }
 
 gulp.task('build', function (callback) {
-    var name = process.argv[3] || 'dist';
+    var name = taskArgs[1] || 'dist';
     if (name && name[0] === '-') name = name.substr(1);
     if (name === 'lib') name = 'seperate';
-    var type = process.argv.length > 4 ? process.argv[4] : false;
+    var type = taskArgs[2];
     if (type && (type === '-js' || type === '-less' || type === '-source')) type = type.substr(1);
     else type = null;
     console.log('  BEGIN >> ' + (' Build ' + name.bold + ' ').inverse);
-    buildBundle(name, function () {
-        console.log('    END >> ' + (' Build ' + name.bold + ' completed :)').green.inverse);
-    }, type);
+    buildBundle(name, reportBuild('    END >> ' + (' Build ' + name.bold + ' completed :)').green.inverse, callback), type);
 });
 
 function startWatchSrc(name, callback) {
@@ -508,7 +443,8 @@ function startWatchSrc(name, callback) {
     var srcDir = build && build.srcDir || './src';
     console.log(`           Start watching ${srcDir.blue}`);
     gulp.watch([srcDir + "/less/**/*"], function (event) {
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'less');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'less');
@@ -516,14 +452,16 @@ function startWatchSrc(name, callback) {
 
     gulp.watch([srcDir + "/js/**/*"], function (event) {
         if (event.path && (event.path.lastIndexOf('src/js/colorset.js') > -1) || event.path.lastIndexOf('src\\js\\colorset.js') > -1) return;
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'js');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'js');
     });
 
     gulp.watch([srcDir + "/fonts/**/*"], function (event) {
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'fonts');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'resource');
@@ -531,7 +469,7 @@ function startWatchSrc(name, callback) {
 }
 
 gulp.task('watch', function (callback) {
-    var name = process.argv[3] || 'dist';
+    var name = taskArgs[1] || 'dist';
     if (name && name[0] === '-') name = name.substr(1);
     startWatchSrc(name);
 });
@@ -540,10 +478,7 @@ gulp.task('watch', function (callback) {
     var depsTasks = (name == 'dist' || name == 'doc') ? ['minJSON', 'minJSON-en'] : [];
     gulp.task(name, depsTasks, function (callback) {
         console.log('  BEGIN >> ' + (' Build ' + name.bold + ' ').inverse);
-        buildBundle(name == 'lib' ? 'seperate' : name, function () {
-            console.log('    END >> ' + (' Build ' + name.bold + ' completed. ').green.inverse);
-            callback();
-        });
+        buildBundle(name == 'lib' ? 'seperate' : name, reportBuild('    END >> ' + (' Build ' + name.bold + ' completed. ').green.inverse, callback));
     });
 
     gulp.task('watch:' + name, function () {
@@ -551,19 +486,16 @@ gulp.task('watch', function (callback) {
     });
 });
 
-gulp.task('minJSON', function(cb) {
-    gulp.src(['./docs/index.json', './docs/icons.json', 'zui.json'])
+function minifyDocJSON(dir) {
+    var icons = getBuildSources.sourcePath('resource', lib['icons.json'].src.resource[0]);
+    return gulp.src([dir + '/index.json', getSourceConfig(icons).src, 'zui.json'])
         .pipe(jsonminify())
         .pipe(rename({ suffix: '.min' }))
-        .pipe(gulp.dest('./docs/')).on('end', cb);
-});
+        .pipe(gulp.dest(dir));
+}
 
-gulp.task('minJSON-en', function(cb) {
-    gulp.src(['./en/docs/index.json', './docs/icons.json', 'zui.json'])
-        .pipe(jsonminify())
-        .pipe(rename({ suffix: '.min' }))
-        .pipe(gulp.dest('./en/docs/')).on('end', cb);
-});
+gulp.task('minJSON', function () { return minifyDocJSON('./docs'); });
+gulp.task('minJSON-en', function () { return minifyDocJSON('./en/docs'); });
 
 gulp.task('prettify:js', function () {
     return gulp.src('./src/js/**/*')
@@ -577,8 +509,8 @@ gulp.task('prettify:js', function () {
 
 gulp.task('prettify', ['prettify:js']);
 
-gulp.task('default', function () {
-    buildBundle('all');
+gulp.task('default', function (callback) {
+    buildBundle('all', callback);
 });
 
 // Init custom gulp tasks

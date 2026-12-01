@@ -45,15 +45,11 @@ ZUI外观风格力求简洁悦目，不过你可能仍然需要进行个性化�
 
 ### ZUI 配置文件
 
-外观配置文件存放在`src/less/basic/variables.less`。
-
-通过修改less变量来更改外观配置。
+`src/less/basic/variables.less` 是基础变量入口。标准样式和主题共用的默认值在同目录的 `variables.shared.less`，基础配色在 `colorset.less`。
 
 ### 导入额外的配置
 
-创建一个新的LESS文件，并存放在`src/less/basic/setting.less`。
-
-此文件中的配置会覆盖`src/less/basic/variables.less`中官方设置。
+在 `src/less/basic/variables.custom.less` 中设置需要覆盖的变量，重新编译即可应用到标准版和精简版。
 
 ### 编译 Less
 
@@ -63,9 +59,7 @@ ZUI外观风格力求简洁悦目，不过你可能仍然需要进行个性化�
 
 ### 主题配置文件
 
-主题配置文件存放在`src/less/basic/variables.theme.less`。
-
-通过修改less变量来更改外观配置。
+主题包在自定义配置之后加载 `src/less/basic/variables.theme.less`。该文件重新载入基础配色和共享默认值。在文件末尾设置变量即可定制主题。
 
 ### 主题文件
 

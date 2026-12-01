@@ -23,7 +23,7 @@ Follow the existing plugin naming pattern. For example, `src/js/picker.js` defin
 
 ## Testing
 
-`npm test` is a placeholder that exits with an error. This branch has no configured automated test suite or coverage threshold. Rebuild the bundle the example loads, run `npm start`, and exercise the changed behavior in `docs/examples/<component>.html`. For a picker selection fix, verify both the displayed selection and the underlying form value.
+With Node 10.13 and the root dependencies installed, run `npm test` for component, manifest and style contracts. Run `npm run test:gulp` for real CLI success, failure and config-loading cases. CI also builds dist, the documentation and the independent template. Rebuild the bundle the example loads, run `npm start`, and exercise the changed behavior in `docs/examples/<component>.html`. For a picker selection fix, verify both the displayed selection and the underlying form value.
 
 ## Commits and pull requests
 

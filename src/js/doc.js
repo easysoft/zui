@@ -1370,14 +1370,16 @@
                 }
                 if(lib.bundlesCount) {
                     $dropdown.append('<li class="dropdown-header primary-header" data-type="bundles"><i class="icon icon-cube"></i> ' + lang.package + '</li>');
-                    if(lib.bundles.standard) {
-                        $dropdown.append('<li class="dropdown-header">' + lang.standard + '</li>');
+                    ['standard', 'lite'].forEach(function(edition) {
+                        if(!lib.bundles[edition]) return;
+                        var filename = zuiPkg.builds[edition].filename;
+                        $dropdown.append('<li class="dropdown-header">' + lang[edition] + '</li>');
                         var files = [];
                         if(lib.src.js && lib.src.js.length) {
-                            files.push('dist/js/zui.js');
+                            files.push('dist/js/' + filename + '.js');
                         }
                         if(lib.src.less && lib.src.less.length) {
-                            files.push('dist/css/zui.css');
+                            files.push('dist/css/' + filename + '.css');
                         }
                         if(lib.src.resource && lib.src.resource.length) {
                             lib.src.resource.forEach(function(rf) {
@@ -1393,31 +1395,7 @@
                             f = f.replace(/\/\//g, '/');
                             $dropdown.append('<li><a target="_blank" href="' + srcPrefix + f.replace('/**/*', '') + '">' + f + '</a></li>');
                         });
-                    }
-                    if(lib.bundles.lite) {
-                        $dropdown.append('<li class="dropdown-header">' + lang.lite + '</li>');
-                        var files = [];
-                        if(lib.src.js && lib.src.js.length) {
-                            files.push('dist/js/zui.lite.js');
-                        }
-                        if(lib.src.less && lib.src.less.length) {
-                            files.push('dist/css/zui.lite.css');
-                        }
-                        if(lib.src.resource && lib.src.resource.length) {
-                            lib.src.resource.forEach(function(rf) {
-                                if(rf.indexOf('//') > -1) {
-                                    rf = 'dist/' + rf.substr(rf.indexOf('//') + 1);
-                                } else {
-                                    rf = rf.replace('src/', 'dist/').replace('assets/', 'dist/');
-                                }
-                                files.push(rf);
-                            });
-                        }
-                        files.forEach(function(f) {
-                            f = f.replace(/\/\//g, '/');
-                            $dropdown.append('<li><a target="_blank" href="' + srcPrefix + f.replace('/**/*', '') + '">' + f + '</a></li>');
-                        });
-                    }
+                    });
                     if(lib.bundles.seperate) {
                         $dropdown.append('<li class="dropdown-header">' + lang.lib + '</li>');
                         $dropdown.append('<li><a target="_blank" href="' + srcPrefix + 'dist/lib/' + section.id + '">dist/lib/' + section.id + '/**/*</a></li>');

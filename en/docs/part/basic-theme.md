@@ -45,15 +45,11 @@ You can change the appearance of ZUI components by recompiling ZUI.
 
 ### ZUI Configuration
 
-Appearance configuration is in `src/less/basic/variables.less`.
-
-You can change Less values to chage the configuration.
+`src/less/basic/variables.less` is the entry point for base variables. In the same directory, `variables.shared.less` defines defaults shared with the theme and `colorset.less` defines the palette.
 
 ### Import Less
 
-Create a LESS file and save it in `src/less/basic/setting.less`.
-
-This file will overwrite the official settings in `src/less/basic/variables.less`.
+Set your overrides in `src/less/basic/variables.custom.less` and rebuild the standard and lite bundles.
 
 ### Compile Less
 
@@ -63,9 +59,7 @@ Use `gulp dist` to compile ZUI and save the CSS style table in `dist/css/`.
 
 ### Configuration Files 
 
-Save the configuration files in `src/less/basic/variables.theme.less`.
-
-You can change Less values to chage the configuration.
+The theme bundle loads `src/less/basic/variables.theme.less` after your custom configuration. This file reapplies the palette and shared defaults. Set variables at the end of the file to customize the theme.
 
 ### Theme Files
 

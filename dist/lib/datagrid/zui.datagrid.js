@@ -1,8 +1,8 @@
 /*!
- * ZUI: 数据表格② - v1.10.0 - 2024-06-17
+ * ZUI: 数据表格② - v1.10.0 - 2026-12-01
  * http://openzui.com
  * GitHub: https://github.com/easysoft/zui.git 
- * Copyright (c) 2024 cnezsoft.com; Licensed MIT
+ * Copyright (c) 2026 cnezsoft.com; Licensed MIT
  */
 
 /*!
@@ -750,13 +750,10 @@
         return that;
     };
 
-    DataGrid.prototype.goToPage = function(page) {
-        return this.goToPage(page);
-    };
-
     DataGrid.prototype.gotoPage = function(page) {
         return this.setPager(page).render();
     };
+    DataGrid.prototype.goToPage = DataGrid.prototype.gotoPage;
 
     DataGrid.prototype.setSearch = function(searchStr) {
         if (searchStr === undefined || searchStr === null) {
@@ -788,6 +785,13 @@
         return this.setSorter(sortBy, order).render();
     };
 
+    function clearPendingLoad(grid) {
+        if (grid.pendingLoad) {
+            grid.pendingLoad = null;
+            grid.renderLoading(false);
+        }
+    }
+
     DataGrid.prototype.setDataSource = function(data, cols) {
         var that = this;
         var dataSource = {};
@@ -801,11 +805,10 @@
         } else if (typeof data === 'string') {
             dataSource.remote = data;
         }
-        if (dataSource.cache === true || dataSource.cache === undefined) {
-            dataSource.cache = [];
-            dataSource.cacheSize = 1;
-        } else if (typeof dataSource.cache === 'number') {
-            dataSource.cacheSize = dataSource.cache;
+        var cache = dataSource.cache;
+        if (cache === undefined || cache === true || typeof cache === 'number') {
+            var capacity = typeof cache === 'number' ? cache : dataSource.cacheSize;
+            dataSource.cacheSize = typeof capacity === 'number' && !isNaN(capacity) ? Math.max(0, Math.floor(capacity)) : 1;
             dataSource.cache = [];
         }
         if (Array.isArray(dataSource.data)) {
@@ -816,6 +819,7 @@
         } else if (!dataSource.data && typeof dataSource.getByIndex === 'function') {
             that.setPager('', dataSource.length);
         }
+        clearPendingLoad(that);
         that.dataSource = dataSource;
 
         cols = cols || dataSource.cols || oldCols || [];
@@ -894,17 +898,21 @@
         };
     };
 
+    function getDataId(params) {
+        return [params.page, params.recPerPage, params.search, params.sortBy, params.order].join('&');
+    }
+
     DataGrid.prototype.loadData = function(callback) {
         var that = this;
-        that.loadingId = $.zui.uuid();
 
         var afterLoad = function(result) {
+            clearPendingLoad(that);
             that.$.callComEvent(that, 'onLoad', result);
             return callback && callback(result);
         };
 
         var params = that.getFilterParams();
-        var dataId = [params.page, params.recPerPage, params.search, params.sortBy, params.order].join('&');
+        var dataId = getDataId(params);
         var data = that.getData(dataId);
 
         if (data) {
@@ -954,13 +962,15 @@
                 };
             }
             if (loadData) {
-                that.renderLoading(true);
-                var loadingId = that.loadingId;
-                loadData(params, function(resultData, error) {
-                    if (loadingId !== that.loadingId) {
+                var finish = function(resultData, error) {
+                    if (that.pendingLoad !== finish) {
                         return;
                     }
-                    that.renderLoading(false);
+                    // The pager or filter can change before a delayed render starts its next load.
+                    if (dataId !== getDataId(that.getFilterParams())) {
+                        clearPendingLoad(that);
+                        return;
+                    }
                     if (error) {
                         that.showMessage(error, 'danger');
                         afterLoad(false);
@@ -968,7 +978,10 @@
                     }
                     that.resetData(dataId, resultData.data, resultData.pager);
                     afterLoad(resultData.data);
-                });
+                };
+                if (!that.pendingLoad) that.renderLoading(true);
+                that.pendingLoad = finish;
+                loadData(params, finish);
             } else {
                 return afterLoad(false);
             }
@@ -1036,26 +1049,27 @@
         }
     };
 
+    function findCacheIndex(cache, dataId) {
+        if (cache) {
+            for (var i = cache.length - 1; i >= 0; --i) {
+                if (cache[i].id === dataId) return i;
+            }
+        }
+        return -1;
+    }
+
     DataGrid.prototype.getData = function(dataId) {
         var dataSource = this.dataSource;
-        var data = null;
-        if (dataId && dataId !== dataSource.dataId) {
-            if (dataSource.cache && dataSource.cache.length) {
-                for (var i = dataSource.cache.length - 1; i >= 0; --i) {
-                    var dataCache = dataSource.cache[i];
-                    if (dataCache.id === dataId) {
-                        dataSource.dataId = dataId;
-                        dataSource.data = dataCache.data;
-                        this.setPager(dataCache.pager);
-                        data = dataCache.data;
-                        break;
-                    }
-                }
-            }
-        } else {
-            data = dataSource.data;
+        if (!dataId || dataId === dataSource.dataId) {
+            return dataSource.data;
         }
-        return data;
+        var index = findCacheIndex(dataSource.cache, dataId);
+        if (index < 0) return null;
+        var entry = dataSource.cache[index];
+        dataSource.dataId = dataId;
+        dataSource.data = entry.data;
+        this.setPager(entry.pager);
+        return entry.data;
     };
 
     DataGrid.prototype.resetData = function(dataId, data, pager) {
@@ -1063,20 +1077,18 @@
         dataSource.dataId = dataId;
         dataSource.data = data;
         if (dataSource.cache) {
-            for (var i = dataSource.cache.length - 1; i > 0; --i) {
-                var dataCache = dataSource.cache[i];
-                if (dataCache.id === dataId) {
-                    dataSource.cache.splice(i, 1);
-                    break;
-                }
+            var index = findCacheIndex(dataSource.cache, dataId);
+            if (index >= 0) {
+                dataSource.cache.splice(index, 1);
             }
             dataSource.cache.push({
                 id: dataId,
                 data: data,
                 pager: $.extend({}, pager)
             });
-            while (dataSource.cache.length > dataSource.cacheSize) {
-                dataSource.cache.shift();
+            var excess = dataSource.cache.length - dataSource.cacheSize;
+            if (excess > 0) {
+                dataSource.cache.splice(0, Math.ceil(excess));
             }
         }
         if (pager) {
