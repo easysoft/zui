@@ -8,7 +8,7 @@
 
 * [x] **Esc 清空抛出异常。** 执行 `$('#q').searchBox({escToClear: true})`，输入 `hello` 后按 Esc。预期搜索值清空，实际仍为 `hello`，并抛出 `this.setSearch is not a function`。在 `src/js/searchbox.js` 的 `keydown` 处理器中，`this` 指向输入元素。
 * [x] **单独监听回车事件不会收到通知。** 执行 `$('#q').on('onPressEnter', function () { console.log('enter'); }).searchBox()`，聚焦后按 Enter。预期输出一次 `enter`，实际没有输出。同一处理器只有在初始化选项提供 `onPressEnter` 时才分发回车事件。
-* **连续输入时提前触发搜索。** 将 `changeDelay` 设为 500 毫秒，输入 `a`，约 400 毫秒后再输入 `b`。预期等待最后一次输入后 500 毫秒才收到 `onSearchChange`，实际在第一次输入后约 500 毫秒即收到 `ab`。输入处理器在创建新定时器前保留了上一轮定时器。
+* [x] **连续输入时提前触发搜索。** 将 `changeDelay` 设为 500 毫秒，输入 `a`，约 400 毫秒后再输入 `b`。预期等待最后一次输入后 500 毫秒才收到 `onSearchChange`，实际在第一次输入后约 500 毫秒即收到 `ab`。输入处理器在创建新定时器前保留了上一轮定时器。
 
 ## Calendar 日程与分类
 

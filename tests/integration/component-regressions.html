@@ -50,6 +50,22 @@
         }).trigger(key);
         assert(received.length === 2 && received[0] === key && received[1] === key, 'listener and option callback');
     });
+
+    test('SearchBox waits for the last input before searching', async function() {
+        function delay(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); }
+        var changes = [];
+        var $input = $('<input type="search">').searchBox({changeDelay: 500});
+        $input.on('onSearchChange', function(e, value) {
+            changes.push({value: value, time: performance.now()});
+        });
+        $input.val('a').trigger('input');
+        await delay(400);
+        var lastInput = performance.now();
+        $input.val('ab').trigger('input');
+        await delay(550);
+        assert(changes.length === 1 && changes[0].value === 'ab', 'one notification for the final value');
+        assert(changes[0].time - lastInput >= 499, 'full delay after the last input');
+    });
   </script>
 </body>
 </html>

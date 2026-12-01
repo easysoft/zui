@@ -42,10 +42,9 @@
 
             that.$input = $input = $input.first();
 
-            $input.on(options.listenEvent, function(params) {
-                that.changeTimer = setTimeout(function() {
-                    handleChange();
-                }, options.changeDelay);
+            $input.on(options.listenEvent, function() {
+                clearChangeTimer();
+                that.changeTimer = setTimeout(handleChange, options.changeDelay);
             }).on('focus', function(e) {
                 $input.addClass('focus');
                 that.$.callComEvent(that, 'onFocus', [e]);
