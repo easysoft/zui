@@ -521,13 +521,10 @@
         return that;
     };
 
-    DataGrid.prototype.goToPage = function(page) {
-        return this.goToPage(page);
-    };
-
     DataGrid.prototype.gotoPage = function(page) {
         return this.setPager(page).render();
     };
+    DataGrid.prototype.goToPage = DataGrid.prototype.gotoPage;
 
     DataGrid.prototype.setSearch = function(searchStr) {
         if (searchStr === undefined || searchStr === null) {

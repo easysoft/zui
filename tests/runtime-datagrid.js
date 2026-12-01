@@ -97,3 +97,11 @@ assert.strictEqual(indicators[indicators.length - 1], false);
 requests[5]({data: ['abandoned source']});
 assert.strictEqual(remote.getData(), undefined);
 assert.strictEqual(loaded.length, 3);
+
+var navigation = createGrid({});
+var renderedPages = [];
+navigation.setPager = function(page) { this.page = page; return this; };
+navigation.render = function() { renderedPages.push(this.page); return this; };
+assert.strictEqual(navigation.gotoPage(2), navigation);
+assert.strictEqual(navigation.goToPage(3), navigation);
+assert.deepStrictEqual(renderedPages, [2, 3]);
