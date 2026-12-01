@@ -18,7 +18,7 @@ Official QQ group：**Group 2: 127535859**, Group 1: 384135104(Full)
 
 - Easy to use and quickly build beautiful modern Web application；
 - Lightweight high performance, and only contains key features; High scalability to create your app faster;
-- Cross-platform and multi-screen response; Maximize modern browser features and also support IE 8 and down;
+- Responsive layouts include compatibility styles for older browsers. IE8 coverage for the build migration is static only. The standalone picker retains a `const` declaration that IE8 cannot parse.
 - Complete solution with built-in third-party components to optimize features and fits for Web application development;
 - Easy to be customized and multiple versions available. The major version contains most of the features, and extra content can be loaded on demand.
 
@@ -29,7 +29,7 @@ Detailed instructions can be found here https://openzui.com/en/#basic/download.
 ### NPM
 
 ```
-npm install zui
+npm install zui@1
 ```
 
 ### Bower
@@ -65,6 +65,17 @@ Other CDN:
 
 The background management template is located under `template/`, please refer to `template/README.md` for details.
 
+### Build from source
+
+Use Node.js 24 LTS in the root of the `zui1` checkout. The builder has its own npm dependencies and lockfile.
+
+```sh
+npm --prefix tools/builder ci
+npm run build -- dist
+```
+
+Run `npm run build -- picker` to build the picker alone, or `npm run watch -- picker` while editing it. Existing `gulpfile.custom.js` tasks can still run with Node 10.13 and Gulp 3. See [Version and Customization](docs/part/basic-edition.md) for targets and configuration.
+
 ### Document
 
 Please visit the official website directly https://openzui.com/en/ for the documentation.
@@ -73,12 +84,14 @@ Please visit https://easysoft.github.io/zui/ for documentation in development.
 
 You can also deploy the documentation website yourself. After downloading the source code, use `http:` or `https:` to the root directory of the source code `index.html`.
 
-If you installed [Node.js](https://nodejs.org/), you can easily start the website by following the steps below:
+To use the included documentation server, switch to Node 10.13 in the root of the checkout and run the following commands.
 
-1. Go to ZUI source code directory;
-2. Execute `npm install`;
-3. Execute `npm start`;
-4. Visit `http://127.0.0.1:8088`.
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+Open `http://127.0.0.1:8088` in your browser.
 
 ## Project developed in ZUI
 

@@ -20,7 +20,7 @@ ZUI（当前版本 v{version}） 提供了多种方式让你快速上手。你�
   </div>
   <div class="col-sm-6">
     <h2>ZUI 源码</h2>
-      <p>ZUI 的完整项目代码，包括 Less、JavaScript 和字体等源码文件，你还可以使用内置 gulp 任务来定制自己的版本，另外还有完整的文档。</p>
+      <p>包含 Less、JavaScript、图标字体和文档。要定制自己的 1.x 发行包，请参阅<a href="#basic/edition">选择版本和定制</a>。</p>
       <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">下载源码</a> &nbsp;
     </div>
   </div>
@@ -72,11 +72,11 @@ BootCDN 支持使用 `https:` 或 `http:` 协议访问 ZUI `dist` 目录下的�
 
 通过 <a href="https://www.npmjs.com/package/zui">npm</a> 获取 ZUI 的生产文件及完整源码。
 
-```html
-npm install zui
+```sh
+npm install zui@1
 ```
 
-目前你并不能通过 `require('zui')` 来使用 ZUI 的 JavaScript 文件。你需要在页面中手动引用 `node_modules/zui/` 目录下的文件：
+在页面中引用 `node_modules/zui/dist/` 下的文件，先加载 jQuery，再加载 ZUI。升级 1.x 时保留原有目录结构，字体和编辑器资源会继续从相对路径加载。
 
 ```html
 <!-- ZUI 标准版压缩后的 CSS 文件 -->

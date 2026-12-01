@@ -98,22 +98,31 @@ The component list helps you quickly find out if a component is included in the 
   <p>Almost all third-party components are customized by ZUI, and they are not always synchronized with the latest version.</p>
 </div>
 
-## Use Gulp to customize
+## Build with Node 24
 
-ZUI uses [Gulp](http://gulpjs.com/) as a build tool. Gulp is a great and easy tool to use. Here are brief steps to compile ZUI. If you want to know more, please visit [Gulp Official Website](http://gulpjs.com/)。
+Use Node.js 24 LTS in the root of the ZUI checkout. Install the builder dependencies and select the target to compile.
 
-### Install Gulp
+```sh
+npm --prefix tools/builder ci
+npm run build -- picker
+```
 
-Gulp is based on Node.js. Before installing Gulp, [download and install node.js](http://nodejs.org/download/). The latested Node.js contains npm [node packaged modules](http://npmjs.org/). npm is a tool to manage extension packages in node.js.
+`picker` writes to `dist/lib/picker/`. Use `dist` for the entire distribution, `standard`, `lite` or `theme` for individual bundles, and `doc` for the documentation assets. Run `npm run watch -- picker` to build the target once and rebuild it on source changes.
 
-After installing Node.js, execute:
+The builder merges `zui.json`, then `zui.templates.json` and `zui.custom.json` if present at the project root, then each `--config` in command-line order. Config module paths can be relative to the project root. The `~t/` prefix resolves to `templates/`. For a project that defines a `site` target in `templates/site/zui.json`, run the following command.
 
-*   Global Gulp installation: `npm install -g gulp`；
-*   Go to ZUI source directory and execute `npm install`. npm will read `package.json` and automatically install Gulp and all dependent extension packages.
+```sh
+npm run build -- site --config=~t/site/zui.json
+```
 
-### Compile with Gulp
+## Use existing Gulp tasks
 
-Complete the steps above and then start to compile. The built-in `build` commands can do most of the compilation. Here are common commands built in ZUI.
+Projects that use `gulpfile.custom.js` to invoke Gulp plugins, rename files or deploy into another directory can use the Gulp 3 entry point from the same release. In a Node 10.13 environment, run these commands from the checkout root. In the table below, use `npx gulp` to invoke the locally installed `gulp`.
+
+```sh
+npm ci --ignore-scripts
+npx gulp build -picker
+```
 
 <table class="table table-bordered">
   <thead>
@@ -184,9 +193,9 @@ Complete the steps above and then start to compile. The built-in `build` command
       <td>Assets required in document compilation</td>
       <td>
         <ul>
-          <li>`doc/js/zui*.js`</li>
-          <li>`doc/css/zui*.css`</li>
-          <li>`doc/fonts/**`</li>
+          <li>`docs/js/doc*.js`</li>
+          <li>`docs/css/doc*.css`</li>
+          <li>`docs/fonts/**`</li>
         </ul>
       </td>
     </tr>

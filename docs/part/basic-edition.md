@@ -98,22 +98,31 @@ zui/
   <p>几乎所有第三方组件都经过 ZUI 定制，这些组件一般也不会一直与官方最新版本保持同步。</p>
 </div>
 
-## 使用 Gulp 定制
+## 用 Node 24 构建
 
-ZUI 使用 [Gulp](http://gulpjs.com/) 作为构建工具。如果不了解 Gulp 也没有关系，Gulp 是一个非常棒而且容易上手的工具。下面给出简要步骤来准备编译 ZUI，如果想了解更多请访问 [Gulp 官方网站](http://gulpjs.com/)。
+使用 Node.js 24 LTS，在 ZUI 源码根目录安装构建器依赖，再选择要生成的目标。
 
-### 安装 Gulp
+```sh
+npm --prefix tools/builder ci
+npm run build -- picker
+```
 
-Gulp 构建在nodejs 之上。在安装 Gulp 之前需要首先[下载并安装 node.js](http://nodejs.org/download/)。最新版的 node.js 安装包已包含 npm（[node packaged modules](http://npmjs.org/)）。npm 是nodejs用来管理扩展包的工具。
+`picker` 输出到 `dist/lib/picker/`。将目标换成 `dist` 可生成整套发行包，`standard`、`lite`、`theme` 分别构建标准版、简洁版和主题，`doc` 更新文档站点的资源。运行 `npm run watch -- picker` 会先构建，再监听源码变更并重建该目标。
 
-安装 nodejs 之后，在命令行进行如下操作：
+构建器依次合并 `zui.json`、根目录中存在的 `zui.templates.json`、`zui.custom.json`，最后按命令行顺序应用 `--config`。参数支持相对于源码根目录的模块路径，`~t/` 指向 `templates/`。如果项目在 `templates/site/zui.json` 中定义了 `site`，可运行以下命令。
 
-*   在全局环境中安装 gulp ：`npm install -g gulp`；
-*   进入 ZUI 源码目录，执行 `npm install` 命令。nmp将读取包配置文件`package.json`文件并自动安装Gulp和所有依赖的扩展包。
+```sh
+npm run build -- site --config=~t/site/zui.json
+```
 
-### 使用 Gulp 来构建
+## 使用原有 Gulp 任务
 
-完成上述步骤就可以进行编译了。只需要进入ZUI中使用命令行输入对应的命令就可以启动编译任务。内置的`build`命令可以完成大部分编译任务。以下为ZUI内置的一些常用任务命令。
+项目通过 `gulpfile.custom.js` 调用 Gulp 插件、重命名文件或部署到其他目录时，可继续使用同版本的 Gulp 3 入口。在 Node 10.13 环境中，从源码根目录运行以下命令。下表中的 `gulp` 可用 `npx gulp` 调用本地安装的版本。
+
+```sh
+npm ci --ignore-scripts
+npx gulp build -picker
+```
 
 <table class="table table-bordered">
   <thead>
@@ -184,9 +193,9 @@ Gulp 构建在nodejs 之上。在安装 Gulp 之前需要首先[下载并安装 
       <td>编译文档所需资源</td>
       <td>
         <ul>
-          <li>`doc/js/zui*.js`</li>
-          <li>`doc/css/zui*.css`</li>
-          <li>`doc/fonts/**`</li>
+          <li>`docs/js/doc*.js`</li>
+          <li>`docs/css/doc*.css`</li>
+          <li>`docs/fonts/**`</li>
         </ul>
       </td>
     </tr>

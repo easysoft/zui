@@ -1,4 +1,4 @@
-// Run after gulp dist and gulp doc in a clean Git checkout.
+// Compare the official Node 24 dist and doc builds with a clean Git checkout.
 var assert = require('assert');
 var fs = require('fs');
 var git = require('child_process').execFileSync;

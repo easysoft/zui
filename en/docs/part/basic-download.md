@@ -20,7 +20,7 @@ ZUI(v{version}) offer you both package and source code for a quick start.
   </div>
   <div class="col-sm-6">
     <h2>ZUI Source</h2>
-      <p>Complete project code, including source code files of Less, JavaScript, font, etc. You can use Gulp to customize your own project and a complete document is provided.</p>
+      <p>Includes the Less and JavaScript sources, icon fonts and documentation. To build a custom 1.x distribution, see <a href="#basic/edition">Version and Customization</a>.</p>
       <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">Download Source</a> &nbsp;
     </div>
   </div>
@@ -73,11 +73,11 @@ Refer to <a href="https://www.bootcdn.cn/zui/" target="_blank">ZUI on BootCDN pa
 
 Install ZUI with <a href="https://www.npmjs.com/package/zui">npm</a> packages.
 
-```html
-npm install zui
+```sh
+npm install zui@1
 ```
 
-You cannot use JavaScript in ZUI via `require('zui')`. Refer files below in `node_modules/zui/` to use it:
+Load the files from `node_modules/zui/dist/` in your page, with jQuery before ZUI. Preserve the directory structure when upgrading within 1.x so fonts and editor assets still resolve at their relative URLs.
 
 ```html
 <!-- ZUI Standard zipped CSS files -->

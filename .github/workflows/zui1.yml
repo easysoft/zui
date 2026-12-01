@@ -47,3 +47,10 @@ jobs:
       - run: npm run build -- doc
       - run: node tests/integration/compare-builds.cjs "$RUNNER_TEMP/zui-legacy" .
       - run: node tests/integration/distribution.js
+      - name: Verify the npm package and distribution ZIP
+        run: sh tests/integration/packages.sh "$RUNNER_TEMP/zui-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zui-1x-packages
+          path: ${{ runner.temp }}/zui-release/
+          if-no-files-found: error

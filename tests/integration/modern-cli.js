@@ -65,13 +65,48 @@ async function checkWatch() {
     }
 }
 
+function checkDistPublish() {
+    const deployment = path.join(root, 'deployment');
+    const previous = fs.readFileSync(js);
+    const inode = fs.statSync(deployment).ino;
+    write('dist/.well-known/verification', 'keep');
+    write('dist/.htaccess', 'keep');
+    write('dist/obsolete.txt', 'old');
+    write('theme/src/js/site.js', 'window.answer = 4;');
+
+    // Publishing catalogs shares a transaction with replacing dist. Exercise
+    // both a staging failure and a failure after the distribution was installed.
+    write('docs', 'blocks staging');
+    assert.notEqual(run('dist', config).status, 0);
+    assert.deepEqual(fs.readFileSync(js), previous);
+    fs.unlinkSync(path.join(root, 'docs'));
+    write('docs/zui.min.json/keep', 'blocks replacing the catalog');
+    assert.notEqual(run('dist', config).status, 0);
+    assert.deepEqual(fs.readFileSync(js), previous);
+    assert.equal(fs.readFileSync(path.join(deployment, 'obsolete.txt'), 'utf8'), 'old');
+    assert.deepEqual(fs.readdirSync(deployment).filter(name => name.startsWith('.zui-build-')), []);
+    fs.rmSync(path.join(root, 'docs/zui.min.json'), {recursive: true});
+
+    const result = run('dist', config);
+    assert.equal(result.status, 0, result.stderr);
+    assert(fs.lstatSync(path.join(root, 'dist')).isSymbolicLink());
+    assert.equal(fs.statSync(deployment).ino, inode);
+    assert.match(fs.readFileSync(js, 'utf8'), /answer = 4/);
+    assert.equal(fs.readFileSync(path.join(deployment, '.htaccess'), 'utf8'), 'keep');
+    assert.equal(fs.readFileSync(path.join(deployment, '.well-known/verification'), 'utf8'), 'keep');
+    assert(!fs.existsSync(path.join(deployment, 'obsolete.txt')));
+}
+
 async function main() {
     for (const file of ['package.json', '.csscomb.json']) fs.copyFileSync(path.join(repo, file), path.join(root, file));
     write('zui.json', JSON.stringify({
         lib: {fixture: {src: {
             js: ['theme/src/js/site.js'], less: ['theme/src/less/site.less'], resource: ['theme/src//fonts/**/*']
         }}},
-        builds: {custom: {dest: 'dist/base', filename: 'base', includes: ['fixture'], srcDir: 'theme/src'}}
+        builds: {
+            custom: {dest: 'dist/base', filename: 'base', includes: ['fixture'], srcDir: 'theme/src'},
+            dist: {bundles: ['custom']}
+        }
     }));
     write('zui.templates.json', JSON.stringify({builds: {custom: {dest: 'dist/custom', filename: 'template'}}}));
     write('zui.custom.json', JSON.stringify({builds: {custom: {filename: 'acme'}}}));
@@ -80,6 +115,8 @@ async function main() {
     const theme = path.join(root, 'extensions', 'theme');
     fs.mkdirSync(theme, {recursive: true});
     fs.symlinkSync(theme, path.join(root, 'theme'), 'junction');
+    fs.mkdirSync(path.join(root, 'deployment'));
+    fs.symlinkSync(path.join(root, 'deployment'), path.join(root, 'dist'), 'junction');
     write('theme/src/js/site.js', 'window.answer = 1;');
     write('theme/src/less/site.less', '.fixture { width: 1px; }');
     write('theme/src/fonts/sample.bin', Buffer.from([0, 255]));
@@ -110,6 +147,7 @@ async function main() {
     write('theme/src/js/site.js', 'window.answer = 1;');
     write('theme/src/less/site.less', '.fixture { width: 1px; }');
     await checkWatch();
+    checkDistPublish();
 }
 
 main().finally(() => fs.rmSync(root, {recursive: true, force: true})).catch(error => {
