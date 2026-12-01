@@ -21,7 +21,7 @@
   <div class="row">
     <div class="col-sm-6">
       <div class="input-group">
-        <input type="text" class="form-control" id="myColor3" name="myColor3" data-provide="colorpicker" data-wrapper="input-group-btn" data-pull-menu-right="true" value="#3280fC" placeholder="请输入16进制颜色值，例如 #FF00DD">
+        <input type="text" class="form-control" id="plainColorInput" name="plainColorInput" data-provide="colorpicker" data-wrapper="input-group-btn" data-pull-menu-right="true" value="#3280fC" placeholder="请输入16进制颜色值，例如 #FF00DD">
       </div>
     </div>
     <div class="col-sm-6">
@@ -54,8 +54,8 @@
 ```
 
 ```js
-// 手动初始化时，也可以使用数组来定于预设颜色
-$('.input-group #myColor').colorPicker({
+// 手动初始化时，也可以使用数组来定义预设颜色
+$('#myColor4').colorPicker({
     colors: ['#fff', '#000', '#3280fC', 'red']
 });
 ```
@@ -79,7 +79,7 @@ $('.input-group #myColor').colorPicker({
 </example>
 
 ```html
-<input type="hidden" class="form-control" id="myColor3" name="myColor3" data-provide="colorpicker" value="#3280fC" data-icon="tint">
+<input type="hidden" class="form-control" id="myColor6" name="myColor6" data-provide="colorpicker" value="#3280fC" data-icon="tint">
 ```
 
 ## 同步更新
@@ -117,9 +117,15 @@ $('.input-group #myColor').colorPicker({
 
 使用 JavaScript 代码手动初始化，允许在调用初始化函数的同时传入初始化选项。
 
+```html
+<div class="input-group">
+  <input id="themeColor" name="themeColor" type="text" class="form-control" value="#3280fc">
+</div>
+```
+
 ```js
-$('.input-group #myColor').colorPicker({
-    wrapper: '.input-group-btn'
+$('#themeColor').colorPicker({
+    wrapper: 'input-group-btn'
 });
 ```
 
@@ -243,7 +249,7 @@ $(function() {
 为 `<input>` 绑定 `change` 事件即可。
 
 ```js
-$('#myColor').on('change', function() {
+$('#themeColor').on('change', function() {
     console.log('新设置的颜色值是 ', $(this).val());
 });
 ```
@@ -279,11 +285,14 @@ $('#myColor').on('change', function() {
   </tbody>
 </table>
 
-调用方法：
+手动创建实例后可以直接更新调色板和当前颜色。
+
+```html
+<input id="paletteColor" name="paletteColor" type="hidden">
+```
 
 ```js
-// 获取 colorpicker 实例
-var colorPicker = $('#myColor').data('zui.colorPicker');
+var colorPicker = new $.fn.colorPicker.Constructor(document.getElementById('paletteColor'));
 
 // 设置预设颜色
 colorPicker.updateColors(['#FFF', 'red', '#F8E800']);

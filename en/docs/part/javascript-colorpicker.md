@@ -21,7 +21,7 @@ Place `<input type="text">` in `div class="input-group">` and set `data-wrapper=
   <div class="row">
     <div class="col-sm-6">
       <div class="input-group">
-        <input type="text" class="form-control" id="myColor3" name="myColor3" data-provide="colorpicker" data-wrapper="input-group-btn" data-pull-menu-right="true" value="#3280fC" placeholder="Enter hexadecimal color value, e.g. #FF00DD">
+        <input type="text" class="form-control" id="plainColorInput" name="plainColorInput" data-provide="colorpicker" data-wrapper="input-group-btn" data-pull-menu-right="true" value="#3280fC" placeholder="Enter hexadecimal color value, e.g. #FF00DD">
       </div>
     </div>
     <div class="col-sm-6">
@@ -55,7 +55,7 @@ Use `colors` to customize preset colors. When using `[data-colors]`, separate co
 
 ```js
 // Manual initialization or use an array to set the default color.
-$('.input-group #myColor').colorpicker({
+$('#myColor4').colorPicker({
     colors: ['#fff', '#000', '#3280fC', 'red']
 });
 ```
@@ -79,7 +79,7 @@ Use `icon` to customize button icons. Available icons can be found in [Control -
 </example>
 
 ```html
-<input type="hidden" class="form-control" id="myColor3" name="myColor3" data-provide="colorpicker" value="#3280fC" data-icon="tint">
+<input type="hidden" class="form-control" id="myColor6" name="myColor6" data-provide="colorpicker" value="#3280fC" data-icon="tint">
 ```
 
 ## Update
@@ -117,9 +117,15 @@ Use `[data-provide="colorpicker"]` to initialize and use `[data-*]` to specify i
 
 Use JavaScript to initialize and introduce initialization options while calling the initialization function.
 
+```html
+<div class="input-group">
+  <input id="themeColor" name="themeColor" type="text" class="form-control" value="#3280fc">
+</div>
+```
+
 ```js
-$('.input-group #myColor').colorpicker({
-    wrapper: '.input-group-btn'
+$('#themeColor').colorPicker({
+    wrapper: 'input-group-btn'
 });
 ```
 
@@ -243,7 +249,7 @@ All available initialization options are:
 Bind `change` event for `<input>`.
 
 ```js
-$('#myColor').on('change', function() {
+$('#themeColor').on('change', function() {
     console.log('The newly set color value is ', $(this).val());
 });
 ```
@@ -279,11 +285,14 @@ Available method are:
   </tbody>
 </table>
 
-Call method:
+Create an instance to update its palette and current color.
+
+```html
+<input id="paletteColor" name="paletteColor" type="hidden">
+```
 
 ```js
-// Get colorpicker instance
-var colorPicker = $('#myColor').data('zui.colorPicker');
+var colorPicker = new $.fn.colorPicker.Constructor(document.getElementById('paletteColor'));
 
 // Set preset colors
 colorPicker.updateColors(['#FFF', 'red', '#F8E800']);
