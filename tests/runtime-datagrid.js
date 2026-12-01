@@ -47,3 +47,53 @@ assert.strictEqual(cacheLength({cache: 1, cacheSize: 2}), 1);
 assert.strictEqual(cacheLength({cache: 0}), 0);
 assert.strictEqual(cacheLength({cache: -1}), 0);
 assert.strictEqual(createGrid({cache: false}).dataSource.cache, false);
+
+var requests = [];
+var loaded = [];
+var messages = [];
+var indicators = [];
+var page = 1;
+var remote = createGrid({cache: 2, loader: function(params, finish) {
+    requests.push(finish);
+}});
+remote.getFilterParams = function() { return {page: page, recPerPage: 1}; };
+remote.$ = {callComEvent: function(grid, name, result) { loaded.push(result); }};
+remote.renderLoading = function(value) { indicators.push(value); };
+remote.showMessage = function(message) { messages.push(message); };
+
+remote.loadData();
+requests[0]({data: ['page one']});
+page = 2;
+remote.loadData();
+page = 1;
+remote.loadData();
+assert.strictEqual(indicators[indicators.length - 1], false);
+requests[1](false, 'stale error');
+assert.deepStrictEqual(messages, []);
+assert.deepStrictEqual(loaded, [['page one'], ['page one']]);
+
+page = 2;
+remote.loadData();
+page = 3;
+remote.loadData();
+requests[2]({data: ['stale page two']});
+assert.strictEqual(indicators[indicators.length - 1], true);
+requests[3]({data: ['page three']});
+assert.deepStrictEqual(remote.getData(), ['page three']);
+assert.strictEqual(loaded.length, 3);
+assert.strictEqual(indicators[indicators.length - 1], false);
+
+page = 4;
+remote.loadData();
+page = 5;
+requests[4]({data: ['stale before delayed render']});
+assert.deepStrictEqual(remote.getData(), ['page three']);
+assert.strictEqual(indicators[indicators.length - 1], false);
+assert.strictEqual(loaded.length, 3);
+
+remote.loadData();
+remote.setDataSource({getByIndex: function() { return 'new source'; }});
+assert.strictEqual(indicators[indicators.length - 1], false);
+requests[5]({data: ['abandoned source']});
+assert.strictEqual(remote.getData(), undefined);
+assert.strictEqual(loaded.length, 3);

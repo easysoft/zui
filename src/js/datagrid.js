@@ -559,6 +559,13 @@
         return this.setSorter(sortBy, order).render();
     };
 
+    function clearPendingLoad(grid) {
+        if (grid.pendingLoad) {
+            grid.pendingLoad = null;
+            grid.renderLoading(false);
+        }
+    }
+
     DataGrid.prototype.setDataSource = function(data, cols) {
         var that = this;
         var dataSource = {};
@@ -586,6 +593,7 @@
         } else if (!dataSource.data && typeof dataSource.getByIndex === 'function') {
             that.setPager('', dataSource.length);
         }
+        clearPendingLoad(that);
         that.dataSource = dataSource;
 
         cols = cols || dataSource.cols || oldCols || [];
@@ -664,17 +672,21 @@
         };
     };
 
+    function getDataId(params) {
+        return [params.page, params.recPerPage, params.search, params.sortBy, params.order].join('&');
+    }
+
     DataGrid.prototype.loadData = function(callback) {
         var that = this;
-        that.loadingId = $.zui.uuid();
 
         var afterLoad = function(result) {
+            clearPendingLoad(that);
             that.$.callComEvent(that, 'onLoad', result);
             return callback && callback(result);
         };
 
         var params = that.getFilterParams();
-        var dataId = [params.page, params.recPerPage, params.search, params.sortBy, params.order].join('&');
+        var dataId = getDataId(params);
         var data = that.getData(dataId);
 
         if (data) {
@@ -724,13 +736,15 @@
                 };
             }
             if (loadData) {
-                that.renderLoading(true);
-                var loadingId = that.loadingId;
-                loadData(params, function(resultData, error) {
-                    if (loadingId !== that.loadingId) {
+                var finish = function(resultData, error) {
+                    if (that.pendingLoad !== finish) {
                         return;
                     }
-                    that.renderLoading(false);
+                    // The pager or filter can change before a delayed render starts its next load.
+                    if (dataId !== getDataId(that.getFilterParams())) {
+                        clearPendingLoad(that);
+                        return;
+                    }
                     if (error) {
                         that.showMessage(error, 'danger');
                         afterLoad(false);
@@ -738,7 +752,10 @@
                     }
                     that.resetData(dataId, resultData.data, resultData.pager);
                     afterLoad(resultData.data);
-                });
+                };
+                if (!that.pendingLoad) that.renderLoading(true);
+                that.pendingLoad = finish;
+                loadData(params, finish);
             } else {
                 return afterLoad(false);
             }
