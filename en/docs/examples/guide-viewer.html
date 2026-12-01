@@ -16,12 +16,12 @@
 </head>
 
 <body style="padding: 20px">
-    <div class="conatiner" id="guideViewerExample">
+    <div class="container" id="guideViewerExample">
         <h1>Step viewer example（guideViewer）</h1>
         <h2>Fixed height：Fixed to the specified value（In the example is 500px）</h2>
         <img data-guide-viewer="2" data-height="500" src="../../../docs/img/img1.jpg" alt="first step：This is the description of the first picture.">
         <img data-guide-viewer="2" src="../../../docs/img/img2.jpg" alt="Second step：This is the description of the second step image.">
-        <img data-guide-viewer="2" src="../../../docs/img/chanzhi_icon.png" alt="third step：This is the description of the third step image.">
+        <img data-guide-viewer="2" src="../../../docs/img/zsite_icon.png" alt="third step：This is the description of the third step image.">
         <img data-guide-viewer="2" src="../../../docs/img/slide1.jpg" alt="the fourth step：This is the description of the fourth step picture.">
         <img data-guide-viewer="2" src="../../../docs/img/img3.jpg" alt="the fifth step：This is the description of the fifth step picture.">
         <div data-guide-viewer="2" title="Custom content test">
@@ -34,8 +34,8 @@
         <h2>Dynamic height：Automatically apply height based on image or content</h2>
         <img data-guide-viewer="1" data-lightbox="true" src="../../../docs/img/img1.jpg" alt="first step：This is the description of the first picture.">
         <img data-guide-viewer="1" src="../../../docs/img/img2.jpg" alt="Second step：This is the description of the second step image.">
-        <img data-guide-viewer="1" src="../../../docs/img/slide1.jpg" alt="the fourth step：This is the description of the fourth step picture.">
-        <img data-guide-viewer="1" src="../../../docs/img/img3.jpg" alt="the fifth step：This is the description of the fifth step picture.">
+        <img data-guide-viewer="1" src="../../../docs/img/slide1.jpg" alt="Step 3: Landscape photo">
+        <img data-guide-viewer="1" src="../../../docs/img/img3.jpg" alt="Step 4: Landscape photo">
         <div data-guide-viewer="1" title="Custom content test">
             <div class="container">
                 <h1>Hahaha</h1>
@@ -46,7 +46,7 @@
         <h2>Navigation on top</h2>
         <img data-guide-viewer="3" data-nav-pos="top" data-height="400" src="../../../docs/img/img1.jpg" alt="first step：This is the description of the first picture.">
         <img data-guide-viewer="3" src="../../../docs/img/img2.jpg" alt="Second step：This is the description of the second step image.">
-        <img data-guide-viewer="3" src="../../../docs/img/chanzhi_icon.png" alt="third step：This is the description of the third step image.">
+        <img data-guide-viewer="3" src="../../../docs/img/zsite_icon.png" alt="third step：This is the description of the third step image.">
         <img data-guide-viewer="3" src="../../../docs/img/slide1.jpg" alt="the fourth step：This is the description of the fourth step picture.">
         <img data-guide-viewer="3" src="../../../docs/img/img3.jpg" alt="the fifth step：This is the description of the fifth step picture.">
         <div data-guide-viewer="3" title="Custom content test">
@@ -109,9 +109,10 @@
         </table>
 
         <h2>Instructions</h2>
+        <p>This example loads <code>src/js/guide.viewer.js</code> after jQuery and <code>dist/js/zui.js</code>.</p>
         <pre><code>&lt;img data-guide-viewer=&quot;2&quot; data-height=&quot;500&quot; src=&quot;../../../docs/img/img1.jpg&quot; alt=&quot;first step：This is the description of the first picture.&quot;&gt;
 &lt;img data-guide-viewer=&quot;2&quot; src=&quot;../../../docs/img/img2.jpg&quot; alt=&quot;Second step：This is the description of the second step image.&quot;&gt;
-&lt;img data-guide-viewer=&quot;2&quot; src=&quot;../../../docs/img/chanzhi_icon.png&quot; alt=&quot;third step：This is the description of the third step image.&quot;&gt;
+&lt;img data-guide-viewer=&quot;2&quot; src=&quot;../../../docs/img/zsite_icon.png&quot; alt=&quot;third step：This is the description of the third step image.&quot;&gt;
 &lt;img data-guide-viewer=&quot;2&quot; src=&quot;../../../docs/img/slide1.jpg&quot; alt=&quot;the fourth step：This is the description of the fourth step picture.&quot;&gt;
 &lt;img data-guide-viewer=&quot;2&quot; src=&quot;../../../docs/img/img3.jpg&quot; alt=&quot;the fifth step：This is the description of the fifth step picture.&quot;&gt;
 &lt;div data-guide-viewer=&quot;2&quot; title=&quot;Custom content test&quot;&gt;
@@ -126,7 +127,7 @@
 
     <script src="../../../assets/jquery.js"></script>
     <script src="../../../dist/js/zui.js"></script>
-    <script src="../../../dist/lib/guideViewer/zui.guideViewer.js"></script>
+    <script src="../../../src/js/guide.viewer.js"></script>
 </body>
 
 </html>
