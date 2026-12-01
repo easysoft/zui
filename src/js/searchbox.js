@@ -59,7 +59,7 @@
                     that.setSearch('', true);
                     handleChange();
                     handled = 1;
-                } else if (keyCode === 13 && options.onPressEnter) {
+                } else if (keyCode === 13) {
                     handleChange();
                     that.$.callComEvent(that, 'onPressEnter', [e]);
                 }

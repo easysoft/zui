@@ -36,6 +36,20 @@
         assert(changes.length === 1 && changes[0] === '', 'one clear notification');
         assert(key.isDefaultPrevented(), 'Escape handled');
     });
+
+    test('SearchBox dispatches Enter to listeners and option callbacks', function() {
+        var received = [];
+        var key = $.Event('keydown', {which: 13});
+        function listen(e, original) { received.push(original); }
+        $('<input type="search">').on('onPressEnter', listen).searchBox().trigger(key);
+        assert(received.length === 1 && received[0] === key, 'listener receives the key event once');
+
+        received = [];
+        $('<input type="search">').on('onPressEnter', listen).searchBox({
+            onPressEnter: function(original) { received.push(original); }
+        }).trigger(key);
+        assert(received.length === 2 && received[0] === key && received[1] === key, 'listener and option callback');
+    });
   </script>
 </body>
 </html>
