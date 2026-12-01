@@ -160,6 +160,17 @@
             calendar.$.remove();
         }
     });
+
+    test('Pager renders custom and built-in elements together', function() {
+        var $pager = $('<ul class="pager">').pager({
+            recTotal: 21, elements: 'custom,total_page_text',
+            elementCreator: {custom: function() { return $('<span>记录</span>'); }}
+        });
+        assert($pager.children().first().text() === '记录', 'custom item');
+        assert($pager.find('.pager-label strong').text() === '3', 'built-in total pages');
+        $pager.data('zui.pager').set({recTotal: 40});
+        assert($pager.find('.pager-label strong').text() === '4', 'built-in item updates on render');
+    });
   </script>
 </body>
 </html>

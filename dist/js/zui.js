@@ -853,7 +853,7 @@
 
         for(var i = 0; i < elements.length; ++i) {
             var element  = $.trim(elements[i]);
-            var creator = isMapperCreator ? (createElement[element] || createElement) : createElement;
+            var creator = isMapperCreator ? (createElement[element] || that.createElement) : createElement;
             var $element = creator.call(that, element, that.$, state);
             if ($element === false) {
                 $element = that.createElement(element, that.$, state);

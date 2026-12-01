@@ -21,7 +21,7 @@
 
 ## Pager 混用内置和自定义元素
 
-在 `<ul class="pager"></ul>` 上执行以下代码。预期“记录”和总页数一起显示，实际在渲染第二项时抛出 `creator.call is not a function`。`src/js/pager.js` 的 `render` 在映射中找不到内置项时尝试调用整个映射对象。
+* [x] 在 `<ul class="pager"></ul>` 上执行以下代码。预期“记录”和总页数一起显示，实际在渲染第二项时抛出 `creator.call is not a function`。`src/js/pager.js` 的 `render` 在映射中找不到内置项时尝试调用整个映射对象。
 
 ```js
 $('.pager').pager({
