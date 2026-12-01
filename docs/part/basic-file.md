@@ -12,7 +12,7 @@ filter: wenjianmulujiegou wjmljg
 下载预编译压缩包解压后将会得到以下目录结构：
 
 ```
-zui/
+dist/
 ├── css/
 │   ├── zui.css
 │   ├── zui.min.css
@@ -41,18 +41,18 @@ css目录下提供了三种编译类型：‘zui’、‘zui.lite’、‘zui-th
 
 ```
 zui/
-├── src/                         ZUI的源码目录
+├── src/
 │   ├── less/
 │   ├── js/
-│   ├── fonts/
-│   └── apps/                    一些自定义的编译配置
-├── dist/                        预编译输出目录
-│   ├── css/
-│   ├── js/
 │   └── fonts/
-├── docs/                        文档
-│   └── example/                 文档中用到的例子
-├── assets/                      一些依赖的或者配合使用的其他资源，包含jquery等
-├── Gruntfile.js                 Grunt构建脚本
-└── index.html                   文档首页
+├── dist/                    编译好的 CSS、JavaScript、字体和独立组件
+├── docs/
+│   ├── part/                文档章节
+│   └── examples/            可直接运行的示例
+├── en/docs/                 英文文档和示例
+├── assets/                  jQuery 等第三方资源
+├── tools/builder/           Node 24 构建工具
+├── gulpfile.js              Node 10.13 的 Gulp 3 任务
+├── zui.json                 组件依赖与构建目标
+└── index.html               文档首页
 ```

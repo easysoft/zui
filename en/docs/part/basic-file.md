@@ -12,7 +12,7 @@ filter: wenjianmulujiegou wjmljg
 Once downloaded, unzip the compressed folder and you’ll see something like this:
 
 ```
-zui/
+dist/
 ├── css/
 │   ├── zui.css
 │   ├── zui.min.css
@@ -41,18 +41,18 @@ ZUI source code includes the precompiled CSS and JavaScript assets, along with d
 
 ```
 zui/
-├── src/                       ZUI source directory
+├── src/
 │   ├── less/
 │   ├── js/
-│   ├── fonts/
-│   └── apps/                 Custom compilation
-├── dist/                      Precompiled distributable directory
-│   ├── css/
-│   ├── js/
 │   └── fonts/
-├── docs/                      Documents
-│   └── example/              Examples used in documents 
-├── assets/                    Assets dependable, including jquery
-├── Gruntfile.js               Grunt files
-└── index.html                 Document index
+├── dist/                    Compiled CSS, JavaScript, fonts and independent components
+├── docs/
+│   ├── part/                Documentation chapters
+│   └── examples/            Runnable examples
+├── en/docs/                 English chapters and examples
+├── assets/                  Third-party dependencies, including jQuery
+├── tools/builder/           Node 24 builder
+├── gulpfile.js              Gulp 3 tasks for Node 10.13
+├── zui.json                 Component dependencies and bundle definitions
+└── index.html               Documentation home page
 ```
