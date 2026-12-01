@@ -1,7 +1,8 @@
 <form class="col gap-2">
   <label class="col gap-1">
     评审日期
-    <input class="form-control" type="date" name="day" required>
+    <span zui-create="datePicker" data-name="day" data-required="true"
+      data-placeholder="YYYY-MM-DD"></span>
   </label>
   <div class="row flex-wrap items-center justify-between gap-2">
     <div zui-create zui-create-segmented="{
@@ -11,8 +12,12 @@
     <button type="submit" class="btn primary" zui-on-click="
       event.preventDefault();
       const form = $element[0].form;
-      if (form.reportValidity()) zui.Messager.show(
-        '已预约 ' + form.elements.day.value + ' ' + form.elements.slot.value);">
+      const {day, slot} = form.elements;
+      if (!day.value) {
+        day.closest('label').control.focus();
+        return zui.Messager.show('请选择评审日期');
+      }
+      zui.Messager.show('已预约 ' + day.value + ' ' + slot.value);">
       确认预约
     </button>
   </div>

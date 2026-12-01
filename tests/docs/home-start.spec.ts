@@ -86,13 +86,21 @@ test('the hero deck promotes a back card and its examples run from the displayed
     await search.fill('无匹配');
     await expect(result.getByText('未找到成员', {exact: true})).toBeVisible();
 
+    await page.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
     await deck.getByRole('button', {name: '查看评审预约'}).press('Space');
     await expect(front).toHaveAttribute('data-demo', 'review-booking');
-    await result.getByLabel('评审日期').fill('2026-12-01');
+    const date = result.getByRole('textbox', {name: '评审日期'});
+    const confirm = result.getByRole('button', {name: '确认预约'});
+    await confirm.click();
+    await expect(page.locator('.messager').filter({hasText: '请选择评审日期'})).toBeVisible();
+    await expect(page.locator('.messager').filter({hasText: '已预约'})).toHaveCount(0);
+    await expect(date).toBeFocused();
+    await page.locator('.date-picker-menu [data-date="2026-12-10"] button').click();
+    await expect(date).toHaveValue('2026-12-10');
     await result.getByText('14:00', {exact: true}).click();
     await expect(result.getByRole('radio', {name: '14:00'})).toBeChecked();
-    await result.getByRole('button', {name: '确认预约'}).click();
-    await expect(page.locator('.messager').filter({hasText: '已预约 2026-12-01 14:00'})).toBeVisible();
+    await confirm.click();
+    await expect(page.locator('.messager').filter({hasText: '已预约 2026-12-10 14:00'})).toBeVisible();
     await deck.getByRole('button', {name: '查看发布清单'}).press('Enter');
     await expect(finish).toBeEnabled();
 });
