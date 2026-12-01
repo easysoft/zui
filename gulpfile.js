@@ -486,19 +486,16 @@ gulp.task('watch', function (callback) {
     });
 });
 
-gulp.task('minJSON', function(cb) {
-    gulp.src(['./docs/index.json', './docs/icons.json', 'zui.json'])
+function minifyDocJSON(dir) {
+    var icons = getBuildSources.sourcePath('resource', lib['icons.json'].src.resource[0]);
+    return gulp.src([dir + '/index.json', getSourceConfig(icons).src, 'zui.json'])
         .pipe(jsonminify())
         .pipe(rename({ suffix: '.min' }))
-        .pipe(gulp.dest('./docs/')).on('end', cb);
-});
+        .pipe(gulp.dest(dir));
+}
 
-gulp.task('minJSON-en', function(cb) {
-    gulp.src(['./en/docs/index.json', './docs/icons.json', 'zui.json'])
-        .pipe(jsonminify())
-        .pipe(rename({ suffix: '.min' }))
-        .pipe(gulp.dest('./en/docs/')).on('end', cb);
-});
+gulp.task('minJSON', function () { return minifyDocJSON('./docs'); });
+gulp.task('minJSON-en', function () { return minifyDocJSON('./en/docs'); });
 
 gulp.task('prettify:js', function () {
     return gulp.src('./src/js/**/*')

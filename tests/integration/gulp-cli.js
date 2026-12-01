@@ -6,11 +6,35 @@ var path = require('path');
 var spawnSync = require('child_process').spawnSync;
 var temp = fs.mkdtempSync(path.join(os.tmpdir(), 'zui-gulp-'));
 
-function run(target, options) {
-    var args = [require.resolve('gulp/bin/gulp'), 'build', '-' + target].concat(options || ['--config=./fixture.json']);
-    var result = spawnSync(process.execPath, args, {cwd: temp, encoding: 'utf8', timeout: 30000});
+function gulp(args) {
+    var result = spawnSync(process.execPath, [require.resolve('gulp/bin/gulp')].concat(args), {cwd: temp, encoding: 'utf8', timeout: 30000});
     if (result.error) throw result.error;
     return {status: result.status, output: result.stdout + result.stderr};
+}
+
+function run(target, options) {
+    return gulp(['build', '-' + target].concat(options || ['--config=./fixture.json']));
+}
+
+function checkIconCatalog() {
+    ['src/catalog', 'docs', 'en/docs'].forEach(function (dir) {
+        fs.mkdirSync(path.join(temp, dir), {recursive: true});
+    });
+    var catalog = {current: {code: 'e667'}};
+    fs.writeFileSync(path.join(temp, 'src/catalog/icons.json'), JSON.stringify(catalog));
+    fs.writeFileSync(path.join(temp, 'docs/icons.json'), '{"previous":{"code":"e667"}}');
+    ['docs', 'en/docs'].forEach(function (dir) {
+        fs.writeFileSync(path.join(temp, dir, 'index.json'), '{}');
+    });
+    fs.writeFileSync(path.join(temp, 'zui.custom.json'), JSON.stringify({
+        lib: {'icons.json': {src: {resource: ['~/catalog//icons.json']}}},
+        builds: {doc: {includes: ['icons.json']}}
+    }));
+    var doc = gulp(['doc']);
+    assert.strictEqual(doc.status, 0, doc.output);
+    ['docs/icons.json', 'docs/icons.min.json', 'en/docs/icons.min.json'].forEach(function (file) {
+        assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(temp, file), 'utf8')), catalog, file);
+    });
 }
 
 try {
@@ -52,6 +76,8 @@ try {
     assert.strictEqual(missingConfig.status, 1, missingConfig.output);
     assert(missingConfig.output.indexOf('Cannot load ZUI config "./missing.json"') !== -1, missingConfig.output);
     assert(fs.existsSync(marker));
+
+    checkIconCatalog();
 
     fs.writeFileSync(path.join(temp, 'zui.custom.json'), 'invalid-content-marker');
     var invalidConfig = run('dist', []);
