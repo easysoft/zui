@@ -11,18 +11,17 @@ Call `$().searchBox()` in `<input>` to enable enhanced search box for a normal t
 <div class="example">
   <div class="row">
     <div class="col-md-6">
-      <input id="searchInputExample" autofocus="autofocus" type="search" class="form-control search-input search-example" placeholder="search for">
+      <input id="searchInputExample" aria-label="Search" type="search" class="form-control search-input search-example" placeholder="search for">
     </div>
   </div>
 </div>
 
 ```html
-<input id="searchInputExample" autofocus="autofocus" type="search" class="form-control search-input" placeholder="search for">
+<input id="searchInputExample" aria-label="Search" type="search" class="form-control search-input" placeholder="search for">
 ```
 
 ```js
 $('#searchInputExample').searchBox({
-    escToClear: true, // Set click ESC Key to clear the search box
     onSearchChange: function(searchKey, isEmpty) {
         console.log('Text change of a search box:', searchKey);
     }
@@ -38,8 +37,8 @@ Add `.search-box` class for `.input-control`, and add `.search-clear-btn` to get
     <div class="col-md-6">
       <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
         <input id="inputSearchExample1" type="search" class="form-control search-input" placeholder="search">
-        <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        <a href="#" class="input-control-icon-right search-clear-btn"><i class="icon icon-remove"></i></a>
+        <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search" aria-hidden="true"></i><span class="sr-only">Search</span></label>
+        <button type="button" class="btn btn-link input-control-icon-right search-clear-btn" aria-label="Clear search"><i class="icon icon-remove" aria-hidden="true"></i></button>
       </div>
     </div>
   </div>
@@ -48,62 +47,77 @@ Add `.search-box` class for `.input-control`, and add `.search-clear-btn` to get
 ```html
 <div class="input-control search-box search-box-circle has-icon-left has-icon-right" id="searchboxExample">
   <input id="inputSearchExample1" type="search" class="form-control search-input" placeholder="search">
-  <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-  <a href="#" class="input-control-icon-right search-clear-btn"><i class="icon icon-remove"></i></a>
+  <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search" aria-hidden="true"></i><span class="sr-only">Search</span></label>
+  <button type="button" class="btn btn-link input-control-icon-right search-clear-btn" aria-label="Clear search"><i class="icon icon-remove" aria-hidden="true"></i></button>
 </div>
 ```
 
 ```js
 // Initialize the search box，And specify the search text change event callback function in the options，This will be notified when the search box text changes.。
 $('#searchboxExample').searchBox({
-    escToClear: true, // Set click ESC Key to clear the search box
     onSearchChange: function(searchKey, isEmpty) {
         console.log('Search box text change：', searchKey);
     }
 });
 ```
 
-### Input groups
+### Filter documents with an input group
 
-Place `.search-box` in `.input-group`.
+Search for “release” using the button or Enter to show matching documents. Submit an empty search to show the full list.
 
 <div class="example">
-  <div class="row">
-    <div class="col-md-6">
-      <div class="input-group">
-        <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
-          <input id="inputSearchExample3" type="search" class="form-control search-input" placeholder="search">
-          <label for="inputSearchExample3" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        </div>
-        <span class="input-group-btn">
-          <button class="btn btn-primary" type="button">Search</button>
-        </span>
+  <form id="documentSearch">
+    <label for="documentQuery">Search documents</label>
+    <div class="input-group">
+      <div class="input-control search-box">
+        <input id="documentQuery" class="form-control search-input" type="search">
       </div>
+      <span class="input-group-btn">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </span>
     </div>
-    <div class="col-md-6">
-      <div class="input-group">
-        <div class="input-control search-box has-icon-left has-icon-right search-example" id="searchboxExample">
-          <input id="inputSearchExample4" type="search" class="form-control search-input" placeholder="search">
-          <label for="inputSearchExample4" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        </div>
-        <span class="input-group-btn">
-          <button class="btn btn-primary" type="button">Search</button>
-        </span>
-      </div>
-    </div>
-  </div>
+  </form>
+  <ul id="documentResults">
+    <li>Release notes</li>
+    <li>Release checklist</li>
+    <li>API reference</li>
+  </ul>
+  <p id="documentSearchEmpty" class="hidden" role="status">No matching documents.</p>
 </div>
 
 ```html
-<div class="input-group">
-  <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
-    <input id="inputSearchExample3" type="search" class="form-control search-input" placeholder="search">
-    <label for="inputSearchExample3" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
+<form id="documentSearch">
+  <label for="documentQuery">Search documents</label>
+  <div class="input-group">
+    <div class="input-control search-box">
+      <input id="documentQuery" class="form-control search-input" type="search">
+    </div>
+    <span class="input-group-btn">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </span>
   </div>
-  <span class="input-group-btn">
-    <button class="btn btn-primary" type="button">search</button>
-  </span>
-</div>
+</form>
+<ul id="documentResults">
+  <li>Release notes</li>
+  <li>Release checklist</li>
+  <li>API reference</li>
+</ul>
+<p id="documentSearchEmpty" class="hidden" role="status">No matching documents.</p>
+```
+
+```js
+var $form = $('#documentSearch').searchBox();
+$form.on('submit', function(event) {
+    event.preventDefault();
+    var query = $form.data('zui.searchBox').getSearch().toLowerCase();
+    var matches = 0;
+    $('#documentResults li').each(function() {
+        var found = $(this).text().toLowerCase().indexOf(query) >= 0;
+        $(this).toggle(found);
+        if (found) matches++;
+    });
+    $('#documentSearchEmpty').toggleClass('hidden', matches > 0);
+});
 ```
 
 ## Options
@@ -155,7 +169,7 @@ Get the text in the search box.
 
 ```js
 // Get the object of a search box.
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // Get the text in the search box.
 var searchText = mySearchBox.getSearch();
@@ -163,7 +177,7 @@ var searchText = mySearchBox.getSearch();
 
 ### `setSearch(value)`
 
-Get the text in the search box.
+Set the text in the search box.
 
 Parameters：
 
@@ -171,7 +185,7 @@ Parameters：
 
 ```js
 // Get the object of a search box
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // Set the text in the search box as "search text"
 mySearchBox.setSearch('search text');
@@ -186,7 +200,7 @@ Activate a search box.
 
 ```js
 // Get the object of a search box.
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // Activate a search box.
 mySearchBox.focus();
@@ -204,7 +218,7 @@ It is triggered when the text in the search box changes. Its callback function p
 ```js
 // Set the event callback function when initiating
 $('#searchBox').searchBox({
-    onSearchChange: function(searchBox, isEmpty) {
+    onSearchChange: function(searchText, isEmpty) {
         // Deal with search box text changes
     }
 });
@@ -212,7 +226,7 @@ $('#searchBox').searchBox({
 
 ```js
 // use jquery $().on() to listen events
-$('#searchBox').on('onSearchChange', function(event, searchBox, isEmpty) {
+$('#searchBox').on('onSearchChange', function(event, searchText, isEmpty) {
     // Deal with search box text changes
 });
 ```
@@ -308,24 +322,23 @@ $('#searchBox').on('onBlur', function(e, event) {
 ```
 
 <script>
-function afterPageLoad(){
+function afterPageLoad() {
     $('.search-example').searchBox({
-        escToClear: true,
-        onSearchChange: function(searchKey, isEmpty) {
-            console.log('Search box example: SearchKey', searchKey, isEmpty ? 'empty' : 'notEmpty');
-        },
-        onPressEnter: function() {
-            console.log('ZUI - Searchbox: You press enter.');
-        },
-        onKeyDown: function() {
-            console.log('ZUI - Searchbox: You press any key down.');
-        },
-        onFocus: function() {
-            console.log('ZUI - Searchbox: Search box focus.');
-        },
-        onBlur: function() {
-            console.log('ZUI - Searchbox: Search box blur.');
+        onSearchChange: function(searchKey) {
+            console.log('Search:', searchKey);
         }
+    });
+    var $form = $('#documentSearch').searchBox();
+    $form.on('submit', function(event) {
+        event.preventDefault();
+        var query = $form.data('zui.searchBox').getSearch().toLowerCase();
+        var matches = 0;
+        $('#documentResults li').each(function() {
+            var found = $(this).text().toLowerCase().indexOf(query) >= 0;
+            $(this).toggle(found);
+            if (found) matches++;
+        });
+        $('#documentSearchEmpty').toggleClass('hidden', matches > 0);
     });
 }
 </script>

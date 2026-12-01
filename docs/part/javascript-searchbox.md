@@ -11,18 +11,17 @@
 <div class="example">
   <div class="row">
     <div class="col-md-6">
-      <input id="searchInputExample" autofocus="autofocus" type="search" class="form-control search-input search-example" placeholder="搜索">
+      <input id="searchInputExample" aria-label="搜索" type="search" class="form-control search-input search-example" placeholder="搜索">
     </div>
   </div>
 </div>
 
 ```html
-<input id="searchInputExample" autofocus="autofocus" type="search" class="form-control search-input" placeholder="搜索">
+<input id="searchInputExample" aria-label="搜索" type="search" class="form-control search-input" placeholder="搜索">
 ```
 
 ```js
 $('#searchInputExample').searchBox({
-    escToClear: true, // 设置点击 ESC 键清空搜索框
     onSearchChange: function(searchKey, isEmpty) {
         console.log('搜索框文本变更：', searchKey);
     }
@@ -38,8 +37,8 @@ $('#searchInputExample').searchBox({
     <div class="col-md-6">
       <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
         <input id="inputSearchExample1" type="search" class="form-control search-input" placeholder="搜索">
-        <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        <a href="#" class="input-control-icon-right search-clear-btn"><i class="icon icon-remove"></i></a>
+        <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search" aria-hidden="true"></i><span class="sr-only">搜索</span></label>
+        <button type="button" class="btn btn-link input-control-icon-right search-clear-btn" aria-label="清空搜索"><i class="icon icon-remove" aria-hidden="true"></i></button>
       </div>
     </div>
   </div>
@@ -48,62 +47,77 @@ $('#searchInputExample').searchBox({
 ```html
 <div class="input-control search-box search-box-circle has-icon-left has-icon-right" id="searchboxExample">
   <input id="inputSearchExample1" type="search" class="form-control search-input" placeholder="搜索">
-  <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-  <a href="#" class="input-control-icon-right search-clear-btn"><i class="icon icon-remove"></i></a>
+  <label for="inputSearchExample1" class="input-control-icon-left search-icon"><i class="icon icon-search" aria-hidden="true"></i><span class="sr-only">搜索</span></label>
+  <button type="button" class="btn btn-link input-control-icon-right search-clear-btn" aria-label="清空搜索"><i class="icon icon-remove" aria-hidden="true"></i></button>
 </div>
 ```
 
 ```js
 // 初始化搜索框，并在选项中指定搜索文本变更事件回调函数，这样当搜索框文本发送变化时获得通知。
 $('#searchboxExample').searchBox({
-    escToClear: true, // 设置点击 ESC 键清空搜索框
     onSearchChange: function(searchKey, isEmpty) {
         console.log('搜索框文本变更：', searchKey);
     }
 });
 ```
 
-### 配合输入组使用
+### 配合输入组筛选文档
 
-将 `.search-box` 放置在 `.input-group` 中。
+输入“发布”后点击搜索或按回车，只显示匹配的文档。清空后再次搜索即可显示全部。
 
 <div class="example">
-  <div class="row">
-    <div class="col-md-6">
-      <div class="input-group">
-        <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
-          <input id="inputSearchExample3" type="search" class="form-control search-input" placeholder="搜索">
-          <label for="inputSearchExample3" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        </div>
-        <span class="input-group-btn">
-          <button class="btn btn-primary" type="button">搜索</button>
-        </span>
+  <form id="documentSearch">
+    <label for="documentQuery">搜索文档</label>
+    <div class="input-group">
+      <div class="input-control search-box">
+        <input id="documentQuery" class="form-control search-input" type="search">
       </div>
+      <span class="input-group-btn">
+        <button class="btn btn-primary" type="submit">搜索</button>
+      </span>
     </div>
-    <div class="col-md-6">
-      <div class="input-group">
-        <div class="input-control search-box has-icon-left has-icon-right search-example" id="searchboxExample">
-          <input id="inputSearchExample4" type="search" class="form-control search-input" placeholder="搜索">
-          <label for="inputSearchExample4" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
-        </div>
-        <span class="input-group-btn">
-          <button class="btn btn-primary" type="button">搜索</button>
-        </span>
-      </div>
-    </div>
-  </div>
+  </form>
+  <ul id="documentResults">
+    <li>发布说明</li>
+    <li>发布检查清单</li>
+    <li>API 参考</li>
+  </ul>
+  <p id="documentSearchEmpty" class="hidden" role="status">没有匹配的文档。</p>
 </div>
 
 ```html
-<div class="input-group">
-  <div class="input-control search-box search-box-circle has-icon-left has-icon-right search-example" id="searchboxExample">
-    <input id="inputSearchExample3" type="search" class="form-control search-input" placeholder="搜索">
-    <label for="inputSearchExample3" class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label>
+<form id="documentSearch">
+  <label for="documentQuery">搜索文档</label>
+  <div class="input-group">
+    <div class="input-control search-box">
+      <input id="documentQuery" class="form-control search-input" type="search">
+    </div>
+    <span class="input-group-btn">
+      <button class="btn btn-primary" type="submit">搜索</button>
+    </span>
   </div>
-  <span class="input-group-btn">
-    <button class="btn btn-primary" type="button">搜索</button>
-  </span>
-</div>
+</form>
+<ul id="documentResults">
+  <li>发布说明</li>
+  <li>发布检查清单</li>
+  <li>API 参考</li>
+</ul>
+<p id="documentSearchEmpty" class="hidden" role="status">没有匹配的文档。</p>
+```
+
+```js
+var $form = $('#documentSearch').searchBox();
+$form.on('submit', function(event) {
+    event.preventDefault();
+    var query = $form.data('zui.searchBox').getSearch().toLowerCase();
+    var matches = 0;
+    $('#documentResults li').each(function() {
+        var found = $(this).text().toLowerCase().indexOf(query) >= 0;
+        $(this).toggle(found);
+        if (found) matches++;
+    });
+    $('#documentSearchEmpty').toggleClass('hidden', matches > 0);
+});
 ```
 
 ## 选项
@@ -155,7 +169,7 @@ $('#searchboxExample').searchBox({
 
 ```js
 // 获取搜索框实例对象
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // 获取搜索框内的文本
 var searchText = mySearchBox.getSearch();
@@ -163,7 +177,7 @@ var searchText = mySearchBox.getSearch();
 
 ### `setSearch(value)`
 
-获取搜索框内的文本。
+设置搜索框内的文本。
 
 参数：
 
@@ -171,7 +185,7 @@ var searchText = mySearchBox.getSearch();
 
 ```js
 // 获取搜索框实例对象
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // 设置搜索框内的文本为 "search text"
 mySearchBox.setSearch('search text');
@@ -186,7 +200,7 @@ mySearchBox.setSearch('');
 
 ```js
 // 获取搜索框实例对象
-var mySearchBox = $('#searchBox').data('zui.searchBox');
+var mySearchBox = $('#searchboxExample').data('zui.searchBox');
 
 // 激活搜索框
 mySearchBox.focus();
@@ -204,7 +218,7 @@ mySearchBox.focus();
 ```js
 // 在初始化的时候设置事件回调函数
 $('#searchBox').searchBox({
-    onSearchChange: function(searchBox, isEmpty) {
+    onSearchChange: function(searchText, isEmpty) {
         // 处理搜索框文本变更
     }
 });
@@ -212,7 +226,7 @@ $('#searchBox').searchBox({
 
 ```js
 // 使用 jquery 的 $().on() 方法监听事件
-$('#searchBox').on('onSearchChange', function(event, searchBox, isEmpty) {
+$('#searchBox').on('onSearchChange', function(event, searchText, isEmpty) {
     // 处理搜索框文本变更
 });
 ```
@@ -308,24 +322,23 @@ $('#searchBox').on('onBlur', function(e, event) {
 ```
 
 <script>
-function afterPageLoad(){
+function afterPageLoad() {
     $('.search-example').searchBox({
-        escToClear: true,
-        onSearchChange: function(searchKey, isEmpty) {
-            console.log('Search box example: SearchKey', searchKey, isEmpty ? 'empty' : 'notEmpty');
-        },
-        onPressEnter: function() {
-            console.log('ZUI - Searchbox: You press enter.');
-        },
-        onKeyDown: function() {
-            console.log('ZUI - Searchbox: You press any key down.');
-        },
-        onFocus: function() {
-            console.log('ZUI - Searchbox: Search box focus.');
-        },
-        onBlur: function() {
-            console.log('ZUI - Searchbox: Search box blur.');
+        onSearchChange: function(searchKey) {
+            console.log('Search:', searchKey);
         }
+    });
+    var $form = $('#documentSearch').searchBox();
+    $form.on('submit', function(event) {
+        event.preventDefault();
+        var query = $form.data('zui.searchBox').getSearch().toLowerCase();
+        var matches = 0;
+        $('#documentResults li').each(function() {
+            var found = $(this).text().toLowerCase().indexOf(query) >= 0;
+            $(this).toggle(found);
+            if (found) matches++;
+        });
+        $('#documentSearchEmpty').toggleClass('hidden', matches > 0);
     });
 }
 </script>
