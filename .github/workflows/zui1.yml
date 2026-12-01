@@ -22,6 +22,7 @@ jobs:
       - run: npm run test:gulp
       - run: ./node_modules/.bin/gulp dist
       - run: ./node_modules/.bin/gulp doc
+      - run: node tests/integration/distribution.js
       - run: npm ci --ignore-scripts --no-audit
         working-directory: template
       - run: npm run build
