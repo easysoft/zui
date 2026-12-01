@@ -1456,9 +1456,9 @@ $('#dataGrid').on('onClickCell', function(event, cell, $cell) {
 });
 ```
 
-<script src="../../dist/lib/selectable/zui.selectable.js"></script>
-<script src="../../dist/lib/datagrid/zui.datagrid.js"></script>
-<link href="../../dist/lib/datagrid/zui.datagrid.css" rel="stylesheet">
+<script src="../dist/lib/selectable/zui.selectable.js"></script>
+<script src="../dist/lib/datagrid/zui.datagrid.js"></script>
+<link href="../dist/lib/datagrid/zui.datagrid.css" rel="stylesheet">
 <script>
 function afterPageLoad() {
     // Get sample data
