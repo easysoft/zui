@@ -30,6 +30,8 @@ The main idea of the datatable is to divide the column of a table into three par
 
 ## Simple application
 
+[Select rooms and sort them by capacity](docs/examples/datatable.html).
+
 ### Introduce assets
 
 Datatable is an independent component. You need to introduce assets in lib/ from local or CDN:

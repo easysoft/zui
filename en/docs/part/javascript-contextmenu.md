@@ -11,6 +11,8 @@ The context menu can be enabled in both passive and active ways.
 
 ## Passive
 
+[Change a task’s priority with the context menu](docs/examples/contextmenu.html).
+
 `$().contextmenu(options)` is used to initialize a context menu. It automatically listens `contextmenu` mouse event (use `trigger` to change listened event) of the selected action, and pop out a context menu when the event is triggered.
 
 <div class="example hl-primary" id="contextMenuExample1">

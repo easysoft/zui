@@ -4,6 +4,8 @@ Datagrid is a new datagrid view component. Compared with [Datatable](#view/datat
 
 ## Comprehensive examples
 
+[Search and page through tasks](docs/examples/datagrid.html) or [load a grid from a JSON file](docs/examples/remote-datagrid.html).
+
 ### Introduce resources
 
 Datagrid is an independent component, so you need to introduce lib/ resources from local or CDN.

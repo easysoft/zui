@@ -4,6 +4,8 @@ The pager is a JavaScript component. Unlike a traditional [Component->Pager](#co
 
 ## Example
 
+[Browse the component examples with the pager](docs/examples/pager.html).
+
 For an empty `<ul class="pager">`, add `[data-ride="pager"]` to enable the pager. Use `data-page`, `data-rec-total`, and `data-rec-per-page` to specify the number of pages, the total number of records, and the number of records per page.
 
 <div class="example">

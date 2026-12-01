@@ -4,6 +4,8 @@
 
 ## 综合示例
 
+[试用分页器浏览组件示例](docs/examples/pager.html)。
+
 为一个空的 `<ul class="pager">` 元素添加 `[data-ride="pager"]` 属性来启用分页器，通过 `data-page`、`data-rec-total`、`data-rec-per-page` 来分别指定初始状态时当前页数、总记录数和每页记录数。
 
 <div class="example">

@@ -30,6 +30,8 @@ filter: shujubiaoge sjbg
 
 ## 简单应用
 
+[在会议室表格中试用行选择和数值排序](docs/examples/datatable.html)。
+
 ### 引入资源
 
 数据表格为独立组件，你需要从本地或 CDN 单独引入 lib 目录下的资源：

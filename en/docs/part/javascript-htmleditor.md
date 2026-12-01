@@ -13,6 +13,8 @@ ZUI customizes themes for Kindeditor and UEditor.
 
 ## Kindeditor
 
+[Try text formatting and the toolbar in the standalone editor](docs/examples/kindeditor.html).
+
 <div class="alert alert-danger">
   <h4>Compatibility</h4>
   <p>It is not the best experience on a touch screen or small screens.</p>

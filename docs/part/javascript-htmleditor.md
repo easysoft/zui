@@ -13,6 +13,8 @@ ZUI 专为 Kindeditor 和 UEditor 定制了与 ZUI 风格一致的主题。
 
 ## Kindeditor
 
+[打开独立编辑器试用文本格式和工具栏](docs/examples/kindeditor.html)。
+
 <div class="alert alert-danger">
   <h4>兼容性问题</h4>
   <p>在触摸屏或小屏幕上无法获取最佳体验。</p>

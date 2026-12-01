@@ -4,6 +4,8 @@
 
 ## 综合示例
 
+试用[任务网格的搜索和分页](docs/examples/datagrid.html)，或查看[从 JSON 加载数据的网格](docs/examples/remote-datagrid.html)。
+
 ### 引入资源
 
 数据表格2为独立组件，你需要从本地或 CDN 单独引入 lib 目录下的资源：

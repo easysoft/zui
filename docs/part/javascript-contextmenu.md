@@ -11,6 +11,8 @@
 
 ## 被动式
 
+[在任务列表中用右键菜单调整优先级](docs/examples/contextmenu.html)。
+
 被动式使用 `$().contextmenu(options)` 初始化上下文菜单。此方式自动监听所选操作元素上的 `contextmenu` 鼠标事件（可以通过 `trigger` 选项更改监听事件），在事件触发时弹出上下文菜单。
 
 <div class="example hl-primary" id="contextMenuExample1">
