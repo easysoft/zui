@@ -18,6 +18,7 @@
     "web"
   ],
   "scripts": {
+    "build": "node tools/builder/cli.cjs build",
     "test": "node tests/run.js",
     "test:gulp": "node tests/integration/gulp-cli.js",
     "start": "http-server -a 127.0.0.1 -p 8088"
