@@ -3,6 +3,7 @@ layout: home
 markdownStyles: false
 pageClass: zui-home-page
 title: 回归 HTML，声明即界面
+titleTemplate: 'ZUI 3 - :title'
 description: 无需编译，无需搭建脚手架。引入 ZUI 的 CSS 和 JS，就能用 HTML 组合布局、表单与交互组件。
 head:
   - - meta

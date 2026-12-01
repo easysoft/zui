@@ -115,7 +115,7 @@ onUnmounted(() => {
         <HomeBrandBackdrop />
         <section class="home-hero" aria-labelledby="home-title">
             <div class="home-hero-copy">
-                <a class="home-release" :href="changelogHref"><b>v3.1.0</b>JSON UI、表单生成器与虚拟列表<span class="vpi-arrow-right"></span></a>
+                <a class="home-release" :href="changelogHref"><b>v3.1.0</b>新增 22 个组件，优化 16 个组件<span class="vpi-arrow-right"></span></a>
                 <h1 id="home-title"><span class="home-title-line">回归 <code>&lt;HTML&gt;</code></span><span class="home-title-line">声明即界面</span></h1>
                 <p class="home-intro">{{ page.description }}</p>
                 <div class="home-actions">

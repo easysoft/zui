@@ -191,13 +191,14 @@ test('home remains complete with JavaScript disabled', async ({browser, baseURL}
     try {
         await page.goto(baseURL!);
         await expect(page.locator('h1')).toBeVisible();
-        await expect(page).toHaveTitle('回归 HTML，声明即界面 | ZUI 3');
+        await expect(page).toHaveTitle('ZUI 3 - 回归 HTML，声明即界面');
         await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'ZUI 3 · 回归 HTML，声明即界面');
         await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /无需编译，无需搭建脚手架/);
         await expect(page.locator('.home-feature')).toHaveCount(5);
         await expect(page.locator('.home-scene').first()).toHaveCSS('opacity', '1');
         await page.getByRole('link', {name: '快速开始', exact: true}).first().click();
         await expect(page).toHaveURL(/\/guide\/start\/$/);
+        await expect(page).toHaveTitle('快速上手 | ZUI 3');
     } finally {
         await context.close();
     }
