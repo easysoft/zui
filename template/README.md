@@ -10,7 +10,7 @@
 
 + ZUI后台管理模板由主页面`index.html`和若干个tab页构成，tab页以iframe的形式嵌入到主页面中，主页面存放于`src/index`下，tab页存放于`src/page/[tab name]/`下，你可以根据自己需求修改或新增tab页目录。
 + 由于本项目使用Webpack进行多页面打包，每个页面目录下存在一个当前页面入口文件`index.js`，负责引入本页面所需的样式文件和脚本文件，它们分别存在于当前目录的less和js目录下，如果你习惯使用css，你也可以新建css目录存放样式，并在入口文件`index.js`中引入即可。
-+ `src/public/less`目录下预设了两套主题，你可以按需要在`src/index/less/index.less`中引入。
++ `src/public/less`目录下预设了两套主题，你可以按需要在`src/index/less/index.less`中引入。两套主题的字号和行高统一在 `src/public/less/typography.less` 中配置。
 + 新增一个tab页，你需要做的事情有：
   1. 在`src/index/index.html`文件中添加左侧导航菜单，并在`data-id`中设置一个ID唯一标识这个tab页，如：
     ```html

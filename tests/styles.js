@@ -4,9 +4,11 @@ var less = require('less');
 
 var base = '@import "colorset.less";\n@import "variables.less";';
 var theme = '@import "variables.theme.less";';
-var options = {paths: [path.join(__dirname, '../src/less/basic')], compress: true};
+var library = path.join(__dirname, '../src/less/basic');
+var template = path.join(__dirname, '../template/src/public/less');
 
-async function check(source, properties, expected) {
+async function check(source, properties, expected, directory) {
+    var options = {paths: [directory || library], compress: true};
     var result = await less.render(source + '\n.sample {' + properties + '}', options);
     assert.strictEqual(result.css, '.sample{' + expected + '}');
 }
@@ -21,6 +23,15 @@ async function verify() {
     var style = 'color: @text-color; font-size: @font-size-base; width: @avatar-size;';
     await check(base + '\n' + custom, style, 'color:red;font-size:20px;width:48px');
     await check(base + '\n' + custom + '\n' + theme, style, 'color:#353535;font-size:13px;width:48px');
+
+    // Both template palettes reset typography when imported and allow later customizations.
+    var light = '@import "variables.less";';
+    var dark = '@import "variables.dark.less";';
+    var size = '@font-size-large: 30px;';
+    var brand = 'font-size: @font-size-large; color: @brand-color;';
+    await check(light + size + dark, brand, 'font-size:18px;color:#b5bbc1', template);
+    await check(dark + size + light, brand, 'font-size:18px;color:#fff', template);
+    await check(dark + size, brand, 'font-size:30px;color:#b5bbc1', template);
 }
 
 verify().catch(function (error) {
