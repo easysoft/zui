@@ -629,13 +629,12 @@
                     drop: function(e) {
                         var et = e.element.data('event'),
                             newDate = e.target.children('.day').attr('data-date');
+                        if(et && et.placeholder) et = that.getEvent(et.id);
                         if(!et || !newDate) return;
                         var startDate = et.start.clone();
                         if(startDate.toDateString() != newDate) {
                             newDate = new Date(newDate);
-                            newDate.setHours(startDate.getHours());
-                            newDate.setMinutes(startDate.getMinutes());
-                            newDate.setSeconds(startDate.getSeconds());
+                            newDate.setHours(startDate.getHours(), startDate.getMinutes(), startDate.getSeconds(), startDate.getMilliseconds());
 
                             if(false !== that.$.callComEvent(that, 'beforeChange', {
                                     event: et,
@@ -644,7 +643,7 @@
                                 })) {
                                 var oldEnd = et.end.clone();
 
-                                et.end.addMilliseconds(et.end.getTime() - startDate.getTime());
+                                et.end.addMilliseconds(newDate.getTime() - startDate.getTime());
                                 et.start = newDate;
 
                                 that.display();

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>ZUI component regression tests</title>
   <link rel="stylesheet" href="../../dist/css/zui.css">
+  <link rel="stylesheet" href="../../dist/lib/calendar/zui.calendar.css">
 </head>
 <body>
   <h1>ZUI component regression tests</h1>
@@ -124,6 +125,40 @@
         assert(calendar.calendars.work === work && work.presetColor, 'category registered');
         assert(!calendar.calendars.skip && contexts.length === 2, 'one veto per category');
         assert(contexts[0] === calendar && contexts[1] === calendar, 'calendar callback context');
+    });
+
+    test('Calendar keeps event duration when dragging across days', async function() {
+        var changes;
+        var calendar = calendarWithMeeting({
+            dragThenDrop: true, change: function(result) { changes = result.changes[0].changes; }
+        });
+        calendar.$.appendTo('body');
+        async function drag($event, day) {
+            var date = new Date(2026, 11, day).toDateString();
+            var $cell = calendar.$.find('.day[data-date="' + date + '"]').parent();
+            var from = $event.offset();
+            var to = $cell.offset();
+            var mouse = {pageX: to.left + $cell.outerWidth() / 2, pageY: to.top + $cell.outerHeight() / 2};
+            $event.trigger($.Event('mousedown', {button: 0, pageX: from.left + 2, pageY: from.top + 2}));
+            $(document).trigger($.Event('mousemove', mouse));
+            await new Promise(function(resolve) { $.zui.asap(resolve); });
+            $(document).trigger($.Event('mouseup', mouse));
+        }
+        try {
+            await drag(calendar.$.find('.event'), 2);
+            var meeting = calendar.getEvent('meeting');
+            assert(+meeting.start === +new Date(2026, 11, 2, 10) && +meeting.end === +new Date(2026, 11, 2, 11), '10:00–11:00 on the target day');
+            assert(+changes[1].from === +new Date(2026, 11, 1, 11) && changes[1].to === meeting.end, 'original and new end reported');
+
+            var long = {id: 'long', title: '跨周', start: new Date(2026, 11, 6, 10, 0, 0, 125), end: new Date(2026, 11, 8, 11)};
+            calendar.addEvents(long);
+            var $continuation = calendar.$.find('[data-id="long"]').last();
+            assert($continuation.data('event').placeholder, 'second week of the same event');
+            await drag($continuation, 3);
+            assert(+long.start === +new Date(2026, 11, 3, 10, 0, 0, 125) && +long.end === +new Date(2026, 11, 5, 11), 'backward move preserves both endpoints');
+        } finally {
+            calendar.$.remove();
+        }
     });
   </script>
 </body>
