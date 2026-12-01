@@ -1,0 +1,16 @@
+<div id="memberTable"></div>
+<script>
+new zui.DTable('#memberTable', {
+  plugins: ['checkable'],
+  cols: [
+    {name: 'id', title: '编号', checkbox: true},
+    {name: 'name', title: '姓名'},
+    {name: 'role', title: '角色', flex: 1},
+  ],
+  data: [
+    {id: 1, name: '林悦', role: '产品经理'},
+    {id: 2, name: '陈晨', role: '前端开发'},
+    {id: 3, name: '周宁', role: '测试工程师'},
+  ],
+});
+</script>

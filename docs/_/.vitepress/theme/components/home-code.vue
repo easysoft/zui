@@ -21,6 +21,6 @@ function copyCode() {
                 <span class="icon" :class="copied ? 'i-check' : 'i-copy'"></span>
             </button>
         </div>
-        <div ref="body" class="home-code-body"><slot /></div>
+        <div ref="body" class="home-code-body scrollbar-hover scrollbar-thin"><slot /></div>
     </div>
 </template>

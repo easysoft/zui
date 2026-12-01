@@ -53,6 +53,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 }
 
+test('scrollbar: hero code and overflowing results reveal their scrollbars on hover', async ({page}) => {
+    await page.setViewportSize({width: 900, height: 900});
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.goto('./');
+    await page.getByRole('button', {name: '查看表单'}).press('Enter');
+    const form = page.locator('.home-demo-card[data-demo="form"][data-depth="0"]');
+    for (const selector of ['.home-code-body', '.home-demo-result']) {
+        const scroller = form.locator(selector);
+        const thumb = () => scroller.evaluate(element => getComputedStyle(element, '::-webkit-scrollbar-thumb').visibility);
+        await page.mouse.move(0, 0);
+        await expect(scroller).toHaveCSS('scrollbar-width', 'auto');
+        await expect.poll(thumb).toBe('hidden');
+        await scroller.hover();
+        await expect.poll(thumb).toBe('visible');
+        await page.mouse.wheel(0, 120);
+        await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    }
+});
+
 test('scrollbar: theme panels, exports and local search inherit ZUI styles', async ({page}) => {
     await page.goto('guide/config/theme.html');
     for (const selector of ['.theme-preset-grid', '.theme-export textarea']) {

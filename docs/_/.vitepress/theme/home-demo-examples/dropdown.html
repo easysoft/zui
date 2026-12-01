@@ -1,0 +1,13 @@
+<button type="button" class="btn"
+  zui-create zui-create-dropdown="{
+    items: '#fileActions',
+    onClickItem: ({item}) =>
+      zui.Messager.show('已选择：' + item.text)
+  }">
+  文件操作 <span class="caret"></span>
+</button>
+<datalist id="fileActions">
+  <option icon="icon-plus">新建</option>
+  <option icon="icon-edit">编辑</option>
+  <option icon="icon-trash">删除</option>
+</datalist>

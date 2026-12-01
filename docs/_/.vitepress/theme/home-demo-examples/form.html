@@ -1,0 +1,27 @@
+<form class="form form-grid">
+  <div class="form-group w-1/2">
+    <label class="form-label">指派给</label>
+    <div zui-create="picker" data-name="owner"
+      data-items="#taskOwners" data-default-value="linyue"></div>
+    <datalist id="taskOwners">
+      <option value="linyue">林悦</option>
+      <option value="chenchen">陈晨</option>
+    </datalist>
+  </div>
+  <div class="form-group w-1/2">
+    <label class="form-label">截止日期</label>
+    <div zui-create="datePicker" data-name="date"></div>
+  </div>
+  <div class="form-group w-1/2">
+    <label class="form-label">预计工时</label>
+    <div class="input-group">
+      <input class="form-control" name="hours">
+      <span class="input-group-addon">小时</span>
+    </div>
+  </div>
+  <div class="form-group w-1/2">
+    <label class="form-label">标签颜色</label>
+    <div zui-create="colorPicker" data-name="color"
+      data-default-value="#0ea5e9"></div>
+  </div>
+</form>

@@ -133,13 +133,13 @@ onUnmounted(() => {
             </div>
             <div class="home-demo-column">
                 <slot name="demo" />
-                <div class="home-demo-themes backdrop-blur" role="group" aria-label="主题" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
-                    <span class="home-feature-glow" aria-hidden="true"></span>
-                    <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
-                        <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
-                    </button>
-                    <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题"><i class="icon icon-paint-brush" aria-hidden="true"></i></a>
-                </div>
+            </div>
+            <div class="home-demo-themes backdrop-blur" role="group" aria-label="主题" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
+                <span class="home-feature-glow" aria-hidden="true"></span>
+                <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
+                    <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
+                </button>
+                <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题"><i class="icon icon-paint-brush" aria-hidden="true"></i></a>
             </div>
         </section>
 

@@ -38,7 +38,7 @@ for (const mode of ['light', 'dark'] as const) {
             await expect(message).toHaveCSS('font', referenceFont);
             await message.focus();
             await page.keyboard.press('Enter');
-            await expect(page.locator('.messager').filter({hasText: '你好，ZUI！'})).toBeVisible();
+            await expect(page.locator('.messager').filter({hasText: 'Hello ZUI 3!'})).toBeVisible();
 
             const themes = page.getByRole('group', {name: '主题', exact: true});
             await themes.getByRole('button', {name: '应用森林绿主题'}).click();

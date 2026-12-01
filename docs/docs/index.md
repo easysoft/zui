@@ -40,19 +40,19 @@ import HomeCode from './.vitepress/theme/components/home-code.vue';
 <<< ./.vitepress/theme/home-demo-examples/message.html
 
 </template>
-<template #release-checklist>
+<template #dtable>
 
-<<< ./.vitepress/theme/home-demo-examples/release-checklist.html
-
-</template>
-<template #member-search>
-
-<<< ./.vitepress/theme/home-demo-examples/member-search.html
+<<< ./.vitepress/theme/home-demo-examples/dtable.html
 
 </template>
-<template #review-booking>
+<template #form>
 
-<<< ./.vitepress/theme/home-demo-examples/review-booking.html
+<<< ./.vitepress/theme/home-demo-examples/form.html
+
+</template>
+<template #dropdown>
+
+<<< ./.vitepress/theme/home-demo-examples/dropdown.html
 
 </template>
 </HomeDemoDeck>

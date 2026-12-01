@@ -21,7 +21,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         for (const selector of ['.home-hero', '.home-showcase']) {
             await page.locator(selector).scrollIntoViewIfNeeded();
             // Demo results show ZUI's unmodified default skins, whose contrast belongs to the framework.
-            const result = await new AxeBuilder({page}).include(selector).exclude('.home-demo-result > .btn').exclude('.home-stage-canvas').withRules(['color-contrast']).analyze();
+            const result = await new AxeBuilder({page}).include(selector).exclude('.home-demo-result .btn').exclude('.home-stage-canvas').withRules(['color-contrast']).analyze();
             expect(result.violations, `${selector} text must meet the contrast ratio`).toEqual([]);
         }
     });
@@ -30,10 +30,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('hero demo runs its code and applies site-wide theme presets', async ({page}) => {
     await page.goto('./');
     await expect(page.getByRole('link', {name: '浏览组件', exact: true})).toHaveAttribute('href', /\/lib\/components\/$/);
-    await expect(page.locator('[data-demo="message"][data-depth="0"] code')).toContainText('zui.Messager.show(\'你好，ZUI！\')');
+    await expect(page.locator('[data-demo="message"][data-depth="0"] code')).toContainText('zui.Messager.show(\'Hello ZUI 3!\')');
 
-    await page.getByRole('group', {name: '运行效果'}).getByRole('button', {name: '显示消息', exact: true}).click();
-    await expect(page.locator('.messager').filter({hasText: '你好，ZUI！'})).toBeVisible();
+    await page.getByRole('group', {name: '运行效果'}).getByRole('button', {name: '点击这里'}).click();
+    await expect(page.locator('.messager').filter({hasText: 'Hello ZUI 3!'})).toBeVisible();
 
     const themes = page.getByRole('group', {name: '主题', exact: true});
     await expect(themes.getByRole('button', {name: '应用ZUI 蓝主题'})).toHaveAttribute('aria-pressed', 'true');
@@ -46,7 +46,8 @@ test('hero demo runs its code and applies site-wide theme presets', async ({page
     await expect(page.getByRole('region', {name: '主题设置'}).getByRole('button', {name: /落日橙/})).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the hero deck promotes a back card and its examples run from the displayed HTML', async ({page}) => {
+test('the hero deck rotates its cards and each example runs from the displayed HTML', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.goto('./');
     const deck = page.locator('.home-demo-deck');
     const front = deck.locator('[data-depth="0"]');
@@ -59,50 +60,73 @@ test('the hero deck promotes a back card and its examples run from the displayed
         await expect(face).toHaveCSS('opacity', '1');
         await expect(face.locator('.home-demo-result > *').first()).toBeVisible();
     }
+    await expect(deck.locator('.home-demo-result script')).toHaveCount(0);
+    await expect(front.locator('.home-demo-attr')).toHaveText(['zui-on-click']);
+    await expect(deck.locator('[data-demo="dropdown"] .home-demo-attr')).toHaveText(['zui-create', 'zui-create-dropdown']);
     const initialHeight = await deck.evaluate(element => element.clientHeight);
-    const checklist = deck.locator('[data-demo="release-checklist"] .home-demo');
-    const readPreview = () => checklist.locator('.home-demo-preview').evaluate(element => ({
+    expect(initialHeight).toBe(await page.locator('.home-hero-copy').evaluate(element => element.clientHeight));
+    const previewHeights = await deck.locator('.home-demo-preview').evaluateAll(nodes => nodes.map(node => node.clientHeight));
+    expect(Math.max(...previewHeights)).toBeLessThanOrEqual(initialHeight / 2);
+
+    const form = deck.locator('[data-demo="form"]');
+    await form.locator('.home-demo-select').hover({position: {x: 12, y: 120}});
+    await expect(form).toHaveClass(/\bis-peeked\b/);
+    await expect(deck.locator('[data-demo="dropdown"]')).toHaveClass(/\bis-peeking\b/);
+    await expect(deck.locator('[data-demo="dtable"]')).not.toHaveClass(/\bis-peeking\b/);
+    await page.mouse.move(0, 0);
+    await expect(deck.locator('.is-peeking')).toHaveCount(0);
+
+    const table = deck.locator('[data-demo="dtable"]');
+    const readPreview = () => table.locator('.home-demo-preview').evaluate(element => ({
         width: element.clientWidth, height: element.clientHeight, text: element.textContent,
     }));
     const before = await readPreview();
-    await deck.getByRole('button', {name: '查看发布清单'}).click({position: {x: 12, y: 16}});
-    await expect(front).toHaveAttribute('data-demo', 'release-checklist');
+    await deck.getByRole('button', {name: '查看数据表格'}).click({position: {x: 12, y: 16}});
+    await expect(front).toHaveAttribute('data-demo', 'dtable');
+    await expect(table).toBeFocused();
+    await expect(deck.locator('[data-demo="message"]')).toHaveAttribute('data-depth', '3');
+    await expect(deck.locator('.is-shuffling')).toHaveCount(0);
     expect(await readPreview()).toEqual(before);
-    const finish = result.getByRole('button', {name: '完成检查'});
-    await expect(finish).toBeDisabled();
-    await result.getByRole('checkbox', {name: '校对文档'}).check();
-    await result.getByRole('checkbox', {name: '运行测试'}).check();
-    await finish.click();
-    await expect(page.locator('.messager').filter({hasText: '已通过发布检查'})).toBeVisible();
+    await expect(result.locator('.dtable')).toHaveCount(1);
+    await result.locator('.dtable-cell[data-row="2"][data-col="id"] .dtable-checkbox').click();
+    await expect(result.locator('.dtable-cell[data-row="2"].is-checked')).toHaveCount(3);
+    await expect(result.locator('.dtable-cell.is-checked')).toHaveCount(3);
 
-    await deck.getByRole('button', {name: '查看成员检索'}).press('Enter');
-    await expect(front).toHaveAttribute('data-demo', 'member-search');
-    const search = result.getByPlaceholder('搜索姓名或职能');
-    await search.fill('设计');
+    await deck.getByRole('button', {name: '查看表单'}).press('Enter');
+    await expect(front).toHaveAttribute('data-demo', 'form');
+    const readForm = () => result.locator('form').evaluate(element => Object.fromEntries(new FormData(element as HTMLFormElement)));
+    expect(await readForm()).toEqual({owner: 'linyue', date: '', hours: '', color: '#0ea5e9'});
+    const owner = result.locator('[zui-create="picker"]');
+    await expect(owner).toHaveAttribute('data-items', '#taskOwners');
+    await expect(result.locator('datalist#taskOwners option')).toHaveText(['林悦', '陈晨']);
+    await owner.locator('.picker').click();
+    await page.locator('.picker-menu').getByRole('link', {name: '陈晨', exact: true}).click();
+    const dateInput = result.locator('[zui-create="datePicker"] input[type="text"]');
+    await dateInput.click();
+    await page.getByRole('button', {name: '今天', exact: true}).click();
+    await expect(dateInput).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await result.locator('input[name="hours"]').fill('16');
+    await result.locator('[zui-create="colorPicker"] .color-picker').click();
+    await page.locator('.color-picker-pop.in').getByRole('button', {name: '#22c55e', exact: true}).click();
+    const expectedForm = {owner: 'chenchen', date: await dateInput.inputValue(), hours: '16', color: '#22c55e'};
+    await expect.poll(readForm).toEqual(expectedForm);
     expect(await deck.evaluate(element => element.clientHeight)).toBe(initialHeight);
-    await expect(result.getByText('陈晨', {exact: true})).toBeHidden();
-    await result.getByText('林悦', {exact: true}).click();
-    await expect(page.locator('.messager').filter({hasText: 'lin.yue@example.com'})).toBeVisible();
-    await search.fill('无匹配');
-    await expect(result.getByText('未找到成员', {exact: true})).toBeVisible();
 
-    await page.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
-    await deck.getByRole('button', {name: '查看评审预约'}).press('Space');
-    await expect(front).toHaveAttribute('data-demo', 'review-booking');
-    const date = result.getByRole('textbox', {name: '评审日期'});
-    const confirm = result.getByRole('button', {name: '确认预约'});
-    await confirm.click();
-    await expect(page.locator('.messager').filter({hasText: '请选择评审日期'})).toBeVisible();
-    await expect(page.locator('.messager').filter({hasText: '已预约'})).toHaveCount(0);
-    await expect(date).toBeFocused();
-    await page.locator('.date-picker-menu [data-date="2026-12-10"] button').click();
-    await expect(date).toHaveValue('2026-12-10');
-    await result.getByText('14:00', {exact: true}).click();
-    await expect(result.getByRole('radio', {name: '14:00'})).toBeChecked();
-    await confirm.click();
-    await expect(page.locator('.messager').filter({hasText: '已预约 2026-12-10 14:00'})).toBeVisible();
-    await deck.getByRole('button', {name: '查看发布清单'}).press('Enter');
-    await expect(finish).toBeEnabled();
+    await deck.getByRole('button', {name: '查看下拉菜单'}).press('Space');
+    await expect(front).toHaveAttribute('data-demo', 'dropdown');
+    await result.getByRole('button', {name: '文件操作'}).click();
+    await page.getByRole('link', {name: '编辑', exact: true}).click();
+    await expect(page.locator('.messager').filter({hasText: '已选择：编辑'})).toBeVisible();
+
+    await front.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(front).toHaveAttribute('data-demo', 'message');
+    await expect(front).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(front).toHaveAttribute('data-demo', 'form');
+    await expect.poll(readForm).toEqual(expectedForm);
+    await expect(deck.locator('.is-shuffling')).toHaveCount(0);
 });
 
 test('reduced-motion users can switch the deck and copy each complete HTML example', async ({page}) => {
@@ -111,7 +135,7 @@ test('reduced-motion users can switch the deck and copy each complete HTML examp
     await page.goto('./');
     const deck = page.locator('.home-demo-deck');
     const front = deck.locator('[data-depth="0"]');
-    for (const [title, slug] of [['发布清单', 'release-checklist'], ['成员检索', 'member-search'], ['评审预约', 'review-booking'], ['消息提示', 'message']]) {
+    for (const [title, slug] of [['数据表格', 'dtable'], ['表单', 'form'], ['下拉菜单', 'dropdown'], ['消息提示', 'message']]) {
         const source = readFileSync(`docs/_/.vitepress/theme/home-demo-examples/${slug}.html`, 'utf8').trimEnd();
         expect(source).not.toMatch(/zui\/zui\.(?:css|js)/);
         await deck.getByRole('button', {name: `查看${title}`}).press('Enter');
@@ -121,7 +145,7 @@ test('reduced-motion users can switch the deck and copy each complete HTML examp
         await front.getByRole('button', {name: /^复制/}).click();
         await expect.poll(() => page.evaluate(() => (window as unknown as {copyCalls: string[]}).copyCalls.at(-1))).toBe(source);
     }
-    await expect(front.getByRole('button', {name: '显示消息'})).toBeVisible();
+    await expect(front.getByRole('button', {name: '点击这里'})).toBeVisible();
 });
 
 test('install tabs switch by keyboard and copy the visible code', async ({page}) => {
