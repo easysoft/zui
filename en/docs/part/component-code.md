@@ -108,19 +108,12 @@ Below is a php file for example：
 &lt;/html&gt;</code></pre>
 </div>
 
-```html
-<!-- Add prettyprint CLASS for pre tag -->
-<pre class="prettyprint linenums">
-...
-</pre>
-```
+Place this example after the highlighted content, before the closing `</body>` tag. The script loads from the extracted distribution.
 
 ```html
-<!-- Call in prettyprint resources -->
-<script async src="lib/prettify/prettify.js"></script>
-```
-
-```js
-// After prettify.js, call  window.prettyPrint to initiate code highlighting.
-window.prettyPrint();
+<pre class="prettyprint linenums"><code>var total = 3;</code></pre>
+<script src="dist/lib/prettify/prettify.js"></script>
+<script>
+  window.prettyPrint();
+</script>
 ```

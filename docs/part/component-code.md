@@ -108,19 +108,12 @@ test();</code></pre>
 &lt;/html&gt;</code></pre>
 </div>
 
-```html
-<!-- 为 pre 增加 prettyprint CLASS -->
-<pre class="prettyprint linenums">
-...
-</pre>
-```
+将下面的示例放在页面末尾、`</body>` 之前，脚本从解压后的生产包中加载。
 
 ```html
-<!-- 引入 prettyprint 相关资源 -->
-<script async src="lib/prettify/prettify.js"></script>
-```
-
-```js
-// 页面导入 prettify.js 后调用 window.prettyPrint 方法来初始化代码高亮效果
-window.prettyPrint();
+<pre class="prettyprint linenums"><code>var total = 3;</code></pre>
+<script src="dist/lib/prettify/prettify.js"></script>
+<script>
+  window.prettyPrint();
+</script>
 ```
