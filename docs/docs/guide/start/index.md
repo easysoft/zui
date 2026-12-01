@@ -155,7 +155,7 @@
 
 ## 使用 CDN
 
-本站示例面向 ZUI 3.1.0，可直接使用[本站构建](#下载使用)。待 `zui@3.1.0` 发布到 npm 后，下列 CDN 地址可用于替换下载示例中的本地文件。
+将[下载示例](#下载使用)中的本地文件路径替换为下表中 ZUI 3.1.0 的 CDN 地址。JS、CSS 和图标资源应使用同一版本。
 
 | 资源 | jsDelivr | unpkg |
 | --- | --- | --- |
@@ -163,15 +163,15 @@
 | UMD | https://cdn.jsdelivr.net/npm/zui@3.1.0/dist/zui.js | https://unpkg.com/zui@3.1.0/dist/zui.js |
 | ESM | https://cdn.jsdelivr.net/npm/zui@3.1.0/dist/zui.esm.js | https://unpkg.com/zui@3.1.0/dist/zui.esm.js |
 
-本站下载构建可能包含尚未发布到 npm 的修复和组件；体验本站示例时优先使用本站下载包。不要混用不同版本的 JS、CSS 和图标资源。
-
 ## 使用 npm
 
-使用支持 ESM 和 CSS 导入的构建工具。当前可以从 ZUI 源码[构建 npm 候选包](/guide/customize/build.html#npm-候选包与发布)，然后在应用中安装生成的 `.tgz`。待公共 npm 仓库提供 3.1.0 后，可按版本号安装：
+在支持 ESM 和 CSS 导入的项目中安装 ZUI 3.1.0。
 
 ```sh
 npm install zui@3.1.0
 ```
+
+如需使用本地源码，可以[构建 npm 候选包](/guide/customize/build.html#npm-候选包与发布)，在项目中安装生成的 `.tgz` 文件。
 
 在页面准备好 `<nav id="npmNav"></nav>` 后，在入口模块中使用公开入口：
 
