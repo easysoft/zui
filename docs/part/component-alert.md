@@ -216,7 +216,7 @@ filter: xiaoxikuang xxk
 
 <div class="example example-alert-dismissable">
   <div class="alert alert-warning alert-dismissable">
-    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <button type="button" class="close" data-dismiss="alert" aria-label="关闭">×</button>
     <strong>注意!</strong> 看起来遇到一些问题。
     <p>您可以点击右上角的 <i class="icon-remove"></i> 来关闭这条消息。</p>
   </div>
@@ -224,7 +224,7 @@ filter: xiaoxikuang xxk
 
 ```html
 <div class="alert alert-warning alert-dismissable">
-  <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+  <button type="button" class="close" data-dismiss="alert" aria-label="关闭">×</button>
   <p>您可以点击右上角的 <i class="icon-remove"></i> 来关闭这条消息。</p>
 </div>
 ```

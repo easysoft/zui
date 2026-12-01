@@ -217,7 +217,7 @@ Use `.alert-dismissable` to close an alert.
 
 <div class="example example-alert-dismissable">
   <div class="alert alert-warning alert-dismissable">
-    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close">×</button>
     <strong>Warning!</strong> Something is not right.
     <p>Click <i class="icon-remove"></i> to close this alert.</p>
   </div>
@@ -225,7 +225,7 @@ Use `.alert-dismissable` to close an alert.
 
 ```html
 <div class="alert alert-warning alert-dismissable">
-  <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+  <button type="button" class="close" data-dismiss="alert" aria-label="Close">×</button>
   <p>Click <i class="icon-remove"></i> to close this alert.</p>
 </div>
 ```
