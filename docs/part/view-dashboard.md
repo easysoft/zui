@@ -444,10 +444,11 @@ $('#dashboard').dashboard(options)
 ```js
 // 定义所有面板的配置对象数组
 var data = [{
-    id: 'panel1',   // 面板编号
-    colWidth: '4',  // 栅格尺寸
-    url: ''         // 设定面板远程内容更新地址
-}, ...]
+    id: 'tickets',
+    colWidth: 6,
+    content: '<div class="panel-heading">待处理工单</div>' +
+             '<div class="panel-body">今天有 3 个工单需要分派。</div>'
+}];
 
 // 初始化
 $('#myDashboard').dashboard({data: data});
@@ -485,25 +486,25 @@ $('#myDashboard').dashboard({data: data});
 `afterPanelRemoved` 回调函数在面板被移除时调用，该回调函数包含一个参数 `id`，指示当前被移除的面板 ID。
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterPanelRemoved: function(id) {
         console.log('编号为', id, '的面板被移除。');
     }
-}
+});
 ```
 
 ### <span class="code">afterOrdered</span>
 
 `afterOrdered` 回调函数在面板被重新排列时调用，该回调函数包含一个参数 `newOrders`，指示被排序的面板顺序。
 
-`newOrders` 参数为一个对象，其属性名称为面板变化，其值为对应面板的显示顺序。
+`newOrders` 参数为一个对象，其属性名称为面板 ID，其值为对应面板的显示顺序。
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterOrdered: function(newOrders) {
         console.log('当前面板被重新排序，新的顺序为', newOrders);
     }
-}
+});
 ```
 
 ### <span class="code">onResize</span>
@@ -519,11 +520,11 @@ $('#myDashboard').dashboard{
 通过在回调函数内调用 `e.revert()` 可以撤销栅格变更操作，也可以在回调函数内返回 `false` 来实现撤销操作。
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     onResize: function(e) {
         console.log('当前面板栅格大小被更改为', e.grid);
     }
-}
+});
 ```
 
 ## 操作按钮
@@ -584,11 +585,11 @@ $('#myDashboard').dashboard{
  - `e.data`：从远处获取到的用于更新面板的内容。
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterRefresh: function(e) {
-        console.log('从远程更新的结果为', e.true);
+        console.log('从远程更新的结果为', e.result);
     }
-}
+});
 ```
 
 ### 手动执行远程更新请求

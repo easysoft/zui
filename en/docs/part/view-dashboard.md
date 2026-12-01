@@ -444,10 +444,11 @@ Initialize the dashboard and specify `data` option to dynamically generate HTML 
 ```js
 // Define an array of configuration objects for all panels
 var data = [{
-    id: 'panel1',   // Panel number
-    colWidth: '4',  // Grid size
-    url: ''         // Set panel remote content update url
-}, ...]
+    id: 'tickets',
+    colWidth: 6,
+    content: '<div class="panel-heading">Open tickets</div>' +
+             '<div class="panel-body">Three tickets need an assignee today.</div>'
+}];
 
 // Initialization
 $('#myDashboard').dashboard({data: data});
@@ -485,25 +486,25 @@ Specify `afterPanelRemoved`, `afterOrdered`, `onResize` callback functions to sa
 `afterPanelRemoved` callback function is called when the panel is removed. The callback function contains a parameter `id` which indicates the ID of the panel removed.
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterPanelRemoved: function(id) {
         console.log('ID', id, 'Panel is removed.');
     }
-}
+});
 ```
 
 ### <span class="code">afterOrdered</span>
 
 `afterOrdered` callback function is called when the panel is rearranged. It contains a parameter `newOrders` which indicates the order of the sorted panels.
 
-`newOrders` parameter is an object. Its attribute name is a panel change. Its value is the display order of the corresponding panel.
+`newOrders` parameter is an object. Each key is a panel ID. Its value is the display order of the corresponding panel.
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterOrdered: function(newOrders) {
         console.log('The current panel is reordered. The new order is ', newOrders);
     }
-}
+});
 ```
 
 ### <span class="code">onResize</span>
@@ -519,11 +520,11 @@ $('#myDashboard').dashboard{
 Call `e.revert()` in a callback function to undo grid change action. Return `false` in the callback function can also undo the action.
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     onResize: function(e) {
         console.log('The current panel size is changed to ', e.grid);
     }
-}
+});
 ```
 
 ## Action buttons
@@ -584,11 +585,11 @@ Specify `afterRefresh` callback function to track remote update actions. The cal
  - `e.data`: Content obtained from a remote to update the panel.
 
 ```js
-$('#myDashboard').dashboard{
+$('#myDashboard').dashboard({
     afterRefresh: function(e) {
-        console.log('The result of the remote updated is ', e.true);
+        console.log('The result of the remote updated is ', e.result);
     }
-}
+});
 ```
 
 ### Manually remote update requests
