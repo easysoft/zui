@@ -160,9 +160,6 @@
         else {
             return console.error && console.error('Unknown form type for picker.');
         }
-        if (options.inheritFormItemClasses) {
-            $container.addClass($formItem.attr('class'));
-        }
         that.formType = formType;
         that.$formItem = $formItem.removeClass('picker').hide();
         that.selfFormItem = $formItem.is(that.$);
@@ -195,6 +192,9 @@
             $container = that.$;
         } else {
             $container = $('<div class="picker" />').insertAfter(that.$);
+        }
+        if (options.inheritFormItemClasses) {
+            $container.addClass($formItem.attr('class'));
         }
         $container.addClass('picker').toggleClass('picker-multi', multi).toggleClass('picker-single', !multi);
         if (options.width) $container.width(options.width);

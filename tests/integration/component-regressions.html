@@ -12,6 +12,7 @@
   <script src="../../assets/jquery.js"></script>
   <script src="../../dist/js/zui.js"></script>
   <script src="../../dist/lib/calendar/zui.calendar.js"></script>
+  <script src="../../dist/lib/picker/zui.picker.js"></script>
   <script>
     function assert(condition, message) {
         if (!condition) throw new Error(message);
@@ -170,6 +171,22 @@
         assert($pager.find('.pager-label strong').text() === '3', 'built-in total pages');
         $pager.data('zui.pager').set({recTotal: 40});
         assert($pager.find('.pager-label strong').text() === '4', 'built-in item updates on render');
+    });
+
+    test('Picker inherits form classes and synchronizes selection', function() {
+        var $form = $('<form>');
+        var $select = $('<select class="form-control assignee"><option value="a">A</option><option value="b">B</option></select>').appendTo($form);
+        var picker = $select.picker({inheritFormItemClasses: true}).data('zui.picker');
+        var $container = $select.next('.picker');
+        assert($container.hasClass('form-control') && $container.hasClass('assignee'), 'generated container inherits both classes');
+        var changes = [];
+        $select.on('change', function(e, change) { changes.push(change); });
+        picker.select('b');
+        assert($container.find('.picker-selection-text').text() === 'B' && $select.val() === 'b', 'displayed text and form value');
+        assert(changes.length === 1 && changes[0].oldValue === 'a' && changes[0].value === 'b', 'one selection change');
+
+        var $wrapper = $('<div class="picker"><input type="hidden" class="owner"></div>').picker({inheritFormItemClasses: true});
+        assert($wrapper.hasClass('owner'), 'existing container inherits the form class');
     });
   </script>
 </body>

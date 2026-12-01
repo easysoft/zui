@@ -34,7 +34,7 @@ $('.pager').pager({
 
 ## Picker 继承表单控件样式
 
-加载独立 Picker 后，在 `<select id="assignee" class="form-control"><option>A</option></select>` 上调用 `$('#assignee').picker({inheritFormItemClasses: true})`。预期生成的选择器保留 `form-control`，实际在初始化时抛出读取 `addClass` 的异常。`src/js/picker.js` 在创建 `$container` 前就尝试向它添加样式类。
+* [x] 加载独立 Picker 后，在 `<select id="assignee" class="form-control"><option>A</option></select>` 上调用 `$('#assignee').picker({inheritFormItemClasses: true})`。预期生成的选择器保留 `form-control`，实际在初始化时抛出读取 `addClass` 的异常。`src/js/picker.js` 在创建 `$container` 前就尝试向它添加样式类。
 
 ## ColorPicker 实例的读取
 
