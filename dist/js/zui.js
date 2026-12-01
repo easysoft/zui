@@ -1,8 +1,8 @@
 /*!
- * ZUI: Standard edition - v1.10.0 - 2024-06-17
+ * ZUI: Standard edition - v1.10.0 - 2026-12-01
  * http://openzui.com
  * GitHub: https://github.com/easysoft/zui.git 
- * Copyright (c) 2024 cnezsoft.com; Licensed MIT
+ * Copyright (c) 2026 cnezsoft.com; Licensed MIT
  */
 
 /*! Some code copy from Bootstrap v3.0.0 by @fat and @mdo. (Copyright 2013 Twitter, Inc. Licensed under http://www.apache.org/licenses/)*/
@@ -2258,6 +2258,10 @@
                     height = elem.height(),
                     data = $.data(this, str_data);
 
+                if (!data) {
+                    return;
+                }
+
                 // If element size has changed since the last time, update the element
                 // data store and trigger the 'resize' event.
                 if(width !== data.w || height !== data.h) {
@@ -4311,7 +4315,13 @@
         } else if(!$('body').hasClass('modal-open') && !$('.modal.in').length) {
             // check if current page is as modal iframe
             if ($('body').hasClass('body-modal')) {
-                window.parent.$.zui.closeModal(originModal, callback, redirect);
+                // Support for closing zui3 modal.
+                var parent = window.parent;
+                if (parent.zui && parent.zui.Modal) {
+                    parent.zui.Modal.hide(window.frameElement);
+                } else {
+                    parent.$.zui.closeModal(originModal, callback, redirect);
+                }
             }
         }
     };
