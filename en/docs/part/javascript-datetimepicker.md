@@ -36,7 +36,6 @@ You need to call the initialization function on `<input>`, and customize the dat
 // Select date only
 $(".form-date").datetimepicker(
 {
-    language:  "zh-CN",
     weekStart: 1,
     todayBtn:  1,
     autoclose: 1,
@@ -61,7 +60,6 @@ $(".form-date").datetimepicker(
 ```js
 // select time
 $(".form-time").datetimepicker({
-    language:  "zh-CN",
     weekStart: 1,
     todayBtn:  1,
     autoclose: 1,
@@ -190,7 +188,6 @@ $(".form-datetime").datetimepicker(
 // Select date only
 $(".form-date").datetimepicker(
 {
-    language:  "zh-CN",
     weekStart: 1,
     todayBtn:  1,
     autoclose: 1,
@@ -213,7 +210,6 @@ $(".form-date").datetimepicker(
 ```js
 // select time
 $(".form-time").datetimepicker({
-    language:  "zh-CN",
     weekStart: 1,
     todayBtn:  1,
     autoclose: 1,
@@ -248,7 +244,6 @@ function afterPageLoad() {
                 format: 'yyyy-mm-dd hh:ii'
             });
             $('#pageBody .form-date').datetimepicker({
-                language:  'zh-CN',
                 weekStart: 1,
                 todayBtn:  1,
                 autoclose: 1,
@@ -259,7 +254,6 @@ function afterPageLoad() {
                 format: 'yyyy-mm-dd'
             });
             $('#pageBody .form-time').datetimepicker({
-                language:  'zh-CN',
                 weekStart: 1,
                 todayBtn:  1,
                 autoclose: 1,
