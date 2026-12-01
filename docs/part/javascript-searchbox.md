@@ -1,6 +1,6 @@
 # 搜索框
 
-搜索框基于[输入框](#component/input-control)提供的 `.search-box` 外观开发了 JavaScript 增强功能，包括清除搜索按钮、延时监听搜索框文本更改事件等。
+搜索框基于[输入框](#component/inputcontrol)提供的 `.search-box` 外观开发了 JavaScript 增强功能，包括清除搜索按钮、延时监听搜索框文本更改事件等。
 
 ## 示例
 

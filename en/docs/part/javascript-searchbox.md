@@ -1,6 +1,6 @@
 # Search box
 
-Search box is  based on `.search-box` of [Input box](#component/input-control) with enhanced JavaScript, including clear search button, delayed listening to text in the search box, etc.
+Search box is  based on `.search-box` of [Input box](#component/inputcontrol) with enhanced JavaScript, including clear search button, delayed listening to text in the search box, etc.
 
 ## Example
 

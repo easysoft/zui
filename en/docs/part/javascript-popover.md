@@ -371,7 +371,7 @@ The following events are triggered when the popover is displayed or hidden.
 
 ### Tips
 
-*   Popovers depend on [Tooltip plugin](#javascript/tooltips), so the tooltip plugin has to be loaded first.
+*   Popovers depend on [Tooltip plugin](#javascript/tooltip), so the tooltip plugin has to be loaded first.
 *   Popovers used in button groups and input box groups require extra settings. When the popover is used with `.btn-group` and `.input-group`, `container: 'body'` option has to be specified(refer to the documentation below) to avoid unwanted side effects, e.g. when the popup is displayed, the page elements that work with it may become wider or rounded.
 *   When using popovers on page elements that are forbidden, add an extra element to wrap them up. When adding a popover to `disabled` and `.disabled`, embed the page element of the added popover in `<div>`. Then apply a popover in this `<div>`.
 
