@@ -566,31 +566,19 @@
         }
     };
 
-    Picker.prototype.reselect = function() {
-        var that = this;
-        var history = that.history;
-        var index = that.historyIndex;
-        if (index >= 0 && index < history.length - 1) {
-            index = index + 1;
-            that.historyIndex = index;
-            that.setValue(history[index], false, false, true);
-            that.renderOptionsList();
+    function restoreHistory(picker, index) {
+        if (index >= 0 && index < picker.history.length) {
+            var value = picker.history[index];
+            picker.setValue(Array.isArray(value) ? value.slice() : value, false, false, true, index);
         }
+    }
+
+    Picker.prototype.reselect = function() {
+        restoreHistory(this, this.historyIndex + 1);
     };
 
     Picker.prototype.undo = function() {
-        var that = this;
-        var history = that.history;
-        var index = that.historyIndex;
-        if (index === -1) {
-            index = history.length - 1;
-        }
-        if (history.length > 0 && index > 0 && index < history.length) {
-            index = index - 1;
-            that.historyIndex = index;
-            that.setValue(history[index], false, false, true);
-            that.renderOptionsList();
-        }
+        restoreHistory(this, this.historyIndex - 1);
     };
 
     Picker.prototype.updateMessage = function(message, type, skipLayout) {
@@ -960,13 +948,8 @@
         if (!that.options.history || !that.$actions) {
             return;
         }
-        var historyIndex = that.historyIndex;
-        var historyLenght = that.history.length;
-        if(historyIndex === -1) {
-            historyIndex = historyLenght - 1;
-        }
-        var reselectEnabled = historyIndex >= 0 && historyIndex < historyLenght - 1;
-        var undoEnabled = historyLenght > 0 && historyIndex > 0 && historyIndex < historyLenght;
+        var reselectEnabled = that.historyIndex < that.history.length - 1;
+        var undoEnabled = that.historyIndex > 0;
         that.$actions.find('[data-type="reselect"]').attr('disabled', reselectEnabled ? null : 'disabled');
         that.$actions.find('[data-type="undo"]').attr('disabled', undoEnabled ? null : 'disabled');
     };
@@ -1439,7 +1422,7 @@
         }
     };
 
-    Picker.prototype.setValue = function(value, silent, skipRenderSelections, skipHistory) {
+    Picker.prototype.setValue = function(value, silent, skipRenderSelections, skipHistory, restoreIndex) {
         var that = this;
         var options = that.options;
         var needTriggerChange;
@@ -1493,25 +1476,17 @@
         if (isMulti) {
             that.valueSet = null;
 
-            if(options.history && !skipHistory) {
+            if (restoreIndex !== undefined) {
+                that.historyIndex = restoreIndex;
+            } else if (options.history && !skipHistory && (needTriggerChange || !that.history.length)) {
                 var history = that.history;
-                var historyIndex = that.historyIndex;
-                var maxHistory = typeof options.history === 'number' ? options.history : 100;
-                if(history.length) {
-                    if (historyIndex >= 0 && historyIndex < history.length) {
-                        history = history.slice(0, historyIndex);
-                    }
-                    if(needTriggerChange) {
-                        history.push(value);
-                        that.historyIndex = -1;
-                        if(history.length > maxHistory) {
-                            history.shift();
-                        }
-                    }
-                } else {
-                    history.push(value);
-                    that.historyIndex = -1;
+                var maxHistory = typeof options.history === 'number' ? Math.max(1, options.history) : 100;
+                history.length = that.historyIndex + 1;
+                history.push(Array.isArray(value) ? value.slice() : value);
+                if (history.length > maxHistory) {
+                    history.shift();
                 }
+                that.historyIndex = history.length - 1;
             }
         }
 
