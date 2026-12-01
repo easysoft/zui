@@ -1399,65 +1399,30 @@
         }
     };
 
+    function addNode(mindmap, asSibling) {
+        if (!mindmap.isActive) return;
+        var active = mindmap.getNodeData(mindmap.activedNode.data('id'));
+        if (!active) return;
+
+        var parent = asSibling && active.type !== 'root' ? mindmap.getNodeData(active.parent) : active;
+        var newNode = mindmap.createDefaultNodeData(parent);
+        if (!mindmap.callEvent('beforeAdd', {node: parent, newNode: newNode})) return;
+
+        mindmap.update({action: 'add', data: parent, newData: newNode});
+        mindmap.clearNodeStatus();
+        var $newNode = mindmap.getNode(newNode.id);
+        mindmap.activeNode($newNode);
+        mindmap.focusNode($newNode, true);
+
+        mindmap.callEvent('afterAdd', {node: parent, newNode: newNode});
+    }
+
     Mindmap.prototype.addBrotherNode = function() {
-        if(this.isActive) {
-            var node = this.getNodeData(this.activedNode.data('id'));
-            if(node) {
-                var parent = node.type === 'root' ? node : this.getNodeData(node.parent);
-                var newNode = this.createDefaultNodeData(parent);
-
-                if(!this.callEvent('beforeAdd', {
-                        node: parent,
-                        newNode: newNode
-                    })) return;
-
-                this.update({
-                    action: 'add',
-                    data: parent,
-                    newData: newNode
-                });
-
-                this.clearNodeStatus();
-                var $newNode = this.getNode(newNode.id);
-                this.activeNode($newNode);
-                this.focusNode($newNode, true);
-
-                this.callEvent('afterAdd', {
-                    node: parent,
-                    newNode: newNode
-                });
-            }
-        }
+        addNode(this, true);
     };
 
     Mindmap.prototype.addChildNode = function() {
-        if(this.isActive) {
-            var node = this.getNodeData(this.activedNode.data('id'));
-            if(node) {
-                var newNode = this.createDefaultNodeData(node);
-
-                if(!this.callEvent('beforeAdd', {
-                        node: node,
-                        newNode: newNode
-                    })) return;
-
-                this.update({
-                    action: 'add',
-                    data: node,
-                    newData: newNode
-                });
-
-                this.clearNodeStatus();
-                var $newNode = this.getNode(newNode.id);
-                this.activeNode($newNode);
-                this.focusNode($newNode, true);
-
-                this.callEvent('afterAdd', {
-                    node: node,
-                    newNode: newNode
-                });
-            }
-        }
+        addNode(this, false);
     };
 
     Mindmap.prototype.deleteNode = function() {
