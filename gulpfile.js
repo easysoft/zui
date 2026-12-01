@@ -53,28 +53,30 @@ function fixPipe(stream) {
     };
     return stream;
 }
-// try load zui.templates.json and merge into zui.
-try {
-    extend(true, zui, require('./zui.templates.json'));
-} catch (e) { }
-
-// try load zui.custom.json and merge into zui.
-try {
-    var zuiCustom = require('./zui.custom.json');
-    if (zuiCustom) extend(true, zui, zuiCustom);
-} catch (e) { }
-
-// try load specific config from file by process argument
-const configFileArg = process.argv[4];
-if (configFileArg && configFileArg.startsWith('--config=')) {
-    let configFile = configFileArg.substring('--config='.length);
-    if (configFile) {
-        try {
-            const zuiCustom = require(configFile.replace('~t/', './templates/'));
-            if (zuiCustom) extend(true, zui, zuiCustom);
-        } catch (e) { }
+function mergeConfig(file) {
+    var overlay;
+    try {
+        overlay = require(file);
+    } catch (error) {
+        throw new Error('Cannot load ZUI config "' + file + '" (' + (error.code || error.name) + ')');
     }
+    if (overlay) extend(true, zui, overlay);
 }
+
+['./zui.templates.json', './zui.custom.json'].forEach(function (file) {
+    if (fs.existsSync(__dirname + '/' + file)) mergeConfig(file);
+});
+
+var taskArgs = [];
+process.argv.slice(2).forEach(function (arg) {
+    if (arg.indexOf('--config=') === 0) {
+        var file = arg.slice('--config='.length);
+        if (!file) throw new Error('Expected a module path after --config=');
+        mergeConfig(file.replace('~t/', './templates/'));
+    } else {
+        taskArgs.push(arg);
+    }
+});
 
 var today = moment();
 var lib = zui.lib,
@@ -435,10 +437,10 @@ function buildBundle(name, callback, type) {
 }
 
 gulp.task('build', function (callback) {
-    var name = process.argv[3] || 'dist';
+    var name = taskArgs[1] || 'dist';
     if (name && name[0] === '-') name = name.substr(1);
     if (name === 'lib') name = 'seperate';
-    var type = process.argv.length > 4 ? process.argv[4] : false;
+    var type = taskArgs[2];
     if (type && (type === '-js' || type === '-less' || type === '-source')) type = type.substr(1);
     else type = null;
     console.log('  BEGIN >> ' + (' Build ' + name.bold + ' ').inverse);
@@ -477,7 +479,7 @@ function startWatchSrc(name, callback) {
 }
 
 gulp.task('watch', function (callback) {
-    var name = process.argv[3] || 'dist';
+    var name = taskArgs[1] || 'dist';
     if (name && name[0] === '-') name = name.substr(1);
     startWatchSrc(name);
 });

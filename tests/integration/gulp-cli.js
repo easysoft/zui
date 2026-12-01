@@ -6,16 +6,19 @@ var path = require('path');
 var spawnSync = require('child_process').spawnSync;
 var temp = fs.mkdtempSync(path.join(os.tmpdir(), 'zui-gulp-'));
 
-function run(target) {
-    var result = spawnSync(process.execPath, [require.resolve('gulp/bin/gulp'), 'build', '-' + target,
-        '--config=' + path.join(temp, 'fixture.json')], {cwd: temp, encoding: 'utf8', timeout: 30000});
+function run(target, options) {
+    var args = [require.resolve('gulp/bin/gulp'), 'build', '-' + target].concat(options || ['--config=./fixture.json']);
+    var result = spawnSync(process.execPath, args, {cwd: temp, encoding: 'utf8', timeout: 30000});
     if (result.error) throw result.error;
     return {status: result.status, output: result.stdout + result.stderr};
 }
 
 try {
     fs.symlinkSync(path.resolve(__dirname, '../../node_modules'), path.join(temp, 'node_modules'), 'junction');
-    fs.writeFileSync(path.join(temp, 'gulpfile.js'), 'require(' + JSON.stringify(require.resolve('../../gulpfile')) + ')');
+    fs.mkdirSync(path.join(temp, 'tools'));
+    ['gulpfile.js', 'tools/build-sources.js', 'package.json', 'zui.json'].forEach(function (file) {
+        fs.copyFileSync(path.resolve(__dirname, '../..', file), path.join(temp, file));
+    });
     fs.writeFileSync(path.join(temp, 'fixture.js'), 'var answer = 42;');
     fs.writeFileSync(path.join(temp, 'fixture.json'), JSON.stringify({
         lib: {fixture: {src: {js: ['fixture.js']}}},
@@ -27,6 +30,12 @@ try {
     assert(ok.output.indexOf("Finished 'build'") !== -1, ok.output);
     assert(fs.existsSync(path.join(temp, 'dist/lib/fixture/zui.fixture.min.js')));
 
+    fs.mkdirSync(path.join(temp, 'templates'));
+    fs.writeFileSync(path.join(temp, 'templates/overlay.js'), "module.exports = require('../fixture.json');");
+    var typed = run('group', ['-js', '--config=~t/overlay']);
+    assert.strictEqual(typed.status, 0, typed.output);
+    assert(typed.output.indexOf("Finished 'build'") !== -1, typed.output);
+
     fs.writeFileSync(path.join(temp, 'fixture.js'), 'var = ;');
     var broken = run('group');
     assert.strictEqual(broken.status, 1, broken.output);
@@ -36,6 +45,20 @@ try {
     var unknown = run('missing');
     assert.strictEqual(unknown.status, 1, unknown.output);
     assert(unknown.output.indexOf('Unknown build: missing') !== -1, unknown.output);
+
+    var marker = path.join(temp, 'dist', 'keep');
+    fs.writeFileSync(marker, 'existing distribution');
+    var missingConfig = run('dist', ['--config=./missing.json']);
+    assert.strictEqual(missingConfig.status, 1, missingConfig.output);
+    assert(missingConfig.output.indexOf('Cannot load ZUI config "./missing.json"') !== -1, missingConfig.output);
+    assert(fs.existsSync(marker));
+
+    fs.writeFileSync(path.join(temp, 'zui.custom.json'), 'invalid-content-marker');
+    var invalidConfig = run('dist', []);
+    assert.strictEqual(invalidConfig.status, 1, invalidConfig.output);
+    assert(invalidConfig.output.indexOf('Cannot load ZUI config "./zui.custom.json"') !== -1, invalidConfig.output);
+    assert(invalidConfig.output.indexOf('invalid-content-marker') === -1, invalidConfig.output);
+    assert(fs.existsSync(marker));
 } finally {
     require('del').sync(temp, {force: true});
 }
