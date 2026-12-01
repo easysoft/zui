@@ -11,14 +11,36 @@
 </head>
 
 <body style="padding: 20px">
-  <ul id="pager" class="pager" data-page="2" data-rec-total="123">
-  </ul>
+  <h1>组件示例目录</h1>
+  <ul id="examples"></ul>
+  <nav aria-label="示例分页">
+    <ul id="pager" class="pager"></ul>
+  </nav>
 
 <script src="../../assets/jquery.js"></script>
 <script src="../../dist/js/zui.js"></script>
 <script>
 $(function() {
-    $('#pager').pager();
+    var examples = [
+        {title: '任务网格', url: 'datagrid.html'},
+        {title: '远程数据网格', url: 'remote-datagrid.html'},
+        {title: '右键菜单', url: 'contextmenu.html'},
+        {title: '步骤查看器', url: 'guide-viewer.html'},
+        {title: '富文本编辑器', url: 'kindeditor.html'}
+    ];
+
+    $('#pager').pager({
+        recTotal: examples.length,
+        recPerPage: 2,
+        elements: ['prev_icon', 'pages', 'next_icon'],
+        onRender: function(state) {
+            var $list = $('#examples').empty();
+            $.each(examples.slice(state.skip, state.end), function(index, example) {
+                var $link = $('<a>').attr('href', example.url).text(example.title);
+                $('<li>').append($link).appendTo($list);
+            });
+        }
+    });
 });
 </script>
 </body>

@@ -11,14 +11,36 @@
 </head>
 
 <body style="padding: 20px">
-  <ul id="pager" class="pager" data-page="2" data-rec-total="123">
-  </ul>
+  <h1>Component example directory</h1>
+  <ul id="examples"></ul>
+  <nav aria-label="Example pages">
+    <ul id="pager" class="pager"></ul>
+  </nav>
 
 <script src="../../../assets/jquery.js"></script>
 <script src="../../../dist/js/zui.js"></script>
 <script>
 $(function() {
-    $('#pager').pager();
+    var examples = [
+        {title: 'Task grid', url: 'datagrid.html'},
+        {title: 'Remote data grid', url: 'remote-datagrid.html'},
+        {title: 'Context menu', url: 'contextmenu.html'},
+        {title: 'Step viewer', url: 'guide-viewer.html'},
+        {title: 'Rich text editor', url: 'kindeditor.html'}
+    ];
+
+    $('#pager').pager({
+        recTotal: examples.length,
+        recPerPage: 2,
+        elements: ['prev_icon', 'pages', 'next_icon'],
+        onRender: function(state) {
+            var $list = $('#examples').empty();
+            $.each(examples.slice(state.skip, state.end), function(index, example) {
+                var $link = $('<a>').attr('href', example.url).text(example.title);
+                $('<li>').append($link).appendTo($list);
+            });
+        }
+    });
 });
 </script>
 </body>
