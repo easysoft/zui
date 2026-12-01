@@ -10,17 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  modern:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm --prefix tools/builder ci --no-audit
-      - run: npm run build -- picker
-      - run: node tests/integration/distribution.js
-
   contracts:
     runs-on: ubuntu-22.04
     steps:
@@ -33,9 +22,27 @@ jobs:
       - run: npm run test:gulp
       - run: ./node_modules/.bin/gulp dist
       - run: ./node_modules/.bin/gulp doc
-      - run: node tests/integration/distribution.js
       - run: npm ci --ignore-scripts --no-audit
         working-directory: template
       - run: npm run build
         working-directory: template
       - run: node tests/integration/template-editor.js
+      - name: Save the legacy outputs for comparison
+        run: |
+          legacy="$RUNNER_TEMP/zui-legacy"
+          mkdir -p "$legacy/docs" "$legacy/en/docs" "$legacy/src/js"
+          mv dist "$legacy/"
+          mv docs/css docs/js docs/icons.json docs/*.min.json "$legacy/docs/"
+          if test -d docs/fonts; then mv docs/fonts "$legacy/docs/"; fi
+          mv en/docs/*.min.json "$legacy/en/docs/"
+          mv src/js/colorset.js "$legacy/src/js/"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm --prefix tools/builder ci --no-audit
+      - run: npm run build -- picker
+      - run: node tests/integration/compare-builds.cjs "$RUNNER_TEMP/zui-legacy" . picker
+      - run: npm run build -- dist
+      - run: npm run build -- doc
+      - run: node tests/integration/compare-builds.cjs "$RUNNER_TEMP/zui-legacy" .
+      - run: node tests/integration/distribution.js

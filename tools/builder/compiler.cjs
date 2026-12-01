@@ -23,6 +23,8 @@ function scriptFiles(root, patterns) {
 function compileScripts(root, patterns, babel, generated) {
     const scripts = [];
     for (const filename of scriptFiles(root, patterns)) {
+        // gulp.src omits unmatched paths, including optional files in local overlays.
+        if (!generated.has(filename) && !fs.statSync(filename, {throwIfNoEntry: false})?.isFile()) continue;
         const input = generated.get(filename) ?? fs.readFileSync(filename);
         let code = input.toString().replace(/^\uFEFF/, '');
         if (babel) {
@@ -34,7 +36,7 @@ function compileScripts(root, patterns, babel, generated) {
         }
         scripts.push(code);
     }
-    return scripts.join('\n');
+    return scripts;
 }
 
 async function renderLess(root, build, files) {
@@ -54,14 +56,42 @@ function colorsetScript(css) {
         .replace('\n\n', '\n');
 }
 
+function minifyCss(css) {
+    // The Gulp minifier emitted the IE6–9 suffix for the narrower IE8–9 hack.
+    // Preserve the published behavior of minified files while leaving regular CSS intact.
+    if (css.includes('\\0')) {
+        const sheet = require('postcss').parse(css);
+        sheet.walkDecls(declaration => {
+            declaration.value = declaration.value.replace(/\\0$/, '\\9');
+        });
+        css = sheet.toString();
+    }
+    const CleanCSS = require('clean-css');
+    const result = new CleanCSS({
+        compatibility: 'ie8',
+        level: {
+            1: {
+                specialComments: 'all',
+                roundingPrecision: 'px=2',
+                transform: (property, value) => value.replace(/^url\(([^"'()\s]+)\s+\)$/i, 'url($1)')
+            },
+            2: false
+        },
+        rebase: false
+    }).minify(css);
+    if (result.errors.length) throw new Error(result.errors.join('\n'));
+    return result.styles;
+}
+
 async function compile({root, name, build, source, banner, generated = new Map()}) {
     const files = new Map();
     function output(type, suffix, content) {
         files.set(path.resolve(root, build.dest, build.subdirectories ? type : '', build.filename + suffix), content);
     }
 
-    if (source.js.length) {
-        const js = banner + compileScripts(root, source.js, build.babel, generated);
+    const scripts = compileScripts(root, source.js, build.babel, generated);
+    if (scripts.length) {
+        const js = banner + scripts.join('\n');
         output('js', '.js', js);
         const minified = require('uglify-js').minify(js, {
             fromString: true,
@@ -81,14 +111,7 @@ async function compile({root, name, build, source, banner, generated = new Map()
             const config = Comb.getCustomConfig(Comb.getCustomConfigPath(path.join(root, '.csscomb.json')));
             const formatted = banner + new Comb(config || 'csscomb').processString(prefixed.css, {syntax: 'css', filename});
             output('css', '.css', formatted);
-            const CleanCSS = require('clean-css');
-            const result = new CleanCSS({
-                compatibility: 'ie8',
-                level: {1: {specialComments: 'all'}, 2: false},
-                rebase: false
-            }).minify(formatted);
-            if (result.errors.length) throw new Error(result.errors.join('\n'));
-            output('css', '.min.css', result.styles);
+            output('css', '.min.css', minifyCss(formatted));
         }
     }
     return files;
