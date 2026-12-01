@@ -26,8 +26,14 @@ function checkPage(page, uid, ids) {
         if (typeof selector !== 'string') return selector;
         if (!fields[selector]) {
             var data = {};
+            var id = selector.slice(1) || undefined;
             fields[selector] = {
-                attr: function (key) { if (key === 'id') return selector.slice(1); },
+                attr: function (key, value) {
+                    if (key === 'id') {
+                        if (arguments.length > 1) id = value;
+                        return id;
+                    }
+                },
                 data: function (key, value) {
                     if (!key) return data;
                     if (arguments.length > 1) data[key] = value;
@@ -40,6 +46,8 @@ function checkPage(page, uid, ids) {
     }
     $.fn = {};
     $.extend = Object.assign;
+    $.zui = {uuid: function () { return 42; }};
+    $.grep = function (values, predicate) { return values.filter(predicate); };
     $.isFunction = function (value) { return typeof value === 'function'; };
     $.each = function (values, callback) { values.forEach(function (v, i) { callback(i, v); }); };
 
@@ -74,6 +82,20 @@ function checkPage(page, uid, ids) {
     extra.data('tools', 'fullTools');
     assert.strictEqual($.fn.kindeditor.call(extra, {tools: 'bugTools'}), extra);
     assert(!extra.data('keditor').options.items.includes('table'));
+    var anonymous = $('#');
+    $.fn.kindeditor.call(anonymous);
+    assert.strictEqual(anonymous.attr('id'), 'kindeditor-42');
+    assert.strictEqual(created[created.length - 1], '#kindeditor-42');
+    assert.strictEqual(anonymous.data('keditor'), host.window.editor['kindeditor-42']);
+
+    var normalToolbar = host.window.editor[ids[0]].options.items;
+    host.config.onlybody = 'yes';
+    $.fn.kindeditor.call($('#dialog'));
+    assert.deepStrictEqual(Array.from(host.window.editor.dialog.options.items),
+        Array.from(normalToolbar).filter(function (tool) { return tool !== 'fullscreen'; }));
+    assert(normalToolbar.includes('fullscreen'));
+    host.config.onlybody = 'no';
+
     $.fn.kindeditor.call($('#broken'));
     assert.strictEqual(host.window.editor.broken, undefined);
 }

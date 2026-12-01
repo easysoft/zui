@@ -59,22 +59,20 @@ export default function installKindeditor(editorIds, uploadUid) {
     // Init kindeditor
     const setKindeditor = function(element, options) {
         const $editor = $(element);
-        const editorID = $editor.attr('id');
+        let editorID = $editor.attr('id');
         options = $.extend({}, editorDefaults, $editor.data(), options);
         if(editorID === undefined) {
             editorID = 'kindeditor-' + $.zui.uuid();
             $editor.attr('id', editorID);
         }
 
-        const editorTool = editorToolsMap[options.tools || 'simpleTools'] || simpleTools;
+        let editorTool = editorToolsMap[options.tools || 'simpleTools'] || simpleTools;
 
         /* Remove fullscreen in modal. */
         if(config.onlybody == 'yes') {
-            const newEditorTool = new Array();
-            for(i in editorTool) {
-                if(editorTool[i] != 'fullscreen') newEditorTool.push(editorTool[i]);
-            }
-            editorTool = newEditorTool;
+            editorTool = $.grep(editorTool, function(tool) {
+                return tool !== 'fullscreen';
+            });
         }
 
         $.extend(options, {
