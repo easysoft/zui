@@ -572,11 +572,10 @@
         } else if (typeof data === 'string') {
             dataSource.remote = data;
         }
-        if (dataSource.cache === true || dataSource.cache === undefined) {
-            dataSource.cache = [];
-            dataSource.cacheSize = 1;
-        } else if (typeof dataSource.cache === 'number') {
-            dataSource.cacheSize = dataSource.cache;
+        var cache = dataSource.cache;
+        if (cache === undefined || cache === true || typeof cache === 'number') {
+            var capacity = typeof cache === 'number' ? cache : dataSource.cacheSize;
+            dataSource.cacheSize = typeof capacity === 'number' && !isNaN(capacity) ? Math.max(0, Math.floor(capacity)) : 1;
             dataSource.cache = [];
         }
         if (Array.isArray(dataSource.data)) {
@@ -807,26 +806,27 @@
         }
     };
 
+    function findCacheIndex(cache, dataId) {
+        if (cache) {
+            for (var i = cache.length - 1; i >= 0; --i) {
+                if (cache[i].id === dataId) return i;
+            }
+        }
+        return -1;
+    }
+
     DataGrid.prototype.getData = function(dataId) {
         var dataSource = this.dataSource;
-        var data = null;
-        if (dataId && dataId !== dataSource.dataId) {
-            if (dataSource.cache && dataSource.cache.length) {
-                for (var i = dataSource.cache.length - 1; i >= 0; --i) {
-                    var dataCache = dataSource.cache[i];
-                    if (dataCache.id === dataId) {
-                        dataSource.dataId = dataId;
-                        dataSource.data = dataCache.data;
-                        this.setPager(dataCache.pager);
-                        data = dataCache.data;
-                        break;
-                    }
-                }
-            }
-        } else {
-            data = dataSource.data;
+        if (!dataId || dataId === dataSource.dataId) {
+            return dataSource.data;
         }
-        return data;
+        var index = findCacheIndex(dataSource.cache, dataId);
+        if (index < 0) return null;
+        var entry = dataSource.cache[index];
+        dataSource.dataId = dataId;
+        dataSource.data = entry.data;
+        this.setPager(entry.pager);
+        return entry.data;
     };
 
     DataGrid.prototype.resetData = function(dataId, data, pager) {
@@ -834,20 +834,18 @@
         dataSource.dataId = dataId;
         dataSource.data = data;
         if (dataSource.cache) {
-            for (var i = dataSource.cache.length - 1; i > 0; --i) {
-                var dataCache = dataSource.cache[i];
-                if (dataCache.id === dataId) {
-                    dataSource.cache.splice(i, 1);
-                    break;
-                }
+            var index = findCacheIndex(dataSource.cache, dataId);
+            if (index >= 0) {
+                dataSource.cache.splice(index, 1);
             }
             dataSource.cache.push({
                 id: dataId,
                 data: data,
                 pager: $.extend({}, pager)
             });
-            while (dataSource.cache.length > dataSource.cacheSize) {
-                dataSource.cache.shift();
+            var excess = dataSource.cache.length - dataSource.cacheSize;
+            if (excess > 0) {
+                dataSource.cache.splice(0, Math.ceil(excess));
             }
         }
         if (pager) {
