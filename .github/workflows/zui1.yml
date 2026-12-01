@@ -26,3 +26,4 @@ jobs:
         working-directory: template
       - run: npm run build
         working-directory: template
+      - run: node tests/integration/template-editor.js
