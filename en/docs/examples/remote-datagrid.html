@@ -26,8 +26,8 @@
 <script src="../../../dist/lib/datagrid/zui.datagrid.js"></script>
 <script>
 $(function() {
-    var options3 = {
-      height: 'page',
+    $('#dataGrid').datagrid({
+        height: 'page',
         states: {
             pager: {page: 1, recPerPage: 5},
         },
@@ -35,15 +35,14 @@ $(function() {
             cache: 2, // Set the cache to 2
             cols:[
                 {name: 'time', label: 'time', width: 132},
-                {name: 'hera', label: 'hero', width: 134},
+                {name: 'hero', label: 'hero', width: 134},
                 {name: 'action', label: 'action', width: 109},
-                {name: 'target', label: 'aims', width: 109},
+                {name: 'target', label: 'target', width: 109},
                 {name: 'desc', label: 'description', width: 287}
             ],
             remote: function(params) {
                 return {
-                    // Original request address
-                    url: '../../docs/partial/remote-data-' + params.page + '.json',
+                    url: '../partial/remote-data-' + params.page + '.json',
                     // Request type
                     type: 'GET',
                     // type of data
@@ -51,10 +50,7 @@ $(function() {
                 };
             }
         },
-    };
-
-    var datagrid = $('#dataGrid').datagrid(options3).data('zui.datagrid');
-    console.log('datagrid', datagrid);
+    });
 });
 </script>
 </body>
