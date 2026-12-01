@@ -717,7 +717,7 @@
     },
     "navbars": {
       "name": "导航条",
-      "dpds": ["navbars.basic", "navbars.form", "navbars.fixedleft"]
+      "dpds": ["navbars.basic", "navbars.form"]
     },
     "animations.style": {
       "name": "过渡动画",

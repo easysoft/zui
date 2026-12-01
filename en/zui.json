@@ -710,7 +710,7 @@
     },
     "navbars": {
       "name": "Navigation bar",
-      "dpds": ["navbars.basic", "navbars.form", "navbars.fixedleft"]
+      "dpds": ["navbars.basic", "navbars.form"]
     },
     "animations.style": {
       "name": "Transition animation",

@@ -5,7 +5,6 @@ var resolve = require('../tools/build-sources');
 // These unresolved names are ignored by stock 1.x builds and can be filled by local overlays.
 // Changing them can change shipped bundle contents. Reject new missing edges at their owner.
 var historical = {
-    'lib.navbars.dpds': ['navbars.fixedleft'],
     'lib.tab.dpds': ['animation'],
     'lib.messager.dpds': ['animation'],
     'lib.color.require': ['jQuery'],
