@@ -846,6 +846,7 @@
           "desc": "Apply styles to images",
           "icon": "icon-picture",
           "id": "Image",
+          "url": "docs/part/control-image.md",
           "name": "Image",
           "topics": [
             {
