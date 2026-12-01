@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {nextTick, onBeforeUnmount, onMounted, onUpdated, ref} from 'vue';
+import {nextTick, onMounted, onUpdated, ref} from 'vue';
 import HomeCode from './home-code.vue';
 import message from '../home-demo-examples/message.html?raw';
 import dtable from '../home-demo-examples/dtable.html?raw';
@@ -27,8 +27,6 @@ const demos = [
 const deck = ref<HTMLElement>();
 const active = ref(0);
 const peeking = ref(-1);
-let shuffle = 0;
-let running: {card: HTMLElement; animation: Animation}[] = [];
 
 type ZUIWindow = Window & {
     onZUIReady?: (callback: () => void) => void;
@@ -77,60 +75,19 @@ function unpeek(index: number) {
     if (peeking.value === index) peeking.value = -1;
 }
 
-function transformOf(card: HTMLElement) {
-    return getComputedStyle(card).transform;
-}
-
-/**
- * Rotates the cyclic deck. Layers change at once, so the chosen card rises immediately;
- * cards sent to the back slide out from under it before tucking in behind the others.
- */
-async function show(index: number, direction?: 1 | -1) {
-    const cards = Array.from(deck.value?.children ?? []) as HTMLElement[];
-    const count = demos.length;
-    const steps = (index - active.value + count) % count;
-    if (!steps || cards.length !== count) return;
-    const forward = direction ? direction > 0 : steps * 2 <= count;
-    const id = ++shuffle;
-    const animate = typeof cards[0].animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const from = cards.map(transformOf);
-    const leaving = forward ? cards.filter((_, i) => depthOf(i) < steps).sort((a, b) => depthOf(cards.indexOf(a)) - depthOf(cards.indexOf(b))) : [];
-    const shuffled = new Set([...running.map(item => item.card), ...leaving]);
-    running.forEach(({animation}) => animation.cancel());
-    running = [];
-    shuffled.forEach(card => card.classList.toggle('is-shuffling', animate));
+async function show(index: number) {
+    if (index === active.value) return;
     peeking.value = -1;
     active.value = index;
     await nextTick();
-    if (id !== shuffle) return;
-    cards[index].focus({preventScroll: true});
-    if (!animate) return;
-
-    const aside = getComputedStyle(deck.value!).getPropertyValue('--home-demo-aside').trim();
-    running = [...shuffled].map((card) => {
-        const i = cards.indexOf(card);
-        const to = transformOf(card);
-        const order = leaving.indexOf(card);
-        if (order < 0) {
-            return {card, animation: card.animate({transform: [from[i], to]}, {duration: 320, easing: 'cubic-bezier(.22, 1, .36, 1)'})};
-        }
-        return {card, animation: card.animate([
-            {transform: from[i], easing: 'cubic-bezier(.25, .8, .4, 1)'},
-            {offset: .42, transform: from[i] === 'none' ? aside : `${from[i]} ${aside}`, easing: 'cubic-bezier(.5, 0, .2, 1)'},
-            {transform: to},
-        ], {duration: 620, delay: order * 80, fill: 'backwards'})};
-    });
-    await Promise.allSettled(running.map(({animation}) => animation.finished));
-    if (id !== shuffle) return;
-    running = [];
-    shuffled.forEach(card => card.classList.remove('is-shuffling'));
+    deck.value?.querySelector<HTMLElement>('[data-depth="0"]')?.focus({preventScroll: true});
 }
 
 function onKeydown(event: KeyboardEvent) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step || !(event.target as HTMLElement).matches('.home-demo-card, .home-demo-select')) return;
     event.preventDefault();
-    void show((active.value + step + demos.length) % demos.length, step);
+    void show((active.value + step + demos.length) % demos.length);
 }
 
 /** Tints the zui-* attribute names that Shiki renders as separate tokens. */
@@ -148,10 +105,6 @@ function markDeclarations() {
 
 onMounted(markDeclarations);
 onUpdated(markDeclarations);
-onBeforeUnmount(() => {
-    shuffle++;
-    running.forEach(({animation}) => animation.cancel());
-});
 </script>
 
 <template>

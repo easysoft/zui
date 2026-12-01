@@ -85,7 +85,6 @@ test('the hero deck rotates its cards and each example runs from the displayed H
     await expect(front).toHaveAttribute('data-demo', 'dtable');
     await expect(table).toBeFocused();
     await expect(deck.locator('[data-demo="message"]')).toHaveAttribute('data-depth', '3');
-    await expect(deck.locator('.is-shuffling')).toHaveCount(0);
     expect(await readPreview()).toEqual(before);
     await expect(result.locator('.dtable')).toHaveCount(1);
     await result.locator('.dtable-cell[data-row="2"][data-col="id"] .dtable-checkbox').click();
@@ -126,8 +125,37 @@ test('the hero deck rotates its cards and each example runs from the displayed H
     await page.keyboard.press('ArrowLeft');
     await expect(front).toHaveAttribute('data-demo', 'form');
     await expect.poll(readForm).toEqual(expectedForm);
-    await expect(deck.locator('.is-shuffling')).toHaveCount(0);
+    await expect(form).toBeFocused();
 });
+
+for (const width of [1206, 390]) {
+    test(`selecting any exposed hero card keeps the movement within the stack at ${width}px`, async ({page}) => {
+        await page.setViewportSize({width, height: 900});
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await page.goto('./');
+        const deck = page.getByRole('group', {name: 'HTML 交互示例'});
+        const position = width === 390 ? {x: 120, y: 12} : {x: 12, y: 120};
+        // From the initial order these choices reach successively deeper cards.
+        for (const title of ['数据表格', '下拉菜单', '表单']) {
+            await deck.getByRole('button', {name: `查看${title}`}).click({position});
+            const overflow = await deck.evaluate(async (element) => {
+                const cards = Array.from(element.children);
+                const stack = element.getBoundingClientRect();
+                let peak = 0;
+                do {
+                    await new Promise<number>(resolve => requestAnimationFrame(resolve));
+                    for (const card of cards) {
+                        const {right, bottom} = card.getBoundingClientRect();
+                        peak = Math.max(peak, right - stack.right, bottom - stack.bottom);
+                    }
+                } while (cards.some(card => card.getAnimations().length));
+                return peak;
+            });
+            expect(overflow).toBeLessThanOrEqual(1);
+            await expect(deck.locator('[data-depth="0"]')).toHaveAttribute('aria-label', title);
+        }
+    });
+}
 
 test('reduced-motion users can switch the deck and copy each complete HTML example', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'reduce'});

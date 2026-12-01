@@ -113,8 +113,6 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
 .home-demo-column { display: grid; align-self: stretch; min-width: 0; container-type: inline-size; }
 .home-demo-deck {
   --stack-gap: 24px;
-  /* Where a card sent to the back turns, relative to the front slot. */
-  --home-demo-aside: translate(14%, -5%) rotate(5deg);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -169,14 +167,13 @@ body:has(.zui-home-page) { min-width: min(320px, 100%); }
 .home-demo-spine .icon { font-size: 14px; line-height: 16px; }
 .home-demo-spine-title { font-size: 12px; line-height: 1; letter-spacing: .2em; writing-mode: vertical-rl; }
 .home-demo-card.is-peeked .home-demo-spine { color: var(--home-accent); }
-.home-demo-card:is([data-depth='0'], .is-shuffling) .home-demo-spine { opacity: 0; }
+.home-demo-card[data-depth='0'] .home-demo-spine { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .home-demo-card { transition: transform 420ms var(--home-ease); animation: home-demo-deal 640ms var(--home-ease) backwards; }
   .home-demo-card::after { transition: opacity 420ms var(--home-ease); }
   .home-demo-card:nth-child(2) { animation-delay: 70ms; }
   .home-demo-card:nth-child(3) { animation-delay: 140ms; }
   .home-demo-card:nth-child(4) { animation-delay: 210ms; }
-  .home-demo-card.is-shuffling { transition: none; }
   .home-demo-spine { transition: opacity 240ms var(--home-ease), color 160ms var(--home-ease); }
 }
 .home-code { min-width: 0; }
@@ -225,7 +222,7 @@ html:not(.dark) .home-code-body span[style*='#E36209'] { color: #b45309; }
 .home-demo-label { position: absolute; inset-inline: 0; top: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; pointer-events: none; }
 .home-demo-label::before, .home-demo-label::after { content: ''; flex: 1; border-top: 1px solid var(--home-line); }
 @container (max-width: 410px) {
-  .home-demo-deck { --stack-gap: 31px; --home-demo-aside: translate(4%, 12%) rotate(2deg); padding-inline-start: 8px; padding-block-start: calc((var(--count, 4) - 1) * var(--stack-gap)); }
+  .home-demo-deck { --stack-gap: 31px; padding-inline-start: 8px; padding-block-start: calc((var(--count, 4) - 1) * var(--stack-gap)); }
   .home-demo-card { --offset-x: calc(var(--depth) * -2px); --offset-y: calc(-1 * var(--depth) * var(--stack-gap) - var(--peek)); --tilt: calc(var(--depth) * -.4deg); }
   .home-demo-card.is-peeking { --peek: 6px; }
   .home-demo-spine, .home-demo-attrs > :not(:first-child) { display: none; }
