@@ -166,7 +166,7 @@ browser（加载 base 与 segmented CSS，无需 JS）：
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `items` | `(SegmentedValue \| SegmentedItem)[]` | 否 | `[]` | 同组 value 唯一；字符串/数字简写同时作为文字和值 |
+| `items` | `(SegmentedValue \| SegmentedItem)[] \| dom.DatalistRef` | 否 | `[]` | 同组 value 唯一；数组内的字符串/数字同时作为文字和值。单独传 `#id` 读取 datalist |
 | `value` | `SegmentedValue` | 否 | 无 | 受控值，undefined 表示非受控 |
 | `defaultValue` | `SegmentedValue` | 否 | 第一个未禁用项 | 非受控初值和 reset 目标 |
 | `name` | `string` | 否 | 实例唯一名称 | 原生表单字段名，同一表单中的独立组选用不同名称 |

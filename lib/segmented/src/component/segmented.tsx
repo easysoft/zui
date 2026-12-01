@@ -4,7 +4,7 @@ import {createRef} from 'preact';
 import type {RenderableProps} from 'preact';
 import type {SegmentedItem, SegmentedOptions, SegmentedValue} from '../types';
 
-export class Segmented extends HElement<SegmentedOptions> {
+export class Segmented extends HElement<SegmentedOptions, {datalistItems?: SegmentedItem[]}> {
     static NAME = 'segmented';
 
     static customProps = ['onChange'];
@@ -43,7 +43,9 @@ export class Segmented extends HElement<SegmentedOptions> {
 
     protected _beforeRender(props: RenderableProps<SegmentedOptions>) {
         this._valueBeforeRender = this.value;
-        this._items = (props.items ?? []).map(item => typeof item === 'object' ? item : {value: item, text: item});
+        this._items = Array.isArray(props.items)
+            ? props.items.map(item => typeof item === 'object' ? item : {value: item, text: item})
+            : props.items ? this.state.datalistItems ?? this._items : [];
         this._defaultValue ??= props.defaultValue ?? this._items.find(item => !item.disabled)?.value;
     }
 
@@ -215,13 +217,25 @@ export class Segmented extends HElement<SegmentedOptions> {
         this._thumbGeometry = '';
     }
 
+    protected _loadDatalist() {
+        const {items} = this.props;
+        const datalistItems = dom.isDatalistRef(items) ? dom.getDatalistItems(items, this.base?.ownerDocument) : undefined;
+        if (datalistItems !== this.state.datalistItems) {
+            this.setState({datalistItems});
+        }
+    }
+
     componentDidMount() {
         super.componentDidMount();
+        this._loadDatalist();
         this._syncSelection();
         this._syncAnimation();
     }
 
-    componentDidUpdate() {
+    componentDidUpdate(previousProps: Readonly<SegmentedOptions>) {
+        if (previousProps.items !== this.props.items) {
+            this._loadDatalist();
+        }
         this._syncSelection();
         this._syncAnimation();
     }

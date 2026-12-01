@@ -35,6 +35,24 @@ async function formValues(page: Page) {
     return page.evaluate(() => [...new FormData(document.querySelector('form')!).entries()]);
 }
 
+test('picker accepts an HTML datalist reference and subsequent JavaScript items', async ({page}) => {
+    await mountPicker(page);
+    await page.evaluate(() => {
+        document.querySelector('fieldset')!.innerHTML = `
+            <zui-picker id="local-picker" name="team" value="dev" items="#teams"></zui-picker>
+            <datalist id="teams"><option value="dev" label="Engineering"></option></datalist>
+        `;
+    });
+    const element = page.locator('#local-picker');
+    await expect(element).toContainText('Engineering');
+    expect(await formValues(page)).toEqual([['team', 'dev']]);
+    await page.evaluate(() => {
+        document.querySelector('zui-picker')!.items = [{value: 'dev', text: 'Development'}];
+    });
+    await expect(element).toContainText('Development');
+    await expect(element).toHaveAttribute('items', '#teams');
+});
+
 test('picker submits exactly once and separates current, default and reset values', async ({page}) => {
     await mountPicker(page);
     await expect(page.locator('zui-picker')).toContainText('Hao');

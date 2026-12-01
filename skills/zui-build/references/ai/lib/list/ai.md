@@ -148,7 +148,7 @@ NestedList 渲染根 style 设置 `--list-indent` 为 indent 的 CSS 长度，`-
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `items` | `ListItemsSetting<T>` | 否 | 无 | 数组或 FetcherSetting<T[]>；函数/URL 等通过 fetchData 获取 |
+| `items` | `ListItemsSetting<T>` | 否 | 无 | 数组、引用 datalist 的 `#id` 或 FetcherSetting<T[]> |
 | `maxVisibleItems` | number | 否 | 无 | 初始显示上限；非正数禁用 |
 | `showMoreStep` | number | 否 | maxVisibleItems | 每次增加数量 |
 | `autoShowMore` | boolean | 否 | false | 更多按钮进入可见范围时自动增加 |
@@ -167,13 +167,15 @@ NestedList 渲染根 style 设置 `--list-indent` 为 indent 的 CSS 长度，`-
 | `afterRender` | `(firstRender:boolean)=>void` | 否 | 无 | 每次挂载/更新后 |
 | `beforeDestroy` | `()=>void` | 否 | 无 | 视图卸载前 |
 
-`ListItemsSetting<T> = ItemsSetting<T> | ListItemsFetcher<T>`；`ListItemsFetcher<T> = FetcherSetting<T[]>`。FetcherSetting 的 URL、请求配置、函数及结果处理见 [core](../core/ai.md)。List 将非数组来源通过 fetchData 加载，并传入列表实例作为参数；不要把 load() 的 void 当作完成 Promise。`CheckedType` 来自 [checkbox](../checkbox/ai.md)。
+`ListItemsSetting<T> = ItemsSetting<T> | ListItemsFetcher<T>`；`ListItemsFetcher<T> = FetcherSetting<T[]>`。FetcherSetting 的 URL、请求配置、函数及结果处理见 [core](../core/ai.md)。`items: '#teams'` 在挂载或更换来源时读取同文档的 datalist；嵌套条目的 `items` 也可使用此形式。修改 option 后可调用 `list.$?.load()` 重读，`onLoad` 可以转换结果。条目映射见 [dom.getDatalistItems](../core/ai.md#javascript-dom)。其他 URL、请求配置和函数继续通过 fetchData 加载，函数接收列表实例。`CheckedType` 来自 [checkbox](../checkbox/ai.md)。
 
 ### types-nested-list-props
 
 ```json
 {"name":"NestedListProps / NestedItem / NestedListItem","summary":"多级数据、展开控制、图标和父子复选行为。"}
 ```
+
+子项可用 `items: '#children'` 引用另一个 datalist。不同分支可以共用同一清单；沿当前分支再次遇到祖先清单时，该条目作为叶子显示。
 
 `NestedListProps<T extends NestedItem = NestedListItem> extends ListProps<T>`，以下均可省略：
 

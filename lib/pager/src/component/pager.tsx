@@ -82,6 +82,7 @@ export class Pager<T extends PagerOptions = PagerOptions> extends Toolbar<T> {
     };
 
     componentDidUpdate(previousProps: Readonly<T>): void {
+        super.componentDidUpdate(previousProps);
         if (this.props.useState) {
             if (this.props.recTotal !== previousProps.recTotal || this.props.recPerPage !== previousProps.recPerPage) {
                 this._pagerChanges.value = {

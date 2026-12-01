@@ -1,5 +1,5 @@
 import type {JSX} from 'preact';
-import type {ClassNameLike, CustomContentType, HElementProps, IconType} from '@zui/core';
+import type {ClassNameLike, CustomContentType, dom, HElementProps, IconType} from '@zui/core';
 
 export type SegmentedValue = string | number;
 
@@ -18,7 +18,7 @@ export interface SegmentedItem {
 }
 
 export interface SegmentedOptions extends HElementProps {
-    items?: (SegmentedValue | SegmentedItem)[];
+    items?: (SegmentedValue | SegmentedItem)[] | dom.DatalistRef;
     value?: SegmentedValue;
     defaultValue?: SegmentedValue;
     name?: string;

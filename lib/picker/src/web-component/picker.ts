@@ -1,5 +1,5 @@
 import {createRef, h} from 'preact';
-import {$, i18n, nextGid, PreactElement, property} from '@zui/core';
+import {$, dom, i18n, nextGid, PreactElement, property} from '@zui/core';
 import {Picker} from '../component';
 import '../vanilla';
 import '@zui/button/css';
@@ -38,7 +38,7 @@ export class ZuiPickerElement extends PreactElement<PickerElementOptions> {
         required: property.boolean('required'),
         multiple: property.booleanOrNumber('multiple', false),
         search: property.booleanOrNumber('search', true),
-        items: {},
+        items: {attribute: 'items', fromAttribute: (value: string | null) => dom.isDatalistRef(value) ? value : undefined},
     };
 
     declare value: string;

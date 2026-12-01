@@ -231,17 +231,19 @@ export class ResponsiveNavHelper extends Component<ResponsiveNavHelperProps> {
                 if (userItem.type === 'divider' && (!items.length || items[items.length - 1]?.type === 'divider')) {
                     return items;
                 }
-                if (Array.isArray(userItem.items)) {
-                    if (!userItem.items.length) {
-                        return items;
-                    }
-                    if (mergeDropdown && (mergeDropdown === true || $(element).closest(mergeDropdown).length)) {
+                const children = userItem.items;
+                if (Array.isArray(children) && !children.length) {
+                    return items;
+                }
+                if (mergeDropdown && (Array.isArray(children) || dom.isDatalistRef(children)) && (mergeDropdown === true || $(element).closest(mergeDropdown).length)) {
+                    const subItems = Array.isArray(children) ? children : dom.getDatalistItems(children, element.ownerDocument);
+                    if (subItems.length) {
                         if (items.length) {
                             items.push({type: 'divider'});
                         }
-                        items.push(...userItem.items, {type: 'divider'});
-                        return items;
+                        items.push(...subItems, {type: 'divider'});
                     }
+                    return items;
                 }
                 items.push(userItem);
             }

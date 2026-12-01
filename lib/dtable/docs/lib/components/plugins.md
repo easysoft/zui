@@ -1357,6 +1357,8 @@ const options = {
 
 将列的 `type` 设为 `'actions'`，用 `actionsMap` 定义可用按钮，再通过行数据的同名字段或列 `actions` 指定要显示的操作。`actionsMap` 本身不会生成按钮列表。
 
+下拉按钮可写为 `{type: 'dropdown', text: '更多', items: '#row-actions'}`。打开菜单时读取对应 datalist，并使用当前行数据处理子项的链接。
+
 ### 定义操作按钮
 
 通过 `actionsMap` 定义操作按钮的配置映射，该映射的键为操作按钮的名称，值为操作按钮的配置。操作按钮的配置为工具栏条目配置 `ToolbarItemOptions`。下面为 `actionsMap` 的定义示例：
@@ -2051,6 +2053,8 @@ const options = {
 ## 上下文菜单 `contextmenu`
 
 为表头或单元格提供右键菜单。此插件需要单独引入，并通过 `contextmenu` 提供菜单项；没有菜单项时保留浏览器原生右键菜单。
+
+使用 `contextmenu: '#row-menu'` 可以从页面的 datalist 读取菜单项，也可以用 `{header: '#column-menu', cell: '#row-menu'}` 分别指定表头和单元格菜单。
 
 ```js
 import {contextmenu} from '@zui/dtable/plugins/contextmenu/index.ts';

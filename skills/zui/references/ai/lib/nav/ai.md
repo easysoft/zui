@@ -111,7 +111,7 @@ browser：`<ul class="nav"><li class="nav-item"><a href="/" class="active"><span
 {"name":"Nav.render","summary":"将导航设置转换为 VNode。"}
 ```
 
-仅 Preact 类静态成员：`Nav.render<T extends unknown[]>(setting:NavSetting<T>|undefined,args:T,defaultProps?:Partial<NavOptions>&Attributes,thisObject?:unknown)`；函数按 args 调用，数组包装为 items，设置覆盖 defaultProps，无设置返回 undefined，否则 VNode。workspace：`Nav.render([{text: '首页', url: '/'}], [])`，Nav 来自 /react。
+仅 Preact 类静态成员：`Nav.render<T extends unknown[]>(setting:NavSetting<T>|undefined,args:T,defaultProps?:Partial<NavOptions>&Attributes,thisObject?:unknown)`；函数按 args 调用，数组或 `#id` 包装为 items，设置覆盖 defaultProps，无设置返回 undefined，否则 VNode。workspace：`Nav.render([{text: '首页', url: '/'}], [])`，Nav 来自 /react。
 
 ## types
 
@@ -125,7 +125,7 @@ NavOptions 继承全部 [ListProps](../list/ai.md#types-list-props)，新增 `ty
 
 NavLinkOptions=ListitemProps；NavDropdownOptions=DropdownButtonOptions & Item；NavDividerOptions={type:'divider'} & Item；NavSpaceOptions={type:'space'} & Item；NavBtnGroupOptions={type:'btn-group'} & BtnGroupOptions & Item。NavItemOptions 是这五者联合。运行时专门处理 dropdown，其他类型按 List/注册组件映射处理，不把类型联合当作所有分组渲染都自动安装的证据。
 
-`NavSetting<T extends unknown[]=[]> = NavItemOptions[] | NavOptions | ((...args:T)=>NavItemOptions[]|NavOptions)`。对应字段细节见 [ListitemProps](../list/ai.md#types-listitem-props)、[dropdown](../dropdown/ai.md)、[btn-group](../btn-group/ai.md)。
+`NavSetting<T extends unknown[]=[]> = dom.DatalistRef | NavItemOptions[] | NavOptions | ((...args:T)=>dom.DatalistRef|NavItemOptions[]|NavOptions)`。对应字段细节见 [ListitemProps](../list/ai.md#types-listitem-props)、[dropdown](../dropdown/ai.md)、[btn-group](../btn-group/ai.md)。
 
 ## recipes
 

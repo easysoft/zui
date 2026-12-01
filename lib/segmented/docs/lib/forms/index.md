@@ -160,7 +160,7 @@ CSS 图标需要加载 [CSS 图标库](/lib/icons/css-icons/)。`icon` 支持 ZU
 ## 参数
 
 <Props>
-items?: (string | number | SegmentedItem)[] = []; // 选项，每项 value 唯一。
+items?: (string | number | SegmentedItem)[] | DatalistRef = []; // 数组或 #id，每项 value 唯一。
 value?: string | number; // 受控值。
 defaultValue?: string | number; // 初值，缺省为第一个可用项。
 name?: string; // 表单字段名，缺省为实例唯一名称。

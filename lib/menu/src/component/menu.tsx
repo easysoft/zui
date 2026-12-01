@@ -1,4 +1,4 @@
-import {CustomContent, classes, mergeProps} from '@zui/core';
+import {CustomContent, classes, dom, mergeProps} from '@zui/core';
 import {NestedList, Listitem} from '@zui/list/react';
 
 import type {Attributes, ComponentChildren, RenderableProps} from 'preact';
@@ -142,7 +142,7 @@ export class Menu<T extends MenuOptions = MenuOptions, S extends NestedListState
         if (!menuOptions) {
             return;
         }
-        if (Array.isArray(menuOptions)) {
+        if (Array.isArray(menuOptions) || dom.isDatalistRef(menuOptions)) {
             menuOptions = {
                 items: menuOptions,
             };

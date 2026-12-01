@@ -166,7 +166,10 @@ export class PickerMenu extends PickPop<PickerState, PickerMenuProps> {
         const {multiple, onPick, noNestedPick} = this.props;
         if (multiple) {
             if (item.items && !noNestedPick) {
-                const map = getValueMap(item.items as NestedItem[]);
+                if (!Array.isArray(item.items)) {
+                    return;
+                }
+                const map = getValueMap(item.items);
                 const values = [...map.values()].filter(x => !x.items && !this._disabledSet.has(x.value as string)).map(x => x.value as string);
                 if ($(target).closest('.item').children('.item-inner.selected').length) {
                     onPick({diselect: values});

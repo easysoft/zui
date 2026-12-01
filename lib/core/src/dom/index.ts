@@ -5,3 +5,4 @@ export * from './is-disabled';
 export * from './resize';
 export * from './auto-height';
 export * from './select-text';
+export * from './datalist';

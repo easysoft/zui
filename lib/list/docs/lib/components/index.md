@@ -217,6 +217,39 @@ const nested = new zui.NestedList('#nestedDocuments', {
 
 嵌套节点通过键路径定位，子级使用父级键加冒号连接，例如 `docs:intro`。`onToggle(keyPath, show, reset)` 返回 `false` 可阻止切换。
 
+## 使用页面上的 datalist
+
+将 `items` 设为 `#id`，列表会按文档顺序读取对应 `<datalist>` 的选项。多个组件可以共用同一份数据。
+
+::: tabs
+
+== 示例
+
+<Example>
+  <ZUI use="list" :options="{items: '#list-teams', itemKey: 'value'}" />
+  <datalist id="list-teams">
+    <option value="dev" label="研发" data-code="001"></option>
+    <option value="qa" label="测试" disabled></option>
+  </datalist>
+</Example>
+
+== HTML
+
+```html
+<div id="team-list"></div>
+<datalist id="teams">
+    <option value="dev" label="研发" data-code="001"></option>
+    <option value="qa" label="测试" disabled></option>
+</datalist>
+<script>
+const list = new zui.List('#team-list', {items: '#teams', itemKey: 'value'});
+</script>
+```
+
+:::
+
+第一项的数据是 `{value: 'dev', text: '研发', 'data-code': '001'}`，第二项的 `disabled` 为 `true`。修改选项后，调用 `list.$?.load()` 刷新列表。
+
 ## 异步数据
 
 `items` 可使用 ZUI Fetcher 配置，或返回数组的异步函数。组件首次挂载时加载数据，替换数据配置后会重新加载。

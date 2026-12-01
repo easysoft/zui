@@ -85,12 +85,9 @@ export class DatePickerMenu extends Component<DatePickerMenuProps, DatePickerMen
         if (actions === undefined) {
             actions = [{text: todayText, 'data-set-date': formatDate(new Date(), 'yyyy-MM-dd')} as ToolbarItemOptions];
         }
-        if (Array.isArray(actions)) {
-            actions = {items: actions};
-        }
         return (
             <div className="date-picker-menu-footer">
-                <Toolbar btnProps={{className: 'ghost text-primary-700'}} {...actions} />
+                {Toolbar.render(actions, [], {btnProps: {className: 'ghost text-primary-700'}}, this)}
                 {clearText ? <Button type="ghost text-link" data-set-date="">{clearText}</Button> : null}
             </div>
         );

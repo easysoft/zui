@@ -1,4 +1,4 @@
-import {mergeProps, type ClassNameLike} from '@zui/core';
+import {dom, mergeProps, type ClassNameLike} from '@zui/core';
 import {List} from '@zui/list/react';
 import {DropdownButton} from '@zui/dropdown/react';
 
@@ -36,7 +36,7 @@ export class Nav<T extends NavOptions = NavOptions> extends List<T> {
         if (!navOptions) {
             return;
         }
-        if (Array.isArray(navOptions)) {
+        if (Array.isArray(navOptions) || dom.isDatalistRef(navOptions)) {
             navOptions = {
                 items: navOptions,
             };

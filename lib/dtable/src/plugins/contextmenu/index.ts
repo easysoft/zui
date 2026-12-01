@@ -1,4 +1,4 @@
-import {$} from '@zui/core';
+import {$, dom} from '@zui/core';
 import {ContextMenu} from '@zui/contextmenu';
 import {definePlugin} from '../../helpers/shared-plugins';
 import './style.css';
@@ -7,13 +7,14 @@ import type {ListitemProps} from '@zui/list';
 import type {DTablePointerInfo} from '../../types/dtable';
 import type {DTableWithPlugin, DTablePlugin} from '../../types/plugin';
 
-type DTableContextMenuCreator = (this: DTableContextMenu, event: MouseEvent, info: DTablePointerInfo) => ListitemProps[] | undefined;
+type DTableContextMenuItems = ListitemProps[] | dom.DatalistRef;
+type DTableContextMenuSetting = DTableContextMenuItems | ((this: DTableContextMenu, event: MouseEvent, info: DTablePointerInfo) => DTableContextMenuItems | undefined);
 
 export interface DTableContextMenuTypes {
     options: {
-        contextmenu?: ListitemProps[] | DTableContextMenuCreator | {
-            cell?: ListitemProps[] | DTableContextMenuCreator;
-            header?: ListitemProps[] | DTableContextMenuCreator;
+        contextmenu?: DTableContextMenuSetting | {
+            cell?: DTableContextMenuSetting;
+            header?: DTableContextMenuSetting;
         };
     };
     data: {
@@ -50,23 +51,11 @@ const contextmenuPlugin: DTablePlugin<DTableContextMenuTypes> = {
     methods: {
         getContextMenuItems(event: MouseEvent, info: DTablePointerInfo) {
             const {contextmenu} = this.options;
-            if (typeof contextmenu === 'function') {
-                return contextmenu.call(this, event, info);
-            }
-            if (!contextmenu || Array.isArray(contextmenu)) {
-                return contextmenu;
-            }
-            const {header, cell} = contextmenu;
-            if (info.rowID === 'HEADER') {
-                if (typeof header === 'function') {
-                    return header.call(this, event, info);
-                }
-                return header;
-            }
-            if (typeof cell === 'function') {
-                return cell.call(this, event, info);
-            }
-            return cell;
+            const setting = contextmenu && typeof contextmenu === 'object' && !Array.isArray(contextmenu)
+                ? contextmenu[info.rowID === 'HEADER' ? 'header' : 'cell']
+                : contextmenu;
+            const items = typeof setting === 'function' ? setting.call(this, event, info) : setting;
+            return dom.isDatalistRef(items) ? dom.getDatalistItems(items, info.cellElement.ownerDocument) : items;
         },
     },
 };

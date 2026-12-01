@@ -106,7 +106,7 @@ render(<CommonList items={[{id: 'one', type: 'text', text: '第一项'}]} />, co
 | `name` | string | 否 | 类的 NAME | 根类名及条目 `name-type` 前缀 |
 | `itemName` | string | 否 | `'item'` | 每个条目的公共类 |
 | `itemKey` | string | 否 | `'id'` | 从数据字段取 key，再回退 item.key、索引并转字符串 |
-| `items` | unknown，CommonList 实际接受 `T[] \| (() => T[])` | 否 | `[]` | 函数在实例上下文同步调用；非数组非函数视为 []，不等待 Promise |
+| `items` | `T[]`、同步数组工厂或 `#id` | 否 | `[]` | 函数在实例上下文同步调用。`#id` 从同文档的 datalist 读取条目后交给 getItems，映射见 [core](../core/ai.md#javascript-dom) |
 | `itemProps` | `Partial<T>` | 否 | 无 | 所有条目默认属性 |
 | `itemPropsMap` | `Partial<Record<ItemType, Partial<T>>>` | 否 | `{}` | 按 type 的默认属性 |
 | `getItem` | `(item: T, index: number) => T \| false \| undefined` | 否 | 无 | 合并后转换；false 跳过，undefined 保留 |

@@ -275,7 +275,7 @@ browser（已加载本库 CSS）：
 | `value` | `string \| string[]` | 否 | 无 | 受控值；选项匹配转字符串 |
 | `disabled` | `boolean` | 否 | `false` | 原生禁用 |
 | `readonly` | `boolean` | 否 | `false` | 转为 disabled 并设置 aria-readonly，原生表单不会提交 |
-| `items` | `{text: string; value: string}[]` | 否 | `[]` | 完整选项列表 |
+| `items` | `{text: string; value: string; disabled?: boolean}[]` | 否 | `[]` | 完整选项列表 |
 | `placeholder` | `string` | 否 | 无 | 无选中值时的空值 option 文本 |
 | `onChange` | `(value: string \| string[], event: Event) => void` | 否 | 无 | 原生 change 后通知 |
 

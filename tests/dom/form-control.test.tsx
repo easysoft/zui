@@ -9,14 +9,16 @@ const items = [
     {text: 'Alpha', value: 'alpha'},
     {text: 'Beta', value: 'beta'},
     {text: 'Gamma', value: 'gamma'},
+    {text: 'Inactive', value: 'inactive', disabled: true},
 ];
 
 describe('FormControl Select', () => {
     it('preserves every controlled value in a multiple select', () => {
-        const {container} = render(<Select items={items} multiple value={['alpha', 'gamma']} />);
+        const {container, getByRole} = render(<Select items={items} multiple value={['alpha', 'gamma']} />);
         const select = container.querySelector<HTMLSelectElement>('select')!;
 
         expect([...select.selectedOptions].map(option => option.value)).toEqual(['alpha', 'gamma']);
+        expect(getByRole('option', {name: 'Inactive'})).toBeDisabled();
     });
 
     it('updates an uncontrolled multiple select and reports all selected values', async () => {

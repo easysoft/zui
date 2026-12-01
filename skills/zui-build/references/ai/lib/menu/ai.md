@@ -222,7 +222,7 @@ render(<Menu items={[{id: 'home', text: '首页', url: '/'}]} />, container);
 {"name":"Menu.render","summary":"把数组、选项对象或选项工厂统一转换为 Preact 菜单 VNode。"}
 ```
 
-仅是 `@zui/menu/react` 的 Preact 类静态成员，不是原生实例 `.render()`。签名 `Menu.render<T extends unknown[]>(setting: MenuSetting<T> | undefined, args: T, defaultProps?: Partial<MenuOptions> & Attributes, thisObject?: unknown)`。setting 为函数时以 args 调用，this 为 thisObject 或调用上下文；数组转为 `{items}`，setting 覆盖 defaultProps；无有效 setting 返回 undefined，否则返回菜单 VNode。
+仅是 `@zui/menu/react` 的 Preact 类静态成员，不是原生实例 `.render()`。签名 `Menu.render<T extends unknown[]>(setting: MenuSetting<T> | undefined, args: T, defaultProps?: Partial<MenuOptions> & Attributes, thisObject?: unknown)`。setting 为函数时以 args 调用，this 为 thisObject 或调用上下文；数组或 `#id` 转为 `{items}`，setting 覆盖 defaultProps；无有效 setting 返回 undefined，否则返回菜单 VNode。
 
 workspace 示例：`const view = Menu.render([{id: 'home', text: '首页'}], []);`，其中 Menu 从 `@zui/menu/react` 导入。
 
@@ -254,7 +254,7 @@ workspace：`SearchMenu.getSearchKeys('File  OPEN file')` 返回 `['file', 'open
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `items` | `ListItemsSetting<T>` | 否 | 无 | 数组、返回数组的函数或列表 FetcherSetting；异步来源遵循 list |
+| `items` | `ListItemsSetting<T>` | 否 | 无 | 数组、datalist 引用、返回数组的函数或 FetcherSetting，详见 [List](../list/ai.md#types-list-props) |
 | `itemKey` | string | 否 | `'id'`（继承 CommonList） | 稳定键字段；回退到 key 或数组下标 |
 | `wrap` | boolean | 否 | 无 | 包裹外层 menu，启用头尾、尺寸及 hover 监听 |
 | `wrapAttrs` / `wrapClass` | `Record<string, unknown>` / `ClassNameLike` | 否 | 无 | 外层属性与附加类 |
@@ -275,7 +275,7 @@ workspace：`SearchMenu.getSearchKeys('File  OPEN file')` 返回 `['file', 'open
 
 `MenuItemOptions` 是 `NestedListItem` 别名。常用字段 `id`/`key` 为稳定标识，`type` 为 `'item'`、`'heading'`、`'divider'` 等条目类型，`text`/`title`/`subtitle`/`content` 为 CustomContentType，`icon`/`trailingIcon` 为 IconType，`url`/`target` 为 string，`disabled`/`active`/`selected` 为 boolean，`items` 为子项来源，`listProps` 为该层列表配置。单项 `onClick(event, data?)` 接收鼠标事件。详细条目类型继承 list/CommonList，无需将未用属性填满。
 
-`MenuSetting<T extends unknown[] = []> = MenuItemOptions[] | MenuOptions | ((...args: T) => MenuItemOptions[] | MenuOptions)`，用于静态 `Menu.render()`。
+`MenuSetting<T extends unknown[] = []> = dom.DatalistRef | MenuItemOptions[] | MenuOptions | ((...args: T) => dom.DatalistRef | MenuItemOptions[] | MenuOptions)`，用于静态 `Menu.render()`。
 
 ### types-search-menu-options
 

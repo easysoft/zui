@@ -98,7 +98,7 @@ render(<Toolbar items={[{id: 'save', text: '保存'}]} />, container);
 {"name":"Toolbar.render","summary":"将数组、选项或工厂转换为 Preact 工具栏 VNode。"}
 ```
 
-仅 Preact 类静态 `Toolbar.render<T extends unknown[]>(setting: ToolbarSetting<T> | undefined, args: T, defaultProps?: Partial<ToolbarOptions> & Attributes, thisObject?: unknown)`。函数 setting 以 args 调用；数组包装成 `{items}`；setting 覆盖 defaultProps；无 setting 返回 undefined，否则返回 VNode。同步，不修改业务数组。workspace：从 `@zui/toolbar/react` 导入 Toolbar 后使用 `Toolbar.render([{text: '保存'}], [])`；与原生实例 render 更新方法不同。
+仅 Preact 类静态 `Toolbar.render<T extends unknown[]>(setting: ToolbarSetting<T> | undefined, args: T, defaultProps?: Partial<ToolbarOptions> & Attributes, thisObject?: unknown)`。函数 setting 以 args 调用；数组或 `#id` 包装成 `{items}`；setting 覆盖 defaultProps；无 setting 返回 undefined，否则返回 VNode。同步，不修改业务数组。workspace：从 `@zui/toolbar/react` 导入 Toolbar 后使用 `Toolbar.render([{text: '保存'}], [])`；与原生实例 render 更新方法不同。
 
 ## types
 
@@ -118,7 +118,7 @@ render(<Toolbar items={[{id: 'save', text: '保存'}]} />, container);
 | `btnType` | string | 否 | 无 | 共享按钮外观，覆盖 btnProps.btnType |
 | `btnProps` | `Partial<ButtonProps>` | 否 | `{btnType: 'ghost'}` | 共享按钮配置，单项数据可覆盖 |
 
-完整共享列表参数由 [CommonListProps](../common-list/ai.md#types-common-list-props) 提供：items、name/itemName/itemKey、itemProps/itemPropsMap、getItem/getItems、itemRender、beforeRenderItem、onClickItem、relativeTarget；根 DOM、children、命令和生命周期见 [HElementProps](../core/ai.md#types-helement-props)。本库不删减这些字段。items 无配置时为空数组，支持同步数组工厂；工具栏本身不加载 URL 数据。
+完整共享列表参数由 [CommonListProps](../common-list/ai.md#types-common-list-props) 提供：items、name/itemName/itemKey、itemProps/itemPropsMap、getItem/getItems、itemRender、beforeRenderItem、onClickItem、relativeTarget；根 DOM、children、命令和生命周期见 [HElementProps](../core/ai.md#types-helement-props)。本库不删减这些字段。items 无配置时为空数组，支持同步数组工厂和页面 datalist 引用。
 
 未提供 item.type 时，有 dropdown 或 items 字段的条目被判为 dropdown，否则 item。`btn-group`/`btnGroup` 内部继承共享按钮 props；dropdown 和按钮组若未传 relativeTarget 会继承工具栏值。下拉渲染依赖 dropdown 的注册与资源，见 [dropdown](../dropdown/ai.md)。
 
@@ -137,7 +137,7 @@ render(<Toolbar items={[{id: 'save', text: '保存'}]} />, container);
 | `ToolbarBtnGroupOptions` | `{type: 'btn-group'} & BtnGroupOptions & Item`，嵌套按钮组 |
 | `ToolbarAngleOptions` | `{type: 'angle'} & Item`，方向分隔图标 |
 | `ToolbarItemOptions` | 上述六种联合 |
-| `ToolbarSetting<T extends unknown[] = []>` | `ToolbarItemOptions[] \| ToolbarOptions \| ((...args: T) => ToolbarItemOptions[] \| ToolbarOptions)` |
+| `ToolbarSetting<T extends unknown[] = []>` | `dom.DatalistRef \| ToolbarItemOptions[] \| ToolbarOptions \| ((...args: T) => dom.DatalistRef \| ToolbarItemOptions[] \| ToolbarOptions)` |
 
 共享 Item 字段见 [Item](../common-list/ai.md#types-item)，按钮选项见 [ButtonProps](../button/ai.md#types-button-props)，按钮组专有配置见 [btn-group](../btn-group/ai.md)。
 

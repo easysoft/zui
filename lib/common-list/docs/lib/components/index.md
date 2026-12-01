@@ -63,7 +63,7 @@ list.render({
 
 ## 数据转换与自定义内容
 
-`items` 可以是数组或同步返回数组的函数。需要筛选数据时，可在 `getItems` 中返回新数组：
+`items` 可以是数组、同步返回数组的函数或页面 datalist 引用（如 `#teams`）。需要筛选数据时，可在 `getItems` 中返回新数组：
 
 ```js
 list.render({
@@ -110,7 +110,7 @@ list.render({
 name?: string; // 根节点的名称及类名前缀，默认为 CommonList。
 itemName?: string = "item"; // 条目的公共类名。
 itemKey?: string = "id"; // 条目键对应的字段。
-items?: Item[] | (() =&gt; Item[]); // 数据或同步数据函数。
+items?: Item[] | (() =&gt; Item[]) | DatalistRef; // 数组、同步工厂或 #id。
 itemProps?: Partial&lt;Item&gt;; // 所有条目的公共属性。
 itemPropsMap?: Record&lt;string, Partial&lt;Item&gt;&gt;; // 按类型设置公共属性。
 getItems?: (items: Item[]) =&gt; Item[] | undefined; // 转换整个数据数组。

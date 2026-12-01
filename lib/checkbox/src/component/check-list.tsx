@@ -1,4 +1,4 @@
-import {fetchData, HElement, isDiff, mergeProps} from '@zui/core';
+import {dom, fetchData, HElement, isDiff, mergeProps} from '@zui/core';
 
 import type {ClassNameLike} from '@zui/core';
 import type {ComponentChildren, RenderableProps} from 'preact';
@@ -7,6 +7,8 @@ import {Checkbox} from './checkbox';
 
 export class CheckList<P extends CheckListProps = CheckListProps> extends HElement<P, CheckListState> {
     static customProps = ['onChange'];
+
+    protected _loadVersion = 0;
 
     protected _defaultID = `_check-list-${this._gid}`;
 
@@ -33,6 +35,7 @@ export class CheckList<P extends CheckListProps = CheckListProps> extends HEleme
     }
 
     async load() {
+        const version = ++this._loadVersion;
         const {items} = this.props;
         if (!items || Array.isArray(items)) {
             if (this.state.items !== items) {
@@ -40,10 +43,9 @@ export class CheckList<P extends CheckListProps = CheckListProps> extends HEleme
             }
             return;
         }
-        const newItems = await fetchData(items);
+        const newItems = dom.isDatalistRef(items) ? dom.getDatalistItems(items, this.base?.ownerDocument) : await fetchData(items);
 
-        // If items not changed, update items
-        if (items === this.props.items) {
+        if (version === this._loadVersion && items === this.props.items) {
             this.setState({items: newItems});
         }
     }
@@ -122,7 +124,7 @@ export class CheckList<P extends CheckListProps = CheckListProps> extends HEleme
                     value={item.value}
                     checked={checkedSet.has(item.value)}
                     onChange={this._handleChange}
-                    disabled={disabled}
+                    disabled={disabled || item.disabled}
                 />
             );
         });

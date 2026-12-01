@@ -1,4 +1,4 @@
-import {$, Computed, HElement, classes, fetchData, mergeProps, removeUndefinedProps} from '@zui/core';
+import {$, Computed, HElement, classes, dom, fetchData, mergeProps, removeUndefinedProps} from '@zui/core';
 import {CommonList} from '@zui/common-list/react';
 import {Listitem} from './listitem';
 import {listI18n} from '../i18n';
@@ -23,6 +23,8 @@ export class List<P extends ListProps = ListProps, S extends ListState = ListSta
     static i18n: I18nLangMap = listI18n;
 
     protected _loadedSetting?: ListItemsSetting;
+
+    private _loadRevision = 0;
 
     protected declare _hasIcons: boolean;
 
@@ -113,6 +115,7 @@ export class List<P extends ListProps = ListProps, S extends ListState = ListSta
     }
 
     componentWillUnmount(): void {
+        this._loadRevision++;
         this._disconnectAutoShowMore();
         this._showMoreElement = undefined;
         $(this.element).off(this.namespace);
@@ -131,20 +134,37 @@ export class List<P extends ListProps = ListProps, S extends ListState = ListSta
     load(): void {
         const {items, onLoad} = this.props;
         this._loadedSetting = items;
+        const revision = ++this._loadRevision;
         this.setState({loading: true, items: []}, async () => {
+            if (revision !== this._loadRevision) {
+                return;
+            }
             try {
-                const newItems = await fetchData(items as ListItemsFetcher, [this], {throws: true});
-                this.setItems(onLoad?.call(this, newItems) || newItems);
+                const newItems = dom.isDatalistRef(items)
+                    ? dom.getDatalistItems(items, this.base?.ownerDocument)
+                    : await fetchData(items as ListItemsFetcher, [this], {throws: true});
+                if (revision === this._loadRevision) {
+                    this.setItems(onLoad?.call(this, newItems) || newItems);
+                }
             } catch (error) {
-                this.setItems(undefined, error as Error);
+                if (revision === this._loadRevision) {
+                    this.setItems(undefined, error as Error);
+                }
             }
         });
     }
 
     tryLoad() {
-        const {loading} = this.state;
         const {items} = this.props;
-        if (loading || !items || Array.isArray(items) || items === this._loadedSetting) {
+        if (!items || Array.isArray(items)) {
+            if (this._loadedSetting !== undefined) {
+                this._loadRevision++;
+                this._loadedSetting = undefined;
+                this.setState({items: undefined, loading: false, loadFailed: undefined} as Partial<S>);
+            }
+            return false;
+        }
+        if (items === this._loadedSetting) {
             return false;
         }
         this.load();

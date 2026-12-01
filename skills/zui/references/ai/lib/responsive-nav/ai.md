@@ -84,7 +84,7 @@ public `getContainer():Cash`、`getItems():Cash` 返回目标容器/条目；`ge
 | showSelected | boolean 或 Comparator | true；更多按钮显示被收纳的 active/selected 项 |
 | more | string 或 {html?:string;text?:string;icon?:string或IconClass;caret?:boolean;attrs?:Record<string,string>} | 内置 more-vert 图标和国际化标题；字符串视为 text |
 | moreDropdown | Partial<DropdownOptions> | 默认 placement='bottom-start'、items 动态生成；配置可覆盖 |
-| mergeDropdown | boolean 或 Comparator | 无；匹配时展开合并子菜单条目 |
+| mergeDropdown | boolean 或 Comparator | 无；匹配时展开合并子菜单条目，子项支持数组和 datalist 引用 |
 | scrollbarDetect | boolean 或 ()=>boolean | 默认检测 window.innerWidth - body.clientWidth；false 跳过检测 |
 | scrollbarSize | number | 10px；检测结果为假时从容器宽度扣除 |
 | getContainerSize | (container:HTMLElement)=>number | 默认 offsetWidth |

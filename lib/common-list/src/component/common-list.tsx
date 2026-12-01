@@ -1,4 +1,4 @@
-import {CustomContent, HElement, mergeProps} from '@zui/core';
+import {CustomContent, HElement, dom, mergeProps} from '@zui/core';
 
 import type {ComponentChild, ComponentChildren, ComponentType, JSX, RenderableProps} from 'preact';
 import type {ClassNameLike} from '@zui/core';
@@ -76,6 +76,8 @@ export class CommonList<P extends CommonListProps = CommonListProps, S = object>
      */
     protected declare _items: Item[];
 
+    private _datalist?: {ref: dom.DatalistRef; items: Item[]};
+
     /**
      * Store the rendered items.
      */
@@ -86,6 +88,27 @@ export class CommonList<P extends CommonListProps = CommonListProps, S = object>
     constructor(props: P) {
         super(props);
         this._handleClick = this._handleClick.bind(this);
+    }
+
+    componentDidMount(): void {
+        super.componentDidMount();
+        this._readDatalist();
+    }
+
+    componentDidUpdate(previousProps: Readonly<P>): void {
+        if (this.props.items !== previousProps.items) {
+            this._readDatalist();
+        }
+    }
+
+    private _readDatalist() {
+        const {items} = this.props;
+        if (dom.isDatalistRef(items)) {
+            this._datalist = {ref: items, items: dom.getDatalistItems(items, this.base?.ownerDocument)};
+            this.forceUpdate();
+        } else {
+            this._datalist = undefined;
+        }
     }
 
     /**
@@ -302,6 +325,8 @@ export class CommonList<P extends CommonListProps = CommonListProps, S = object>
         let {items = []} = props;
         if (typeof items === 'function') {
             items = items.call(this);
+        } else if (dom.isDatalistRef(items)) {
+            items = this._datalist?.ref === items ? this._datalist.items : [];
         } else if (!Array.isArray(items)) {
             items = [];
         }

@@ -841,6 +841,10 @@ workspace：`const loader = new LibLoader('example', {src:'./example.js',check:'
 | scrollIntoView(selector,options?) | 继承原生 ScrollIntoViewOptions，另有 container/ifNeeded（默认 true），返回 Cash |
 | listenResize(selector,callback) | 返回 ResizeObserver，使用完 disconnect() |
 | selectText(selector) | 选择输入框/节点文本，boolean |
+| isDatalistRef(source) | 判断输入是否为以 `#` 开头的字符串，类型守卫为 `dom.DatalistRef` |
+| getDatalistItems(ref, doc?) | 从指定文档（默认当前文档）按 ID 读取 `dom.DatalistItem[]` 快照，空 ID、缺失或非 datalist 元素返回空数组 |
+
+`getDatalistItems('#teams')` 按 DOM 顺序读取 option。条目的 `value` 取原生 option.value；`text` 依次取显式 label、text 属性、选项正文和 value。附加属性使用 DOM 原名，HTML 布尔属性存在时取 true，其余保留字符串，例如 `data-code="001"`。
 
 auto-height 模块通过 `$.fn.autoHeight` 提供 textarea 自动高度，并非 dom.autoHeight 导出；当前读取 scrollHeight 最小32px，尊重 max-height。
 

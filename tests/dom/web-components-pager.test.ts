@@ -16,6 +16,21 @@ async function mount() {
 }
 
 describe('zui-pager', () => {
+    it('accepts a datalist attribute as well as programmatic item sources', async () => {
+        document.body.innerHTML = '<zui-pager items="#pages"></zui-pager><datalist id="pages"><option value="info" label="Records" type="info"></option></datalist>';
+        const element = document.querySelector('zui-pager')!;
+        await element.ready;
+        await flushAnimationFrame();
+        expect(element).toHaveTextContent('Records');
+        element.items = () => [{type: 'info', text: 'Updated'}];
+        await flushAnimationFrame();
+        expect(element).toHaveTextContent('Updated');
+        expect(element.getAttribute('items')).toBe('#pages');
+        element.removeAttribute('items');
+        await flushAnimationFrame();
+        expect(element).not.toHaveTextContent('Updated');
+    });
+
     it('updates current page and dispatches one composed event for a user action', async () => {
         const element = await mount();
         const onChange = vi.fn();

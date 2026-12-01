@@ -8,7 +8,7 @@ export type SelectProps = {
     disabled?: boolean;
     value?: string | string[];
     readonly?: boolean;
-    items?: {text: string; value: string}[];
+    items?: {text: string; value: string; disabled?: boolean}[];
     placeholder?: string;
     onChange?: (value: string | string[], event: Event) => void;
 };
@@ -66,14 +66,14 @@ export class Select extends Component<SelectProps, SelectState> {
         const valueList = Array.isArray(value) ? value : [value];
         const valueSet = new Set(valueList);
         let hasSelectedValue = false;
-        const options = (items as {text: string; value: string}[]).map((item) => {
+        const options = items.map((item) => {
             const itemValue = String(item.value ?? '');
             const selected = valueSet.has(itemValue);
             if (selected) {
                 hasSelectedValue = true;
             }
             return (
-                <option key={itemValue} value={itemValue} selected={selected}>{item.text}</option>
+                <option key={itemValue} value={itemValue} disabled={item.disabled} selected={selected}>{item.text}</option>
             );
         });
         return (

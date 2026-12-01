@@ -1,4 +1,4 @@
-import type {CustomContentType, HElementProps} from '@zui/core';
+import type {CustomContentType, HElementProps, dom} from '@zui/core';
 import type {Item, ItemType} from './item';
 
 type BivariantCallback<Args extends unknown[], Result> = {
@@ -9,7 +9,7 @@ type BivariantCallback<Args extends unknown[], Result> = {
 export type ItemRender<T extends Item = Item> = BivariantCallback<[item: T, index: number], CustomContentType>;
 
 /** List items setting. */
-export type ItemsSetting<T extends Item = Item> = T[] | (() => T[]);
+export type ItemsSetting<T extends Item = Item> = T[] | (() => T[]) | dom.DatalistRef;
 
 /**
  * Represents the props for the CommonList component.
@@ -31,7 +31,7 @@ export interface CommonListProps<T extends Item = Item> extends HElementProps {
     itemKey?: string;
 
     /**
-     * List items, can be an array or a function that returns an array.
+     * An item array, a function returning one, or a #id referencing a datalist.
      */
     items?: unknown;
 

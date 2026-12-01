@@ -141,7 +141,7 @@ page?: number = 1; // 当前页。
 recTotal?: number = 0; // 总记录数。
 recPerPage?: number = 10; // 每页条数。
 useState?: boolean; // 使用内部翻页状态；默认界面以传入选项为准。
-items?: Item[]; // 分页条目，需显式提供。
+items?: Item[] | (() =&gt; Item[]) | DatalistRef; // 分页条目，支持引用页面上的 datalist。
 linkCreator?: string | ((info: PagerInfo) =&gt; string); // 生成翻页地址。
 onChangePageInfo?: (info: PagerInfo, event: Event) =&gt; void; // 页码或每页条数菜单发生变化。
 size?: "xs" | "sm" | "md" | "lg" | "xl"; // 按钮尺寸。

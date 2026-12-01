@@ -383,7 +383,7 @@
     }
   },
   "lib/checkbox/ai.md": {
-    "integrity": "sha256-7fac80907e302eda7cb1bfb92e215f887253bf27c1dd7bc362324fcf9867c8a6",
+    "integrity": "sha256-4f84af7edb08b8142568f4146c7da2f07e1d25db1c9be93f7f37d32503cedfea",
     "sections": {
       "meta": [
         194,
@@ -423,19 +423,19 @@
       ],
       "types": [
         5152,
-        7443
+        7482
       ],
       "recipes": [
-        7443,
-        7596
+        7482,
+        7635
       ],
       "constraints": [
-        7596,
-        7722
+        7635,
+        7761
       ],
       "references": [
-        7722,
-        8397
+        7761,
+        8436
       ]
     },
     "entries": {
@@ -477,7 +477,7 @@
       ],
       "types/types-check-list": [
         6274,
-        7443
+        7482
       ]
     }
   },
@@ -569,7 +569,7 @@
     }
   },
   "lib/common-list/ai.md": {
-    "integrity": "sha256-5ef49c15c9fe8006bbafd3c38a083a888c72a4627dd3fb7c8b27cbaa6f8b6eba",
+    "integrity": "sha256-441e1756e563c1634433cfdc235900aef4189276c655f4662bbb7f28bbef0b91",
     "sections": {
       "meta": [
         193,
@@ -609,19 +609,19 @@
       ],
       "types": [
         3115,
-        5389
+        5419
       ],
       "recipes": [
-        5389,
-        5730
+        5419,
+        5760
       ],
       "constraints": [
-        5730,
-        5925
+        5760,
+        5955
       ],
       "references": [
-        5925,
-        6410
+        5955,
+        6440
       ]
     },
     "entries": {
@@ -635,15 +635,15 @@
       ],
       "types/types-common-list-props": [
         3125,
-        4850
+        4880
       ],
       "types/types-item": [
-        4850,
-        5389
+        4880,
+        5419
       ],
       "recipes/recipe-custom-item": [
-        5401,
-        5730
+        5431,
+        5760
       ]
     }
   },
@@ -723,7 +723,7 @@
     }
   },
   "lib/form-control/ai.md": {
-    "integrity": "sha256-941e323e7cf21f9a4c9368b81ea3ecfcaed3d95c901857ea5c9d3d3986c0f1be",
+    "integrity": "sha256-c94354da177f783b66d15b7129396f1c665db5c3d430e7ff27c99ff1e7ec7ff5",
     "sections": {
       "meta": [
         193,
@@ -763,19 +763,19 @@
       ],
       "types": [
         7731,
-        13532
+        13552
       ],
       "recipes": [
-        13532,
-        13680
+        13552,
+        13700
       ],
       "constraints": [
-        13680,
-        13942
+        13700,
+        13962
       ],
       "references": [
-        13942,
-        14645
+        13962,
+        14665
       ]
     },
     "entries": {
@@ -829,19 +829,19 @@
       ],
       "types/types-select": [
         9866,
-        10648
+        10668
       ],
       "types/types-map-edit": [
-        10648,
-        11983
+        10668,
+        12003
       ],
       "types/types-string-list-edit": [
-        11983,
-        12583
+        12003,
+        12603
       ],
       "types/types-form-group": [
-        12583,
-        13532
+        12603,
+        13552
       ]
     }
   },
@@ -1059,7 +1059,7 @@
     }
   },
   "lib/list/ai.md": {
-    "integrity": "sha256-78809d7295d37829e5b06c132ab7c63ad16470148f9cd6cafec923a75b3b3de2",
+    "integrity": "sha256-be58c5455315749746a5d85cdcf505a0276696cb524f95c1d97b37fc3d2b1049",
     "sections": {
       "meta": [
         191,
@@ -1099,19 +1099,19 @@
       ],
       "types": [
         6329,
-        11610
+        11834
       ],
       "recipes": [
-        11610,
-        11862
+        11834,
+        12086
       ],
       "constraints": [
-        11862,
-        12098
+        12086,
+        12322
       ],
       "references": [
-        12098,
-        12622
+        12322,
+        12846
       ]
     },
     "entries": {
@@ -1145,28 +1145,28 @@
       ],
       "types/types-list-props": [
         6339,
-        8442
+        8585
       ],
       "types/types-nested-list-props": [
-        8442,
-        9752
+        8585,
+        9976
       ],
       "types/types-listitem-props": [
-        9752,
-        10945
+        9976,
+        11169
       ],
       "types/types-list-state": [
-        10945,
-        11610
+        11169,
+        11834
       ],
       "recipes/recipe-limited-list": [
-        11622,
-        11862
+        11846,
+        12086
       ]
     }
   },
   "lib/menu/ai.md": {
-    "integrity": "sha256-49e4e6dd71cdcbb75e3713122092a0d854d0ac22a156b683688d1211afb9743e",
+    "integrity": "sha256-90532523e521c8cdb5c438be42790f2a5cc2cfbf416f98ebcef32f161f6faffb",
     "sections": {
       "meta": [
         191,
@@ -1202,23 +1202,23 @@
       ],
       "javascript": [
         7962,
-        9349
+        9357
       ],
       "types": [
-        9349,
-        13289
+        9357,
+        13373
       ],
       "recipes": [
-        13289,
-        13726
+        13373,
+        13810
       ],
       "constraints": [
-        13726,
-        14020
+        13810,
+        14104
       ],
       "references": [
-        14020,
-        14810
+        14104,
+        14894
       ]
     },
     "entries": {
@@ -1256,23 +1256,23 @@
       ],
       "javascript/javascript-menu-render": [
         7977,
-        8532
+        8540
       ],
       "javascript/javascript-search-menu-helpers": [
-        8532,
-        9349
+        8540,
+        9357
       ],
       "types/types-menu-options": [
-        9359,
-        11929
+        9367,
+        12013
       ],
       "types/types-search-menu-options": [
-        11929,
-        13289
+        12013,
+        13373
       ],
       "recipes/recipe-update-menu": [
-        13301,
-        13726
+        13385,
+        13810
       ]
     }
   },
@@ -1625,7 +1625,7 @@
     }
   },
   "lib/segmented/ai.md": {
-    "integrity": "sha256-74aa2cd5cd29d9836dfe4bdbc217c34994d6b36ce48b02e923ce24cc2e8e5f07",
+    "integrity": "sha256-156657611e8c3cbed6522638fad58b36a786ed5b1ff42fad19a5539d340834f8",
     "sections": {
       "meta": [
         194,
@@ -1665,19 +1665,19 @@
       ],
       "types": [
         6045,
-        8135
+        8178
       ],
       "recipes": [
-        8135,
-        9024
+        8178,
+        9067
       ],
       "constraints": [
-        9024,
-        9493
+        9067,
+        9536
       ],
       "references": [
-        9493,
-        10211
+        9536,
+        10254
       ]
     },
     "entries": {
@@ -1703,11 +1703,11 @@
       ],
       "types/types-segmented-options": [
         6055,
-        8135
+        8178
       ],
       "recipes/recipe-segmented-form": [
-        8147,
-        9024
+        8190,
+        9067
       ]
     }
   },
@@ -1807,7 +1807,7 @@
     }
   },
   "lib/core/ai.md": {
-    "integrity": "sha256-2a8f5e06097fe1ede93b3aa842708cc50b0ee0f027c597d843f174ba26d049d1",
+    "integrity": "sha256-d3e4a9b374c1af08263e567e3445e26ba100eefc57d80623e558c197e3ef04db",
     "sections": {
       "meta": [
         196,
@@ -1843,23 +1843,23 @@
       ],
       "javascript": [
         11619,
-        35118
+        35475
       ],
       "types": [
-        35118,
-        58299
+        35475,
+        58656
       ],
       "recipes": [
-        58299,
-        58661
+        58656,
+        59018
       ],
       "constraints": [
-        58661,
-        59021
+        59018,
+        59378
       ],
       "references": [
-        59021,
-        59639
+        59378,
+        59996
       ]
     },
     "entries": {
@@ -2017,55 +2017,55 @@
       ],
       "javascript/javascript-dom": [
         31908,
-        32932
+        33289
       ],
       "javascript/javascript-form-i18n-registry": [
-        32932,
-        35118
+        33289,
+        35475
       ],
       "types/types-component-options": [
-        35128,
-        36261
+        35485,
+        36618
       ],
       "types/types-helement-props": [
-        36261,
-        37208
+        36618,
+        37565
       ],
       "types/types-ajax": [
-        37208,
-        39360
+        37565,
+        39717
       ],
       "types/types-content": [
-        39360,
-        42342
+        39717,
+        42699
       ],
       "types/types-helper-options": [
-        42342,
-        44005
+        42699,
+        44362
       ],
       "types/types-command-options": [
-        44005,
-        45694
+        44362,
+        46051
       ],
       "types/types-loading-options": [
-        45694,
-        47201
+        46051,
+        47558
       ],
       "types/types-interaction-options": [
-        47201,
-        49673
+        47558,
+        50030
       ],
       "types/types-component-events": [
-        49673,
-        52906
+        50030,
+        53263
       ],
       "types/types-web-component-config": [
-        52906,
-        56670
+        53263,
+        57027
       ],
       "types/types-query-controllers": [
-        56670,
-        58299
+        57027,
+        58656
       ]
     }
   },
@@ -3070,7 +3070,7 @@
     }
   },
   "lib/datetime-picker/ai.md": {
-    "integrity": "sha256-1d82fe278b939a966885366eac9a59b689e8abacccb66aeda07580875ab4b07c",
+    "integrity": "sha256-f60225fc8bae518ad0b1e6786b6062baf8921b7b6755a19ec1c430d190ce1208",
     "sections": {
       "meta": [
         196,
@@ -3110,19 +3110,19 @@
       ],
       "types": [
         15447,
-        20842
+        20905
       ],
       "recipes": [
-        20842,
-        20981
+        20905,
+        21044
       ],
       "constraints": [
-        20981,
-        21839
+        21044,
+        21902
       ],
       "references": [
-        21839,
-        22379
+        21902,
+        22442
       ]
     },
     "entries": {
@@ -3196,19 +3196,19 @@
       ],
       "types/types-date-picker-menu-props": [
         18546,
-        19300
+        19363
       ],
       "types/types-date-picker-menu-state": [
-        19300,
-        19733
+        19363,
+        19796
       ],
       "types/types-datetime-picker-options": [
-        19733,
-        20135
+        19796,
+        20198
       ],
       "types/types-mini-calendar-props": [
-        20135,
-        20842
+        20198,
+        20905
       ]
     }
   },
@@ -3971,7 +3971,7 @@
     }
   },
   "lib/nav/ai.md": {
-    "integrity": "sha256-f2569200544d57f257d9fc8bc2414aad577c795ebc3b4a20e1cb70d42fd12b2f",
+    "integrity": "sha256-97464b41dbcb345577ffc19c4b90c17ad0a62dd4fd1977ea045077dc14496356",
     "sections": {
       "meta": [
         191,
@@ -4007,23 +4007,23 @@
       ],
       "javascript": [
         3640,
-        4035
+        4043
       ],
       "types": [
-        4035,
-        4910
+        4043,
+        4952
       ],
       "recipes": [
-        4910,
-        5084
+        4952,
+        5126
       ],
       "constraints": [
-        5084,
-        5161
+        5126,
+        5203
       ],
       "references": [
-        5161,
-        5483
+        5203,
+        5525
       ]
     },
     "entries": {
@@ -4049,20 +4049,20 @@
       ],
       "javascript/javascript-nav-render": [
         3655,
-        4035
+        4043
       ],
       "types/types-nav-options": [
-        4045,
-        4910
+        4053,
+        4952
       ],
       "recipes/recipe-nav-active": [
-        4922,
-        5084
+        4964,
+        5126
       ]
     }
   },
   "lib/pager/ai.md": {
-    "integrity": "sha256-2a225e2ea986fa8996708fa315a380d1c08411d9b2fc9309e541904d349bd372",
+    "integrity": "sha256-69444814872149b735db5cc6222b37729bfc0f5cd6366f6040652391dffe80b6",
     "sections": {
       "meta": [
         191,
@@ -4086,35 +4086,35 @@
       ],
       "web-components": [
         5477,
-        7351
+        7395
       ],
       "css": [
-        7351,
-        8268
+        7395,
+        8312
       ],
       "css-variables": [
-        8268,
-        8474
+        8312,
+        8518
       ],
       "javascript": [
-        8474,
-        9872
+        8518,
+        9916
       ],
       "types": [
-        9872,
-        12898
+        9916,
+        12942
       ],
       "recipes": [
-        12898,
-        13444
+        12942,
+        13488
       ],
       "constraints": [
-        13444,
-        13812
+        13488,
+        13856
       ],
       "references": [
-        13812,
-        14793
+        13856,
+        14837
       ]
     },
     "entries": {
@@ -4132,39 +4132,39 @@
       ],
       "web-components/web-component-pager": [
         5496,
-        7351
+        7395
       ],
       "css/css-pager": [
-        7359,
-        7692
+        7403,
+        7736
       ],
       "css/css-pager-parts": [
-        7692,
-        8268
+        7736,
+        8312
       ],
       "javascript/javascript-pager-format": [
-        8489,
-        9090
+        8533,
+        9134
       ],
       "javascript/javascript-update-pager-info": [
-        9090,
-        9872
+        9134,
+        9916
       ],
       "types/types-pager-options": [
-        9882,
-        11551
+        9926,
+        11595
       ],
       "types/types-pager-item-props": [
-        11551,
-        12256
+        11595,
+        12300
       ],
       "types/types-pager-element": [
-        12256,
-        12898
+        12300,
+        12942
       ],
       "recipes/recipe-goto": [
-        12910,
-        13444
+        12954,
+        13488
       ]
     }
   },
@@ -4359,7 +4359,7 @@
     }
   },
   "lib/picker/ai.md": {
-    "integrity": "sha256-bbda4b18fe49abd49efd77050e9299ddc20009692d24e23ece8c9058fd07bbb4",
+    "integrity": "sha256-4a05cc80adb4bf2d58d0e254ec35f72f943eb2ef00b6c1c857675a913251f430",
     "sections": {
       "meta": [
         194,
@@ -4367,125 +4367,125 @@
       ],
       "overview": [
         334,
-        1122
+        1188
       ],
       "setup": [
-        1122,
-        1670
+        1188,
+        1736
       ],
       "vanilla": [
-        1670,
-        2584
+        1736,
+        2650
       ],
       "preact": [
-        2584,
-        9740
+        2650,
+        9806
       ],
       "web-components": [
-        9740,
-        10016
+        9806,
+        10145
       ],
       "css": [
-        10016,
-        14340
+        10145,
+        14469
       ],
       "css-variables": [
-        14340,
-        15344
+        14469,
+        15473
       ],
       "javascript": [
-        15344,
-        15363
+        15473,
+        15492
       ],
       "types": [
-        15363,
-        21838
+        15492,
+        22036
       ],
       "recipes": [
-        21838,
-        21977
+        22036,
+        22175
       ],
       "constraints": [
-        21977,
-        22809
+        22175,
+        23073
       ],
       "references": [
-        22809,
-        23314
+        23073,
+        23578
       ]
     },
     "entries": {
       "vanilla/vanilla-picker": [
-        1682,
-        2584
+        1748,
+        2650
       ],
       "preact/preact-picker": [
-        2595,
-        5317
+        2661,
+        5383
       ],
       "preact/preact-picker-single-select": [
-        5317,
-        6421
+        5383,
+        6487
       ],
       "preact/preact-picker-multi-select": [
-        6421,
-        7519
+        6487,
+        7585
       ],
       "preact/preact-picker-menu": [
-        7519,
-        8683
+        7585,
+        8749
       ],
       "preact/preact-picker-search": [
-        8683,
-        9740
+        8749,
+        9806
       ],
       "css/css-structure": [
-        10024,
-        13283
+        10153,
+        13412
       ],
       "css/css-modifiers": [
-        13283,
-        14340
+        13412,
+        14469
       ],
       "css-variables/css-variables-config": [
-        14358,
-        15344
+        14487,
+        15473
       ],
       "types/types-picker-options": [
-        15691,
-        17158
+        15820,
+        17287
       ],
       "types/types-picker-menu-props": [
-        17158,
-        18402
+        17287,
+        18531
       ],
       "types/types-picker-search-props": [
-        18402,
-        18925
+        18531,
+        19054
       ],
       "types/types-picker-item-basic": [
-        18925,
-        19319
+        19054,
+        19448
       ],
       "types/types-picker-item-options": [
-        19319,
-        19667
+        19448,
+        19865
       ],
       "types/types-picker-item-props": [
-        19667,
-        19979
+        19865,
+        20177
       ],
       "types/types-picker-select-props": [
-        19979,
-        21029
+        20177,
+        21227
       ],
       "types/types-picker-state": [
-        21029,
-        21493
+        21227,
+        21691
       ],
       "types/types-picker-search-state": [
-        21493,
-        21838
+        21691,
+        22036
       ]
     }
   },
@@ -4593,7 +4593,7 @@
     }
   },
   "lib/responsive-nav/ai.md": {
-    "integrity": "sha256-0721ef4b714a20e837ad4425464f6a5ff980945baf0175cbb7e19b15d55d4a46",
+    "integrity": "sha256-66b70c1c3dbe9e7dea63c6e92c685fc5b6ec34d96fed7be42ffb48a9236d7650",
     "sections": {
       "meta": [
         194,
@@ -4633,19 +4633,19 @@
       ],
       "types": [
         1998,
-        3501
+        3521
       ],
       "recipes": [
-        3501,
-        3713
+        3521,
+        3733
       ],
       "constraints": [
-        3713,
-        3879
+        3733,
+        3899
       ],
       "references": [
-        3879,
-        4196
+        3899,
+        4216
       ]
     },
     "entries": {
@@ -4655,11 +4655,11 @@
       ],
       "types/types-responsive-nav-props": [
         2008,
-        3501
+        3521
       ],
       "recipes/recipe-responsive-fixed": [
-        3513,
-        3713
+        3533,
+        3733
       ]
     }
   },
@@ -4905,7 +4905,7 @@
     }
   },
   "lib/toolbar/ai.md": {
-    "integrity": "sha256-28093c7e2b2078e3f5b88ae7a9a08c9602b25003a552efb3740f92182c80bda7",
+    "integrity": "sha256-7dd74aa4625a389dbc07545f33ee9ced335120a76964ffc0aca31483cb256de1",
     "sections": {
       "meta": [
         192,
@@ -4941,23 +4941,23 @@
       ],
       "javascript": [
         2780,
-        3296
+        3304
       ],
       "types": [
-        3296,
-        5397
+        3304,
+        5442
       ],
       "recipes": [
-        5397,
-        5642
+        5442,
+        5687
       ],
       "constraints": [
-        5642,
-        5810
+        5687,
+        5855
       ],
       "references": [
-        5810,
-        6358
+        5855,
+        6403
       ]
     },
     "entries": {
@@ -4979,19 +4979,19 @@
       ],
       "javascript/javascript-toolbar-render": [
         2795,
-        3296
+        3304
       ],
       "types/types-toolbar-options": [
-        3306,
-        4469
+        3314,
+        4476
       ],
       "types/types-toolbar-items": [
-        4469,
-        5397
+        4476,
+        5442
       ],
       "recipes/recipe-toolbar-update": [
-        5409,
-        5642
+        5454,
+        5687
       ]
     }
   },
@@ -5597,7 +5597,7 @@
     }
   },
   "lib/dtable/ai.md": {
-    "integrity": "sha256-df7596c553ef9dd0e0197bd5a63294793b106ef42bae41f3b049ddef25d038f4",
+    "integrity": "sha256-b2f5d5f21e85b9327a2d35a783861dca0a3d1bd35c1224ae9ff814355b61fd7c",
     "sections": {
       "meta": [
         193,
@@ -5641,15 +5641,15 @@
       ],
       "recipes": [
         44766,
-        44998
+        45143
       ],
       "constraints": [
-        44998,
-        45347
+        45143,
+        45492
       ],
       "references": [
-        45347,
-        45708
+        45492,
+        45853
       ]
     },
     "entries": {

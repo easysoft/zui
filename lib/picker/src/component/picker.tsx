@@ -1,4 +1,4 @@
-import {$, delay, fetchData, i18n} from '@zui/core';
+import {$, delay, dom, fetchData, i18n} from '@zui/core';
 import {Pick} from '@zui/pick/react';
 import {encodeBase64, formatString} from '@zui/helpers';
 import {Toolbar} from '@zui/toolbar/react';
@@ -11,6 +11,8 @@ import type {ListItem, ListItemsFetcher, NestedItem} from '@zui/list';
 import type {PickTriggerProps} from '@zui/pick';
 import type {PickerItemBasic, PickerItemOptions, PickerMenuProps, PickerOptions, PickerSelectProps, PickerState} from '../types';
 
+type DatalistSnapshots = Map<dom.DatalistRef, dom.DatalistItem[]>;
+
 function getValueMap(items: PickerItemOptions[], userMap?: Map<string, PickerItemOptions>): Map<string, PickerItemOptions> {
     return items.reduce<Map<string, PickerItemOptions>>((map, item) => {
         if (Array.isArray(item.items)) {
@@ -22,6 +24,9 @@ function getValueMap(items: PickerItemOptions[], userMap?: Map<string, PickerIte
 }
 
 function splitJoinedValue(value: string, splitter: string, knownValues: Iterable<string>): string[] {
+    if (!value.includes(splitter) || !splitter) {
+        return [value];
+    }
     const atomicValues = [...knownValues]
         .filter(item => item.includes(splitter))
         .sort((a, b) => b.length - a.length);
@@ -86,7 +91,9 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
 
     static Pop = PickerMenu as typeof Pick.Pop;
 
-    protected _itemsCacheInfo?: {search?: string; value?: string; items?: PickerOptions['items']};
+    protected _itemsCacheInfo?: {search?: string; value?: string; items?: PickerOptions['items']; datalists?: DatalistSnapshots};
+
+    protected declare _hasNestedDatalist?: boolean;
 
     protected _abort?: AbortController;
 
@@ -152,25 +159,28 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
             selections: [],
         };
 
-        if (normalizedItems.length) {
-            const {limitValueInList, required, multiple} = sourceProps;
-            if (limitValueInList) {
-                const valueMap = getValueMap(normalizedItems);
-                state.value = this.formatValueList(state.value, valueSplitter).filter(x => valueMap.has(x)).join(valueSplitter);
-                if (required && !multiple && !this.formatValueList(state.value, valueSplitter).length) {
-                    state.value = (normalizedItems[0].value ?? '') as string;
-                }
-            }
+        // A descendant datalist can follow this component in the same render.
+        if (!this._hasNestedDatalist) {
+            state.value = this._matchLocalValue(state.value, normalizedItems, sourceProps);
         }
-
         return state;
+    }
+
+    protected _matchLocalValue(value: string, items: PickerItemOptions[], props: O): string {
+        if (!items.length || !props.limitValueInList) {
+            return value;
+        }
+        const splitter = props.valueSplitter ?? ',';
+        const valueMap = getValueMap(items);
+        const values = this.formatValueList(splitJoinedValue(value, splitter, valueMap.keys())).filter(key => valueMap.has(key));
+        return !values.length && props.required && !props.multiple ? items[0].value ?? '' : values.join(splitter);
     }
 
     isEmptyValue(value: string) {
         return this._emptyValueSet.has(value);
     }
 
-    protected _normalizeItems(items: ListItem[]): PickerItemOptions[] {
+    protected _normalizeItems(items: ListItem[], readDatalist?: (ref: dom.DatalistRef) => dom.DatalistItem[], ancestors?: Set<dom.DatalistRef>): PickerItemOptions[] {
         return items.reduce<PickerItemOptions[]>((result, sourceItem) => {
             const item = {...sourceItem} as PickerItemOptions;
             if (typeof item.value === 'number') {
@@ -180,8 +190,19 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
                 return result;
             }
             item.key = item.key ?? (item.value as string);
-            if (Array.isArray(item.items)) {
-                item.items = this._normalizeItems(item.items as ListItem[]);
+            const children = item.items;
+            if (Array.isArray(children)) {
+                item.items = this._normalizeItems(children, readDatalist, ancestors);
+            } else if (dom.isDatalistRef(children)) {
+                this._hasNestedDatalist = true;
+                if (readDatalist && !ancestors?.has(children)) {
+                    const path = ancestors ?? new Set<dom.DatalistRef>();
+                    path.add(children);
+                    item.items = this._normalizeItems(readDatalist(children), readDatalist, path);
+                    path.delete(children);
+                } else {
+                    item.items = [];
+                }
             }
             result.push(item);
             return result;
@@ -339,7 +360,9 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
         const {items: itemsSetting = [], searchDelay} = this.props;
         const {search = ''} = this.state;
         let items: ListItem[] = [];
-        if (!Array.isArray(itemsSetting)) {
+        if (dom.isDatalistRef(itemsSetting)) {
+            items = dom.getDatalistItems(itemsSetting, this.base?.ownerDocument);
+        } else if (!Array.isArray(itemsSetting)) {
             abort = new AbortController();
             this._abort = abort;
             await delay(searchDelay || 500);
@@ -388,7 +411,8 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
                 }
                 if (Array.isArray(items)) {
                     getValueMap(items, map);
-                    newState.selections = this.formatValueList(newState.value ?? prevState.value).reduce<PickerItemBasic[]>((list, value) => {
+                    const values = splitJoinedValue(newState.value ?? prevState.value, this.props.valueSplitter ?? ',', map.keys());
+                    newState.selections = this.formatValueList(values).reduce<PickerItemBasic[]>((list, value) => {
                         if (!this.isEmptyValue(value)) {
                             list.push(map.get(value) || {value, text: value});
                         }
@@ -408,8 +432,13 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
         const cache = this._itemsCacheInfo || {};
         const newState: Partial<S> = {};
         this._itemsCacheInfo = cache;
-        if (!state.loading && (force || cache.search !== state.search || props.items !== cache.items)) {
-            await this.changeState({loading: true} as Partial<S>);
+        const datalist = dom.isDatalistRef(props.items) ? props.items : undefined;
+        const localDatalist = datalist || (Array.isArray(props.items) && this._hasNestedDatalist);
+        const reload = force || props.items !== cache.items || (!localDatalist && cache.search !== state.search);
+        if (reload && (localDatalist || !state.loading)) {
+            if (!localDatalist) {
+                await this.changeState({loading: true} as Partial<S>);
+            }
             const loading = this.load();
             const abort = this._abort;
             let loadItems = await loading;
@@ -417,23 +446,37 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
                 return;
             }
             // A cancelled request stays stale even if the search has returned to the same text.
-            if (abort?.signal.aborted || state.search !== this.state.search || props.items !== this.props.items) {
-                await this.changeState({loading: false} as Partial<S>);
+            if (abort?.signal.aborted || (!localDatalist && state.search !== this.state.search) || props.items !== this.props.items) {
+                if (!this._abort && this.state.loading) {
+                    await this.changeState({loading: false} as Partial<S>);
+                }
                 return;
             }
-            loadItems = mergeCreatedItems(this._normalizeItems(loadItems), this.state.createdItems);
+            let datalists: DatalistSnapshots | undefined;
+            this._hasNestedDatalist = false;
+            const normalized = this._normalizeItems(loadItems, (ref) => {
+                datalists ??= new Map();
+                const snapshot = datalists.get(ref) ?? (!force ? cache.datalists?.get(ref) : undefined) ?? dom.getDatalistItems(ref, this.base?.ownerDocument);
+                datalists.set(ref, snapshot);
+                return snapshot;
+            }, datalist ? new Set([datalist]) : undefined);
+            cache.datalists = datalists;
+            loadItems = mergeCreatedItems(normalized, this.state.createdItems);
             newState.loading = false;
             newState.items = loadItems as PickerItemOptions[];
+            if (datalist || (Array.isArray(props.items) && this._hasNestedDatalist)) {
+                newState.value = this._matchLocalValue(props.value ?? this.state.value, newState.items, props);
+            }
             cache.items = props.items;
             cache.search = state.search;
-        } else if (cache.items && !state.open && props.cache === false && !Array.isArray(props.items)) {
+        } else if (cache.items && !state.open && props.cache === false && !datalist && !Array.isArray(props.items)) {
             cache.items = undefined;
         }
         if (force || cache.value !== state.value) {
             cache.value = state.value;
         }
         const newItems = newState.items;
-        if (props.limitValueInList && props.required && !props.multiple && this.isEmptyValue(this.state.value) && Array.isArray(newItems) && newItems.length) {
+        if (newState.value === undefined && props.limitValueInList && props.required && !props.multiple && this.isEmptyValue(this.state.value) && Array.isArray(newItems) && newItems.length) {
             newState.value = newItems[0].value;
         }
         if (Object.keys(newState).length) {
@@ -448,6 +491,9 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
         if (this._updateTimer) {
             clearTimeout(this._updateTimer);
         }
+        if (dom.isDatalistRef(this.props.items) || (Array.isArray(this.props.items) && this._hasNestedDatalist)) {
+            return this.update();
+        }
         this._updateTimer = window.setTimeout(() => {
             this._updateTimer = 0;
             void this.update();
@@ -456,7 +502,12 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
 
     componentDidUpdate(previousProps: Readonly<O>, previousState: Readonly<S>): void {
         super.componentDidUpdate(previousProps, previousState);
-        if (previousState.search !== this.state.search) {
+        const sourceChanged = previousProps.items !== this.props.items;
+        if (sourceChanged && this._itemsCacheInfo) {
+            this._itemsCacheInfo.items = undefined;
+            this._itemsCacheInfo.datalists = undefined;
+        }
+        if (sourceChanged || previousState.search !== this.state.search) {
             this._abort?.abort();
             this._abort = undefined;
         }
@@ -611,10 +662,10 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
         if (toolbar === true) {
             toolbar = [{
                 key: 'selectAll',
-                text: i18n.getLang('selectAll'),
+                text: i18n.getLang<string>('selectAll'),
             }, {
                 key: 'cancelSelect',
-                text: i18n.getLang('cancelSelect'),
+                text: i18n.getLang<string>('cancelSelect'),
             }];
         }
         return Toolbar.render(toolbar, [], {size: 'sm', relativeTarget: this, getItem: (item) => {
@@ -678,7 +729,7 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
         if (valueList.length) {
             const {items, limitValueInList} = this.props;
             if (limitValueInList) {
-                const sourceItems = (Array.isArray(items) ? items : this.state.items) as PickerItemOptions[];
+                const sourceItems = (Array.isArray(items) && !this._hasNestedDatalist ? items : this.state.items) as PickerItemOptions[];
                 const valueMap = getValueMap(mergeCreatedItems(sourceItems, this.state.createdItems));
                 valueList = valueList.filter(x => valueMap.has(x));
             }

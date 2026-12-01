@@ -1180,6 +1180,8 @@ export type PickPropType<T, P> = P extends keyof T ? T[P] : object;
 
 ## recipes
 
+已接入对应插件时，`contextmenu`、`contextmenu.header` 和 `contextmenu.cell` 均可引用 datalist。操作列下拉按钮的 `items` 或 `dropdown.items` 可用 `#id` 共用子项，打开菜单时按当前行处理链接。
+
 本地分页：plugins 加 pager，localPager=true，footPager={}，footer=["pager"]；data 给完整数组。服务端分页：localPager 关闭，在 footPager.onChangePageInfo 获取分页参数并请求数据，render({data,footPager}) 更新。勾选插件 getChecks 返回仍存在于 allRows 的 ID；本地分页时全选默认只作用当前页。
 
 ## constraints

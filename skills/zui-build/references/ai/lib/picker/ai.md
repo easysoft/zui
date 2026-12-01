@@ -14,9 +14,9 @@
 
 提供单选、多选、搜索、树形选项和远程数据的下拉选择器。
 
-在 [Pick](../pick/ai.md#preact-pick) 上实现列表选择。items 必填，可使用 Menu 的数组/查询形式；值始终以 valueSplitter（默认逗号）连接的字符串保存。multiple=true 多选，默认单选；multiple 的数字类型在当前实现按真值判断，不能作为最大选择数量限制。search=true 默认搜索，数字同样按真值处理，不能作为选项数量阈值；creatable 默认 false。required 与 emptyValue 控制空值选择，不自动构成原生必填校验。
+在 [Pick](../pick/ai.md#preact-pick) 上实现列表选择。items 可使用数组、页面 datalist 引用（如 `#teams`）或 Menu 的查询形式；值始终以 valueSplitter（默认逗号）连接的字符串保存。multiple=true 多选，默认单选；multiple 的数字类型在当前实现按真值判断，不能作为最大选择数量限制。search=true 默认搜索，数字同样按真值处理，不能作为选项数量阈值；creatable 默认 false。required 与 emptyValue 控制空值选择，不自动构成原生必填校验。
 
-setValue/select/deselect/toggleValue/clear 走 beforeChange 和选项校验；onSelect/onDeselect 是变化后的通知，当前实现忽略其返回值；需要取消时使用 beforeChange。limitValueInList=true 默认限制在加载列表中，异步加载的未知值需按场景设置 false。load/update(force?)/tryUpdate 管理查询及缓存；非数组源加载默认延迟 500ms（searchDelay || 500），新请求取消旧请求，失败警告并按空列表处理；cache=true、clearSearchOnSelect=true。maxItemsCount 限制菜单展示项数量，不是已选值数量。shareSelections 让同组 picker 排除其他实例的选择，销毁后解绑共享记录。
+setValue/select/deselect/toggleValue/clear 走 beforeChange 和选项校验；onSelect/onDeselect 是变化后的通知，当前实现忽略其返回值；需要取消时使用 beforeChange。limitValueInList=true 默认限制在加载列表中，异步加载的未知值需按场景设置 false。load/update(force?)/tryUpdate 管理查询及缓存；datalist 使用本地搜索，`update(true)` 重新读取当前选项。远程和函数数据源默认延迟 500ms（searchDelay || 500），新请求取消旧请求，失败警告并按空列表处理；cache=true、clearSearchOnSelect=true。maxItemsCount 限制菜单展示项数量，不是已选值数量。shareSelections 让同组 picker 排除其他实例的选择，销毁后解绑共享记录。
 
 公开属性 value/valueList 及 searchBox，方法详见视图成员表。Dropdown 是动作菜单，Picker 用于表单值；Pick 是构建基础，不应混用三者。
 
@@ -280,7 +280,7 @@ const dispose = mountExample();
 
 ## web-components
 
-当前公开入口未提供可用自定义元素。仓库存在 [ZuiPickerElement/definePicker 实现](<https://github.com/easysoft/zui/blob/main/lib/picker/src/web-component/picker.ts>)，但主入口和 package exports 未公开或注册它；不能通过 `@zui/picker` 自动获得 `<zui-picker>`，也不推荐绕过入口深层导入。普通 `z-use-*` 自动初始化与标准自定义元素是不同机制。
+已注册该元素的开发页或自定义集成可使用 `<zui-picker items="#teams"></zui-picker>`。当前公开入口未提供可用自定义元素。仓库存在 [ZuiPickerElement/definePicker 实现](<https://github.com/easysoft/zui/blob/main/lib/picker/src/web-component/picker.ts>)，但主入口和 package exports 未公开或注册它；不能通过 `@zui/picker` 自动获得 `<zui-picker>`，也不推荐绕过入口深层导入。普通 `z-use-*` 自动初始化与标准自定义元素是不同机制。
 
 ## css
 
@@ -511,6 +511,8 @@ export interface PickerItemOptions extends PickerItemBasic, NestedItem {
 }
 ```
 
+分组选项的 `items` 也可使用 `#id`。子项参与默认值匹配、搜索和多选，调用 `update(true)` 会重新读取子项。
+
 来源：[PickerItemOptions](<https://github.com/easysoft/zui/blob/main/lib/picker/src/types/picker-item-options.ts>)。
 
 ### types-picker-item-props
@@ -603,9 +605,9 @@ export type PickerSearchState = {
 
 ## constraints
 
-在 [Pick](../pick/ai.md#preact-pick) 上实现列表选择。items 必填，可使用 Menu 的数组/查询形式；值始终以 valueSplitter（默认逗号）连接的字符串保存。multiple=true 多选，默认单选；multiple 的数字类型在当前实现按真值判断，不能作为最大选择数量限制。search=true 默认搜索，数字同样按真值处理，不能作为选项数量阈值；creatable 默认 false。required 与 emptyValue 控制空值选择，不自动构成原生必填校验。
+在 [Pick](../pick/ai.md#preact-pick) 上实现列表选择。items 可使用数组、页面 datalist 引用（如 `#teams`）或 Menu 的查询形式；值始终以 valueSplitter（默认逗号）连接的字符串保存。multiple=true 多选，默认单选；multiple 的数字类型在当前实现按真值判断，不能作为最大选择数量限制。search=true 默认搜索，数字同样按真值处理，不能作为选项数量阈值；creatable 默认 false。required 与 emptyValue 控制空值选择，不自动构成原生必填校验。
 
-setValue/select/deselect/toggleValue/clear 走 beforeChange 和选项校验；onSelect/onDeselect 是变化后的通知，当前实现忽略其返回值；需要取消时使用 beforeChange。limitValueInList=true 默认限制在加载列表中，异步加载的未知值需按场景设置 false。load/update(force?)/tryUpdate 管理查询及缓存；非数组源加载默认延迟 500ms（searchDelay || 500），新请求取消旧请求，失败警告并按空列表处理；cache=true、clearSearchOnSelect=true。maxItemsCount 限制菜单展示项数量，不是已选值数量。shareSelections 让同组 picker 排除其他实例的选择，销毁后解绑共享记录。
+setValue/select/deselect/toggleValue/clear 走 beforeChange 和选项校验；onSelect/onDeselect 是变化后的通知，当前实现忽略其返回值；需要取消时使用 beforeChange。limitValueInList=true 默认限制在加载列表中，异步加载的未知值需按场景设置 false。load/update(force?)/tryUpdate 管理查询及缓存；datalist 使用本地搜索，`update(true)` 重新读取当前选项。远程和函数数据源默认延迟 500ms（searchDelay || 500），新请求取消旧请求，失败警告并按空列表处理；cache=true、clearSearchOnSelect=true。maxItemsCount 限制菜单展示项数量，不是已选值数量。shareSelections 让同组 picker 排除其他实例的选择，销毁后解绑共享记录。
 
 公开属性 value/valueList 及 searchBox，方法详见视图成员表。Dropdown 是动作菜单，Picker 用于表单值；Pick 是构建基础，不应混用三者。
 

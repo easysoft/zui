@@ -1,4 +1,4 @@
-import {Icon, classes, mergeProps, $, isValidElement} from '@zui/core';
+import {Icon, classes, dom, mergeProps, $, isValidElement} from '@zui/core';
 import {store} from '@zui/store';
 import {List} from './list';
 import '@zui/css-icons';
@@ -97,6 +97,8 @@ export class NestedList<P extends NestedListProps = NestedListProps, S extends N
 
     protected _nestedLists = new Map<string, NestedList>();
 
+    protected _parentList?: NestedList;
+
     protected declare _hasNestedItems: boolean;
 
     protected declare _storeID: string;
@@ -150,6 +152,18 @@ export class NestedList<P extends NestedListProps = NestedListProps, S extends N
 
     get isRoot() {
         return !this.props.level;
+    }
+
+    protected _refreshRoot() {
+        if (this._parentList) {
+            this._parentList._refreshRoot();
+        } else {
+            this.forceUpdate();
+        }
+    }
+
+    private _usesDatalist(ref: dom.DatalistRef): boolean {
+        return this.props.items === ref || !!this._parentList?._usesDatalist(ref);
     }
 
     get nestedShow() {
@@ -549,6 +563,7 @@ export class NestedList<P extends NestedListProps = NestedListProps, S extends N
                 {...nestedListProps}
                 ref={(list) => {
                     if (list) {
+                        list._parentList = this;
                         this._nestedLists.set(item.key!, list);
                     } else {
                         this._nestedLists.delete(item.key!);
@@ -585,13 +600,17 @@ export class NestedList<P extends NestedListProps = NestedListProps, S extends N
     }
 
     protected _getItem(props: RenderableProps<P>, item: NestedItem, index: number): NestedItem | false {
-        const nestedItem = super._getItem(props, item, index) ?? item;
+        let nestedItem: NestedItem | false = super._getItem(props, item, index) ?? item;
         if (!nestedItem) {
             return nestedItem;
         }
         const {parentKey} = props;
         const key = nestedItem.key!;
         const keyPath = `${parentKey !== undefined ? `${parentKey}:` : ''}${key}`;
+        const nestedSource = nestedItem.listProps?.items ?? nestedItem.items;
+        if (dom.isDatalistRef(nestedSource) && this._usesDatalist(nestedSource)) {
+            nestedItem = {...nestedItem, items: undefined};
+        }
         if (nestedItem.items) {
             const expanded = nestedItem.expanded ?? this.isExpanded(keyPath);
             mergeProps(nestedItem, {

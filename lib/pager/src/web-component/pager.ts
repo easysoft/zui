@@ -1,4 +1,4 @@
-import {defineWebComponent, property} from '@zui/core';
+import {defineWebComponent, dom, property} from '@zui/core';
 import {Pager as PagerReact} from '../component/pager';
 import type {PagerInfo, PagerOptions} from '../types';
 
@@ -11,7 +11,7 @@ export const ZuiPagerElement = defineWebComponent<PagerElementOptions, PagerOpti
         page: property.number('page', 1),
         recTotal: property.number('rec-total', 0),
         recPerPage: property.number('rec-per-page', 10, 1),
-        items: property<PagerOptions['items']>(),
+        items: {attribute: 'items', fromAttribute: value => dom.isDatalistRef(value) ? value : undefined},
         linkCreator: property<PagerOptions['linkCreator']>(),
     },
     getters: {

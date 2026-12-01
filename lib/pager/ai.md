@@ -143,7 +143,7 @@ workspace 导入 `@zui/pager/web-component` 后注册 `<zui-pager>`。需要支�
 | `page` | `page` | number / 1 | 有限非负整数；非法、空值或负数回退 1；渲染时按实际页数规范为 0 或有效页码并反射 |
 | `rec-total` | `recTotal` | number / 0 | 有限非负整数，非法值回退 0，反射 |
 | `rec-per-page` | `recPerPage` | number / 10 | 有限正整数，非法值回退 10，反射 |
-| 无 | `items` | PagerOptions['items'] / 默认 `[{type: 'nav', count: 7}]` | JS property 传递；不序列化到 HTML |
+| `items` | `items` | PagerOptions['items'] / 默认 `[{type: 'nav', count: 7}]` | HTML 可写 `items="#pages"`，引用 datalist。JS property 也支持数组和函数，赋值不反射 |
 | 无 | `linkCreator` | PageLinkCreator / undefined | JS property 传递；不序列化到 HTML |
 
 `pageTotal: number` 为只读 getter，计算 `Math.ceil(recTotal / recPerPage)`。`options` 是上述声明属性的只读快照，`setOptions(partial): void` 批量更新且拒绝未知字段。`ready: Promise<void>` 等待当前连接的首次渲染，不是每次属性更新完成的通知。

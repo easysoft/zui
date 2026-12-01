@@ -40,6 +40,8 @@ const picker = new zui.Picker('#singlePickerExample', {
 
 :::
 
+选项也可以写在页面的 `<datalist>` 中，使用 `items: '#teams'` 引用。Picker 在本地搜索这些选项，修改 option 后可调用 `picker.$?.update(true)` 刷新。[datalist 写法与字段映射](/lib/components/list/#使用页面上的-datalist)
+
 ## 多选
 
 ::: tabs
@@ -236,8 +238,8 @@ valueSplitter?: string;
 emptyValue?: string | false;
 /** 是否限制值必须在列表中。 */
 limitValueInList?: boolean;
-/** 列表项或列表项获取方法。 */
-items: object[] | function;
+/** 列表项数组、页面 datalist 的 #id、URL、请求配置或数据函数。 */
+items: ListItemsSetting;
 /** 树形选项配置。 */
 tree?: TreeOptions | boolean;
 /** 附加的菜单选项。 */

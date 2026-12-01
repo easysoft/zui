@@ -109,7 +109,7 @@ const expanded = menu.$?.isExpanded('export');
 
 ## 动态数据与更新
 
-`items` 支持数组、返回数组的函数和异步数据设置，加载规则与[列表](/lib/components/list/#异步数据)一致。更新数据时调用原生实例的 `render()`：
+`items` 支持数组、datalist 引用（如 `#actions`）、返回数组的函数和异步数据设置，加载规则与[列表](/lib/components/list/#异步数据)一致。更新数据时调用原生实例的 `render()`：
 
 ```js
 menu.render({items: [

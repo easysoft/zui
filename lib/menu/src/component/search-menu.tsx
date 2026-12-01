@@ -57,6 +57,15 @@ export class SearchMenu<T extends SearchMenuOptions = SearchMenuOptions> extends
         this._updateMatchedParents();
     }
 
+    setItems(items?: Item[], error?: Error) {
+        const updated = super.setItems(items, error);
+        // A lazy branch can finish loading after the root collected its matching ancestors.
+        if (!this.isRoot && this.props.nestedSearch && this.props.search) {
+            this._refreshRoot();
+        }
+        return updated;
+    }
+
     isExpanded(keyPath: string): boolean {
         if (this.props.expandOnSearch && this._searchKeys.length) {
             return true;
@@ -69,8 +78,13 @@ export class SearchMenu<T extends SearchMenuOptions = SearchMenuOptions> extends
             return;
         }
         const $element = $(this.element);
-        const $matchedChildren = $element.find('.item.is-nested.is-not-match').filter((_, element) => this._matchedParents.has(element.getAttribute('z-key-path') || '')).addClass('has-match-child');
-        $element.parent().toggleClass('no-match-child', !!this._searchKeys?.length && !$matchedChildren.length && !$element.children('.item').not('.is-not-match').length && !$element.children('.list-show-more').length);
+        let hasMatchedChild = false;
+        $element.find('.item.is-nested.is-not-match').each((_, element) => {
+            const matched = this._matchedParents.has(element.getAttribute('z-key-path') || '');
+            element.classList.toggle('has-match-child', matched);
+            hasMatchedChild ||= matched;
+        });
+        $element.parent().toggleClass('no-match-child', !!this._searchKeys?.length && !hasMatchedChild && !$element.children('.item').not('.is-not-match').length && !$element.children('.list-show-more').length);
     }
 
     protected _handleSearchChange = (search: string) => {

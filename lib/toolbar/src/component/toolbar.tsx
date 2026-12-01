@@ -1,4 +1,4 @@
-import {classes, $, mergeProps, HElement} from '@zui/core';
+import {classes, $, dom, mergeProps, HElement} from '@zui/core';
 import {BtnGroup} from '@zui/btn-group/react';
 
 import type {Item} from '@zui/common-list';
@@ -57,7 +57,7 @@ export class Toolbar<T extends ToolbarOptions = ToolbarOptions> extends BtnGroup
         if (!toolbarOptions) {
             return;
         }
-        if (Array.isArray(toolbarOptions)) {
+        if (Array.isArray(toolbarOptions) || dom.isDatalistRef(toolbarOptions)) {
             toolbarOptions = {
                 items: toolbarOptions,
             };

@@ -548,6 +548,8 @@ export type DatePickerMenuProps = {
 };
 ```
 
+页脚 `actions` 可直接传入 datalist 引用，例如 `actions: '#date-actions'`。
+
 来源：[DatePickerMenuProps](<https://github.com/easysoft/zui/blob/main/lib/datetime-picker/src/types/date-picker-menu-props.ts>)。
 
 ### types-date-picker-menu-state

@@ -204,10 +204,10 @@ checkbox-primary/radio-primary 的同节点 checked/focus/disabled 提供视觉�
 | `inline` | `boolean` | 否 | `false` | 水平换行或竖向排列 |
 | `disabled` | `boolean` | 否 | `false` | 传给全部项 |
 | `name` | `string \| false` | 否 | 无 | 传给全部项 input |
-| `items` | `CheckListItem[] \| FetcherSetting<CheckListItem[]>` | 否 | 无 | 数组或 fetchData 设置；异步加载前显示 loading 类 |
+| `items` | `CheckListItem[] \| FetcherSetting<CheckListItem[]>` | 否 | 无 | 数组、datalist 引用 `#id` 或 fetchData 设置；异步加载前显示 loading 类 |
 | `onChange` | `(checked: string[] \| string, event: Event) => void` | 否 | 无 | 第一个参数为值，与 Checkbox 顺序不同；停止原生 change 冒泡 |
 
-继承 HElementProps。`CheckListItem = {value: string; label?: CustomContentType; text?: CustomContentType; className?: ClassNameLike}`，label 优先于 text；value 须唯一且适合生成 DOM id。`CheckListState = {checked: string[] | string; items?: CheckListItem[]}`。FetcherSetting 见 [core AJAX 类型](../core/ai.md#types-ajax)。
+继承 HElementProps。`CheckListItem = {value: string; label?: CustomContentType; text?: CustomContentType; className?: ClassNameLike; disabled?: boolean}`，label 优先于 text；value 须唯一且适合生成 DOM id。`CheckListState = {checked: string[] | string; items?: CheckListItem[]}`。FetcherSetting 见 [core AJAX 类型](../core/ai.md#types-ajax)。
 
 ## recipes
 

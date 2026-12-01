@@ -1,4 +1,5 @@
 import {formatString} from '@zui/helpers';
+import {dom, fetchData} from '@zui/core';
 import {Toolbar} from '@zui/toolbar/react';
 import {definePlugin} from '../../helpers/shared-plugins';
 
@@ -6,9 +7,25 @@ import type {ToolbarOptions, ToolbarItemOptions, ToolbarDropdownOptions} from '@
 import type {DTablePlugin, DTableWithPlugin} from '../../types/plugin';
 import type {RowData, RowInfo} from '../../types/row';
 import type {ColInfo} from '../../types/col';
-import type {ListitemProps} from '@zui/list';
+import type {ListitemProps, NestedListItem} from '@zui/list';
+import type {List} from '@zui/list/react';
 
-type ActionItemInfo = Partial<ToolbarItemOptions & {name: string; items?: ListitemProps[]}>;
+type ActionItemInfo = Partial<ToolbarItemOptions & {name: string; items?: ListitemProps[] | dom.DatalistRef}>;
+
+type DropdownItems = NonNullable<ToolbarDropdownOptions['items']>;
+
+/** Prepare row-specific actions when their menu loads, including late-mounted datalists. */
+function mapDropdownItems(items: DropdownItems, prepare: (item: NestedListItem) => NestedListItem): DropdownItems {
+    if (Array.isArray(items)) {
+        return items.map(prepare);
+    }
+    return async (...args: unknown[]) => {
+        const source = dom.isDatalistRef(items)
+            ? dom.getDatalistItems(items, (args[0] as List | undefined)?.element?.ownerDocument)
+            : await fetchData(items, args);
+        return source.map(prepare);
+    };
+}
 
 export type DTableActionsTypes = {
     col: Partial<{
@@ -48,9 +65,9 @@ const defaultActionItemCreator = (item: Partial<ToolbarDropdownOptions>, info: {
     const data = {row: info.row.id, col: info.col.name};
     const items = nextItem.dropdown?.items || nextItem.items;
     if (items) {
-        const nextItems = (items as (ListitemProps & {url?: string})[]).map((itemInfo) => {
+        const nextItems = mapDropdownItems(items, (itemInfo) => {
             const nextItemInfo = {...itemInfo};
-            if (nextItemInfo.url) {
+            if (typeof nextItemInfo.url === 'string') {
                 nextItemInfo.url = formatString(nextItemInfo.url, info.row.data);
             }
             nextItemInfo.data = data;
@@ -119,7 +136,7 @@ const actionsPlugin: DTablePlugin<DTableActionsTypes> = {
                                 ...dropdown.menu,
                                 className: 'menu-dtable-actions',
                             };
-                            dropdown.items = items.map((item) => {
+                            dropdown.items = mapDropdownItems(items, (item) => {
                                 const itemAction = (typeof item === 'string' ? {name: item} : {...item}) as ListitemProps & {name?: string; url?: string; disabled?: boolean};
                                 if (itemAction.name) {
                                     if (actionsMap && actionsMap[itemAction.name]) {

@@ -116,7 +116,7 @@ toolbar.render({
 
 `onClickItem(info)` 接收原始 `item`、`index`、最终的 `renderedItem`、`event` 和 `relativeTarget`。单项 `onClick(event, info)` 可以处理独立操作。
 
-`items` 支持数组或同步返回数组的函数。工具栏不直接加载异步数据；先完成请求，再调用 `render({items})` 更新：
+`items` 支持数组、同步返回数组的函数和 datalist 引用（如 `#actions`）。远程数据可在请求完成后调用 `render({items})` 更新：
 
 ```js
 toolbar.render({items: [
@@ -130,7 +130,7 @@ toolbar.render({items: [
 ## 选项
 
 <Props>
-items?: Item[] | (() =&gt; Item[]); // 条目数组或同步生成函数。
+items?: Item[] | (() =&gt; Item[]) | DatalistRef; // 数组、同步工厂或 #id。
 itemKey?: string; // 条目标识字段；未设置时使用 key 或条目索引。
 className?: ClassNameLike; // 工具栏附加类名。
 gap?: number | string; // 工具类级别或 CSS 间距值。
