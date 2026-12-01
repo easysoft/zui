@@ -348,7 +348,7 @@
                 if($.isPlainObject(chgs)) {
                     chgs = [chgs];
                 }
-                $.each(changes, function(idx, chge) {
+                $.each(chgs, function(idx, chge) {
                     if(false !== that.$.callComEvent(that, 'beforeChange', {
                         event: event,
                         change: chge.change,

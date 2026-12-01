@@ -10,6 +10,7 @@
   <ol id="results"></ol>
   <script src="../../assets/jquery.js"></script>
   <script src="../../dist/js/zui.js"></script>
+  <script src="../../dist/lib/calendar/zui.calendar.js"></script>
   <script>
     function assert(condition, message) {
         if (!condition) throw new Error(message);
@@ -65,6 +66,32 @@
         await delay(550);
         assert(changes.length === 1 && changes[0].value === 'ab', 'one notification for the final value');
         assert(changes[0].time - lastInput >= 499, 'full delay after the last input');
+    });
+
+    function calendarWithMeeting(options) {
+        var calendar = $('<div class="calendar">').calendar($.extend({
+            startDate: new Date(2026, 11, 1), storage: false, dragThenDrop: false
+        }, options)).data('zui.calendar');
+        calendar.addEvents({
+            id: 'meeting', title: '周会', start: new Date(2026, 11, 1, 10), end: new Date(2026, 11, 1, 11)
+        });
+        return calendar;
+    }
+
+    test('Calendar applies the listed event changes', function() {
+        var reported;
+        var calendar = calendarWithMeeting({
+            beforeChange: function(change) { return change.change !== 'desc'; },
+            change: function(update) { reported = update.changes[0].changes; }
+        });
+        calendar.updateEvents({event: 'meeting', changes: [
+            {change: 'title', to: '评审会'}, {change: 'desc', to: 'canceled'}
+        ]});
+        var event = calendar.getEvent('meeting');
+        assert(event.title === '评审会' && calendar.$.find('.event .title').text() === '评审会', 'stored and displayed title');
+        assert(event.desc === undefined && reported.length === 1 && reported[0].from === '周会', 'only accepted changes reported');
+        calendar.updateEvents([{event: event, changes: {change: 'title', to: '复盘会'}}]);
+        assert(event.title === '复盘会', 'single change object in a batch');
     });
   </script>
 </body>
