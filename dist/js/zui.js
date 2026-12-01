@@ -2715,7 +2715,7 @@
                 var handled = 0;
                 var keyCode = e.which;
                 if (keyCode === 27 && options.escToClear) { // esc
-                    this.setSearch('', true);
+                    that.setSearch('', true);
                     handleChange();
                     handled = 1;
                 } else if (keyCode === 13 && options.onPressEnter) {

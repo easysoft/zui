@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ZUI component regression tests</title>
+  <link rel="stylesheet" href="../../dist/css/zui.css">
+</head>
+<body>
+  <h1>ZUI component regression tests</h1>
+  <ol id="results"></ol>
+  <script src="../../assets/jquery.js"></script>
+  <script src="../../dist/js/zui.js"></script>
+  <script>
+    function assert(condition, message) {
+        if (!condition) throw new Error(message);
+    }
+
+    async function test(name, run) {
+        var $result = $('<li>').text(name).appendTo('#results');
+        try {
+            await run();
+            $result.append(' — PASS');
+        } catch (error) {
+            $result.append(' — FAIL: ' + error.message);
+            console.error(error);
+        }
+    }
+
+    test('SearchBox clears on Escape', function() {
+        var $input = $('<input type="search">').val('hello').searchBox({escToClear: true});
+        var changes = [];
+        $input.on('onSearchChange', function(e, value) { changes.push(value); });
+        var key = $.Event('keydown', {which: 27});
+        $input.trigger(key);
+        assert($input.val() === '' && $input.hasClass('empty'), 'search value and empty state');
+        assert(changes.length === 1 && changes[0] === '', 'one clear notification');
+        assert(key.isDefaultPrevented(), 'Escape handled');
+    });
+  </script>
+</body>
+</html>
