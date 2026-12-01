@@ -30,13 +30,14 @@
 <script>
 $(function() {
     $('#dataGrid').datagrid({
+        height: 'page',
         sortable: true,
         states: {pager: {page: 1, recPerPage: 3}},
         dataSource: {
             cols: [
-                {name: 'task', label: 'Task', width: 200},
-                {name: 'owner', label: 'Owner', width: 100},
-                {name: 'status', label: 'Status', width: 112}
+                {name: 'task', label: 'Task', width: 'auto'},
+                {name: 'owner', label: 'Owner', width: 75},
+                {name: 'status', label: 'Status', width: 90}
             ],
             array: [
                 {id: 1, task: 'Review release notes', owner: 'Dana', status: 'Open'},

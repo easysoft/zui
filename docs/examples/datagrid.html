@@ -30,13 +30,14 @@
 <script>
 $(function() {
     $('#dataGrid').datagrid({
+        height: 'page',
         sortable: true,
         states: {pager: {page: 1, recPerPage: 3}},
         dataSource: {
             cols: [
-                {name: 'task', label: '任务', width: 200},
-                {name: 'owner', label: '负责人', width: 100},
-                {name: 'status', label: '状态', width: 112}
+                {name: 'task', label: '任务', width: 'auto'},
+                {name: 'owner', label: '负责人', width: 75},
+                {name: 'status', label: '状态', width: 90}
             ],
             array: [
                 {id: 1, task: '审核发布说明', owner: '小陈', status: '待处理'},
