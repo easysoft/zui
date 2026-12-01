@@ -22,12 +22,10 @@
 $(function() {
     $('#tabs').tabs({
         tabs: [
-          {url: "datagrid.html", forbidClose: true},
-          {title: "ZUI", url: "http://openzui.com"},
-          {url: "pager.html", defaultTitle: '分页器'},
-          {url: "../partial/remote-panel.html", type: 'ajax', defaultTitle: 'ajax 测试'},
-          {type: "custom", content: "haha", defaultTitle: '点击加载'},
-          {url: "pager2.html", defaultTitle: '错误页面测试'},
+            {title: '任务列表', url: 'datagrid.html', forbidClose: true},
+            {title: '组件目录', url: 'pager.html'},
+            {title: '远程片段', url: '../partial/remote-tab.html', type: 'ajax'},
+            {title: '使用说明', type: 'custom', content: '<p>任务列表与组件目录分别加载到独立的 iframe 中。关闭目录标签后，任务列表仍可使用。</p>'}
         ]
     });
 });

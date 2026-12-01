@@ -22,12 +22,10 @@
 $(function() {
     $('#tabs').tabs({
         tabs: [
-          {url: "datagrid.html", forbidClose: true},
-          {title: "ZUI", url: "http://openzui.com"},
-          {url: "pager.html", defaultTitle: 'Pager'},
-          {url: "../partial/remote-panel.html", type: 'ajax', defaultTitle: 'ajax test'},
-          {type: "custom", content: "haha", defaultTitle: 'Click to load'},
-          {url: "pager2.html", defaultTitle: 'Error page test'},
+            {title: 'Task list', url: 'datagrid.html', forbidClose: true},
+            {title: 'Example directory', url: 'pager.html'},
+            {title: 'Ajax content', url: '../partial/remote-tab.html', type: 'ajax'},
+            {title: 'About these tabs', type: 'custom', content: '<p>The task list and example directory each load in an iframe. Close the directory tab to keep working with the task list.</p>'}
         ]
     });
 });
