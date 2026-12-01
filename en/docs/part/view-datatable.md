@@ -390,12 +390,12 @@ Set the startup option `data` to initialize the data.
 
 ```html
 <!-- Use div to display the datatable -->
-<div class="datatable" data-checkable="true" data-sortable="true"></div>
+<div id="records" class="datatable" data-checkable="true" data-sortable="true"></div>
 ```
 
 ```js
 /* Use options to initialize the data */
-$('table.datatable').datatable({
+$('#records').datatable({
     data: {
         cols: [
             {width: 80, text: '#', type: 'number', flex: false, colClass: 'text-center'},
@@ -533,7 +533,7 @@ The attributes of each row can be defined as follows:
 
 When the original data or original table on which the datatable is based changes, manually call `load()` method to update the datatable. `load(data)` method allows a parameter to be added to update the data.
 
-`data` parameter can be a callback function. The first parameter of this callback function is the original data which can be modified directly in the callback function.
+`data` parameter can be a callback function. The first parameter of this callback function is the original data which you can edit and return from the callback.
 
 <div class="example">
   <div id="datatableChangeExample" class="datatable datatable-update-example" data-checkable="true" data-sortable="true"></div>
@@ -542,7 +542,7 @@ When the original data or original table on which the datatable is based changes
 
 ```js
 // Change the original table data
-$('table.datatable-origin').find('td.data-for-change').text('Update this cell');
+$('table.datatable').find('tbody tr:first td:last').text('Update this cell');
 
 // When the original data changes
 $('table.datatable').datatable('load');
@@ -550,7 +550,7 @@ $('table.datatable').datatable('load');
 
 ```js
 // Use data parameter to update data
-$('table.datatable').datatable('load', {
+$('#records').datatable('load', {
     cols: [
         {width: 80, text: '#', type: 'number', flex: false, colClass: 'text-center'},
         {width: 160, text: 'date', type: 'date', flex: false, sort: 'down'},
@@ -560,16 +560,16 @@ $('table.datatable').datatable('load', {
         {checked: false, data: [1, '2016-01-18 11:09:36', 'New name example 1']},
         {checked: false, data: [2, '2016-01-22 12:06:16', 'New name example 2']},
         // More data
-    ]}
+    ]
 });
 ```
 
 ```js
 // data parameters can be used as a callback function to modify previous data
-$('table.datatable').datatable('load', function(data) {
+$('#records').datatable('load', function(data) {
     // Modified Row 1 Column 3 data value 'New name example 1'
     data.rows[0].data[2] = 'New name example 1';
-    // More modifications...
+    return data;
 });
 ```
 

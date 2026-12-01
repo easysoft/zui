@@ -390,12 +390,12 @@ $('table.datatable').datatable(options);
 
 ```html
 <!-- 使用一个div来显示数据表格 -->
-<div class="datatable" data-checkable="true" data-sortable="true"></div>
+<div id="records" class="datatable" data-checkable="true" data-sortable="true"></div>
 ```
 
 ```js
 /* 使用选项选项来初始化数据 */
-$('table.datatable').datatable({
+$('#records').datatable({
     data: {
         cols: [
             {width: 80, text: '#', type: 'number', flex: false, colClass: 'text-center'},
@@ -533,7 +533,7 @@ $('table.datatable').datatable({
 
 当数据表格所依据的原始数据或原始表格发生变更时，需要手动调用`load()`方法来更新数据表格。`load(data)`方法允许增加一个参数来使用需要更新的数据。
 
-`data`参数可以为一个回调函数，此回调函数的第一个参数为原始数据，可以直接在回调函数中修改原始数据。
+`data`参数可以为一个回调函数，此回调函数的第一个参数为原始数据，可以直接在回调函数中修改数据，并返回更新后的数据对象。
 
 <div class="example">
   <div id="datatableChangeExample" class="datatable datatable-update-example" data-checkable="true" data-sortable="true"></div>
@@ -542,7 +542,7 @@ $('table.datatable').datatable({
 
 ```js
 // 更改原始表格数据内容
-$('table.datatable-origin').find('td.data-for-change').text('更新此单元格');
+$('table.datatable').find('tbody tr:first td:last').text('更新此单元格');
 
 // 当原始数据发生变更时：
 $('table.datatable').datatable('load');
@@ -550,7 +550,7 @@ $('table.datatable').datatable('load');
 
 ```js
 // 使用data参数更新数据：
-$('table.datatable').datatable('load', {
+$('#records').datatable('load', {
     cols: [
         {width: 80, text: '#', type: 'number', flex: false, colClass: 'text-center'},
         {width: 160, text: '时间', type: 'date', flex: false, sort: 'down'},
@@ -560,16 +560,16 @@ $('table.datatable').datatable('load', {
         {checked: false, data: [1, '2016-01-18 11:09:36', '新的名称示例1']},
         {checked: false, data: [2, '2016-01-22 12:06:16', '新的名称示例2']},
         // 更多数据
-    ]}
+    ]
 });
 ```
 
 ```js
 // 使用data参数可以使用一个回调函数来修改之前的数据：
-$('table.datatable').datatable('load', function(data) {
+$('#records').datatable('load', function(data) {
     // 修改第1行的第3列数据值为'新的名称示例1'
     data.rows[0].data[2] = '新的名称示例1';
-    // 更多的修改...
+    return data;
 });
 ```
 
