@@ -93,13 +93,13 @@ function afterPageLoad() {
                 basePath: 'dist/lib/kindeditor/',
                 allowFileManager : true,
                 bodyClass : 'article-content',
-                cssPath: '/dist/css/zui.css'
+                cssPath: 'dist/css/zui.css'
             });
 
             K.create('textarea.kindeditorSimple', {
-                basePath: '/dist/lib/kindeditor/',
+                basePath: 'dist/lib/kindeditor/',
                 bodyClass : 'article-content',
-                cssPath: '/dist/css/zui.css',
+                cssPath: 'dist/css/zui.css',
                 resizeType : 1,
                 allowPreviewEmoticons : false,
                 allowImageUpload : false,

@@ -42,7 +42,7 @@ In the following example, you can sort items in a list by drag-and-drop.
 }
 </style>
 
-<script src="../../dist/lib/sortable/zui.sortable.js"></script>
+<script src="../dist/lib/sortable/zui.sortable.js"></script>
 <script>
 $(function() {
     var $list = $('#sortableList').sortable({

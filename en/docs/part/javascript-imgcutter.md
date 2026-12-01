@@ -280,10 +280,10 @@ var myImgCutterData = myImgCutter.getData();
   </tbody>
 </table>
 
-<link href="../../dist/lib/bootbox/bootbox.min.css" rel="stylesheet">
-<link rel="stylesheet" href="../../dist/lib/imgcutter/zui.imgcutter.css">
-<script src="../../dist/lib/imgcutter/zui.imgcutter.js"></script>
-<script src="../../dist/lib/bootbox/bootbox.min.js"></script>
+<link href="../dist/lib/bootbox/bootbox.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../dist/lib/imgcutter/zui.imgcutter.css">
+<script src="../dist/lib/imgcutter/zui.imgcutter.js"></script>
+<script src="../dist/lib/bootbox/bootbox.min.js"></script>
 <script>
 function afterPageLoad() {
     var $imgCutterInfo = $('.img-cutter-info');

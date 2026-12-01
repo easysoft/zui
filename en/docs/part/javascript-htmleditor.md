@@ -90,16 +90,16 @@ function afterPageLoad() {
         var K = window.KindEditor;
         if(K) {
             K.create('textarea.kindeditor', {
-                basePath: 'dist/lib/kindeditor/',
+                basePath: '../dist/lib/kindeditor/',
                 allowFileManager : true,
                 bodyClass : 'article-content',
-                cssPath: '/dist/css/zui.css'
+                cssPath: '../dist/css/zui.css'
             });
 
             K.create('textarea.kindeditorSimple', {
-                basePath: '/dist/lib/kindeditor/',
+                basePath: '../dist/lib/kindeditor/',
                 bodyClass : 'article-content',
-                cssPath: '/dist/css/zui.css',
+                cssPath: '../dist/css/zui.css',
                 resizeType : 1,
                 allowPreviewEmoticons : false,
                 allowImageUpload : false,
@@ -113,7 +113,7 @@ function afterPageLoad() {
         setTimeout($.doc.stopPageLoading, 500);
     };
 
-    $.getScript('dist/lib/kindeditor/kindeditor.min.js', initKindeditor);
+    $.getScript('../dist/lib/kindeditor/kindeditor.min.js', initKindeditor);
 
     $(document).on('click', '.ke-dialog-mask, .ke-dialog', function(e){
         e.stopPropagation();
