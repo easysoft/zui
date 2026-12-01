@@ -18,7 +18,7 @@
     "web"
   ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node tests/run.js",
     "start": "http-server -a 127.0.0.1 -p 8088"
   },
   "repository": {
@@ -68,6 +68,7 @@
     "docs",
     "src",
     "gulpfile.js",
+    "tools/build-sources.js",
     "index.html",
     "CHANGES.md",
     "README.md",

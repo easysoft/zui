@@ -20,6 +20,7 @@ var extend = require('extend'),
     colors = require('colors'),
     gulp = require('gulp'),
     jsonminify = require('gulp-jsonminify'),
+    getBuildSources = require('./tools/build-sources'),
     zui = require('./zui.json'),
     pkg = require('./package.json'),
     babel = require('gulp-babel'),
@@ -76,8 +77,7 @@ if (configFileArg && configFileArg.startsWith('--config=')) {
 }
 
 var today = moment();
-var typeSet = ['less', 'js', 'resource'],
-    lib = zui.lib,
+var lib = zui.lib,
     builds = zui.builds,
     BANNER = ('/*!\n' +
         ' * {title} - v{version} - {date}\n' +
@@ -116,62 +116,6 @@ function tryStatSync(path) {
 function isFileExist(path) {
     var stats = tryStatSync(path);
     return stats && stats.isFile();
-}
-
-function getItemList(list, items, ignoreDpds, ignoreBasic) {
-    items = items || [];
-
-    if (Array.isArray(list)) {
-        list.forEach(function (name) {
-            if (name === 'basic' && ignoreBasic) return;
-            getItemList(name, items, ignoreDpds, ignoreBasic);
-        });
-    } else if (!(list === 'basic' && ignoreBasic)) {
-        var item = lib[list];
-        if (item && items.indexOf(list) < 0) {
-            if (!ignoreDpds && item.dpds) {
-                getItemList(item.dpds, items, ignoreDpds, ignoreBasic);
-            }
-            if (item.libDpds) {
-                getItemList(item.libDpds, items, ignoreDpds, ignoreBasic);
-            }
-            if (item.src) items.push(list);
-        }
-    }
-
-    return items;
-}
-
-function getBuildSource(build) {
-    var list = [];
-
-    var sources = {
-        less: [],
-        js: [],
-        resource: []
-    };
-
-    if (!Array.isArray(list)) list = [list];
-
-    if (build.settingDpds) list = getItemList(build.settingDpds, list);
-    list = getItemList(build.includes, list, build.ignoreDpds, build.ignoreBasic);
-
-    list.forEach(function (item) {
-        var libItem = lib[item];
-        if (libItem && libItem.src) {
-            typeSet.forEach(function (type) {
-                if (libItem.src[type]) {
-                    libItem.src[type].forEach(function (file) {
-                        if (sources[type].indexOf(file) < 0) {
-                            sources[type].push(file);
-                        }
-                    });
-                }
-            });
-        }
-    });
-
-    return sources;
 }
 
 function getSourceConfig(src) {
@@ -306,16 +250,8 @@ function buildBundle(name, callback, type) {
         depTaskList.push('build:' + name + ':bundles');
     }
 
-    if (build.preBuilds) {
-        build.preBuilds.forEach(function (pBuildName) {
-            var pBuild = builds[pBuildName];
-            if (pBuild && pBuild.includes) {
-                build.includes = pBuild.includes.concat(build.includes);
-            }
-        });
-    }
-
-    if (build.includes && build.includes.indexOf('colorset.js') > -1) {
+    var plan = getBuildSources(zui, build);
+    if (plan.includes.indexOf('colorset.js') > -1) {
         gulp.task('build:colorset.less2js', function (cb) {
             buildBundle('colorset.less2js', cb, 'less');
         });
@@ -326,7 +262,7 @@ function buildBundle(name, callback, type) {
     console.log(('           --- build ' + name + ' ---').cyan.bold);
 
     var banner = formatBanner({ title: build.title || name });
-    var source = getBuildSource(build),
+    var source = plan.sources,
         bannerContent = (build.source && build.source !== 'Bootstrap') ?
             '' : banner + (build.bootstrapStatement ? BOOTSTRAP_STATEMENT : '');
 
