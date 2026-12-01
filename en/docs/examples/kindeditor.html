@@ -12,84 +12,32 @@
 </head>
 
 <body style="padding: 20px">
-    <div class="conatiner" id="contextmenuExample">
-        <h1>KindEditor function test</h1>
+    <div class="container">
+        <h1>Edit a table in KindEditor</h1>
         <div class="row">
             <div class="col-md-7">
                 <textarea id="content" name="content" class="form-control kindeditor" style="height:500px;">Hello, world!</textarea>
-                <br>
+                <label for="content2">Next form field</label>
                 <textarea id="content2" name="content2" class="form-control" style="height:100px;">Hello, world!</textarea>
-                </div>
+            </div>
             <div class="col-md-5">
                 <div class="article-content" style="padding: 0">
-                    <strong>KindEditor in ZUI 1.9.1 Update in</strong>
-                    <ul>
-                        <li>
-                            <p>Redo Table editing function，Contains the following key features：</p>
-                            <ul>
-                                <li>Redo Toolbar icon，Optimized insert table interaction experience，Now click on the table icon button，Pop up row and column selection panel，Quickly insert a table by sliding the mouse to select the number of table rows and columns to insert，After inserting the form，The cursor will automatically be placed in the first cell</li>
-                                <li>
-                                    <p>New by <kbd>Tab</kbd> Key to switch the function of the cursor in the cell，A new line is automatically created when the cursor is already in the last cell in the table，And move the cursor to the first cell of the new line；
-                                    </p>
-                                </li>
-                                <li>
-                                    <p>New Select multiple cell features，Allow the following methods to perform multiple selection operations：</p>
-                                    <ul>
-                                        <li>Click on the left side of the first cell of each row to quickly select all cells on the entire row.；</li>
-                                        <li>Click on the top side of the first cell of each column to quickly select all cells on the entire column.；</li>
-                                        <li>Click and hold on one cell and drag to another cell，You can select all cells in the range of the drag and drop rectangle；</li>
-
-                                    </ul>
-                                </li>
-                                <li>
-                                    <p>New Ability to apply styles or actions to selected cells，Currently supports the following operations：</p>
-                                    <ul>
-                                        <li>Merge all selected cells；</li>
-                                        <li>Delete the row or column of all selected cells；</li>
-                                        <li>Operation on text base styles，Including bold、Underline、Strikethrough、Font、Text color, background color, etc.；</li>
-                                        <li>Operation on content alignment，Including left、Centered、Waiting right；</li>
-                                        <li>Change operation on content type，Including switch list type, etc.；</li>
-
-                                    </ul>
-                                </li>
-                                <li>
-                                    <p>Redo Table cell style settings dialog style，Added settings for cell border size and text color；</p>
-                                </li>
-                                <li>
-                                    <p>optimization Table style settings，Styles such as borders and interlaced colors are now applied directly to the cell.，Instead of passing CSS Class name，Avoid in ZUI Lost style if the base style is missing；</p>
-                                </li>
-                                <li>
-                                    <p>optimization The item on the right-click menu，Does not display when some items are not available in certain situations，For example, it does not appear when the cursor is on the last line.“Merge cells down”Menu Item；</p>
-                                </li>
-                                <li>optimization The interaction of inserting a table into a table，Support for editing nested tables；</li>
-                                <li>
-                                    <p>repair Sometimes right click on the cell，There is no problem with cell-related menu items on the pop-up context menu.；</p>
-                                </li>
-
-                            </ul>
-                        </li>
-                        <li>
-                            <p>New by <code>placeholder</code> Option for the editor to set and display placeholder text when there is no content；</p>
-                        </li>
-                        <li>
-                            <p>New by <code>pasteImage</code> Option to implement automatic map upload function；</p>
-                        </li>
-                        <li>
-                            <p>New by <code>spellcheck</code> Option to enable or disable spell checking；</p>
-                        </li>
-                        <li>
-                            <p>New by <code>transferTab</code> Option disables editor <kbd>Tab</kbd> Key insertion space function，Instead, implement the activation editor on the page one form control；</p>
-                        </li>
-                        <li>
-                            <p>New by <code>syncAfterBlur</code> Option implementation automatically performs synchronization when the editor loses focus（<code>sync()</code>）operating；</p>
-                        </li>
-                        <li>New by <code>simpleWrap</code> Options to optimize source formatting，When this option is <code>true</code> Time，Block-level element content in source code does not appear as a new line；</li>
-                        <li>optimization Form indentation style，Now indented by default 2 Space，Instead of Tab；</li>
-                        <li>optimization Preview interface style；</li>
-                        <li>
-                            <p>repair Can&#39;t pass <code>themeType</code> Option to specify a problem with the theme style sheet；</p>
-                        </li>
-                    </ul>
+                    <h2>Make a task table</h2>
+                    <ol>
+                        <li>Click inside the editor, then click <strong>Table</strong> on the toolbar. In the grid, click the second square in the second row to insert a two-by-two table.</li>
+                        <li>Type “Task” in the first cell. Press <kbd>Tab</kbd> and type “Owner” in the next cell. Click the last cell and press <kbd>Tab</kbd> again to add a row and move to its first cell.</li>
+                        <li>Drag from the first cell of the new row to the second. Right-click the selection and choose <strong>Merge Cells</strong> to make one wide cell for notes.</li>
+                    </ol>
+                    <details>
+                        <summary>More editing features in ZUI 1.9.1</summary>
+                        <ul>
+                            <li>Click the left edge of a cell in the first column to select its row, or the top edge of a cell in the first row to select its column. Apply bold, underline, strikethrough, fonts, text or background colors, alignment or lists to a selection. You can also delete its rows or columns.</li>
+                            <li>Right-click a cell to see actions available at that position. Use <strong>Cell properties</strong> to adjust border width and text color. Borders and alternating row colors are saved as cell styles. You can also insert and edit nested tables.</li>
+                            <li>Set <code>placeholder</code> to show a hint in an empty editor and <code>spellcheck</code> to control spell checking. Configure <code>pasteImage</code> with an upload endpoint to upload pasted images.</li>
+                            <li>Outside a table, <code>transferTab</code> lets <kbd>Tab</kbd> focus the next form field. Enable <code>syncAfterBlur</code> to update the original textarea when focus leaves the editor.</li>
+                            <li><code>simpleWrap</code> controls line breaks inside block elements when formatting HTML. The default indentation is two spaces. This release also updates the preview styles and supports selecting a theme with <code>themeType</code>.</li>
+                        </ul>
+                    </details>
                 </div>
             </div>
         </div>
