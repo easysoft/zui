@@ -19,6 +19,9 @@ var manifest = {
     }
 };
 
+assert.strictEqual(resolve.sourcePath('resource', '~/fonts/icon.woff'), 'src//fonts/icon.woff');
+assert.strictEqual(resolve.sourcePath('resource', 'assets//fonts/icon.woff'), 'assets//fonts/icon.woff');
+
 var build = {preBuilds: ['first', 'second'], includes: ['widget']};
 var snapshot = JSON.stringify({manifest: manifest, build: build});
 var plan = resolve(manifest, build);

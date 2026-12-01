@@ -1,3 +1,8 @@
+function sourcePath(type, file) {
+    var base = type === 'resource' ? 'src//' : 'src/' + type + '/';
+    return file.replace(/^~\//, base);
+}
+
 // Resolve source order for one Gulp build, including local manifest overlays.
 module.exports = function getBuildSources(manifest, build) {
     var includes = build.includes || [];
@@ -41,5 +46,10 @@ module.exports = function getBuildSources(manifest, build) {
 
     collect(build.settingDpds);
     collect(includes, build.ignoreDpds, build.ignoreBasic);
+    Object.keys(sources).forEach(function (type) {
+        sources[type] = sources[type].map(function (file) { return sourcePath(type, file); });
+    });
     return {includes: includes, sources: sources};
 };
+
+module.exports.sourcePath = sourcePath;
