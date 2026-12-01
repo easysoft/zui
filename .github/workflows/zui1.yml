@@ -1,0 +1,28 @@
+name: ZUI 1.x
+
+on:
+  pull_request:
+    branches: [zui1]
+  push:
+    branches: [zui1]
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 10.13.0
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm test
+      - run: npm run test:gulp
+      - run: ./node_modules/.bin/gulp dist
+      - run: ./node_modules/.bin/gulp doc
+      - run: npm ci --ignore-scripts --no-audit
+        working-directory: template
+      - run: npm run build
+        working-directory: template
