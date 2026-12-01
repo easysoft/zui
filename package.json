@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "build": "node tools/builder/cli.cjs build",
+    "watch": "node tools/builder/cli.cjs watch",
     "test": "node tests/run.js",
     "test:gulp": "node tests/integration/gulp-cli.js",
     "start": "http-server -a 127.0.0.1 -p 8088"

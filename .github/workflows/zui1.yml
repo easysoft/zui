@@ -40,6 +40,7 @@ jobs:
         with:
           node-version: 24
       - run: npm --prefix tools/builder ci --no-audit
+      - run: node tests/integration/modern-cli.js
       - run: npm run build -- picker
       - run: node tests/integration/compare-builds.cjs "$RUNNER_TEMP/zui-legacy" . picker
       - run: npm run build -- dist
