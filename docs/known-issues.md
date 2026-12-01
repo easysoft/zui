@@ -42,4 +42,4 @@ $('.pager').pager({
 
 ## Treemap 开启排序
 
-用 `$('#org').treemap({data: [{id: 'team', text: '项目组'}], sort: true})` 初始化一个空的 `<div id="org"></div>`。预期展示排好序的节点，实际在首次渲染时抛出读取 `sort` 的异常，传入排序函数也会触发。`src/js/treemap.js` 的 `render` 调用无参的 `createNodes()`，后者在取默认节点数组前调用了 `nodes.sort()`。
+* [x] 用 `$('#org').treemap({data: [{id: 'team', text: '项目组'}], sort: true})` 初始化一个空的 `<div id="org"></div>`。预期展示排好序的节点，实际在首次渲染时抛出读取 `sort` 的异常，传入排序函数也会触发。`src/js/treemap.js` 的 `render` 调用无参的 `createNodes()`，后者在取默认节点数组前调用了 `nodes.sort()`。

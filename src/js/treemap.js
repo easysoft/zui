@@ -192,13 +192,13 @@
             $nodes.find('.treemap-node-wrapper').off('resize.' + NAME);
             $nodes.empty();
         }
+        nodes = nodes || that.data;
         if(options.sort) {
             nodes.sort(typeof options.sort === 'function' ? options.sort : function(nodeX, nodeY) {
-                return (nodeX.order || 0) - (nodeY.order);
+                return (nodeX.order || 0) - (nodeY.order || 0);
             });
         }
         var lastNode = null;
-        nodes = nodes || that.data;
         if (!parent) {
             that.maxLevel = 1;
         }

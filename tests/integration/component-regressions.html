@@ -14,6 +14,7 @@
   <script src="../../dist/lib/calendar/zui.calendar.js"></script>
   <script src="../../dist/lib/picker/zui.picker.js"></script>
   <script src="../../dist/lib/colorpicker/zui.colorpicker.js"></script>
+  <script src="../../dist/lib/treemap/zui.treemap.js"></script>
   <script>
     function assert(condition, message) {
         if (!condition) throw new Error(message);
@@ -199,6 +200,26 @@
         var $tile = picker.$menu.find('.cp-tile[data-color]').first();
         $tile.trigger('click');
         assert($tile.hasClass('active') && $button.val() === $tile.attr('data-color'), 'palette and input stay in sync');
+    });
+
+    test('Treemap sorts root and child nodes on render', function() {
+        function ids($nodes) {
+            return $nodes.children('.treemap-node').map(function() { return $(this).attr('data-id'); }).get().join(',');
+        }
+        var tree = $('<div>').treemap({listenNodeResize: false, sort: true, data: [
+            {id: 'team', children: [{id: 'b', order: 2}, {id: 'a', order: 1}]},
+            {id: 'first', order: -1}
+        ]}).data('zui.treemap');
+        assert(ids(tree.$nodes) === 'first,team', 'root order with an omitted order value');
+        assert(ids(tree.$nodes.find('.treemap-node-children')) === 'a,b', 'child order');
+
+        var custom = $('<div>').treemap({
+            listenNodeResize: false, sort: function(a, b) { return b.order - a.order; },
+            data: [{id: 'low', order: 1}, {id: 'high', order: 2}]
+        }).data('zui.treemap');
+        assert(ids(custom.$nodes) === 'high,low', 'custom comparator');
+        custom.render([]);
+        assert(ids(custom.$nodes) === '', 'empty replacement data');
     });
   </script>
 </body>
