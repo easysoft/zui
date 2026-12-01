@@ -11,52 +11,11 @@
 </head>
 
 <body style="padding: 20px">
-  <div class="has-padding" id="contextmenuExample">
-    在此点击右键弹出右键菜单。
-    <br>
-    在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>在此点击右键弹出右键菜单。
-    <br>
+  <h1>任务优先级</h1>
+  <p>在任务上点击右键，更改优先级。</p>
+  <div class="panel panel-body" id="contextmenuExample" tabindex="0">
+    <strong>审核发布说明</strong>
+    <p class="text-muted" aria-live="polite">优先级 · <span id="priority">普通</span></p>
   </div>
 
 <script src="../../assets/jquery.js"></script>
@@ -64,13 +23,10 @@
 <script>
 $(function() {
     $('#contextmenuExample').contextmenu({
-        items: [
-            '测试',
-            '-',
-            '哈哈'
-        ],
-        onClickItem: function(item) {
-            console.log('you click', item);
+        items: ['高', '普通'],
+        onClickItem: function(item, $item, event) {
+            event.preventDefault();
+            $('#priority').text(item.label);
         }
     });
 });

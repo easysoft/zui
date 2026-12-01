@@ -11,52 +11,11 @@
 </head>
 
 <body style="padding: 20px">
-  <div class="has-padding" id="contextmenuExample">
-    Right click here to pop up the right click menu。
-    <br>
-    Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>Right click here to pop up the right click menu。
-    <br>
+  <h1>Task priority</h1>
+  <p>Right-click the task to change its priority.</p>
+  <div class="panel panel-body" id="contextmenuExample" tabindex="0">
+    <strong>Review release notes</strong>
+    <p class="text-muted" aria-live="polite">Priority · <span id="priority">Normal</span></p>
   </div>
 
 <script src="../../../assets/jquery.js"></script>
@@ -64,13 +23,10 @@
 <script>
 $(function() {
     $('#contextmenuExample').contextmenu({
-        items: [
-            'test',
-            '-',
-            'Haha'
-        ],
-        onClickItem: function(item) {
-            console.log('you click', item);
+        items: ['High', 'Normal'],
+        onClickItem: function(item, $item, event) {
+            event.preventDefault();
+            $('#priority').text(item.label);
         }
     });
 });
