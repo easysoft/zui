@@ -43,10 +43,10 @@ filter: lunbo lb
         </div>
       </div>
     </div>
-    <a class="left carousel-control" href="#carouselExample1" data-slide="prev">
+    <a class="left carousel-control" href="#carouselExample1" data-slide="prev" aria-label="上一张">
       <span class="icon icon-chevron-left"></span>
     </a>
-    <a class="right carousel-control" href="#carouselExample1" data-slide="next">
+    <a class="right carousel-control" href="#carouselExample1" data-slide="next" aria-label="下一张">
       <span class="icon icon-chevron-right"></span>
     </a>
   </div>
@@ -87,10 +87,10 @@ filter: lunbo lb
   </div>
 
   <!-- 项目切换按钮 -->
-  <a class="left carousel-control" href="#myNiceCarousel" data-slide="prev">
+  <a class="left carousel-control" href="#myNiceCarousel" data-slide="prev" aria-label="上一张">
     <span class="icon icon-chevron-left"></span>
   </a>
-  <a class="right carousel-control" href="#myNiceCarousel" data-slide="next">
+  <a class="right carousel-control" href="#myNiceCarousel" data-slide="next" aria-label="下一张">
     <span class="icon icon-chevron-right"></span>
   </a>
 </div>
@@ -160,7 +160,7 @@ filter: lunbo lb
       <td>将轮播定位到指定的帧上（帧下标以0开始，类似数组）。</td>
     </tr>
     <tr>
-      <td>`.carousel('pre')`</td>
+      <td>`.carousel('prev')`</td>
       <td>返回上一帧。</td>
     </tr>
     <tr>
@@ -186,10 +186,10 @@ filter: lunbo lb
     </tr>
     <tr>
       <td>slid.zui.carousel</td>
-      <td>当所有幻灯片播放完之后被触发。</td>
+      <td>每次切换到新的一帧后触发，启用动画时会等待过渡结束。</td>
     </tr>
     <tr>
-      <td colspan="2">`$('#myCarousel').on('slide.zui.carousel', function() {// do something…})`</td>
+      <td colspan="2">`$('#myNiceCarousel').on('slide.zui.carousel', function(event) { console.log(event.relatedTarget); })`</td>
     </tr>
   </tbody>
 </table>
@@ -201,3 +201,14 @@ filter: lunbo lb
     <p class="margin-zero">图片仅供 ZUI 演示使用，未经作者授权，不得用作他用。</p>
   </div>
 </div>
+
+<script>
+function afterPageLoad() {
+    $('#carouselExample1').carousel();
+}
+
+function onPageClose() {
+    var carousel = $('#carouselExample1').data('zui.carousel');
+    if (carousel) carousel.pause();
+}
+</script>

@@ -43,10 +43,10 @@ filter: lunbo lb
         </div>
       </div>
     </div>
-    <a class="left carousel-control" href="#carouselExample1" data-slide="prev">
+    <a class="left carousel-control" href="#carouselExample1" data-slide="prev" aria-label="Previous slide">
       <span class="icon icon-chevron-left"></span>
     </a>
-    <a class="right carousel-control" href="#carouselExample1" data-slide="next">
+    <a class="right carousel-control" href="#carouselExample1" data-slide="next" aria-label="Next slide">
       <span class="icon icon-chevron-right"></span>
     </a>
   </div>
@@ -87,10 +87,10 @@ filter: lunbo lb
   </div>
 
   <!-- Switching button -->
-  <a class="left carousel-control" href="#myNiceCarousel" data-slide="prev">
+  <a class="left carousel-control" href="#myNiceCarousel" data-slide="prev" aria-label="Previous slide">
     <span class="icon icon-chevron-left"></span>
   </a>
-  <a class="right carousel-control" href="#myNiceCarousel" data-slide="next">
+  <a class="right carousel-control" href="#myNiceCarousel" data-slide="next" aria-label="Next slide">
     <span class="icon icon-chevron-right"></span>
   </a>
 </div>
@@ -160,7 +160,7 @@ Use data attributes orJavaScript to pass options. For data attributes, put the o
       <td>Position the carousel on the specified frame(Frame subscript 0 as a Start, like an array).</td>
     </tr>
     <tr>
-      <td>`.carousel('pre')`</td>
+      <td>`.carousel('prev')`</td>
       <td>Return to the previous frame.</td>
     </tr>
     <tr>
@@ -186,10 +186,10 @@ Use data attributes orJavaScript to pass options. For data attributes, put the o
     </tr>
     <tr>
       <td>slid.zui.carousel</td>
-      <td>This event is triggered when all slides have been played.</td>
+      <td>Fires after each slide change, once the transition has finished.</td>
     </tr>
     <tr>
-      <td colspan="2">`$('#myCarousel').on('slide.zui.carousel', function() {// do something…})`</td>
+      <td colspan="2">`$('#myNiceCarousel').on('slide.zui.carousel', function(event) { console.log(event.relatedTarget); })`</td>
     </tr>
   </tbody>
 </table>
@@ -201,3 +201,14 @@ Use data attributes orJavaScript to pass options. For data attributes, put the o
     <p class="margin-zero">Images are for ZUI Demo ONLY. Do not use it without being authorized by the owner.</p>
   </div>
 </div>
+
+<script>
+function afterPageLoad() {
+    $('#carouselExample1').carousel();
+}
+
+function onPageClose() {
+    var carousel = $('#carouselExample1').data('zui.carousel');
+    if (carousel) carousel.pause();
+}
+</script>
