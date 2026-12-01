@@ -15,7 +15,7 @@
 在已初始化的日历中，取实例 `var calendar = $('#calendar').data('zui.calendar')`，用 `calendar.addEvents({id: 'meeting', title: '周会', start: new Date(), end: new Date()})` 加入日程。以下操作可分别复现。
 
 * [x] **更新后仍显示旧标题。** 执行 `calendar.updateEvents({event: 'meeting', changes: [{change: 'title', to: '评审会'}]})`，再读 `calendar.getEvent('meeting').title`，结果仍为“周会”。`src/js/calendar.js` 的 `updateEvents` 遍历外层更新对象，未读取其中的变更列表。
-* **按 ID 删除会抛出异常。** 执行 `calendar.removeEvents('meeting')` 会抛出 `ReferenceError: fasle is not defined`，日程仍存在。`removeEvents` 在处理已找到的 ID 时引用了拼错的布尔值。
+* [x] **按 ID 删除会抛出异常。** 执行 `calendar.removeEvents('meeting')` 会抛出 `ReferenceError: fasle is not defined`，日程仍存在。`removeEvents` 在处理已找到的 ID 时引用了拼错的布尔值。
 * **初始化后无法新增日历分类。** 在同一实例调用 `calendar.addCalendars({name: 'work', color: 'blue'})`，分发 `beforeAddCalendars` 时读取 `options` 抛错，分类没有加入。`addCalendars` 将正在遍历的分类对象当作组件实例传入事件分发器。
 * **跨日拖动会破坏日程时长。** 加载 Droppable，启用 `dragThenDrop: true`。把 12 月 1 日 10:00 至 11:00 的日程拖到 12 月 2 日，预期结束时间为 12 月 2 日 11:00，实际为 12 月 1 日 12:00。月视图的 `drop` 回调给原结束时间加上了原日程时长。
 

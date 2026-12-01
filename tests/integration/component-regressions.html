@@ -93,6 +93,22 @@
         calendar.updateEvents([{event: event, changes: {change: 'title', to: '复盘会'}}]);
         assert(event.title === '复盘会', 'single change object in a batch');
     });
+
+    test('Calendar removes events by ID and honors cancellation', function() {
+        var allow = false;
+        var removed;
+        var calendar = calendarWithMeeting({
+            beforeRemoveEvent: function() { return allow; },
+            removeEvents: function(result) { removed = result.removedEvents; }
+        });
+        var meeting = calendar.getEvent('meeting');
+        calendar.removeEvents(['missing', 'meeting']);
+        assert(calendar.getEvent('meeting') === meeting && removed.length === 0, 'canceled removal');
+        allow = true;
+        calendar.removeEvents('meeting');
+        assert(calendar.getEvent('meeting') === null && !calendar.$.find('.event').length, 'event removed from data and view');
+        assert(removed.length === 1 && removed[0] === meeting, 'removed event reported once');
+    });
   </script>
 </body>
 </html>
