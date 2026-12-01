@@ -14,15 +14,14 @@ ZUI（当前版本 v{version}） 提供了多种方式让你快速上手。你�
 <div class="row">
   <div class="col-sm-6">
     <h2>ZUI 生产包</h2>
-    <p>包含编译及压缩后用于生产环境的 CSS、JavaScript 和字体文件（这些文件在源码包的 `dist` 目录下提供）。不包括文档和源码。</p>
+    <p>包含编译及压缩后用于生产环境的 CSS、JavaScript 和字体文件（这些文件在源码包的 <code>dist</code> 目录下提供）。不包括文档和源码。</p>
     <a href="docs/download/zui-{version}-dist.zip" class="btn btn-lg btn-primary" target="_blank">下载 ZUI</a> &nbsp;
     <a href="https://github.com/easysoft/zui/releases/download/v{version}/zui-{version}-dist.zip" class="" target="_blank">从 Github 下载</a>
   </div>
   <div class="col-sm-6">
     <h2>ZUI 源码</h2>
-      <p>包含 Less、JavaScript、图标字体和文档。要定制自己的 1.x 发行包，请参阅<a href="#basic/edition">选择版本和定制</a>。</p>
-      <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">下载源码</a> &nbsp;
-    </div>
+    <p>包含 Less、JavaScript、图标字体和文档。要定制自己的 1.x 发行包，请参阅<a href="#basic/edition">选择版本和定制</a>。</p>
+    <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">下载源码</a> &nbsp;
   </div>
 </div>
 

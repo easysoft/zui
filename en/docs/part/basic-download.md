@@ -14,15 +14,14 @@ ZUI(v{version}) offer you both package and source code for a quick start.
 <div class="row">
   <div class="col-sm-6">
     <h2>ZUI Package</h2>
-    <p>Ready to use complied and minified CSS, JavaScript and font files (in the dist directory of source code files). Document and source code are not included. </p>
-    <a href="docs/download/zui-{version}-dist.zip" class="btn btn-lg btn-primary" target="_blank">Download ZUI</a> &nbsp;
-    <a href="https://github.com/easysoft/zui/releases/download/v{version}/zui-{version}-dist.zip" class="" target="_blank">Download from  Github</a>
+    <p>Compiled CSS, JavaScript and fonts from the <code>dist</code> directory, ready to use in your project.</p>
+    <a href="../docs/download/zui-{version}-dist.zip" class="btn btn-lg btn-primary" target="_blank">Download ZUI</a> &nbsp;
+    <a href="https://github.com/easysoft/zui/releases/download/v{version}/zui-{version}-dist.zip" class="" target="_blank">Download from GitHub</a>
   </div>
   <div class="col-sm-6">
     <h2>ZUI Source</h2>
-      <p>Includes the Less and JavaScript sources, icon fonts and documentation. To build a custom 1.x distribution, see <a href="#basic/edition">Version and Customization</a>.</p>
-      <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">Download Source</a> &nbsp;
-    </div>
+    <p>Includes the Less and JavaScript sources, icon fonts and documentation. To build a custom 1.x distribution, see <a href="#basic/edition">Version and Customization</a>.</p>
+    <a href="https://github.com/easysoft/zui/archive/v{version}.zip" class="btn btn-lg" target="_blank">Download Source</a> &nbsp;
   </div>
 </div>
 
