@@ -174,6 +174,20 @@ function gulpBuildColorsetJS(build, lessSrc, bannerContent) {
         });
 }
 
+// run-sequence listens globally for task_err. Let other active sequences receive the
+// original event before a parent callback emits its own task_err.
+function reportBuild(message, callback) {
+    return function (error) {
+        if (error) {
+            if (callback) process.nextTick(callback, error);
+            else console.error(error);
+            return;
+        }
+        console.log(message);
+        if (callback) callback();
+    };
+}
+
 function buildBundle(name, callback, type) {
     name = name || 'all';
     var build = builds[name];
@@ -205,10 +219,9 @@ function buildBundle(name, callback, type) {
                     taskList.push(taskName);
                 }
             });
-            if (taskList.length) runSequence(taskList, function () {
-                console.log(('        √  Build ' + 'ALL'.bold + ' success! ').green);
-                callback && callback();
-            });
+            var finishAll = reportBuild(('        √  Build ' + 'ALL'.bold + ' success! ').green, callback);
+            if (taskList.length) runSequence(taskList, finishAll);
+            else finishAll();
             return;
         } else {
             var buildLib = lib[name];
@@ -225,8 +238,10 @@ function buildBundle(name, callback, type) {
                     babel: buildLib.babel
                 };
             } else {
-                console.log(('           Cannot found the build config: ' + name).red);
-                return false;
+                var error = new Error('Unknown build: ' + name);
+                if (callback) callback(error);
+                else throw error;
+                return;
             }
         }
     } else if (build.bundles) {
@@ -241,10 +256,7 @@ function buildBundle(name, callback, type) {
         });
 
         gulp.task('build:' + name + ':bundles', function (cb) {
-            runSequence(bundlesTaskList, function () {
-                console.log(('         √ Build BUNDLES ' + name.toUpperCase() + ' [' + build.bundles.map(function (x) { return x.bold; }).join(', ') + '] success! ').green);
-                cb();
-            });
+            runSequence(bundlesTaskList, reportBuild(('         √ Build BUNDLES ' + name.toUpperCase() + ' [' + build.bundles.join(', ') + '] success! ').green, cb));
         });
 
         depTaskList.push('build:' + name + ':bundles');
@@ -404,10 +416,7 @@ function buildBundle(name, callback, type) {
     }
 
     if (taskList.length || depTaskList.length) {
-        var completeCallback = function () {
-            console.log(('         √ Build ' + name.bold + ' success! ').green);
-            callback && callback();
-        };
+        var completeCallback = reportBuild(('         √ Build ' + name.bold + ' success! ').green, callback);
 
         if (taskList.length) {
             if (depTaskList.length) {
@@ -433,9 +442,7 @@ gulp.task('build', function (callback) {
     if (type && (type === '-js' || type === '-less' || type === '-source')) type = type.substr(1);
     else type = null;
     console.log('  BEGIN >> ' + (' Build ' + name.bold + ' ').inverse);
-    buildBundle(name, function () {
-        console.log('    END >> ' + (' Build ' + name.bold + ' completed :)').green.inverse);
-    }, type);
+    buildBundle(name, reportBuild('    END >> ' + (' Build ' + name.bold + ' completed :)').green.inverse, callback), type);
 });
 
 function startWatchSrc(name, callback) {
@@ -444,7 +451,8 @@ function startWatchSrc(name, callback) {
     var srcDir = build && build.srcDir || './src';
     console.log(`           Start watching ${srcDir.blue}`);
     gulp.watch([srcDir + "/less/**/*"], function (event) {
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'less');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'less');
@@ -452,14 +460,16 @@ function startWatchSrc(name, callback) {
 
     gulp.watch([srcDir + "/js/**/*"], function (event) {
         if (event.path && (event.path.lastIndexOf('src/js/colorset.js') > -1) || event.path.lastIndexOf('src\\js\\colorset.js') > -1) return;
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'js');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'js');
     });
 
     gulp.watch([srcDir + "/fonts/**/*"], function (event) {
-        buildBundle(name, function () {
+        buildBundle(name, function (error) {
+            if (error) return console.error(error);
             callback && callback(event, 'fonts');
             console.log('         √ '.green + (' WATCH ' + name.bold + ' COMPLETED. ').yellow.inverse);
         }, 'resource');
@@ -476,10 +486,7 @@ gulp.task('watch', function (callback) {
     var depsTasks = (name == 'dist' || name == 'doc') ? ['minJSON', 'minJSON-en'] : [];
     gulp.task(name, depsTasks, function (callback) {
         console.log('  BEGIN >> ' + (' Build ' + name.bold + ' ').inverse);
-        buildBundle(name == 'lib' ? 'seperate' : name, function () {
-            console.log('    END >> ' + (' Build ' + name.bold + ' completed. ').green.inverse);
-            callback();
-        });
+        buildBundle(name == 'lib' ? 'seperate' : name, reportBuild('    END >> ' + (' Build ' + name.bold + ' completed. ').green.inverse, callback));
     });
 
     gulp.task('watch:' + name, function () {
@@ -513,8 +520,8 @@ gulp.task('prettify:js', function () {
 
 gulp.task('prettify', ['prettify:js']);
 
-gulp.task('default', function () {
-    buildBundle('all');
+gulp.task('default', function (callback) {
+    buildBundle('all', callback);
 });
 
 // Init custom gulp tasks
