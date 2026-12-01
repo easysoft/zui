@@ -13,6 +13,7 @@
   <script src="../../dist/js/zui.js"></script>
   <script src="../../dist/lib/calendar/zui.calendar.js"></script>
   <script src="../../dist/lib/picker/zui.picker.js"></script>
+  <script src="../../dist/lib/colorpicker/zui.colorpicker.js"></script>
   <script>
     function assert(condition, message) {
         if (!condition) throw new Error(message);
@@ -133,7 +134,7 @@
         var calendar = calendarWithMeeting({
             dragThenDrop: true, change: function(result) { changes = result.changes[0].changes; }
         });
-        calendar.$.appendTo('body');
+        calendar.$.prependTo('body');
         async function drag($event, day) {
             var date = new Date(2026, 11, day).toDateString();
             var $cell = calendar.$.find('.day[data-date="' + date + '"]').parent();
@@ -187,6 +188,17 @@
 
         var $wrapper = $('<div class="picker"><input type="hidden" class="owner"></div>').picker({inheritFormItemClasses: true});
         assert($wrapper.hasClass('owner'), 'existing container inherits the form class');
+    });
+
+    test('ColorPicker exposes and reuses its public instance', function() {
+        var $button = $('<button type="button">').appendTo($('<div>')).colorPicker();
+        var picker = $button.data('zui.colorPicker');
+        assert(picker instanceof $.fn.colorPicker.Constructor, 'public data key');
+        $button.colorPicker();
+        assert($button.data('zui.colorPicker') === picker, 'repeated initialization reuses the same instance');
+        var $tile = picker.$menu.find('.cp-tile[data-color]').first();
+        $tile.trigger('click');
+        assert($tile.hasClass('active') && $button.val() === $tile.attr('data-color'), 'palette and input stay in sync');
     });
   </script>
 </body>

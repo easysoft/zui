@@ -38,7 +38,7 @@ $('.pager').pager({
 
 ## ColorPicker 实例的读取
 
-在新窗口中对 `<button id="color" type="button"></button>` 调用 `$('#color').colorPicker()`，再读 `$('#color').data('zui.colorPicker')`，结果为 `undefined`。`src/js/colorpicker.js` 使用浏览器的 `window.name` 作为 jQuery 数据键，通常是空字符串，导致公开的实例键取不到值。
+* [x] 在新窗口中对 `<button id="color" type="button"></button>` 调用 `$('#color').colorPicker()`，再读 `$('#color').data('zui.colorPicker')`，结果为 `undefined`。`src/js/colorpicker.js` 使用浏览器的 `window.name` 作为 jQuery 数据键，通常是空字符串，导致公开的实例键取不到值。
 
 ## Treemap 开启排序
 
