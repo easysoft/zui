@@ -13,3 +13,16 @@
 
 * **更新后仍显示旧标题。** 执行 `calendar.updateEvents({event: 'meeting', changes: [{change: 'title', to: '评审会'}]})`，再读 `calendar.getEvent('meeting').title`，结果仍为“周会”。`src/js/calendar.js` 的 `updateEvents` 遍历外层更新对象，未读取其中的变更列表。
 * **按 ID 删除会抛出异常。** 执行 `calendar.removeEvents('meeting')` 会抛出 `ReferenceError: fasle is not defined`，日程仍存在。`removeEvents` 在处理已找到的 ID 时引用了拼错的布尔值。
+
+## Pager 混用内置和自定义元素
+
+在 `<ul class="pager"></ul>` 上执行以下代码。预期“记录”和总页数一起显示，实际在渲染第二项时抛出 `creator.call is not a function`。`src/js/pager.js` 的 `render` 在映射中找不到内置项时尝试调用整个映射对象。
+
+```js
+$('.pager').pager({
+    elements: 'custom,total_page_text',
+    elementCreator: {
+        custom: function () { return $('<span>记录</span>'); }
+    }
+});
+```
