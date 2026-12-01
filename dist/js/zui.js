@@ -1,5 +1,5 @@
 /*!
- * ZUI: Standard edition - v1.10.0 - 2024-06-17
+ * ZUI: Standard edition - v1.10.0 - 2024-12-16
  * http://openzui.com
  * GitHub: https://github.com/easysoft/zui.git 
  * Copyright (c) 2024 cnezsoft.com; Licensed MIT
@@ -2257,6 +2257,10 @@
                     width = elem.width(),
                     height = elem.height(),
                     data = $.data(this, str_data);
+
+                if (!data) {
+                    return;
+                }
 
                 // If element size has changed since the last time, update the element
                 // data store and trigger the 'resize' event.
