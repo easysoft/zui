@@ -1323,14 +1323,6 @@
       "ver": "1.4.0",
       "require": ["icons"]
     },
-    "flowchart": {
-      "name": "flow chart",
-      "src": {
-        "js": ["~/flowchart.js"]
-      },
-      "ver": "1.9.2",
-      "hidden": true
-    },
     "clipboard": {
       "name": "clipboard",
       "src": {
@@ -1490,7 +1482,7 @@
     },
     "seperate": {
       "title": "Seperate bundles",
-      "bundles": ["jquery", "calendar", "kindeditor", "datetimepicker", "chosen", "chosenicons", "imgcutter", "datatable", "datagrid", "ieonly", "chart", "array", "hotkey", "board", "tabs", "migrate1.2", "clipboard", "prettify", "sortable", "selectable", "colorpicker", "colorset.js", "imgready", "dashboard", "bootbox", "ueditor", "uploader", "treemap", "ajaxFake", "markdoc", "contextmenu", "flowchart"]
+      "bundles": ["jquery", "calendar", "kindeditor", "datetimepicker", "chosen", "chosenicons", "imgcutter", "datatable", "datagrid", "ieonly", "chart", "array", "hotkey", "board", "tabs", "migrate1.2", "clipboard", "prettify", "sortable", "selectable", "colorpicker", "colorset.js", "imgready", "dashboard", "bootbox", "ueditor", "uploader", "treemap", "ajaxFake", "markdoc", "contextmenu"]
     },
     "dist": {
       "title": "Dist bundles",
