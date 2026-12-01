@@ -418,8 +418,16 @@ tree-custom-icons > li > .list-toggle:before {content: '\e6dd'}
 *   为`ul.tree`结构添加`data-ride="tree"`属性，则会在文档加载完毕之后自动初始化树形菜单;
 *   使用jQuery方法手动初始化树形菜单。
 
+```html
+<ul id="myTree" class="tree">
+  <li data-id="docs">文档
+    <ul><li data-id="guide">使用指南</li></ul>
+  </li>
+</ul>
+```
+
 ```js
-$('#tree').tree(options);
+$('#myTree').tree();
 ```
 
 ### 选项
@@ -495,11 +503,12 @@ $('#tree').tree(options);
 
 ```js
 // 使用 tree 实例
-var myTree = $('#tree').data('zui.tree');
-myTree.expand(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.expand($node);
 
 // 使用 tree() 方式
-$('#tree').tree('expand', params);
+// $('#myTree').tree('expand', $node);
 ```
 
 #### 折叠节点
@@ -517,11 +526,12 @@ $('#tree').tree('expand', params);
 
 ```js
 // 使用 tree 实例
-var myTree = $('#tree').data('zui.tree');
-myTree.collapse(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.collapse($node);
 
 // 使用 tree() 方式
-$('#tree').tree('collapse', params);
+// $('#myTree').tree('collapse', $node);
 ```
 
 #### 切换节点
@@ -541,58 +551,48 @@ $('#tree').tree('collapse', params);
 
 ```js
 // 使用 tree 实例
-var myTree = $('#tree').data('zui.tree');
-myTree.toggle(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.toggle($node);
 
 // 使用 tree() 方式
-$('#tree').tree('toggle', params);
+// $('#myTree').tree('toggle', $node);
 ```
 
 #### 展示节点
 
-展开当前节点及所有子节点。
+展开指定节点及其上级节点，使其可见。
 
 方法可用形式如下：
 
-*   **show()**
 *   **show(params)**
 *   **show(params, disabledAnimate)**
 
 参数定义如下：
 
-*   `params`：一个jQuery`<li>`对象，指定需要展示的节点，当不使用此参数时则展示所有节点；
+*   `params`：一个jQuery`<li>`对象，指定需要展示的节点；
 *   `disabledAnimate`：是否禁用动画，默认 `false`；
 
 ```js
 // 使用 tree 实例
-var myTree = $('#tree').data('zui.tree');
-myTree.show(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="guide"]');
+myTree.show($node);
 
 // 使用 tree() 方式
-$('#tree').tree('show', params);
+// $('#myTree').tree('show', $node);
 ```
 
 #### 添加节点
 
-向树添加节点有两种方式：一种是通过 jQuery 方式向树中插入符合树所要求的 DOM 节点即可；另一种方式使用树实例方法 `add($element, items)` 添加节点数据，该方法的可选形式为：
-
-*   **add($element, items)**
-*   **add($element, items, expand)**
-*   **add($element, items, expand, disabledAnimate)**
-
-最后三个参数可以依次省略，参数定义如下：
-
-*   `$element`：要插入的父节点（jQuery 实例），可以为 `<ul>` 或 `<li>`；
-*   `items`：数组，要插入的节点数据；
-*   `expand`，插入后是否立即展开；
-*   `disabledAnimate`：插入后如果需要立即展开是否禁用动画效果。
+用 `add($element, items)` 将节点数据追加到一个 `<ul>` 或 `<li>`。传入根列表会添加顶级节点，传入某一项会添加子节点。
 
 ```js
 // 获取 tree 实例
 var myTree = $('#myTree').data('zui.tree');
 
 // 准备插入的数据
-var newItems = [{title: '新的节点'}, ...];
+var newItems = [{id: 'api', title: '接口参考'}];
 
 // 插入数据到根节点
 myTree.add('#myTree', newItems);
@@ -653,10 +653,16 @@ var myTreeData = myTree.toData(function(item, $li) {
 
 ```js
 // 通过jQuery方法绑定事件
-$('#tree').on('expand.zui.tree', function(){...});
+$('#myTree').on('expand.zui.tree', function() {
+    console.log('节点已展开');
+});
 
 // 通过参数指定事件回调方法
-$('#tree').tree({expand: function(){...}});
+$('#myTree').tree({
+    expand: function($nodes) {
+        console.log($nodes.length);
+    }
+});
 ```
 
 <script>
@@ -777,7 +783,7 @@ $('#myTree').tree({data: myTreeData});
 var myTree = $('#myTree').data('zui.tree');
 
 // 准备新的数据
-var myNewTreeData = [...];
+var myNewTreeData = [{id: 'docs', title: '文档', children: [{id: 'guide', title: '使用指南'}]}];
 
 // 更新数据
 myTree.reload(myNewTreeData);
@@ -799,13 +805,11 @@ myTree.reload(myNewTreeData);
 ```js
 // 初始化选项中定义构造器回调函数
 $('#myTree').tree({
-    data: [...],
+    data: [{id: 'guide', title: '使用指南', url: '#basic/hello'}],
     itemCreator: function($li, item) {
         $li.append($('<a/>', {href: item.url}).text(item.title));
-
-        // return false; // 如果要忽略当前节点，可以通过返回 false 来实现
     }
-})
+});
 ```
 
 ### 移除或清空节点

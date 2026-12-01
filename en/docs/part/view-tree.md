@@ -418,8 +418,16 @@ You can call the tree menu in two ways:
 *   For `ul.tree`, add `data-ride="tree"` attributes. It will automatically initialize the tree menu after the file is loaded;
 *   Use jQuery to manually initialize the tree menu.
 
+```html
+<ul id="myTree" class="tree">
+  <li data-id="docs">Documentation
+    <ul><li data-id="guide">User guide</li></ul>
+  </li>
+</ul>
+```
+
 ```js
-$('#tree').tree(options);
+$('#myTree').tree();
 ```
 
 ### Options
@@ -495,11 +503,12 @@ The parameters are defined as follows:
 
 ```js
 // Use tree instance
-var myTree = $('#tree').data('zui.tree');
-myTree.expand(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.expand($node);
 
 // Use tree()
-$('#tree').tree('expand', params);
+// $('#myTree').tree('expand', $node);
 ```
 
 #### Collapse node
@@ -517,11 +526,12 @@ The parameters are defined as follows:
 
 ```js
 // Use tree instance
-var myTree = $('#tree').data('zui.tree');
-myTree.collapse(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.collapse($node);
 
 // Use tree()
-$('#tree').tree('collapse', params);
+// $('#myTree').tree('collapse', $node);
 ```
 
 #### Toggle node
@@ -541,11 +551,12 @@ The parameters are defined as follows:
 
 ```js
 // Use tree instance
-var myTree = $('#tree').data('zui.tree');
-myTree.toggle(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="docs"]');
+myTree.toggle($node);
 
 // Use tree()
-$('#tree').tree('toggle', params);
+// $('#myTree').tree('toggle', $node);
 ```
 
 #### Show node
@@ -554,45 +565,34 @@ Expand current node and all child nodes.
 
 The methods available are as follows:
 
-*   **show()**
 *   **show(params)**
 *   **show(params, disabledAnimate)**
 
 The parameters are defined as follows：
 
-*   `params`：A jQuery`<li>`. Specify the nodes that need to be displayed. Show all nodes when this parameter is not used;
+*   `params`：A jQuery`<li>`. Specify the node to reveal;
 *   `disabledAnimate`: Whether to disable animation. Default: `false`;
 
 ```js
 // Use tree instance
-var myTree = $('#tree').data('zui.tree');
-myTree.show(params);
+var myTree = $('#myTree').data('zui.tree');
+var $node = $('#myTree li[data-id="guide"]');
+myTree.show($node);
 
 // Use tree()
-$('#tree').tree('show', params);
+// $('#myTree').tree('show', $node);
 ```
 
 #### Add node
 
-There are two ways to add nodes to a tree. One is to use jQuery to insert a DOM node that into the meet the requirements in the tree. The other is to use the tree instance method `add($element, items)` to add node data, and its optional forms are:
-
-*   **add($element, items)**
-*   **add($element, items, expand)**
-*   **add($element, items, expand, disabledAnimate)**
-
-The last three parameters can be omitted. The parameters are defined as follows:
-
-*   `$element`: The parent node to be inserted(jQuery instance), `<ul>` or `<li>`;
-*   `items`: Array. Node data to be inserted;
-*   `expand`: Whether to expand immediately after the insertion;
-*   `disabledAnimate`: If you need to expand immediately after inserting, disable the animation.
+Call `add($element, items)` with a root `<ul>` to add top-level items, or with a parent `<li>` to add children.
 
 ```js
 // Obtain tree instance
 var myTree = $('#myTree').data('zui.tree');
 
 // Prepare the inserted data
-var newItems = [{title: 'New node'}, ...];
+var newItems = [{id: 'api', title: 'API reference'}];
 
 // Insert data into the root node
 myTree.add('#myTree', newItems);
@@ -653,10 +653,16 @@ var myTreeData = myTree.toData(function(item, $li) {
 
 ```js
 // Use jQuery to bind events
-$('#tree').on('expand.zui.tree', function(){...});
+$('#myTree').on('expand.zui.tree', function() {
+    console.log('Node expanded');
+});
 
 // Specify the event callback method by parameter
-$('#tree').tree({expand: function(){...}});
+$('#myTree').tree({
+    expand: function($nodes) {
+        console.log($nodes.length);
+    }
+});
 ```
 
 <script>
@@ -777,7 +783,7 @@ When the tree is initialized, `reload(data)` is still available to dynamically u
 var myTree = $('#myTree').data('zui.tree');
 
 // Prepare new data
-var myNewTreeData = [...];
+var myNewTreeData = [{id: 'docs', title: 'Documentation', children: [{id: 'guide', title: 'User guide'}]}];
 
 // Update data
 myTree.reload(myNewTreeData);
@@ -799,13 +805,11 @@ Construct a node by directly manipulating the node instance in the node construc
 ```js
 // Constructor callback function in initialization options
 $('#myTree').tree({
-    data: [...],
+    data: [{id: 'guide', title: 'User guide', url: '#basic/hello'}],
     itemCreator: function($li, item) {
         $li.append($('<a/>', {href: item.url}).text(item.title));
-
-        // return false; // If you want to ignore the current node, returned false.
     }
-})
+});
 ```
 
 ### Remove or empty nodes
