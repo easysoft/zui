@@ -7,32 +7,29 @@ filter: helloworld helloworld
 
 # Hello World
 
-It is simple to code an application using ZUI. Usually, ZUI is only dependent on jQuery which JS components of ZUI are based on.
-
-Below is the page of Hello World.
+Download and extract the [ZUI distribution](#basic/download). Save the following as `index.html` next to the extracted `dist/` folder, then open it in a browser. Click the close button to dismiss the message.
 
 ```html
 <!DOCTYPE html>
-<html lang="zh-cn">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Hello world!</title>
-    <!-- zui -->
-    <link href="css/zui.min.css" rel="stylesheet">
+    <title>Hello, ZUI!</title>
+    <link rel="stylesheet" href="dist/css/zui.min.css">
   </head>
-  <body>
-    <h1>Hello, World!</h1>
+  <body class="container">
+    <h1>Hello, ZUI!</h1>
+    <div class="alert alert-success">
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button>
+      Welcome to your first ZUI page.
+    </div>
 
-    <!-- 在此处编码你的创意 -->
-
-    <!-- jQuery (ZUI中的Javascript组件依赖于jQuery) -->
-    <script src="//code.jquery.com/jquery-1.11.0.min.js"></script>
-    <!-- ZUI Javascript组件 -->
-    <script src="js/zui.min.js"></script>
+    <script src="dist/lib/jquery/jquery.js"></script>
+    <script src="dist/js/zui.min.js"></script>
   </body>
 </html>
 ```
 
-Refer to “[IE Compatible]](#basic/ie) if your website has to be compatible with IE8.
+For IE8 support, see [Internet Explorer compatibility](#basic/ie).

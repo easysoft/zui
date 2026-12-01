@@ -7,9 +7,7 @@ filter: helloworld helloworld
 
 # Hello world
 
-使用ZUI进行构建现代应用非常简单。一般情况下，ZUI仅依赖于jQuery，ZUI中的Javascript组件构建于jQuery之上。
-
-下面给出一个非常简单的Hello world页面。
+下载并解压 [ZUI 生产包](#basic/download)，将下面的代码保存为与 `dist/` 文件夹同级的 `index.html`，用浏览器打开。点击关闭按钮即可收起欢迎消息。
 
 ```html
 <!DOCTYPE html>
@@ -18,21 +16,20 @@ filter: helloworld helloworld
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Hello world!</title>
-    <!-- zui -->
-    <link href="css/zui.min.css" rel="stylesheet">
+    <title>Hello, ZUI!</title>
+    <link rel="stylesheet" href="dist/css/zui.min.css">
   </head>
-  <body>
-    <h1>Hello, world!</h1>
+  <body class="container">
+    <h1>Hello, ZUI!</h1>
+    <div class="alert alert-success">
+      <button type="button" class="close" data-dismiss="alert" aria-label="关闭">&times;</button>
+      欢迎使用 ZUI。
+    </div>
 
-    <!-- 在此处编码你的创意 -->
-
-    <!-- jQuery (ZUI中的Javascript组件依赖于jQuery) -->
-    <script src="//code.jquery.com/jquery-1.11.0.min.js"></script>
-    <!-- ZUI Javascript组件 -->
-    <script src="js/zui.min.js"></script>
+    <script src="dist/lib/jquery/jquery.js"></script>
+    <script src="dist/js/zui.min.js"></script>
   </body>
 </html>
 ```
 
-如果你的网站需要兼容IE8，请参考“[兼容IE浏览器](#basic/ie)”章节。
+如需兼容 IE8，请参阅[兼容 IE 浏览器](#basic/ie)。
