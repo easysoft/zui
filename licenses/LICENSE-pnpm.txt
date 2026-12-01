@@ -21,6 +21,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Version: 12.10.1
+Version: 12.16.1
 Scope: pnpm and its @pnpm/exe.* platform packages used by the development toolchain.
-Online version: https://github.com/pnpm/pnpm/blob/v12.10.1/LICENSE
+Online version: https://github.com/pnpm/pnpm/blob/v12.16.1/LICENSE

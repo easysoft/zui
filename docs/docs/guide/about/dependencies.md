@@ -43,7 +43,7 @@
 
 | 用途 | 第三方依赖 |
 | --- | --- |
-| 包管理器 | `pnpm` 12.10.1（含 `@pnpm/exe.*` 平台包）；[MIT 版权文件](https://github.com/easysoft/zui/blob/main/licenses/LICENSE-pnpm.txt) |
+| 包管理器 | `pnpm` 12.16.1（含 `@pnpm/exe.*` 平台包）；[MIT 版权文件](https://github.com/easysoft/zui/blob/main/licenses/LICENSE-pnpm.txt) |
 | 开发服务器与编译 | `vite`、`@preact/preset-vite`、`typescript`、`tsx` |
 | 独立组件场景预览 | `storybook`、`@storybook/html-vite` 10.6.2（HTML/Vite、Controls、Actions 和静态预览）；[MIT 版权文件](https://github.com/easysoft/zui/blob/main/licenses/LICENSE-storybook.txt) |
 | 构建脚本与辅助工具 | `fs-extra`、`fast-glob`、`chokidar`、`colorette`、`minimist`、`jszip`、`pinyin-pro` |

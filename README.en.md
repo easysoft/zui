@@ -98,7 +98,7 @@ See the [ZUI documentation](https://openzui.com/) for all installation methods, 
 ### Requirements
 
 - Node.js 22.13+
-- pnpm 12.10.1
+- pnpm 12.16.1
 
 ### Start the Local Development Server
 
