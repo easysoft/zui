@@ -34,8 +34,13 @@ Datagrid is an independent component, so you need to introduce lib/ resources fr
 
 ```js
 $('#datagridExample').datagrid({
-    dataSource: [...],
-    ...
+    dataSource: {
+        cols: [{name: 'name', label: 'Task'}, {name: 'owner', label: 'Owner'}],
+        data: [
+            {name: 'Review requirements', owner: 'Sam'},
+            {name: 'Edit documentation', owner: 'Alex'}
+        ]
+    }
 });
 ```
 
@@ -138,34 +143,33 @@ Remote request parameters use `remote` to configure. If it is a static address, 
 * `sortBy`: The column name by which the current column is sorted;
 * `order `: Sorting order. `'asc'` and `'desc'`.
 
-Remote request parameter object can be used all options in [jQuery.ajax](https://github.com/easysoft/zui/commits/master).
+Remote request parameter object can be used all options in [jQuery.ajax](https://api.jquery.com/jQuery.ajax/).
 
 #### Remote data format
 
 Remote data must return one JSON object which contains the following properties:
 
-```js
-// Original data object
+```json
 {
-    // Data request result(required). If the value is 'succes', 'ok'. or, the request is successful.
     "result": "success",
-
-    // Remote data content(required).
     "data": [
-        // ... Original data object array
+        {
+            "time": "00:11:12",
+            "hero": "Phantom Assassin",
+            "action": "Defeated",
+            "target": "Axe",
+            "desc": "First defeat"
+        }
     ],
-
-    // User interface prompt message. When the request fails, use this property to return text displayed on the user interface.
-    "message": "",
-
-    // Paging information object for remote data(required).
     "pager": {
-        "page": 1,           // Page number corresponding to the current data
-        "recTotal": 1001,    // Total number of data
-        "recPerPage": 10,    // Number of data per page
+        "page": 1,
+        "recTotal": 1,
+        "recPerPage": 5
     }
 }
 ```
+
+A successful response uses `"success"`, `"ok"`, or the number `200` for `result`. Return a `message` to explain a failure.
 
 When the content returned by the remote request does not follow the format above, use `remoteConverter` to specify a callback function to convert remote data to a format that meets the requirements. `remoteConverter` callback function has the following parameters:
 
@@ -184,6 +188,7 @@ When the content returned by the remote request does not follow the format above
 
 ```js
 $('#remoteDataGridExample').datagrid({
+    states: {pager: {page: 1, recPerPage: 5}},
     dataSource: {
         cols:[
             {name: 'time', label: 'time', width: 132},
@@ -194,8 +199,8 @@ $('#remoteDataGridExample').datagrid({
         ],
         remote: function(params) {
             return {
-                // Original request address
-                url: 'docs/partial/remote-data.json',
+                // Request URL
+                url: 'docs/partial/remote-data-' + params.page + '.json',
                 // Request type
                 type: 'GET',
                 // type of data
@@ -248,16 +253,18 @@ To enable dynamic data source, set a callback function for `getByIndex` of a dat
 
 ```js
 $('#dynamicDataGridExample').datagrid({
+    height: 240,
     dataSource: {
-        getByIndex: function(index, param) {
-            return {
-                // ...
-            }
+        cols: [{name: 'id', label: '#'}, {name: 'name', label: 'Task'}],
+        length: 10000,
+        getByIndex: function(index) {
+            return {id: index + 1, name: 'Task ' + (index + 1)};
         }
     },
-    checkable: false,    // Disable checkable
-    sortable: false,     // Disable sortable
-})；
+    states: {pager: {page: 0}},
+    checkable: false,
+    sortable: false
+});
 ```
 
 ### Use a native table to initialize
@@ -1667,7 +1674,7 @@ function afterPageLoad() {
             ],
             remote: function(params) {
                 return {
-                    // Original request address
+                    // Request URL
                     url: 'docs/partial/remote-data-' + params.page + '.json',
                     // Request type
                     type: 'GET',

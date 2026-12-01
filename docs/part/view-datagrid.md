@@ -34,8 +34,13 @@
 
 ```js
 $('#datagridExample').datagrid({
-    dataSource: [...],
-    ...
+    dataSource: {
+        cols: [{name: 'name', label: '任务'}, {name: 'owner', label: '负责人'}],
+        data: [
+            {name: '整理需求', owner: 'Sam'},
+            {name: '审核文档', owner: 'Alex'}
+        ]
+    }
 });
 ```
 
@@ -138,39 +143,38 @@ $('#myDataGrid').datagrid({
 * `sortBy`: 当前排序依据的列名；
 * `order `: 当前排序的顺序，包括顺序（`'asc'`）和倒序（`'desc'`）。
 
-远程请求参数对象可以使用 [jQuery.ajax](https://github.com/easysoft/zui/commits/master) 方法接受的所有选项。
+远程请求参数对象可以使用 [jQuery.ajax](https://api.jquery.com/jQuery.ajax/) 方法接受的所有选项。
 
 #### 远程数据格式
 
 远程数据必须返回一个 JSON 格式的对象，此对象包含如下属性：
 
-```js
-// 原创数据对象
+```json
 {
-    // 数据请求结果（必须），当值为 'succes'、'ok' 或 200 时则是为请求成功
     "result": "success",
-
-    // 远程数据内容（必须）
     "data": [
-        // ... 原创数据对象数组
+        {
+            "time": "00:11:12",
+            "hero": "幻影刺客",
+            "action": "击杀",
+            "target": "斧王",
+            "desc": "首次击杀"
+        }
     ],
-
-    // 用户界面提示消息，当请求结果失败时，可以使用此属性返回文本显示在用户界面上
-    "message": "",
-
-    // 远程数据的分页信息对象（必须），其中
     "pager": {
-        "page": 1,           // 当前数据对应的页码
-        "recTotal": 1001,    // 总的数据数目
-        "recPerPage": 10,    // 每页数据数目
+        "page": 1,
+        "recTotal": 1,
+        "recPerPage": 5
     }
 }
 ```
 
+响应中的 `result` 可取 `"success"`、`"ok"` 或数值 `200`。失败时可用 `message` 返回错误信息。
+
 当远程请求返回的内容不符合上面的格式时，则需要使用 `remoteConverter` 指定一个回调函数来将远程数据转换为符合要求的格式。`remoteConverter` 回调函数包含如下参数：
 
 * `responseData`：远程请求返回的文本内容；
-* `textStatus`：原创请求状态；
+* `textStatus`：远程请求状态；
 * `jqXHR`：jQuery 的 xhr 对象；
 * `datagrid`：数据网格实例对象。
 
@@ -184,6 +188,7 @@ $('#myDataGrid').datagrid({
 
 ```js
 $('#remoteDataGridExample').datagrid({
+    states: {pager: {page: 1, recPerPage: 5}},
     dataSource: {
         cols:[
             {name: 'time', label: '对局时间', width: 132},
@@ -194,8 +199,8 @@ $('#remoteDataGridExample').datagrid({
         ],
         remote: function(params) {
             return {
-                // 原创请求地址
-                url: 'docs/partial/remote-data.json',
+                // 远程请求地址
+                url: 'docs/partial/remote-data-' + params.page + '.json',
                 // 请求类型
                 type: 'GET',
                 // 数据类型
@@ -248,16 +253,18 @@ $('#remoteDataGridExample').datagrid({
 
 ```js
 $('#dynamicDataGridExample').datagrid({
+    height: 240,
     dataSource: {
-        getByIndex: function(index, param) {
-            return {
-                // ...
-            }
+        cols: [{name: 'id', label: '#'}, {name: 'name', label: '任务'}],
+        length: 10000,
+        getByIndex: function(index) {
+            return {id: index + 1, name: '任务 ' + (index + 1)};
         }
     },
-    checkable: false,    // 禁用勾选
-    sortable: false,     // 禁用排序
-})；
+    states: {pager: {page: 0}},
+    checkable: false,
+    sortable: false
+});
 ```
 
 ### 使用原生表格初始化
@@ -1760,7 +1767,7 @@ function afterPageLoad() {
             ],
             remote: function(params) {
                 return {
-                    // 原创请求地址
+                    // 远程请求地址
                     url: 'docs/partial/remote-data-' + params.page + '.json',
                     // 请求类型
                     type: 'GET',
