@@ -78,6 +78,8 @@ npm run build -- dist
 
 你也可以自己部署文档网站：下载源码后，请使用 `http:` 或 `https:` 协议访问源码根目录下的 `index.html`。
 
+要运行[思维导图示例](docs/examples/mindmap.html)，先按上节安装 Node.js 24 构建器依赖，再运行 `npm run build -- mindmap` 生成示例所需的独立包。
+
 要启动仓库自带的文档服务器，在源码根目录切换到 Node 10.13，执行以下命令。
 
 ```sh

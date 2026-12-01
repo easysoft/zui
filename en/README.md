@@ -84,6 +84,8 @@ Please visit https://easysoft.github.io/zui/ for documentation in development.
 
 You can also deploy the documentation website yourself. After downloading the source code, use `http:` or `https:` to the root directory of the source code `index.html`.
 
+To run the [mind map example](../docs/examples/mindmap.html), install the Node.js 24 builder dependencies as described above, then run `npm run build -- mindmap` to generate its standalone bundle.
+
 To use the included documentation server, switch to Node 10.13 in the root of the checkout and run the following commands.
 
 ```sh
