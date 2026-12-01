@@ -24,7 +24,7 @@ Below is a monthly schedule shown on the calendar. Click the action buttons abov
 Schedule weekly or daily on the calendar is coming soon.
 
 <div class="example">
-  <div class="calendar" id="calendarExample"></div>
+  <div class="calendar" id="calendar"></div>
 </div>
 
 ```html
@@ -33,8 +33,23 @@ Schedule weekly or daily on the calendar is coming soon.
 ```
 
 ```js
-/* JS Code */
-$('#calendar').calendar();
+var today = new Date();
+var year = today.getFullYear();
+var month = today.getMonth();
+var day = today.getDate();
+$('#calendar').calendar({
+    data: {
+        calendars: [{name: 'work', color: 'blue'}],
+        events: [
+            {title: 'Release preparation', desc: 'Review the release checklist', calendar: 'work', start: today, allDay: true},
+            {title: 'Documentation review', desc: 'Check that the examples run', calendar: 'work',
+                start: new Date(year, month, day, 10), end: new Date(year, month, day, 11)}
+        ]
+    },
+    clickEvent: function(e) {
+        $.zui.messager.show(e.event.desc);
+    }
+});
 ```
 
 ## How to use it
@@ -185,7 +200,7 @@ Use a new event object as a parameter to call `addEvents `method.
 ```js
 /* Add an event */
 var calendar = $('#calendar').data('zui.calendar');
-var newEvent = {title: 'Time to eat', desc: 'Want more', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,3,13,10,0)};
+var newEvent = {title: 'Lunch', desc: 'Lunch break', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,4,13,10,0)};
 calendar.addEvents(newEvent);
 ```
 
@@ -198,8 +213,8 @@ Use an array of events as parameters to call `addEvents`, so multiple events can
 var calendar = $('#calendar').data('zui.calendar');
 var newEvents =
 [
-  {title: 'Time to eat', desc: 'Want more', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,3,13,10,0)},
-  {title: 'Time to study', desc: 'Study more', start: new Date(2018,1,3,13,10,0), end: new Date(2018,1,4,10,0,0)}
+  {title: 'Lunch', desc: 'Lunch break', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,4,13,10,0)},
+  {title: 'Training', desc: 'New employee training', start: new Date(2018,1,3,13,10,0), end: new Date(2018,1,4,10,0,0)}
 ];
 calendar.addEvents(newEvents);
 ```
@@ -518,12 +533,9 @@ Events in the calendar can be bound via jQuery methods or written in the startup
 #### Process events with startup parameters
 
 ```js
-$('calendar').calendar({
-    clickEvent: function(event) {
-        console.log(event);
-        // console.log("You clicked on an event.");
-        // Process the click event
-        // ...
+$('#calendar').calendar({
+    clickEvent: function(details) {
+        console.log(details.event.title);
     }
 });
 ```
@@ -531,11 +543,8 @@ $('calendar').calendar({
 #### Use jQuery method to bind events
 
 ```js
-$('calendar').calendar().on("clickEvent.zui.calendar", function(event) {
-    console.log(event);
-    // console.log("You clicked on an event");
-    // Process the click event
-    // ...
+$('#calendar').on('clickEvent.zui.calendar', function(event, details) {
+    console.log(details.event.title);
 });
 ```
 
@@ -543,94 +552,22 @@ $('calendar').calendar().on("clickEvent.zui.calendar", function(event) {
 <link href="../dist/lib/calendar/zui.calendar.css" rel="stylesheet">
 <script>
 function afterPageLoad() {
-  var now = new Date();
-  var start = now.getSeconds(),
-      calendars = ['success', 'danger', 'important', 'warning', 'info', 'specail', 'primary'],
-      rooms = ['A003', 'A004', 'A010', 'A143', 'B008', 'B098', 'B487', 'B340', 'Z000', 'Z431', 'Z018', 'Z864'],
-      peoples = ['Altman', 'Walker', 'Geoscientist', 'Hulk', 'Catouse', 'Passerby C'],
-      events = ['Eating', 'Drink water', 'chat', 'go to bed', 'Beat the wall', 'Self-talk', 'Moving the chair', 'Sing', 'Internet access', 'Sleepwalking', 'Watching the ceiling'],
-      eventsTypes = ['happy', 'sad', ':]'],
-      tools = ['table', 'chair', 'Water cup', 'gun', 'Follower'],
-      descs = ['not done', 'This time failed', 'In vain', 'very satisfied', 'Prohibit recurrence', 'also', 'Unknown situation', 'Found unknown signs'];
-  var calEventGenerater = function() {
-          var start = now.clone().addDays(Math.random() * 400 - 200);
-          var e = {
-              title: (Math.random() > 0.5 ? ('with' + peoples[Math.floor(Math.random()*peoples.length)]) : '') + events[Math.floor(Math.random()*events.length)],
-              desc: descs[Math.floor(Math.random()*descs.length)],
-              calendar: calendars[Math.floor(Math.random()*calendars.length)],
-              allDay: Math.random() > 0.9,
-              start: start,
-              end: start.clone().addDays(Math.random() > 0.9 ? Math.random() * 5 : 0)
-          };
-          return e;
-      };
-  var dtDataGenerater = function(rowsCount) {
-          var data = {
-              cols: [
-                  {width: 100, text: '#', type: 'number', flex: false, colClass: 'text-center'},
-                  {sort: 'down', width: 160, text: 'time', type: 'date', flex: false, colClass: ''},
-                  {width: 80, text: 'room', type: 'string', flex: false, colClass: ''},
-                  {width: 100, text: 'character', type: 'string', flex: false, colClass: ''},
-                  {width: 'auto', text: 'event', type: 'string', flex: false, colClass: ''},
-                  {width: 100, text: 'Event type', type: 'string', flex: true, colClass: 'text-center'},
-                  {sort: false, width: 200, text: 'description', type: 'string', flex: true, colClass: ''},
-                  {width: 100, text: 'Related person', type: 'string', flex: true, colClass: ''},
-                  {width: 100, text: 'Related items', type: 'string', flex: true, colClass: ''},
-                  {width: 60, text: 'score', type: 'number', flex: false, colClass: 'text-center text-important'},
-                  {sort: false, width: 'auto', text: 'operating', type: 'string', flex: false, colClass: ''},
-              ],
-              rows: []
-          };
-          for (var i = 0; i < rowsCount; i++) {
-              var row = {checked: Math.random() > 0.9, data: [
-                  start + i + 101000,
-                  now.format('yyyy-MM-dd hh:mm:ss'),
-                  rooms[Math.floor(Math.random()*rooms.length)],
-                  peoples[Math.floor(Math.random()*peoples.length)],
-                  events[Math.floor(Math.random()*events.length)],
-                  eventsTypes[Math.floor(Math.random()*eventsTypes.length)],
-                  descs[Math.floor(Math.random()*descs.length)],
-                  peoples[Math.floor(Math.random()*peoples.length)],
-                  tools[Math.floor(Math.random()*tools.length)],
-                  Math.floor(Math.random()*100)/10,
-                  "<a href='###'><i class='icon-ok-sign'></i></a> &nbsp; <a href='###' class='text-danger'><i class='icon-trash'></i></a> "
-              ]};
-              data.rows.push(row);
-              now = new Date(now.getTime() - (Math.random()*1000*60*60));
-          };
-          return data;
-      },
-      calDataGenerater = function(count) {
-          var data = {
-              calendars: [
-                  {name: "success", color: 'green'},
-                  {name: "warning", color: 'yellow'},
-                  {name: "danger", color: 'red'},
-                  {name: "info", color: 'blue'},
-                  {name: "important", color: 'brown'},
-                  {name: "special", color: 'purple'},
-                  {name: "primary", color: 'primary'}
-              ],
-              events: []
-          };
-          for (var i = count - 1; i >= 0; i--) {
-              data.events.push(calEventGenerater());
-          }
-          return data;
-      };
-  $(function() {
-      $('#pageContent .calendar').each(function() {
-          var $this = $(this);
-          var data = calDataGenerater($this.data('exampleCount') || 100);
-          $this.calendar({data: data, clickEvent: function(e) {
-              $.zui.messager.show('You clicked <strong>' + e.event.title + '</strong>');
-          }, beforeChange: function(e) {
-              if(e.change === 'start')
-              {
-                  $.zui.messager.show('Start time changed to ' + e.to.format('yyyyyearMMmonthddday hh:mm'));
-              }
-          }});
-      });
-  });
+    var today = new Date();
+    var year = today.getFullYear();
+    var month = today.getMonth();
+    var day = today.getDate();
+    $('#calendar').calendar({
+        data: {
+            calendars: [{name: 'work', color: 'blue'}],
+            events: [
+                {title: 'Release preparation', desc: 'Review the release checklist', calendar: 'work', start: today, allDay: true},
+                {title: 'Documentation review', desc: 'Check that the examples run', calendar: 'work',
+                    start: new Date(year, month, day, 10), end: new Date(year, month, day, 11)}
+            ]
+        },
+        clickEvent: function(e) {
+            $.zui.messager.show(e.event.desc);
+        }
+    });
 }
 </script>

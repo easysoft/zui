@@ -24,7 +24,7 @@ filter: rili rl
 按周或查看某一天的日程视图将在后续版本中到来。
 
 <div class="example">
-  <div class="calendar" id="calendarExample" data-hide-empty-weekends="true"></div>
+  <div class="calendar" id="calendar"></div>
 </div>
 
 ```html
@@ -33,8 +33,23 @@ filter: rili rl
 ```
 
 ```js
-/* JS 代码 */
-$('#calendar').calendar();
+var today = new Date();
+var year = today.getFullYear();
+var month = today.getMonth();
+var day = today.getDate();
+$('#calendar').calendar({
+    data: {
+        calendars: [{name: 'work', color: 'blue'}],
+        events: [
+            {title: '发布准备', desc: '核对发布清单', calendar: 'work', start: today, allDay: true},
+            {title: '文档评审', desc: '确认示例可以运行', calendar: 'work',
+                start: new Date(year, month, day, 10), end: new Date(year, month, day, 11)}
+        ]
+    },
+    clickEvent: function(e) {
+        $.zui.messager.show(e.event.desc);
+    }
+});
 ```
 
 ## 使用方法
@@ -186,7 +201,7 @@ calendar.resetData({
 ```js
 /* 增加一个事件 */
 var calendar = $('#calendar').data('zui.calendar');
-var newEvent = {title: '吃饭了', desc: '要吃更多', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,3,13,10,0)};
+var newEvent = {title: '午餐', desc: '午餐休息', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,4,13,10,0)};
 calendar.addEvents(newEvent);
 ```
 
@@ -199,8 +214,8 @@ calendar.addEvents(newEvent);
 var calendar = $('#calendar').data('zui.calendar');
 var newEvents =
 [
-  {title: '吃饭了', desc: '要吃更多', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,3,13,10,0)},
-  {title: '学习了', desc: '要学更多', start: new Date(2018,1,3,13,10,0), end: new Date(2018,1,4,10,0,0)}
+  {title: '午餐', desc: '午餐休息', start: new Date(2018,1,4,12,10,0), end: new Date(2018,1,4,13,10,0)},
+  {title: '培训', desc: '新员工培训', start: new Date(2018,1,3,13,10,0), end: new Date(2018,1,4,10,0,0)}
 ];
 calendar.addEvents(newEvents);
 ```
@@ -519,12 +534,9 @@ var events    = calendar.events;    // 获取所有事件对象实例
 #### 使用启动参数处理事件
 
 ```js
-$('calendar').calendar({
-    clickEvent: function(event) {
-        console.log(event);
-        // console.log("你点击了一个事件");
-        // 处理 clickEvent 事件
-        // ...
+$('#calendar').calendar({
+    clickEvent: function(details) {
+        console.log(details.event.title);
     }
 });
 ```
@@ -532,11 +544,8 @@ $('calendar').calendar({
 #### 使用jQuery方法绑定事件处理函数
 
 ```js
-$('calendar').calendar().on("clickEvent.zui.calendar", function(event) {
-    console.log(event);
-    // console.log("你点击了一个事件");
-    // 处理 clickEvent 事件
-    // ...
+$('#calendar').on('clickEvent.zui.calendar', function(event, details) {
+    console.log(details.event.title);
 });
 ```
 
@@ -544,94 +553,22 @@ $('calendar').calendar().on("clickEvent.zui.calendar", function(event) {
 <link href="dist/lib/calendar/zui.calendar.css" rel="stylesheet">
 <script>
 function afterPageLoad() {
-  var now = new Date();
-  var start = now.getSeconds(),
-      calendars = ['success', 'danger', 'important', 'warning', 'info', 'specail', 'primary'],
-      rooms = ['A003', 'A004', 'A010', 'A143', 'B008', 'B098', 'B487', 'B340', 'Z000', 'Z431', 'Z018', 'Z864'],
-      peoples = ['奥特曼', '行者孙', '地卜师', '绿巨人', 'Catouse', '路人丙'],
-      events = ['进食', '喝水', '交谈', '睡觉', '捶打墙壁', '自言自语', '搬动椅子', '唱歌', '上网', '梦游', '观望天花板'],
-      eventsTypes = ['happy', 'sad', ':]'],
-      tools = ['桌子', '椅子', '水杯', '枪', '随从'],
-      descs = ['没有完成', '这次失败了', '徒劳', '很满意', '禁止再次发生', '也行', '情况不明', '发现未知征兆'];
-  var calEventGenerater = function() {
-          var start = now.clone().addDays(Math.random() * 400 - 200);
-          var e = {
-              title: (Math.random() > 0.5 ? ('和' + peoples[Math.floor(Math.random()*peoples.length)]) : '') + events[Math.floor(Math.random()*events.length)],
-              desc: descs[Math.floor(Math.random()*descs.length)],
-              calendar: calendars[Math.floor(Math.random()*calendars.length)],
-              allDay: Math.random() > 0.9,
-              start: start,
-              end: start.clone().addDays(Math.random() > 0.9 ? Math.random() * 5 : 0)
-          };
-          return e;
-      };
-  var dtDataGenerater = function(rowsCount) {
-          var data = {
-              cols: [
-                  {width: 100, text: '#', type: 'number', flex: false, colClass: 'text-center'},
-                  {sort: 'down', width: 160, text: '时间', type: 'date', flex: false, colClass: ''},
-                  {width: 80, text: '房间', type: 'string', flex: false, colClass: ''},
-                  {width: 100, text: '人物', type: 'string', flex: false, colClass: ''},
-                  {width: 'auto', text: '事件', type: 'string', flex: false, colClass: ''},
-                  {width: 100, text: '事件类型', type: 'string', flex: true, colClass: 'text-center'},
-                  {sort: false, width: 200, text: '描述', type: 'string', flex: true, colClass: ''},
-                  {width: 100, text: '相关人物', type: 'string', flex: true, colClass: ''},
-                  {width: 100, text: '相关物品', type: 'string', flex: true, colClass: ''},
-                  {width: 60, text: '评分', type: 'number', flex: false, colClass: 'text-center text-important'},
-                  {sort: false, width: 'auto', text: '操作', type: 'string', flex: false, colClass: ''},
-              ],
-              rows: []
-          };
-          for (var i = 0; i < rowsCount; i++) {
-              var row = {checked: Math.random() > 0.9, data: [
-                  start + i + 101000,
-                  now.format('yyyy-MM-dd hh:mm:ss'),
-                  rooms[Math.floor(Math.random()*rooms.length)],
-                  peoples[Math.floor(Math.random()*peoples.length)],
-                  events[Math.floor(Math.random()*events.length)],
-                  eventsTypes[Math.floor(Math.random()*eventsTypes.length)],
-                  descs[Math.floor(Math.random()*descs.length)],
-                  peoples[Math.floor(Math.random()*peoples.length)],
-                  tools[Math.floor(Math.random()*tools.length)],
-                  Math.floor(Math.random()*100)/10,
-                  "<a href='###'><i class='icon-ok-sign'></i></a> &nbsp; <a href='###' class='text-danger'><i class='icon-trash'></i></a> "
-              ]};
-              data.rows.push(row);
-              now = new Date(now.getTime() - (Math.random()*1000*60*60));
-          };
-          return data;
-      },
-      calDataGenerater = function(count) {
-          var data = {
-              calendars: [
-                  {name: "success", color: 'green'},
-                  {name: "warning", color: 'yellow'},
-                  {name: "danger", color: 'red'},
-                  {name: "info", color: 'blue'},
-                  {name: "important", color: 'brown'},
-                  {name: "special", color: 'purple'},
-                  {name: "primary", color: 'primary'}
-              ],
-              events: []
-          };
-          for (var i = count - 1; i >= 0; i--) {
-              data.events.push(calEventGenerater());
-          }
-          return data;
-      };
-  $(function() {
-      $('#pageContent .calendar').each(function() {
-          var $this = $(this);
-          var data = calDataGenerater($this.data('exampleCount') || 100);
-          $this.calendar({data: data, clickEvent: function(e) {
-              $.zui.messager.show('您点击了 <strong>' + e.event.title + '</strong>', {html: true});
-          }, beforeChange: function(e) {
-              if(e.change === 'start')
-              {
-                  $.zui.messager.show('起始时间更改为 ' + e.to.format('yyyy年MM月dd日 hh:mm'));
-              }
-          }});
-      });
-  });
+    var today = new Date();
+    var year = today.getFullYear();
+    var month = today.getMonth();
+    var day = today.getDate();
+    $('#calendar').calendar({
+        data: {
+            calendars: [{name: 'work', color: 'blue'}],
+            events: [
+                {title: '发布准备', desc: '核对发布清单', calendar: 'work', start: today, allDay: true},
+                {title: '文档评审', desc: '确认示例可以运行', calendar: 'work',
+                    start: new Date(year, month, day, 10), end: new Date(year, month, day, 11)}
+            ]
+        },
+        clickEvent: function(e) {
+            $.zui.messager.show(e.event.desc);
+        }
+    });
 }
 </script>
