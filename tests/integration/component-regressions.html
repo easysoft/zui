@@ -109,6 +109,22 @@
         assert(calendar.getEvent('meeting') === null && !calendar.$.find('.event').length, 'event removed from data and view');
         assert(removed.length === 1 && removed[0] === meeting, 'removed event reported once');
     });
+
+    test('Calendar adds categories after initialization', function() {
+        var contexts = [];
+        var calendar = calendarWithMeeting({
+            beforeAddCalendars: function(params) {
+                contexts.push(this);
+                return params.newCalendar.name !== 'skip';
+            }
+        });
+        var work = {name: 'work', color: 'blue'};
+        calendar.addCalendars(work);
+        calendar.addCalendars([{name: 'skip'}]);
+        assert(calendar.calendars.work === work && work.presetColor, 'category registered');
+        assert(!calendar.calendars.skip && contexts.length === 2, 'one veto per category');
+        assert(contexts[0] === calendar && contexts[1] === calendar, 'calendar callback context');
+    });
   </script>
 </body>
 </html>

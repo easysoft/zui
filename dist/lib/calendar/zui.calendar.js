@@ -237,7 +237,7 @@
             calendars = [calendars];
         }
         $.each(calendars, function(index, cal) {
-            if(!silence && false === that.$.callComEvent(this, 'beforeAddCalendars', {
+            if(!silence && false === that.$.callComEvent(that, 'beforeAddCalendars', {
                     newCalendar: cal,
                     data: that.data
                 })) {
