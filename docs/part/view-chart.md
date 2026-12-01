@@ -17,7 +17,7 @@ ZUI中的图表视图使用 [Chart.js](http://www.chartjs.org/) 实现。
 
 目前提供曲线图、饼图和柱状图的实现。
 
-在ZUI中 Chart.js 绘制所使用的颜色已经经过更改，可以直接使用 [配色表](#javascript/colorset) 中列明的颜色作为色彩主题，与ZUI的风格保持一致。
+在ZUI中 Chart.js 绘制所使用的颜色已经经过更改，可以直接使用 [配色表](#basic/colorset) 中列明的颜色作为色彩主题，与ZUI的风格保持一致。
 
 ## 创建图表
 

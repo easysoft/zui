@@ -17,7 +17,7 @@ ZUI chart view use [Chart.js](http://www.chartjs.org/).
 
 Graphs, pie chart and histogram are currently supported.
 
-Chart.js in ZUI has the color changed. You can use colors listed in [Colorset](#javascript/colorset) as themes and keep is consistent with ZUI style.
+Use the color names in the [ZUI palette](#basic/colorset) as chart themes.
 
 ## Create a chart
 
