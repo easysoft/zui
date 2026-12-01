@@ -159,19 +159,19 @@ Treemap is an independent component. You need to introduce assets in lib/ from l
 ### Initialization
 
 ```html
-<div class="treemap"></div>
+<div id="myTreemap" class="treemap"></div>
 ```
 
 ```js
-// Create via data options
-$('#myTreemap').treemap({
-    data: [Node data],
-    // Other initialization options
-});
-
-// If there are no other options, you can directly use the data array of the node data array as a parameter.
-$('#myTreemap').treemap([Node data]);
+var teams = [{
+    id: 'product', text: 'Product',
+    children: [{id: 'docs', text: 'Documentation', children: ['Editors']}]
+}];
+$('#myTreemap').treemap({data: teams});
 ```
+
+To initialize with data alone, use `$('#myTreemap').treemap(teams)`.
+
 
 ```js
 // Create via <ul class="treemap-data">
@@ -430,7 +430,7 @@ Render a treemap with new data. Call this method to update the treemap immediate
 
 ```js
 // Simple call
-var myTreemapData = [...];
+var myTreemapData = [{id: 'docs', text: 'Documentation', children: ['Editors', 'Reviewers']}];
 $('#myTreemap').treemap('render', myTreemapData);
 ```
 
@@ -439,7 +439,7 @@ $('#myTreemap').treemap('render', myTreemapData);
 // Get a treemap instance
 var myTreemap = $('#myTreemap').data('zui.treemap');
 // Call instance method
-var myTreemapData = [...];
+var myTreemapData = [{id: 'docs', text: 'Documentation', children: ['Editors', 'Reviewers']}];
 myTreemap.render(myTreemapData);
 ```
 
@@ -475,14 +475,14 @@ Collapse or expand the specified node. This method also has the following:
 $('#myTreemap').treemap('toggle');
 
 // Collapse or expand the specified node
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 $('#myTreemap').treemap('toggle', $node);
 
 // Expand the root node
 $('#myTreemap').treemap('toggle', true);
 
 // Switch the specified node
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 $('#myTreemap').treemap('toggle', $node, false);
 ```
 
@@ -498,20 +498,20 @@ var myTreemap = $('#myTreemap').data('zui.treemap');
 myTreemap.toggle();
 
 // Collapse or expand the specified node
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 myTreemap.toggle($node);
 
 // Expand the root node
 myTreemap.toggle(true);
 
 // Switch the specified node
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 myTreemap.toggle($node, false);
 ```
 
 ### <span class="code text-danger">showLevel(level)</span>
 
-Expand nodes by level. `level` is the node level to be expanded. `0` is the root node.
+Expand nodes by level. `level` is the node level to be expanded. `1` is the root level.
 
 ```js
 // Get a treemap instance

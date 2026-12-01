@@ -159,19 +159,19 @@ $('#treemapExample2').treemap();
 ### 初始化
 
 ```html
-<div class="treemap"></div>
+<div id="myTreemap" class="treemap"></div>
 ```
 
 ```js
-// 从 data 选项创建
-$('#myTreemap').treemap({
-    data: [节点数据],
-    // 其他初始化选项
-});
-
-// 如果没有其他选项，可以直接将节点数据数组作为方法参数
-$('#myTreemap').treemap([节点数据]);
+var teams = [{
+    id: 'product', text: '产品组',
+    children: [{id: 'docs', text: '文档团队', children: ['编辑']}]
+}];
+$('#myTreemap').treemap({data: teams});
 ```
+
+仅传数据时，也可以用 `$('#myTreemap').treemap(teams)` 初始化。
+
 
 ```js
 // 从 <ul class="treemap-data"> 元素创建
@@ -430,7 +430,7 @@ myTreemap.render();
 
 ```js
 // 简单调用
-var myTreemapData = [...];
+var myTreemapData = [{id: 'docs', text: '文档团队', children: ['编辑', '校对']}];
 $('#myTreemap').treemap('render', myTreemapData);
 ```
 
@@ -439,7 +439,7 @@ $('#myTreemap').treemap('render', myTreemapData);
 // 获取组织图实例
 var myTreemap = $('#myTreemap').data('zui.treemap');
 // 调用实例方法
-var myTreemapData = [...];
+var myTreemapData = [{id: 'docs', text: '文档团队', children: ['编辑', '校对']}];
 myTreemap.render(myTreemapData);
 ```
 
@@ -474,14 +474,14 @@ myTreemap.drawLines();
 $('#myTreemap').treemap('toggle');
 
 // 切换折叠或展开指定的节点
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 $('#myTreemap').treemap('toggle', $node);
 
 // 切换展开根节点
 $('#myTreemap').treemap('toggle', true);
 
 // 切换折叠指定的节点
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 $('#myTreemap').treemap('toggle', $node, false);
 ```
 
@@ -497,20 +497,20 @@ var myTreemap = $('#myTreemap').data('zui.treemap');
 myTreemap.toggle();
 
 // 切换折叠或展开指定的节点
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 myTreemap.toggle($node);
 
 // 切换展开根节点
 myTreemap.toggle(true);
 
 // 切换折叠指定的节点
-var $node = $('.treemap-node[data="1497683935614002"]');
+var $node = $('#myTreemap .treemap-node[data-id="docs"]');
 myTreemap.toggle($node, false);
 ```
 
 ### <span class="code text-danger">showLevel(level)</span>
 
-按层级展开节点，`level` 参数为需要展开的节点层级，`0` 为根节点。
+按层级展开节点，`level` 参数为需要展开的节点层级，`1` 为根节点。
 
 ```js
 // 获取组织图实例
