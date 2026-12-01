@@ -79,7 +79,7 @@ All available interface elements include：
     </tr>
     <tr>
       <td><code>first_icon</code></td>
-      <td>an icon button to display the previous page; use `firstIcon` to customize button icons</td>
+      <td>an icon button to display the first page; use `firstIcon` to customize button icons</td>
       <td>
         <ul class="pager" data-ride="pager" data-elements="first_icon" data-rec-total="100" data-page="2"></ul>
         <pre><code>&lt;ul class="pager" data-ride="pager" data-elements="first_icon" data-rec-total="100" data-page="2"&gt;&lt;/ul&gt;</code></pre>
@@ -418,7 +418,7 @@ $('#myPager').on('onPageChange', function(e, state, oldState) {
 Use `linkCreator` to specify a string template or callback function to generate a link for the page number.
 
 ```html
-<!-- If the total number of items is 10, the link for the first page is mypage.html?page=1&totalCount=10 -->
+<!-- The first page links to mypage.html?page=1&totalCount=89 -->
 <ul data-ride="pager" class="pager" data-page="2" data-rec-total="89" data-link-creator="mypage.html?page={page}&totalCount={recTotal}"></ul>
 ```
 
@@ -442,18 +442,18 @@ Use `elementCreator` to specify an element constructor to create a custom pager 
 Return `false` within the element constructor, so the default constructor can be used continuously.
 
 <div class="example">
-  <ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="red_page_button,total_page_text"></ul>
+  <ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="prev,page_status,next"></ul>
 </div>
 
 ```html
-<ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="red_page_button,total_page_text"></ul>
+<ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="prev,page_status,next"></ul>
 ```
 
 ```js
 $('#myCustomPagerExample').pager({
     elementCreator: function(element, $pager, state) {
-        if (element === 'red_page_button') {
-            return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+        if (element === 'page_status') {
+            return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
         }
         return false;
     }
@@ -462,16 +462,17 @@ $('#myCustomPagerExample').pager({
 
 `elementCreator` can also be specified as an object. Each key name of the object corresponds to a name of the interface element that needs to be customized, and the key value is the corresponding element constructor function.
 
-For example, the object format used above can be implemented using the following code：
+To display only the page number, initialize the same list with the following options. Provide a function for each element in the map.
 
 ```js
-$('#myPageExample').page({
+$('#myCustomPagerExample').pager({
+    elements: 'page_status',
     elementCreator: {
-        red_page_button: function(element, $pager, state) {
-            return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+        page_status: function(element, $pager, state) {
+            return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
         }
     }
-})
+});
 ```
 
 ## Dynamic update
@@ -519,15 +520,15 @@ myPager.set({
 <script>
 function afterPageLoad() {
     $('#pageBody [data-ride="pager"]').pager().on('onPageChange', function(e, state, oldState) {
-    if (state.page !== oldState.page) {
-        console.log('Page number from', oldState.page, 'Change to', state.page);
-    }
-});;
+        if (state.page !== oldState.page) {
+            console.log('Page number from', oldState.page, 'Change to', state.page);
+        }
+    });
 
     $('#myCustomPagerExample').pager({
         elementCreator: function(element, $pager, state) {
-            if (element === 'red_page_button') {
-                return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+            if (element === 'page_status') {
+                return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
             }
             return false;
         }

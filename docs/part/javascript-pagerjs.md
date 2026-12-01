@@ -79,7 +79,7 @@
     </tr>
     <tr>
       <td><code>first_icon</code></td>
-      <td>显示上一页图标按钮，可以通过 `firstIcon` 选项自定义按钮图标</td>
+      <td>显示第一页图标按钮，可以通过 `firstIcon` 选项自定义按钮图标</td>
       <td>
         <ul class="pager" data-ride="pager" data-elements="first_icon" data-rec-total="100" data-page="2"></ul>
         <pre><code>&lt;ul class="pager" data-ride="pager" data-elements="first_icon" data-rec-total="100" data-page="2"&gt;&lt;/ul&gt;</code></pre>
@@ -87,7 +87,7 @@
     </tr>
     <tr>
       <td><code>last_icon</code></td>
-      <td>显示下一页图标按钮，可以通过 `lastIcon` 选项自定义按钮图标</td>
+      <td>显示最后一页图标按钮，可以通过 `lastIcon` 选项自定义按钮图标</td>
       <td>
         <ul class="pager" data-ride="pager" data-elements="last_icon" data-rec-total="100"></ul>
         <pre><code>&lt;ul class="pager" data-ride="pager" data-elements="last_icon" data-rec-total="100"&gt;&lt;/ul&gt;</code></pre>
@@ -418,7 +418,7 @@ $('#myPager').on('onPageChange', function(e, state, oldState) {
 通过 `linkCreator` 选项指定一个字符串模板或者回调函数来生成页码上的链接。
 
 ```html
-<!-- 如果总条目数目为 10，第一页的链接将为 mypage.html?page=1&totalCount=10 -->
+<!-- 第一页的链接为 mypage.html?page=1&totalCount=89 -->
 <ul data-ride="pager" class="pager" data-page="2" data-rec-total="89" data-link-creator="mypage.html?page={page}&totalCount={recTotal}"></ul>
 ```
 
@@ -442,18 +442,18 @@ $('#myPagerExample').pager({
 在元素构造函数内返回 `false` 可以继续使用默认的构造方式。
 
 <div class="example">
-  <ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="red_page_button,total_page_text"></ul>
+  <ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="prev,page_status,next"></ul>
 </div>
 
 ```html
-<ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="red_page_button,total_page_text"></ul>
+<ul id="myCustomPagerExample" class="pager" data-page="2" data-rec-total="89" data-elements="prev,page_status,next"></ul>
 ```
 
 ```js
 $('#myCustomPagerExample').pager({
     elementCreator: function(element, $pager, state) {
-        if (element === 'red_page_button') {
-            return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+        if (element === 'page_status') {
+            return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
         }
         return false;
     }
@@ -462,16 +462,17 @@ $('#myCustomPagerExample').pager({
 
 `elementCreator` 还可以指定为一个对象，对象的每个键名对应一个需要自定义的界面元素名称，键值为对应的元素构造器函数。
 
-例如以上的形式使用对象格式则可以使用如下的代码实现：
+如果只展示页码，可在初始化时使用以下选项。映射中为每个要显示的元素提供构造函数。
 
 ```js
-$('#myPageExample').page({
+$('#myCustomPagerExample').pager({
+    elements: 'page_status',
     elementCreator: {
-        red_page_button: function(element, $pager, state) {
-            return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+        page_status: function(element, $pager, state) {
+            return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
         }
     }
-})
+});
 ```
 
 ## 动态更新
@@ -519,15 +520,15 @@ myPager.set({
 <script>
 function afterPageLoad() {
     $('#pageBody [data-ride="pager"]').pager().on('onPageChange', function(e, state, oldState) {
-    if (state.page !== oldState.page) {
-        console.log('页码从', oldState.page, '变更为', state.page);
-    }
-});;
+        if (state.page !== oldState.page) {
+            console.log('页码从', oldState.page, '变更为', state.page);
+        }
+    });
 
     $('#myCustomPagerExample').pager({
         elementCreator: function(element, $pager, state) {
-            if (element === 'red_page_button') {
-                return $('<button class="btn btn-danger" type="button">' + state.page + '</button>');
+            if (element === 'page_status') {
+                return $('<span class="pager-label"/>').text(state.page + ' / ' + state.totalPage);
             }
             return false;
         }
