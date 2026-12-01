@@ -38,6 +38,22 @@ const test = baseTest.extend({
     },
 });
 
+test('checkbox examples show a focus outline for keyboard navigation', async ({page}) => {
+    await page.goto('lib/forms/checkbox/');
+    const checkbox = page.getByRole('checkbox', {name: '接收项目动态'});
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+    await expect(checkbox).toHaveCSS('outline-style', 'none');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(checkbox).toBeFocused();
+    await expect(checkbox).not.toHaveCSS('outline-style', 'none');
+    await expect(checkbox).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+    await checkbox.press('Space');
+    await expect(checkbox).not.toBeChecked();
+});
+
 test('API types keep their union syntax and scroll inside the table on narrow screens', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('lib/forms/segmented/');

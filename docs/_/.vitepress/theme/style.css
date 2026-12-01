@@ -42,6 +42,9 @@ body {
 input:focus, textarea:focus, select:focus {
   @apply -outline-1 -outline;
 }
+input[type="checkbox"]:focus {
+  outline: revert;
+}
 .VPButton.brand:focus-visible {
   outline: 2px solid var(--vp-c-neutral);
   outline-offset: 3px;
