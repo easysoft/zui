@@ -14661,6 +14661,7 @@ require('./polyfill-done.js');
         }).join('\n') : theme.imports;
         lessCode += theme.variablesLess + (theme.lessCode || '');
         window.less.render(lessCode, $.extend({
+          filename: langName === 'en' ? '../index.html' : 'index.html',
           compress: true
         }, options), function (e, style) {
             callback && callback(style, theme);
