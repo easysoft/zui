@@ -70,7 +70,6 @@
     "src",
     "gulpfile.js",
     "tools/build-sources.js",
-    "tools/dependency-graph.js",
     "index.html",
     "CHANGES.md",
     "README.md",

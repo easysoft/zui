@@ -2,8 +2,6 @@
 
 ## Project structure
 
-See the [architecture map](docs/architecture/README.md) for module owners, dependencies, state, decisions and outstanding work.
-
 This branch maintains ZUI 1.x, a jQuery UI library built with Less and Gulp 3. Component scripts live in `src/js/`, styles in `src/less/`, and icon fonts in `src/fonts/`. The root `zui.json` defines component dependencies and which components ship in each bundle. Edit the source and rebuild the affected files in `dist/`. Third-party libraries such as jQuery and KindEditor live in `assets/`.
 
 Documentation pages live in `docs/part/`, runnable examples in `docs/examples/`, and English documentation in `en/docs/`.
