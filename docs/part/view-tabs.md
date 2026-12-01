@@ -13,6 +13,8 @@
   <div class="tabs" id="tabsExample"></div>
 </div>
 
+[在独立页面中试用标签管理器](docs/examples/tabs.html)
+
 ```html
 <div class="tabs" id="tabsExample"></div>
 ```
@@ -35,13 +37,6 @@ var tabs = [{
     content: function() {
         return '<div class="alert alert-block alert-success"><p>这里的内容是通过函数动态生成的，每次刷新下面的时间都会更新。</p><p>' + (new Date().format('yyyy-MM-dd hh:mm:ss')) +   '</p></div>';
     }
-}, {
-    title: 'MZUI',
-    url: 'http://openzui.com/m',
-    type: 'iframe'
-}, {
-    defaultTitle: '无法加载的标签页',
-    url: 'http://zui1.sexy'
 }];
 
 // 初始化标签页管理器
@@ -82,7 +77,7 @@ $('#tabsExample').tabs({tabs: tabs});
       <td><code>defaultTabIcon</code></td>
       <td>默认标签页图标</td>
       <td>默认为 `'icon-window'`</td>
-      <td>使用 [控件->图标]('#control/icon') 中的图标类名来设置标签页的图标。如果标签页对象中没有指定标签页图标属性则使用此选项作为默认图标。</td>
+      <td>使用 [控件->图标](#control/icon) 中的图标类名来设置标签页的图标。如果标签页对象中没有指定标签页图标属性则使用此选项作为默认图标。</td>
     </tr>
     <tr>
       <td><code>showMessage</code></td>
@@ -179,7 +174,7 @@ $('#tabsExample').tabs({tabs: tabs});
       <td><code>icon</code></td>
       <td>标签页图标</td>
       <td>默认为 `'icon-window'`</td>
-      <td>使用 [控件->图标]('#control/icon') 中的图标类名来设置标签页的图标。默认为 `'icon-window'`，此默认值可以使用选项 `defaultTabIcon` 进行设置。</td>
+      <td>使用 [控件->图标](#control/icon) 中的图标类名来设置标签页的图标。默认为 `'icon-window'`，此默认值可以使用选项 `defaultTabIcon` 进行设置。</td>
     </tr>
     <tr>
       <td><code>title</code></td>
@@ -510,13 +505,6 @@ function afterPageLoad() {
             content: function() {
                 return '<div class="alert alert-block alert-success"><p>这里的内容是通过函数动态生成的，每次刷新下面的时间都会更新。</p><p>' + (new Date().format('yyyy-MM-dd hh:mm:ss')) +   '</p></div>';
             }
-        }, {
-            title: 'MZUI',
-            url: 'http://openzui.com/m',
-            type: 'iframe'
-        }, {
-            defaultTitle: '无法加载的标签页',
-            url: 'http://zui1.sexy'
         }]
     });
 }
