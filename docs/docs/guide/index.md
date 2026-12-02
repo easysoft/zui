@@ -12,12 +12,14 @@
 
 ## 组件使用与框架集成
 
+只用 CSS 组件时，在应用中引入 ZUI 样式即可使用对应的 HTML 类名。下拉选择器等 JS 组件还需要随框架创建、更新和销毁实例。
+
 | 需求 | 阅读入口 |
 | --- | --- |
 | 使用 CSS 类组织界面 | [CSS 组件](/guide/usage/core/css-component.html) |
 | 在普通网页中创建、更新组件 | [组件实例与生命周期](/guide/usage/core/component.html)、[便捷组件声明](/guide/usage/core/zui-create.html) |
 | 通过 HTML 声明事件和组件调用 | [便捷事件绑定](/guide/usage/core/zui-on.html)、[全局触发调用](/guide/usage/core/zui-toggle.html) |
-| 在 React 应用中接入 | [在 React 中使用 ZUI 组件](/guide/integration/core/use-zui-in-react.html) |
+| 在框架中绑定组件值、更新与销毁实例 | [Vue](/guide/integration/core/use-zui-in-vue.html) · [React](/guide/integration/core/use-zui-in-react.html) · [Angular](/guide/integration/core/use-zui-in-angular.html) · [Svelte](/guide/integration/core/use-zui-in-svelte.html) |
 
 ## 全局配置
 

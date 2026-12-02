@@ -20,5 +20,5 @@
 ## 组件的调用方式
 
 - 使用原生 JavaScript：从[创建组件实例](/guide/usage/core/component.html#创建组件实例)开始。
-- 在 React 应用中接入：使用 [React 集成指南](/guide/integration/core/use-zui-in-react.html)中的生命周期桥接方式。
+- 在 Vue、React、Angular 或 Svelte 应用中，通过框架的生命周期管理组件实例。示例见[框架集成指引](/guide/#组件使用与框架集成)。
 - 将应用组件封装为自定义元素：查看 [Web Component 使用与开发](/guide/customize/core/web-component.html)。ZUI 3.1 标准发布构建提供通用封装能力，不导出具体组件的 Web Component 封装。
