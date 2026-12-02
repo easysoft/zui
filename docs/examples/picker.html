@@ -417,6 +417,402 @@ label.code {font-size: 12px; color: #999;}
 <script src="../../dist/lib/sortable/zui.sortable.js"></script>
 <script src="../../dist/lib/picker/zui.picker.js"></script>
 <script src="../../dist/lib/ajaxFake/zui.ajaxFake.js"></script>
+<style>
+.picker-actions {display: flex;}
+.picker-actions [data-type="select-all"] {order: 1}
+.picker-actions [data-type="undo"] {order: 2}
+.picker-actions [data-type="reselect"] {order: 3}
+.picker-actions [data-type="deselect-all"] {order: 4}
+</style>
+<script>
+$.zui.Picker.DEFAULTS.history = 100;
+$.zui.addLangData('zh_cn', {'zui.picker': {deselectAll: '清空', reselect: '重选', undo: '撤销'}});
+$.zui.addLangData('zh_tw', {'zui.picker': {deselectAll: '清空', reselect: '重選', undo: '撤销'}});
+$.zui.addLangData('en', {'zui.picker': {deselectAll: 'Clear', reselect: 'Reselect', undo: 'Undo'}});
+$.zui.Picker.prototype._selectAll = $.zui.Picker.prototype.selectAll;
+$.zui.Picker.prototype.selectAll = function(notHideDropList)
+{
+    var that = this;
+    if (!that.multi || that.options.remote) {
+        return;
+    }
+    var values = Array.from(that.value || []);
+    var valuesSet = new Set(values);
+    var $options = that.$optionsList.children('.picker-option');
+    $options.each(function()
+    {
+        var value = $(this).attr('data-value');
+        if(!valuesSet.has(value)) values.push(value);
+        valuesSet.add(value);
+    });
+    that.setValue(values);
+    if (!notHideDropList) {
+        that.hideDropList();
+    }
+};
+$.zui.Picker.prototype.initHistory = function()
+{
+    if(this.history === undefined) this.history = [];
+    if(this.historyIndex === undefined) this.historyIndex = -1;
+    return this.history;
+};
+$.zui.Picker.prototype.reselect = function()
+{
+    var that = this;
+    var history = that.initHistory();
+    var index = that.historyIndex;
+    if (index >= 0 && index < history.length - 1) {
+        index = index + 1;
+        that.historyIndex = index;
+        that.setValue(history[index], false, false, true);
+        that.renderOptionsList();
+    }
+};
+$.zui.Picker.prototype.undo = function()
+{
+    var that = this;
+    var history = that.initHistory();
+    var index = that.historyIndex;
+    if (index === -1) {
+        index = history.length - 1;
+    }
+    if (history.length > 0 && index > 0 && index < history.length) {
+        index = index - 1;
+        that.historyIndex = index;
+        that.setValue(history[index], false, false, true);
+        that.renderOptionsList();
+    }
+};
+$.zui.Picker.prototype._renderOptionsList = $.zui.Picker.prototype.renderOptionsList;
+$.zui.Picker.prototype.renderOptionsList = function(optionsList, skipShowMessage)
+{
+    this._renderOptionsList(optionsList, skipShowMessage);
+    this.$dropMenu.removeClass('picker-no-actions');
+    this.updateHistoryButtons();
+};
+$.zui.Picker.prototype.updateHistoryButtons = function()
+{
+    var that = this;
+    if (!that.options.history || !that.$actions) {
+        return;
+    }
+    var historyLength = that.initHistory().length;
+    var historyIndex = that.historyIndex;
+    if(historyIndex === -1) {
+        historyIndex = historyLength - 1;
+    }
+    var reselectEnabled = historyIndex >= 0 && historyIndex < historyLength - 1;
+    var undoEnabled = historyLength > 0 && historyIndex > 0 && historyIndex < historyLength;
+    that.$actions.find('[data-type="reselect"]').attr('disabled', reselectEnabled ? null : 'disabled');
+    that.$actions.find('[data-type="undo"]').attr('disabled', undoEnabled ? null : 'disabled');
+};
+$.zui.Picker.prototype.showDropList = function()
+{
+    var that = this;
+    var options = that.options;
+
+    if (that.triggerEvent('showingDrop', {picker: that}) === false) {
+        return;
+    }
+
+    if(that._clearTimer) {
+        clearTimeout(that._clearTimer);
+    }
+
+    that.dropListShowed = true;
+    that.dropDirection = null;
+    that.listRendered = false;
+    that.activeValue = null;
+    $.zui.Picker.SHOWS[that.id] = that;
+
+    if(options.disableScrollOnShow) {
+        $.zui.fixBodyScrollbar();
+    }
+
+    if (!that.$dropMenu) {
+        var $dropMenu = $('<div class="picker-drop-menu" id="pickerDropMenu-' + that.id + '"></div>').attr('data-id', that.id);
+        var $optionsList = $('<div class="picker-option-list"></div>').appendTo($dropMenu);
+        var checkable = options.checkable;
+        $dropMenu.data($.zui.Picker.NAME, that)
+            .toggleClass('picker-multi', that.multi)
+            .toggleClass('picker-single', !that.multi)
+            .toggleClass('picker-checkable', !!checkable)
+            .appendTo('body');
+
+        if (options.chosenMode) {
+            $dropMenu.addClass('chosen-up');
+        }
+
+        $optionsList.on('click', '.picker-option:not(.disabled)', function() {
+            var $option = $(this);
+            var isSelected = $option.hasClass('picker-option-selected');
+            if (isSelected && !checkable) {
+                return;
+            }
+            var value = $option.attr('data-value');
+            if(isSelected) that.deselect(value);
+            else that.select(value, checkable);
+        }).on('mouseenter', '.picker-option:not(.disabled)', function() {
+            if (!checkable) {
+                that.activeOption($(this), true);
+            }
+        });
+
+        if (that.multi && !options.remote) {
+            that.$actions = $([
+                '<div class="picker-actions">',
+                    '<button type="button" class="btn btn-sm btn-link picker-action" data-type="select-all">' + that.lang.selectAll + '</button>',
+                    '<button type="button" class="btn btn-sm btn-link picker-action" data-type="deselect-all">' + that.lang.deselectAll + '</button>',
+                    options.history ? ('<button type="button" class="btn btn-sm btn-link picker-action" data-type="reselect">' + that.lang.reselect + '</button><button type="button" class="btn btn-sm btn-link picker-action" data-type="undo">' + that.lang.undo + '</button>') : '',
+                '</div>'
+            ].join('')).appendTo($dropMenu);
+
+            that.$actions.on('click', '.picker-action', function(event) {
+                var actionType = $(this).data('type');
+                if (actionType === 'select-all') {
+                    that.selectAll(checkable);
+                } else if (actionType === 'deselect-all') {
+                    that.deselectAll(checkable);
+                } else if (actionType === 'reselect') {
+                    that.reselect();
+                } else if (actionType === 'undo') {
+                    that.undo();
+                }
+            });
+        }
+        that.$message = $('<div class="picker-message"></div>').appendTo($dropMenu);
+
+        that.$dropMenu = $dropMenu;
+        that.$optionsList = $optionsList;
+    }
+
+    that.updateList(that.search, false, function() {
+        that.triggerEvent('showedDrop', {picker: that}, '', 'chosen:showing_dropdown')
+    });
+
+    that.$dropMenu.addClass('picker-drop-show');
+};
+$.zui.Picker.prototype.setValue = function(value, silent, skipRenderSelections, skipHistory) {
+    var that = this;
+    var options = that.options;
+    var needTriggerChange;
+    var isMulti = that.multi;
+
+    // Format value
+    if (value === undefined) {
+        value = that.$formItem.val();
+    }
+    if (value === null) {
+        value = '';
+    }
+    if (isMulti && typeof value === 'string') {
+        value = value.split(options.multiValueSplitter);
+    } else if (!isMulti && typeof value !== 'string') {
+        value = String(value);
+    }
+
+    if (options.valueMustInList && !options.remoteOnly) {
+        if (isMulti && value) {
+            var newValue = [];
+            for (var i = 0; i < value.length; ++i) {
+                var val = value[i];
+                if (that.hasListItem(val)) {
+                    newValue.push(val);
+                }
+            }
+            if (newValue.length !== value.length) {
+                value = newValue;
+            }
+        } else if (!isMulti && !that.hasListItem(value)) {
+            value = options.defaultValue !== undefined ? options.defaultValue : '';
+        }
+    }
+
+    var oldValue = that.value;
+    if ((isMulti && oldValue && value) ? oldValue.join(options.multiValueSplitter) !== value.join(options.multiValueSplitter)  : oldValue !== value) {
+        if (!silent) {
+            if (that.triggerEvent('beforeChange', {
+                value: value,
+                oldValue: oldValue,
+                picker: that
+            }, true) === false) {
+                return;
+            }
+        }
+        that.value = value;
+        needTriggerChange = true;
+    }
+
+    if (isMulti) {
+        that.valueSet = null;
+
+        if(options.history && !skipHistory) {
+            var history = that.initHistory();
+            var historyIndex = that.historyIndex;
+            var maxHistory = typeof options.history === 'number' ? options.history : 100;
+            if(history.length) {
+                if (historyIndex >= 0 && historyIndex < history.length) {
+                    history = history.slice(0, historyIndex);
+                }
+                if(needTriggerChange) {
+                    history.push(value);
+                    that.historyIndex = -1;
+                    if(history.length > maxHistory) {
+                        history.shift();
+                    }
+                }
+            } else {
+                history.push(value);
+                that.historyIndex = -1;
+            }
+        }
+    }
+
+    // Update form item
+    var $formItem = that.$formItem;
+    if (that.formType === 'select') {
+        var chosenMode = options.chosenMode;
+        if (!chosenMode) {
+            $formItem.empty();
+        }
+        if (isMulti) {
+            $.each(value, function(_index, val) {
+                if (chosenMode && $formItem.find('option[value="' + val + '"]').length) {
+                    return;
+                }
+                $formItem.append('<option value="' + val + '">');
+            });
+        } else if(!chosenMode || !$formItem.find('option[value="' + value + '"]').length) {
+            $formItem.append('<option value="' + value + '">');
+        }
+
+    }
+    $formItem.val(value);
+
+    // Update selections
+    if (!skipRenderSelections) {
+        var hasValue = false;
+        var selectionTextRender = options.selectionTextRender || (function($selection, text, item) {
+            $selection.text(text);
+        });
+        if (isMulti) {
+            var $selections = that.$selections;
+            var $selects = $selections.children('.picker-selection').addClass('picker-expired');
+            $.each(value, function(_index, val) {
+                if (val === undefined || val === null) {
+                    val = '';
+                } else if (typeof val !== 'string') {
+                    val = String(val);
+                }
+                var item = that.getListItem(val);
+                if (!item) {
+                    return;
+                }
+                hasValue = true;
+                var text = item[options.textKey];
+                var itemID = that.getItemID(item, 'selection');
+                var $select = $selects.filter('#' + itemID);
+                if (!$select.length) {
+                    $select = $('<div class="picker-selection" id="' + itemID + '"><span class="picker-selection-text"></span><span class="picker-selection-remove"></span></div>').data('value', val);
+                } else {
+                    $select.removeClass('picker-expired');
+                }
+                selectionTextRender($select.find('.picker-selection-text'), text, item);
+                $select.attr('title', text).insertBefore(that.$search);
+            });
+            $selects.filter('.picker-expired').remove();
+        } else {
+            var item = that.getListItem(value);
+            hasValue = !!item;
+            selectionTextRender(that.$singleSelection.find('.picker-selection-text'), hasValue ? item[options.textKey] : '', item);
+        }
+        that.$container.toggleClass('picker-no-value', !hasValue).toggleClass('picker-has-value', hasValue);
+    }
+
+    if (that.dropListShowed) {
+        that.renderOptionsList();
+    }
+
+    if (needTriggerChange) {
+        if (!silent) {
+            that.triggerEvent('change', {value: value, oldValue: oldValue, picker: that});
+        }
+        if (that.$[0] !== $formItem[0]) {
+            $formItem.change();
+        }
+    }
+
+    if (!that.$search.is(':focus')) {
+        that.$container.removeClass('picker-focus');
+    }
+};
+
+$(document).ready(function()
+{
+    // 遍历每个 Chosen 下拉菜单，动态添加按钮
+    $('.chosen-container').each(function()
+    {
+        const $chosenContainer = $(this);
+        const $chosenDrop = $chosenContainer.find('.chosen-drop');
+        const $select = $chosenContainer.prev('select');
+        if(!$select.prop('multiple'))
+        {
+            return;
+        }
+
+        // 创建并添加按钮
+        const $button = $('<button>')
+            .addClass('chosen-select-all')
+            .text('<?php echo $lang->selectAll;?>')
+            .on('click', function(e)
+            {
+                e.preventDefault(); // 防止按钮默认行为
+
+                // 遍历 .chosen-results 中的选项，选中对应的 <select> 项
+                $chosenDrop.find('.chosen-results li').each(function()
+                {
+                    const index = $(this).data('option-array-index');
+                    if(index !== undefined)
+                    {
+                        $select.find('option').eq(index).prop('selected', true);
+                    }
+                });
+
+                // 更新 Chosen 状态
+                $select.trigger('chosen:updated');
+            });
+
+        // 将按钮插入到 .chosen-drop 中
+        $chosenDrop.append("<div class='chosen-select-all-container'></div>");
+        $chosenDrop.find('.chosen-select-all-container').append($button);
+
+        // 创建并添加取消全选按钮
+        const $cancelButton = $('<button>')
+            .addClass('chosen-select-all')
+            .text('<?php echo $lang->cancelAll;?>')
+            .on('click', function(e)
+            {
+                e.preventDefault(); // 防止按钮默认行为
+
+                // 遍历 .chosen-results 中的选项，取消选中对应的 <select> 项
+                $chosenDrop.find('.chosen-results li').each(function()
+                {
+                    const index = $(this).data('option-array-index');
+                    if(index !== undefined)
+                    {
+                        $select.find('option').eq(index).prop('selected', false);
+                    }
+                });
+
+                // 更新 Chosen 状态
+                $select.trigger('chosen:updated');
+            });
+
+        // 将取消全选按钮添加到容器中
+        $chosenDrop.find('.chosen-select-all-container').append($cancelButton);
+    });
+});
+</script>
 <script>
 // 以下模拟服务器响应，动态返回搜索结果
 var fakeServerRoute = function(options) {
