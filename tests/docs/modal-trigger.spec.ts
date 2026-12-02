@@ -4,7 +4,7 @@ import {expect, test} from '@playwright/test';
 
 import type {Locator, Page} from '@playwright/test';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/modal/docs/lib/components/trigger.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/modal/docs/trigger.md'), 'utf8');
 const examples = [...source.matchAll(/::: tabs\n([\s\S]*?)\n:::/g)]
     .map(group => [...group[1].matchAll(/```html\n([\s\S]*?)\n```/g)].map(match => match[1]));
 const assets = ['ajax-modal.html', 'iframe-modal.html'];
@@ -113,7 +113,7 @@ for (const width of [1280, 320]) {
                 }
             }
             if (mode === 'preview') {
-                await page.goto('lib/components/modal/trigger.html');
+                await page.goto('lib/feedback/modal/trigger.html');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(examples.length);
             }
             for (let index = 0; index < examples.length; index++) {

@@ -4,6 +4,7 @@ import {EXTENSION_HELP, parseServiceArgs, serviceEnvironment} from '../services/
 import {resolveToolBin, runService} from '../services/process';
 import {acquireDocsLease} from './lease';
 import {createDocsWatcher} from './watch';
+import type {DocsSync} from './sync';
 
 export const DOCS_HELP = `Usage: pnpm docs:dev [--extensions | --extension <group-or-directory>] [VitePress options]
 
@@ -77,10 +78,11 @@ export async function runDocsCommand(input: string[], root = process.cwd()) {
                 void watcher.failure.catch(rejectFailure);
                 await watcher.ready;
             }
-            if (preparation) await prepareDocs(preparation);
-            else if (command === 'watch') await copyDocsSources(libs!, root);
+            let sync: DocsSync | undefined;
+            if (preparation) sync = await prepareDocs(preparation);
+            else if (command === 'watch') sync = await copyDocsSources(libs!, root);
             if (watcher) {
-                await watcher.start();
+                await watcher.start(sync!);
                 console.log(`Watching documentation sources for ${libs!.length} libraries.`);
             }
         },

@@ -169,4 +169,4 @@ browser 的原生表单按钮：`<button type="submit" class="btn">提交</butto
 - [包入口](package.json)、[主入口](src/main.ts)、[Preact 入口](src/main-react.ts)
 - [Button 实现](src/component/button.tsx)、[属性定义](src/types/button-props.ts)
 - [样式入口](src/style/index.ts)、[样式变量](src/style/vars.css)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)

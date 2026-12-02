@@ -124,5 +124,5 @@ font-display: block，字体加载期间图标可能暂不可见；图标字体�
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/icons/index.md)
+- [正式文档](docs/index.md)
 - [源码 src/style/index.ts](src/style/index.ts)

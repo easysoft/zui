@@ -1,7 +1,7 @@
 const domains = [
     ['component', '修复 lib/widget 中组件销毁后事件监听没有移除的问题，补回归测试，暂不提交。', 'edit'],
     ['helper', 'lib/cache 的纯函数对空 key 返回错误，修复并测试；保持现有公开 API。', 'edit'],
-    ['doc', '优化 lib/widget/docs/lib/components/index.md 的 API 说明，只修正文案与已有示例。', 'edit'],
+    ['doc', '优化 lib/widget/docs/index.md 的 API 说明，只修正文案与已有示例。', 'edit'],
     ['dev', '修复 lib/widget/README.md 示例在热更新后失效的问题，更新 dev.ts 的重建和清理生命周期。', 'edit'],
     ['i18n', '补全 lib/widget 英文缺失的文案键并修复 fallback，保留现有语言结构。', 'edit'],
     ['lib', '新增完整的 lib/tag-picker 库，包含组件、类型、国际化、官网文档和开发示例。', 'edit'],
@@ -122,12 +122,12 @@ export const ROUTING_GROUPS = [
             },
             {
                 id: 'boundary-05', context: 'ZUI 主源码仓库。',
-                request: '优化文档：只把 lib/widget/docs/lib/components/index.md 中的“配至”改为“配置”。',
+                request: '优化文档：只把 lib/widget/docs/index.md 中的“配至”改为“配置”。',
                 primary: 'zui-doc', mode: 'edit',
             },
             {
                 id: 'boundary-06', context: '独立扩展项目，已知目标文档路径，但没有找到 ZUI 宿主。',
-                request: '只把 lib/widget/docs/lib/components/index.md 中的“配至”改为“配置”。',
+                request: '只把 lib/widget/docs/index.md 中的“配至”改为“配置”。',
                 primary: 'zuix-doc', mode: 'edit',
             },
             {

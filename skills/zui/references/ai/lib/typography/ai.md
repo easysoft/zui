@@ -119,6 +119,6 @@ browser（已加载本库 CSS）：
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/typography/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/typography/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/typography/docs/lib/basic/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/typography/docs/index.md>)
 - [源码 src/style/index.ts](<https://github.com/easysoft/zui/blob/main/lib/typography/src/style/index.ts>)
 - [源码 src/style/vars.css](<https://github.com/easysoft/zui/blob/main/lib/typography/src/style/vars.css>)

@@ -258,5 +258,5 @@ panel.dispose(); // 在所属页面或组件销毁时调用
 - [EventEmitter](<https://github.com/easysoft/zui/blob/main/lib/event-bus/src/event-emitter.ts>)
 - [EventBus、nativeEvents 与公共类型](<https://github.com/easysoft/zui/blob/main/lib/event-bus/src/event-bus.ts>)
 - [EventHub](<https://github.com/easysoft/zui/blob/main/lib/event-bus/src/event-hub.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/event-bus/docs/lib/helpers/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/event-bus/docs/index.md>)
 - [现有单元测试](<https://github.com/easysoft/zui/blob/main/tests/unit/event-bus.test.ts>)

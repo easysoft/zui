@@ -94,6 +94,7 @@
     "@types/babel__core": "7.20.5",
     "@types/fs-extra": "^11.0.4",
     "@types/glob": "^8.1.0",
+    "@types/js-yaml": "^4.0.9",
     "@types/jsdom": "30.0.0",
     "@types/markdown-it": "^14.2.0",
     "@types/minimist": "^1.2.5",

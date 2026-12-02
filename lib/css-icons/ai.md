@@ -126,4 +126,4 @@ arrow 方向：`arrow-top`/`arrow-up`、`arrow-bottom`/`arrow-down`、`arrow-lef
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/icons/index.md)
+- [正式文档](docs/index.md)

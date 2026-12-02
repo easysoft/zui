@@ -50,7 +50,7 @@
 ## 布局与样式
 
 - 扩展组件、调试页和文档示例统一优先在 HTML/JSX 的 `class` / `className` 中组合 `@zui/utilities` 辅助类，实现布局、间距、尺寸、排版、颜色等通用样式。只有现有辅助类无法快捷、清晰地实现目标时，才补充最少的自定义 CSS；不要用静态内联样式绕过这一原则。
-- 按需从当前 `ZUI_ROOT/lib/utilities/docs/utilities/` 与 `ZUI_ROOT/lib/utilities/src/`，或扩展实际消费的已安装 ZUI CSS 核实公开类名及效果。HTML/JSX 使用实际公开类名，通常为 `flex`、`items-center`、`gap-2`、`p-4` 等无前缀类，不根据 Tailwind 名称、变体或任意值语法猜测可用类。
+- 按需从当前 `ZUI_ROOT/lib/utilities/docs/` 与 `ZUI_ROOT/lib/utilities/src/`，或扩展实际消费的已安装 ZUI CSS 核实公开类名及效果。HTML/JSX 使用实际公开类名，通常为 `flex`、`items-center`、`gap-2`、`p-4` 等无前缀类，不根据 Tailwind 名称、变体或任意值语法猜测可用类。
 - 自定义 CSS 只处理辅助类未覆盖的部分，例如无法通过现有类表达的复合状态、伪元素或组件特有动画，并在实现说明中简述原因。把可直接组合的辅助类包装进新选择器仍属于自定义 CSS。
 - 在 `TARGET_LIB_ROOT/src/style/*.css` 中定义样式时，尽可能使用当前 Tailwind 配置支持且语义等价的 `@apply`。前缀按扩展与宿主配置核实；使用 ZUI 常见的 `-` 前缀时，例如 `@apply -flex -p-4;`。内部 `@apply` 不受公开 utilities 类清单限制，但须核实当前配置与实际生成效果。
 - CSS 变量定义、媒体查询、关键帧及无法清晰等价表达的声明按需保留原生 CSS；转换时保持选择器优先级、`!important`、回退值和主题语义，不为凑齐 `@apply` 改变行为。

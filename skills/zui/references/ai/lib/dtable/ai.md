@@ -1196,5 +1196,5 @@ export type PickPropType<T, P> = P extends keyof T ? T[P] : object;
 
 - [元数据与入口](<https://github.com/easysoft/zui/blob/main/lib/dtable/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/dtable/src/main.ts>)
-- [官网文档](<https://github.com/easysoft/zui/blob/main/lib/dtable/docs/lib/components/index.md>)
-- [插件文档](<https://github.com/easysoft/zui/blob/main/lib/dtable/docs/lib/components/plugins.md>)
+- [官网文档](<https://github.com/easysoft/zui/blob/main/lib/dtable/docs/index.md>)
+- [插件文档](<https://github.com/easysoft/zui/blob/main/lib/dtable/docs/plugins.md>)

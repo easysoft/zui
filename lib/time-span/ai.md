@@ -269,6 +269,6 @@ TimeAgo 使用共享计时器：差值小于 60 秒时约每秒刷新，否则�
 - [包元信息](package.json)
 - [主入口](src/main.ts)
 - [Preact 入口](src/main-react.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](../../.agents/skills/zui-standards/references/consumption.md)

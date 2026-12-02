@@ -21,7 +21,7 @@ description: "维护 ZUI 主仓库 lib/*/ai.md 使用参考、官网文档、API
 ## 官网文档与静态组件预览
 
 1. 按需读取 [官网文档规范](../zui-standards/references/documentation.md)。新建组件库官网文档、维护外观说明或制作封面/展示墙时，按 [组件预览规范](../zui-standards/references/component-preview.md) 检查并在范围内交付 `assets/preview.html` 及封面入口；纯文案修订遵循其范围边界。
-2. 沿用已有分类，否则选择 `lib/<name>/docs/lib/<basic|components|forms|helpers>/index.md`；仅在已有结构或用户明确要求时维护额外页面。
+2. 将页面写入 `lib/<name>/docs/*.md`，在 Frontmatter 中按实际用途填写 `category`（如 `lib/feedback`）；仅在已有结构或用户明确要求时维护额外页面。
 3. 新建或重构页面时，第一屏提供可运行基础示例，再补充本次相关 API。按 [接入与构建说明](../zui-standards/references/documentation.md#接入与构建说明) 说明特殊条件；使用 `<Example>`、`::: tabs`、`<Props>` 与 `<ZUI use="...">`，不得混用调试页的 `html:example`。按 [示例完整性与反馈](../zui-standards/references/documentation.md#示例完整性与反馈) 补齐独立代码，并对齐预览配置和交互。
 4. 只修改范围内的官网文档、必要资源和回归测试，不手工编辑 `docs/_`。按 [示例验收](../zui-standards/references/documentation.md#示例验收) 验证运行示例，静态预览执行对应规范；按共享工作流保护生成物、复用有效检查并修复本次引入的问题。
 

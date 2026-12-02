@@ -45,7 +45,7 @@ function fixture(t) {
     writeFile(root, 'lib/core/src/storage-helper.ts', 'export const storage = {};\n');
     writeFile(root, 'lib/core/README.md', '# readmeOnly\n');
     writeFile(root, 'lib/core/dev.md', '# devOnly\n');
-    writeFile(root, 'lib/core/docs/lib/helpers/core.md', '# 正式指南 docsOnly\n');
+    writeFile(root, 'lib/core/docs/core.md', '---\ncategory: guide/helpers\n---\n# 正式指南 docsOnly\n');
     writeJson(root, 'lib/button/package.json', {
         name: '@zui/button',
         main: 'src/main.ts',
@@ -94,7 +94,7 @@ for (const script of SCRIPTS) {
         ]);
         const docs = inspect(script, root, ['--search', 'readmeOnly devOnly docsOnly']);
         assert.deepEqual(docs.libraries[0].matches.map(match => [match.file, match.line]), [
-            ['README.md', 1], ['dev.md', 1], ['docs/lib/helpers/core.md', 1],
+            ['README.md', 1], ['dev.md', 1], ['docs/core.md', 4],
         ]);
         const filtered = inspect(script, root, ['--search', 'core', '--lib', '@zui/core']);
         assert.equal(filtered.scanned, 1);
@@ -125,7 +125,7 @@ for (const script of SCRIPTS) {
         const button = report.libraries.find(library => library.packageName === '@zui/button');
         assert.equal(core.pages.aiReference, true);
         assert.equal(core.pages.source, 'dev.md');
-        assert.deepEqual(core.pages.docs, {categories: ['helpers'], files: ['helpers/core.md']});
+        assert.deepEqual(core.pages.docs, {categories: ['guide/helpers'], files: ['core.md']});
         assert.equal(button.pages.aiReference, false);
         assert.equal(button.pages.source, null);
         assert.deepEqual(button.pages.docs, {categories: [], files: []});

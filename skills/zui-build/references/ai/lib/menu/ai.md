@@ -332,4 +332,4 @@ await menu.$?.toggle('export', true);
 - [包与公开入口](<https://github.com/easysoft/zui/blob/main/lib/menu/package.json>)、[原生包装](<https://github.com/easysoft/zui/blob/main/lib/menu/src/vanilla/index.ts>)、[Preact 入口](<https://github.com/easysoft/zui/blob/main/lib/menu/src/main-react.ts>)
 - [Menu 实现](<https://github.com/easysoft/zui/blob/main/lib/menu/src/component/menu.tsx>)、[SearchMenu 实现](<https://github.com/easysoft/zui/blob/main/lib/menu/src/component/search-menu.tsx>)
 - [类型出口](<https://github.com/easysoft/zui/blob/main/lib/menu/src/types/index.ts>)、[样式](<https://github.com/easysoft/zui/blob/main/lib/menu/src/style/index.ts>)
-- [静态菜单文档](<https://github.com/easysoft/zui/blob/main/lib/menu/docs/lib/components/index.md>)、[JS 文档](<https://github.com/easysoft/zui/blob/main/lib/menu/docs/lib/components/js.md>)
+- [静态菜单文档](<https://github.com/easysoft/zui/blob/main/lib/menu/docs/index.md>)、[JS 文档](<https://github.com/easysoft/zui/blob/main/lib/menu/docs/js.md>)

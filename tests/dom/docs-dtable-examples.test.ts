@@ -3,7 +3,7 @@ import {dirname, resolve} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import ts from 'typescript';
 
-const scripts = resolve('lib/dtable/docs/lib/components');
+const scripts = resolve('lib/dtable/docs');
 const siteBase = new URL('https://example.test/zui/3/');
 
 // Read the actual documentation options without requiring the VitePress runtime.
@@ -39,7 +39,7 @@ describe('documentation DTable example options', () => {
                 copied = options;
             }});
             const preview = page.methods.getExampleOptions(id);
-            expect(serialize(copied, siteBase)).toEqual(serialize(preview, new URL('lib/components/dtable/', siteBase)));
+            expect(serialize(copied, siteBase)).toEqual(serialize(preview, new URL('lib/data/dtable/', siteBase)));
             const getActions = (options: Record<string, unknown>) => (options.cols as {name: string; onRenderCell: (result: unknown[], info: unknown) => unknown}[]).find(col => col.name === 'actions')!;
             const row = {data: (preview.data as unknown[])[0]};
             expect(getActions(copied).onRenderCell([], {row, col: {name: 'actions'}})).toEqual(getActions(preview).onRenderCell([], {row, col: {name: 'actions'}}));

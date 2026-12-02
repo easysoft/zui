@@ -1192,5 +1192,5 @@ export type PickPropType<T, P> = P extends keyof T ? T[P] : object;
 
 - [元数据与入口](package.json)
 - [主入口](src/main.ts)
-- [官网文档](docs/lib/components/index.md)
-- [插件文档](docs/lib/components/plugins.md)
+- [官网文档](docs/index.md)
+- [插件文档](docs/plugins.md)

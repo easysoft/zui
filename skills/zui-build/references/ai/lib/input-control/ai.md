@@ -145,6 +145,6 @@
 
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/input-control/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/input-control/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/input-control/docs/lib/forms/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/input-control/docs/index.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

@@ -61,7 +61,7 @@ zui.Messager.show('你好，今天是：' + zui.formatDate(new Date(), 'yyyy年M
 
 ### Component 类
 
-原生 JS 组件继承 `zui.Component`。可以用构造器创建实例，用 `render()` 更新配置，用 `destroy()` 释放实例。完整的基类接口见[组件实例与生命周期](/lib/basic/core/component.html#component-类)。
+原生 JS 组件继承 `zui.Component`。可以用构造器创建实例，用 `render()` 更新配置，用 `destroy()` 释放实例。完整的基类接口见[组件实例与生命周期](/guide/usage/core/component.html#component-类)。
 
 ### 创建组件实例
 
@@ -172,13 +172,13 @@ const nav = zui.Nav.get('#myNav');
 
 ### 通过 Cash 辅助方法使用组件
 
-为了方便手动构造、调用组件，增加了一系列 jQuery 风格的方法，这些方法通过 Cash 实现，详情参考文档 [Cash 辅助方法](/lib/basic/core/cash.html#cash-组件调用方式)。
+为了方便手动构造、调用组件，增加了一系列 jQuery 风格的方法，这些方法通过 Cash 实现，详情参考文档 [Cash 辅助方法](/guide/helpers/core/cash.html#cash-组件调用方式)。
 
 ### ComponentFromReact 类
 
 `ComponentFromReact` 继承 `Component`，将内部 Preact 视图包装为原生 JavaScript 组件。包装实例的 `$` 是内部 Preact 实例或 `null`；视图由 Preact 管理，调用方通过包装层公开的方法更新和销毁组件。
 
-两层组件的职责、实例访问和 `renderHTML()` 的浏览器要求见 [Preact 组件与原生包装层](/lib/basic/core/react.html)。在 React 应用中接入 ZUI 时，使用 [React 集成指南](/lib/basic/core/use-zui-in-react.html) 中的生命周期桥接方式。
+两层组件的职责、实例访问和 `renderHTML()` 的浏览器要求见 [Preact 组件与原生包装层](/guide/customize/core/react.html)。在 React 应用中接入 ZUI 时，使用 [React 集成指南](/guide/integration/core/use-zui-in-react.html) 中的生命周期桥接方式。
 
 ### 点击触发调用
 
@@ -224,15 +224,15 @@ $(function() {
 
 ## 便捷事件机制
 
-[便捷事件机制](/lib/basic/core/zui-on.html)允许通过 HTML 元素属性 `zui-on-*` 来绑定事件，例如 `zui-on-click`。
+[便捷事件机制](/guide/usage/core/zui-on.html)允许通过 HTML 元素属性 `zui-on-*` 来绑定事件，例如 `zui-on-click`。
 
 ## 使用 JS 辅助工具
 
 在 ZUI 3 中提供了大量 JS 辅助工具，包括：
 
-* [本地存储](/lib/helpers/store/)
-* [日期辅助方法](/lib/helpers/helpers/date-helper.html)
-* [字符串辅助方法](/lib/helpers/helpers/string-helper.html)
+* [本地存储](/guide/helpers/store/)
+* [日期辅助方法](/guide/helpers/helpers/date-helper.html)
+* [字符串辅助方法](/guide/helpers/helpers/string-helper.html)
 
 ## 自定义组件
 

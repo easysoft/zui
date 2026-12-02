@@ -334,7 +334,7 @@ test('theme: edits apply to the whole site and survive navigation, reload and re
 
 for (const legacy of [false, true]) {
     test(`theme: production head restores ${legacy ? 'legacy' : 'current'} colors before application hydration`, async ({page, context}) => {
-        const response = await page.request.get('lib/components/button/');
+        const response = await page.request.get('lib/controls/button/');
         test.skip((await response.text()).includes('src="/@vite/client"'), 'VitePress development HTML has no rendered head; first-paint restoration requires a production build.');
         await openEditor(page);
         await page.getByTestId('theme-color-primary').fill('#25734c');
@@ -358,7 +358,7 @@ for (const legacy of [false, true]) {
             }
             return request.continue();
         });
-        await reopened.goto('lib/components/button/', {waitUntil: 'domcontentloaded'});
+        await reopened.goto('lib/controls/button/', {waitUntil: 'domcontentloaded'});
         await expect.poll(() => cssVariable(reopened, '--color-primary-500')).toBe('#25734c');
         await expect(reopened.locator('.example .btn.primary').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
         expect(blockedScripts).toBeGreaterThan(0);
@@ -368,7 +368,7 @@ for (const legacy of [false, true]) {
 for (const mode of ['light', 'dark'] as const) {
     for (const cache of ['missing', 'stale'] as const) {
         test(`theme: ${mode} default text is restored from ${cache} cache before hydration`, async ({page, context}) => {
-            const response = await page.request.get('lib/components/button/');
+            const response = await page.request.get('lib/controls/button/');
             test.skip((await response.text()).includes('src="/@vite/client"'), 'First-paint restoration requires a production build.');
             await page.addInitScript(appearance => localStorage.setItem('vitepress-theme-appearance', appearance), mode);
             await openEditor(page);
@@ -397,7 +397,7 @@ for (const mode of ['light', 'dark'] as const) {
                 }
                 return route.continue();
             });
-            await reopened.goto('lib/components/button/', {waitUntil: 'domcontentloaded'});
+            await reopened.goto('lib/controls/button/', {waitUntil: 'domcontentloaded'});
             await expect(reopened.locator('html')).toHaveClass(mode === 'dark' ? /dark/ : /^(?!.*\bdark\b)/);
             for (const name of ['primary', 'secondary', 'success', 'warning', 'danger', 'important', 'special']) {
                 await expect(reopened.locator(`.example .btn.${name}`).first()).toHaveCSS('color', 'rgb(255, 255, 255)');
@@ -476,7 +476,7 @@ test('theme: header controls and the editor share theme and appearance state', a
 });
 
 test('theme: header customizes an ordinary document and persists through the editor link', async ({page}, testInfo) => {
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     const trigger = page.locator('.nav-theme').getByRole('button', {name: '主题', exact: true});
     const panel = page.getByRole('region', {name: '主题设置', exact: true});
     await expect(trigger).toHaveCount(1);
@@ -514,7 +514,7 @@ test('theme: header customizes an ordinary document and persists through the edi
 });
 
 test('theme: header panel closes accessibly and stays inside a narrow viewport', async ({page}, testInfo) => {
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     const trigger = page.locator('.nav-theme').getByRole('button', {name: '主题', exact: true});
     const panel = page.getByRole('region', {name: '主题设置', exact: true});
     await trigger.focus();

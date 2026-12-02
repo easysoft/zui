@@ -98,5 +98,5 @@ CSS 只负责外观；页面语义由 `nav`、列表、真实链接及 `aria-cur
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [源码 src/vars.css](src/vars.css)

@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 for (const mode of ['preview', 'copied']) {
     test(`DTable custom actions use CSS and embedded SVG icons in ${mode} examples`, async ({page, baseURL}) => {
-        await page.goto('lib/components/dtable/');
+        await page.goto('lib/data/dtable/');
         const table = page.locator('#dtable-render-cell');
         await table.scrollIntoViewIfNeeded();
         if (mode === 'copied') {
@@ -38,7 +38,7 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({width, height: 900});
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         for (const [index, id] of ['dtable-basic', 'dtable-advanced'].entries()) {
-            await page.goto('lib/components/dtable/');
+            await page.goto('lib/data/dtable/');
             const tabs = page.locator('.plugin-tabs').nth(index);
             const host = page.locator(`#${id}`);
             await host.scrollIntoViewIfNeeded();
@@ -93,7 +93,7 @@ for (const width of [390, 1280]) {
 for (const initialWidth of [390, 1440]) {
     test(`DTable examples fit on initial load and after resizing from ${initialWidth}px`, async ({page}) => {
         await page.setViewportSize({width: initialWidth, height: 900});
-        await page.goto('lib/components/dtable/');
+        await page.goto('lib/data/dtable/');
         for (const id of ['dtable-basic', 'dtable-advanced']) {
             await page.locator(`#${id}`).scrollIntoViewIfNeeded();
             await expect(page.locator(`#${id} .dtable-cell`).first()).toBeVisible();
@@ -129,7 +129,7 @@ for (const initialWidth of [390, 1440]) {
 }
 
 test('DTable accessibility tree groups the real cells into rows and exposes disclosure controls', async ({page}) => {
-    await page.goto('lib/components/dtable/');
+    await page.goto('lib/data/dtable/');
     const host = page.locator('#dtable-advanced');
     await host.scrollIntoViewIfNeeded();
     const table = host.getByRole('table', {name: '项目计划示例'});

@@ -19,9 +19,9 @@ type DocWindow = Window & {
 const root = Path.resolve(import.meta.dirname, '../..');
 const pages = [
     {path: 'guide/start/', title: '快速上手', source: 'docs/docs/guide/start/index.md'},
-    {path: 'lib/components/tree/', title: '树形菜单', source: 'lib/tree/docs/lib/components/index.md'},
-    {path: 'lib/components/search-box/', title: '搜索框', source: 'lib/search-box/docs/lib/components/index.md'},
-    {path: 'lib/components/file-list/', title: '文件列表', source: 'lib/file-list/docs/lib/components/index.md'},
+    {path: 'lib/navigation/tree/', title: '树形菜单', source: 'lib/tree/docs/index.md'},
+    {path: 'lib/forms/search-box/', title: '搜索框', source: 'lib/search-box/docs/index.md'},
+    {path: 'lib/data/file-list/', title: '文件列表', source: 'lib/file-list/docs/index.md'},
 ];
 
 const test = baseTest.extend({
@@ -264,7 +264,7 @@ for (const doc of pages) {
 }
 
 test('FileList is reachable through navigation and local search', async ({page}) => {
-    await page.goto('lib/components/tree/');
+    await page.goto('lib/navigation/tree/');
     await page.locator('.VPSidebar').getByRole('heading', {name: '数据展示', exact: true}).click();
     await page.locator('.VPSidebar').getByRole('link', {name: '文件列表', exact: true}).click();
     await expect(page.locator('h1')).toHaveText('文件列表');
@@ -279,7 +279,7 @@ test('FileList is reachable through navigation and local search', async ({page})
 });
 
 test('SearchBox defers composition and cancels pending callbacks on unmount', async ({page, baseURL}) => {
-    await page.goto('lib/components/search-box/');
+    await page.goto('lib/forms/search-box/');
     const input = page.locator('#searchEvents input');
     await input.dispatchEvent('compositionstart');
     await input.fill('拼');
@@ -289,7 +289,7 @@ test('SearchBox defers composition and cancels pending callbacks on unmount', as
     await input.dispatchEvent('compositionend', {data: '拼音'});
     await expect(page.locator('#searchEventsResult')).toHaveText('输入：拼音');
     await input.fill('pending');
-    await navigate(page, new URL('lib/components/tree/', baseURL).href);
+    await navigate(page, new URL('lib/navigation/tree/', baseURL).href);
     await page.waitForTimeout(600);
     // A stale callback would attempt to write to the now-removed output element.
     await expect(page.locator('h1')).toHaveText('树形菜单');
@@ -315,14 +315,14 @@ test('three client-side visits release instances, hotkeys and native preview URL
     for (let visit = 0; visit < 3; visit++) {
         await page.locator('[data-doc-example="start-declarative"] input').click();
         await expect(page.locator('.date-picker-menu')).toBeVisible();
-        await navigate(page, new URL('lib/components/tree/', baseURL).href);
+        await navigate(page, new URL('lib/navigation/tree/', baseURL).href);
         await expect.poll(() => page.evaluate(() => (window as unknown as DocWindow).zui.Tree.getAll().length)).toBe(4);
         await expect.poll(() => page.evaluate(() => {
             const {Nav, DatePicker, List} = (window as unknown as DocWindow).zui;
             return Nav.getAll().length + DatePicker.getAll().length + List.getAll().length;
         })).toBe(0);
         await expect(page.locator('.popup, .modal, .popover, .dropdown-menu')).toHaveCount(0);
-        await navigate(page, new URL('lib/components/search-box/', baseURL).href);
+        await navigate(page, new URL('lib/forms/search-box/', baseURL).href);
         await expect.poll(() => page.evaluate(() => (window as unknown as DocWindow).zui.Tree.getAll().length)).toBe(0);
         await expect.poll(() => page.evaluate(() => (window as unknown as DocWindow).zui.SearchBox.getAll().length)).toBe(6);
         await page.evaluate(() => {
@@ -336,7 +336,7 @@ test('three client-side visits release instances, hotkeys and native preview URL
         });
         await page.locator('#searchEvents input').press('Enter');
         expect(await page.evaluate(() => (window as unknown as DocWindow).docsProbe!.enters)).toBe(visit + 1);
-        await navigate(page, new URL('lib/components/file-list/', baseURL).href);
+        await navigate(page, new URL('lib/data/file-list/', baseURL).href);
         await exercise(page, 'files-native');
         await navigate(page, new URL('guide/start/', baseURL).href);
         await expect.poll(() => page.evaluate(() => {
@@ -366,10 +366,10 @@ test('leaving before ZUI readiness never creates the abandoned page instances', 
             return create(...args);
         };
     });
-    await navigate(page, new URL('lib/components/tree/', baseURL).href);
+    await navigate(page, new URL('lib/navigation/tree/', baseURL).href);
     await expect(page.locator('h1')).toHaveText('树形菜单');
     await expect.poll(() => page.evaluate(() => (window as unknown as DocWindow).docsProbe!.pending.length)).toBe(4);
-    await navigate(page, new URL('lib/components/search-box/', baseURL).href);
+    await navigate(page, new URL('lib/forms/search-box/', baseURL).href);
     await expect.poll(() => page.evaluate(() => (window as unknown as DocWindow).docsProbe!.pending.length)).toBe(10);
     await page.evaluate(() => {
         const target = window as unknown as DocWindow;

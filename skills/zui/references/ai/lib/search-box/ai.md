@@ -226,6 +226,6 @@ export type SearchBoxState = {
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/search-box/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/search-box/src/main.ts>)
 - [Preact 入口](<https://github.com/easysoft/zui/blob/main/lib/search-box/src/main-react.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/search-box/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/search-box/docs/index.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

@@ -4,7 +4,7 @@ import chokidar from 'chokidar';
 import fs from 'fs-extra';
 import {isWithin} from '../build/paths';
 import type {LibInfo} from '../libs/lib-info';
-import {getDocTarget, syncLibDocFile} from './sync';
+import {DocsSync} from './sync';
 
 /** Events are buffered until preparation has finished; one queue owns all writes. */
 export function createDocsWatcher(libs: readonly LibInfo[], root = process.cwd()) {
@@ -26,7 +26,8 @@ export function createDocsWatcher(libs: readonly LibInfo[], root = process.cwd()
             return parts.some(part => part.startsWith('.')) || !!(lib && !['docs', 'assets'].includes(parts[0]));
         },
     });
-    const pending = new Map<string, {file: string; lib?: LibInfo}>();
+    const pending = new Map<string, LibInfo | undefined>();
+    let sync: DocsSync;
     let started = false;
     let closed = false;
     let failed: Error | undefined;
@@ -50,15 +51,15 @@ export function createDocsWatcher(libs: readonly LibInfo[], root = process.cwd()
     };
     const drain = async () => {
         while (pending.size && !failed) {
-            const [target, {file, lib}] = pending.entries().next().value!;
-            pending.delete(target);
+            const [file, lib] = pending.entries().next().value!;
+            pending.delete(file);
             const exists = await fs.pathExists(file);
             try {
-                await syncLibDocFile(file, !exists, lib, root);
+                await sync.update(file, !exists, lib);
             } catch (error) {
                 // A delete can race the copy; reconcile the final state, never hide other I/O failures.
                 if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || await fs.pathExists(file)) throw error;
-                await syncLibDocFile(file, true, lib, root);
+                await sync.update(file, true, lib);
             }
         }
     };
@@ -71,7 +72,7 @@ export function createDocsWatcher(libs: readonly LibInfo[], root = process.cwd()
         if (closed || failed) return;
         try {
             const lib = libs.find(item => isWithin(file, item.zui.path));
-            pending.set(getDocTarget(file, lib, root), {file, lib});
+            pending.set(file, lib);
             if (started) void flush().catch(report);
         } catch (error) {
             report(error);
@@ -84,8 +85,9 @@ export function createDocsWatcher(libs: readonly LibInfo[], root = process.cwd()
         get pendingCount() {
             return pending.size;
         },
-        async start() {
+        async start(prepared: DocsSync) {
             await ready;
+            sync = prepared;
             started = true;
             await flush();
         },

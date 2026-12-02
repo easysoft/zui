@@ -102,5 +102,5 @@ CSS 只负责外观；页面语义由 `nav`、列表、真实链接及 `aria-cur
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/breadcrumb/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/breadcrumb/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/breadcrumb/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/breadcrumb/docs/index.md>)
 - [源码 src/vars.css](<https://github.com/easysoft/zui/blob/main/lib/breadcrumb/src/vars.css>)

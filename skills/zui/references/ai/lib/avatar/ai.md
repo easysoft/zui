@@ -173,7 +173,7 @@ rounded=true 当前不会命中可用 rounded-true 样式；使用 rounded="md" 
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/avatar/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/avatar/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/avatar/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/avatar/docs/index.md>)
 - [源码 src/main-react.ts](<https://github.com/easysoft/zui/blob/main/lib/avatar/src/main-react.ts>)
 - [源码 src/main-css.ts](<https://github.com/easysoft/zui/blob/main/lib/avatar/src/main-css.ts>)
 - [源码 src/types/index.ts](<https://github.com/easysoft/zui/blob/main/lib/avatar/src/types/index.ts>)

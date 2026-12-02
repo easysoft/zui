@@ -150,6 +150,6 @@ export type ContextMenuOptions = DropdownOptions;
 
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/contextmenu/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/contextmenu/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/contextmenu/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/contextmenu/docs/index.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

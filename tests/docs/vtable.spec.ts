@@ -15,9 +15,9 @@ test('VTable documentation matches the built distribution', async ({page, baseUR
     }
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('lib/components/vtable/');
+    await page.goto('lib/data/vtable/');
     await expect(page.locator('h1')).toHaveText('高级表格');
-    await expect(page.locator('a.edit-link-button')).toHaveAttribute('href', 'https://github.com/easysoft/zui/edit/main/lib/vtable/docs/lib/components/index.md');
+    await expect(page.locator('a.edit-link-button')).toHaveAttribute('href', 'https://github.com/easysoft/zui/edit/main/lib/vtable/docs/index.md');
     const basic = page.locator('#projectTable [role="table"]');
     await expect(basic.getByRole('cell', {name: '移动端工单', exact: true})).toBeVisible();
     await expect(basic.getByRole('cell', {name: '47%', exact: true})).toBeVisible();

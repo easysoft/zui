@@ -84,21 +84,18 @@ const descriptions: Record<string, string> = {
 
 export function renderComponentOverview(sidebar: DefaultTheme.SidebarItem[]): string {
     const groups = sidebar.flatMap((group) => {
-        const introduction = groupDescriptions[group.text || ''];
-        if (!introduction) {
-            return [];
-        }
-        const items = (group.items || []).filter(item => item.text && item.link && item.link !== '/lib/components/index.md');
+        const items = (group.items || []).filter(item => item.text && item.link);
         if (!items.length) {
             return [];
         }
+        const introduction = groupDescriptions[group.text || ''];
         const links = items.map((item) => {
             const doc = item.link!.match(/^\/lib\/[^/]+\/(.+)\/([^/]+)\.md$/);
             const key = doc ? `${doc[1]}${doc[2] === 'index' ? '' : `/${doc[2]}`}` : '';
             const description = descriptions[key] || '查看用法与示例。';
             return `- [${item.text}](${item.link}) <span class="component-overview-description">${description}</span>`;
         });
-        return [`<div class="component-overview-group">\n\n## ${group.text}\n\n${introduction}\n\n${links.join('\n')}\n\n</div>`];
+        return [['<div class="component-overview-group">', `## ${group.text}`, introduction, links.join('\n'), '</div>'].filter(Boolean).join('\n\n')];
     });
     return `<div class="component-overview">\n\n${groups.join('\n\n')}\n\n</div>`;
 }

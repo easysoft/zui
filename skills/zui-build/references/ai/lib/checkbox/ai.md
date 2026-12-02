@@ -221,7 +221,7 @@ checkbox-primary/radio-primary 的同节点 checked/focus/disabled 提供视觉�
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/checkbox/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/checkbox/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/checkbox/docs/lib/forms/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/checkbox/docs/index.md>)
 - [源码 src/main-react.ts](<https://github.com/easysoft/zui/blob/main/lib/checkbox/src/main-react.ts>)
 - [源码 src/types/index.ts](<https://github.com/easysoft/zui/blob/main/lib/checkbox/src/types/index.ts>)
 - [源码 src/style/index.ts](<https://github.com/easysoft/zui/blob/main/lib/checkbox/src/style/index.ts>)

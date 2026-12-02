@@ -107,5 +107,5 @@ browser（已加载本库 CSS）：
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/label/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/label/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/label/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/label/docs/index.md>)
 - [源码 src/vars.css](<https://github.com/easysoft/zui/blob/main/lib/label/src/vars.css>)

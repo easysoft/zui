@@ -238,4 +238,4 @@ FormControl 同样使用 `widget="Segmented"`，选项放在 `props` 中；无�
 - [组件](src/component/segmented.tsx)
 - [样式](src/style/segmented.css)
 - [开发示例](README.md)
-- [正式文档](docs/lib/forms/index.md)
+- [正式文档](docs/index.md)

@@ -5,7 +5,7 @@ import {expect, test} from '@playwright/test';
 import type {Locator, Page} from '@playwright/test';
 import type {Sidebar} from '@zui/sidebar';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/sidebar/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/sidebar/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const examples = [
     [{id: 'projectSidebar', label: '项目导航', side: 'left'}],
@@ -93,7 +93,7 @@ for (const width of [1280, 320]) {
             await page.setViewportSize({width, height: 900});
             expect(snippets).toHaveLength(examples.length);
             if (mode === 'preview') {
-                await page.goto('lib/components/sidebar/');
+                await page.goto('lib/interaction/sidebar/');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(examples.length);
             }
 

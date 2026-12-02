@@ -5,10 +5,10 @@
 正式文档源属于 `TARGET_LIB_ROOT`，常见路径为：
 
 ```text
-docs/lib/<category>/index.md
+docs/index.md
 ```
 
-具体分类、额外页面和语法以 `EXT_ROOT` 现有文档与 `ZUI_ROOT` 当前文档管线为准。宿主同步生成目录不属于扩展源码，不手工编辑代替文档源修改，也不纳入扩展提交。
+每篇 Markdown 在 YAML Frontmatter 中填写 `category`，例如 `lib/data` 或 `guide/helpers`。该值决定侧栏分组和网址，后者包含完整扩展库名。默认取正文首个一级标题，可用 `sidebarTitle` 单独指定导航文字。具体分类、额外页面和语法以 `EXT_ROOT` 现有文档与 `ZUI_ROOT` 当前文档管线为准。宿主同步生成目录不属于扩展源码，不手工编辑代替文档源修改，也不纳入扩展提交。
 
 按 [共享工作流](workflow.md) 阅读目标文档和核实本次说明所需的类型、入口或实现；新建或重构页面时再参考相关页面结构。源码和可执行行为是事实来源，不发明 API。
 

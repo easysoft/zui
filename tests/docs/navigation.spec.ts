@@ -5,7 +5,7 @@ test('ZUI-DOC-009: component navigation starts with task groups and exposes the 
     const hasFontIcons = libraries.some(lib => lib.name === '@zui/icons');
     const hasVTable = libraries.some(lib => lib.name === '@zui/vtable');
     await page.setViewportSize({width: 1280, height: 720});
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     const sidebar = page.locator('.VPSidebar');
     const groups = sidebar.locator('.VPSidebarItem.level-0.collapsible');
     await expect(groups.locator(':scope > .item > .text')).toHaveText([
@@ -23,20 +23,20 @@ test('ZUI-DOC-009: component navigation starts with task groups and exposes the 
     await sidebar.getByRole('heading', {name: '数据展示', exact: true}).click();
     const data = groups.filter({has: page.getByRole('heading', {name: '数据展示', exact: true})});
     for (const [name, href] of [
-        ['数据表格', /\/lib\/components\/dtable\/(?:index\.html)?$/],
-        ['数据表格插件', /\/lib\/components\/dtable\/plugins\.html$/],
+        ['数据表格', /\/lib\/data\/dtable\/(?:index\.html)?$/],
+        ['数据表格插件', /\/lib\/data\/dtable\/plugins\.html$/],
     ] as const) {
         await expect(sidebar.getByRole('link', {name, exact: true})).toHaveCount(1);
         await expect(data.getByRole('link', {name, exact: true})).toHaveAttribute('href', href);
     }
     const vtable = data.getByRole('link', {name: /^高级表格(?:\s*DEV)?$/});
     await expect(vtable).toHaveCount(hasVTable ? 1 : 0);
-    if (hasVTable) await expect(vtable).toHaveAttribute('href', /\/lib\/components\/vtable\/(?:index\.html)?$/);
+    if (hasVTable) await expect(vtable).toHaveAttribute('href', /\/lib\/data\/vtable\/(?:index\.html)?$/);
 });
 
 test('ZUI-DOC-009: client navigation opens the new current group and preserves manually opened groups', async ({page}) => {
     await page.setViewportSize({width: 1280, height: 720});
-    await page.goto('lib/components/tooltip/');
+    await page.goto('lib/feedback/tooltip/');
     const sidebar = page.locator('.VPSidebar');
     const groups = sidebar.locator('.VPSidebarItem.level-0.collapsible');
     const controls = groups.filter({has: page.getByRole('heading', {name: '基础控件', exact: true})});
@@ -60,7 +60,7 @@ test('ZUI-DOC-009: client navigation opens the new current group and preserves m
 
 test('ZUI-DOC-009: mobile menu reveals the current helper without taking over manual or document scrolling', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
-    await page.goto('lib/helpers/helpers/string-helper.html');
+    await page.goto('guide/helpers/helpers/string-helper.html');
     await page.evaluate(() => window.scrollTo(0, 600));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
     const menu = page.locator('.VPLocalNav').getByRole('button', {name: '菜单', exact: true});
@@ -105,7 +105,7 @@ test('ZUI-DOC-009: mobile menu reveals the current helper without taking over ma
 });
 
 test('ZUI-DOC-009: component overview provides grouped document links with purpose descriptions', async ({page}) => {
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     const overviewLink = page.locator('.VPSidebar').getByRole('link', {name: '组件总览', exact: true});
     await expect(overviewLink).toHaveCount(1);
     await expect(overviewLink).toHaveAttribute('href', /\/lib\/components\/(?:index\.html)?$/);
@@ -179,16 +179,16 @@ test('ZUI-DOC-009: mobile component overview keeps links readable and supports k
     await dtable.focus();
     await dtable.press('Enter');
     await expect(page.locator('h1')).toHaveText('数据表格');
-    await expect(page).toHaveURL(/\/lib\/components\/dtable\/(?:index\.html)?$/);
+    await expect(page).toHaveURL(/\/lib\/data\/dtable\/(?:index\.html)?$/);
 });
 
 for (const [route, name] of [
-    ['lib/basic/core/component.html', '组件实例与生命周期'],
-    ['lib/basic/core/use-zui-in-react.html', '在 React 中使用 ZUI 组件'],
-    ['lib/components/json-ui/', 'JSON UI'],
-    ['lib/helpers/helpers/string-helper.html', '字符串辅助方法'],
+    ['guide/usage/core/component.html', '组件实例与生命周期'],
+    ['guide/integration/core/use-zui-in-react.html', '在 React 中使用 ZUI 组件'],
+    ['guide/customize/json-ui/', 'JSON UI'],
+    ['guide/helpers/helpers/string-helper.html', '字符串辅助方法'],
 ] as const) {
-    test(`ZUI-DOC-009: ${route} retains its URL under documentation navigation`, async ({page, baseURL}) => {
+    test(`ZUI-DOC-009: ${route} uses its category URL and guide navigation`, async ({page, baseURL}) => {
         const response = await page.goto(route);
         expect(response?.ok()).toBe(true);
         await expect(page).toHaveURL(new URL(route, baseURL).href);
@@ -213,8 +213,8 @@ for (const [route, name] of [
     });
 }
 
-test('ZUI-DOC-009: Sortable keeps its legacy URL in the interaction component group and overview', async ({page}) => {
-    const response = await page.goto('lib/helpers/sortable/');
+test('ZUI-DOC-009: Sortable uses its category URL in the interaction component group and overview', async ({page}) => {
+    const response = await page.goto('lib/interaction/sortable/');
     expect(response?.ok()).toBe(true);
     await expect(page.locator('h1')).toHaveText('拖拽排序');
     const navbar = page.locator('.VPNavBar');
@@ -231,10 +231,10 @@ test('ZUI-DOC-009: Sortable keeps its legacy URL in the interaction component gr
         .filter({has: page.getByRole('heading', {name: '布局与交互', level: 2})});
     const sortable = group.getByRole('link', {name: '拖拽排序', exact: true});
     await expect(sortable).toHaveCount(1);
-    await expect(sortable).toHaveAttribute('href', /\/lib\/helpers\/sortable\/(?:index\.html)?$/);
+    await expect(sortable).toHaveAttribute('href', /\/lib\/interaction\/sortable\/(?:index\.html)?$/);
     await sortable.click();
     await expect(page.locator('h1')).toHaveText('拖拽排序');
-    await expect(page).toHaveURL(/\/lib\/helpers\/sortable\/(?:index\.html)?$/);
+    await expect(page).toHaveURL(/\/lib\/interaction\/sortable\/(?:index\.html)?$/);
     await expect(navbar.getByRole('link', {name: '组件', exact: true})).toHaveClass(/\bactive\b/);
 });
 
@@ -242,7 +242,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test(`ZUI-DOC-012: mobile navigation uses Chinese labels in ${colorScheme} mode`, async ({page}) => {
         await page.setViewportSize({width: 390, height: 844});
         await page.emulateMedia({colorScheme});
-        await page.goto('lib/components/button/');
+        await page.goto('lib/controls/button/');
         await expect(page.getByRole('link', {name: '跳转到正文'})).toHaveAttribute('href', '#VPContent');
 
         const menu = page.locator('.VPLocalNav').getByRole('button', {name: '菜单', exact: true});
@@ -296,7 +296,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('ZUI-DOC-012: tablet navigation folds external links before theme and GitHub controls', async ({page}) => {
     await page.setViewportSize({width: 900, height: 900});
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     await expect(page.getByRole('navigation', {name: '主导航'})).toBeVisible();
     const navbar = page.locator('.VPNavBar');
     await expect(navbar.getByRole('link', {name: /^github$/i})).toBeVisible();

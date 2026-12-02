@@ -22,20 +22,9 @@
 
 ## 文件位置
 
-正式文档源位于：
+官网页面直接放在 `lib/<name>/docs/`。每篇 Markdown 以 YAML Frontmatter 声明必填的 `category`，如 `lib/feedback`、`guide/helpers` 或 `utilities/flex`。分类同时决定导航分组与公开网址。标题采用正文的第一个一级标题，侧栏名称有差异时可设置 `sidebarTitle`。
 
-```text
-lib/<name>/docs/lib/<basic|components|forms|helpers>/index.md
-```
-
-分类选择：
-
-- `basic`：core、基础样式或底层能力；
-- `components`：通用 UI 组件；
-- `forms`：表单控件、输入和校验；
-- `helpers`：JS helper、store、工具 API。
-
-优先沿用目标库已有分类。`index.md` 是主页面；仅在已有结构或用户明确要求时维护额外页面。
+同一库可以有多篇文档并分属不同分类。`index.md` 生成分类下的库首页，其他页面沿用文件名。完整写法与分类表见[官网维护说明](../../../../docs/README.md#组件库文档)。
 
 同步后内容会进入 `docs/_`。不要编辑 `docs/_` 中生成的内容；它会被后续同步覆盖。库内资源放在目标库约定的 assets 位置，并按现有同步规则引用。
 
@@ -262,7 +251,7 @@ export default {
 文档内部链接使用站点绝对路径；库内 assets 会同步到 `/assets/<name>/`：
 
 ````md
-[菜单组件](/lib/components/menu/)
+[菜单组件](/lib/navigation/menu/)
 ![示例图片](/assets/<name>/example.png)
 ````
 

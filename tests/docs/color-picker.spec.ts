@@ -4,7 +4,7 @@ import {expect, test} from '@playwright/test';
 
 import type {Locator, Page} from '@playwright/test';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/color-picker/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/color-picker/docs/index.md'), 'utf8');
 const allSnippets = [...source.matchAll(/```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const snippets = allSnippets.filter(snippet => snippet.includes('zui-create="colorPicker"') && !snippet.includes('data-custom="true"'));
 const customSnippet = allSnippets.find(snippet => snippet.includes('data-custom="true"'))!;
@@ -94,7 +94,7 @@ for (const width of [1280, 320]) {
                 }
             });
             await page.setViewportSize({width, height: 900});
-            await page.goto('lib/components/color-picker/');
+            await page.goto('lib/forms/color-picker/');
             await expect(page.locator('.plugin-tabs')).toHaveCount(allSnippets.length);
             expect(snippets).toHaveLength(7);
 
@@ -126,7 +126,7 @@ for (const width of [1280, 320]) {
             const errors: string[] = [];
             page.on('pageerror', error => errors.push(error.message));
             await page.setViewportSize({width, height: 900});
-            await page.goto('lib/components/color-picker/');
+            await page.goto('lib/forms/color-picker/');
             expect(inputSnippets).toHaveLength(2);
 
             if (mode === 'copied') {
@@ -201,7 +201,7 @@ for (const width of [1280, 320]) {
             const errors: string[] = [];
             page.on('pageerror', error => errors.push(error.message));
             await page.setViewportSize({width, height: 900});
-            await page.goto('lib/components/color-picker/');
+            await page.goto('lib/forms/color-picker/');
             let root: Locator;
             if (mode === 'preview') {
                 const tabs = page.locator('.plugin-tabs').nth(allSnippets.indexOf(customSnippet));

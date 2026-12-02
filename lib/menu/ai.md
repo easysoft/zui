@@ -328,4 +328,4 @@ await menu.$?.toggle('export', true);
 - [包与公开入口](package.json)、[原生包装](src/vanilla/index.ts)、[Preact 入口](src/main-react.ts)
 - [Menu 实现](src/component/menu.tsx)、[SearchMenu 实现](src/component/search-menu.tsx)
 - [类型出口](src/types/index.ts)、[样式](src/style/index.ts)
-- [静态菜单文档](docs/lib/components/index.md)、[JS 文档](docs/lib/components/js.md)
+- [静态菜单文档](docs/index.md)、[JS 文档](docs/js.md)

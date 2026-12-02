@@ -174,4 +174,4 @@ browser（已加载本库 CSS）：
 - [颜色配置](<https://github.com/easysoft/zui/blob/main/config/tailwind-theme/colors.cjs>)
 - [深色配置](<https://github.com/easysoft/zui/blob/main/config/tailwind-theme/dark-colors.cjs>)
 - [构建配置](<https://github.com/easysoft/zui/blob/main/scripts/build/css-config.cjs>)
-- [主题说明](<https://github.com/easysoft/zui/blob/main/lib/base/docs/guide/config/color.md>)
+- [主题说明](<https://github.com/easysoft/zui/blob/main/lib/base/docs/color.md>)

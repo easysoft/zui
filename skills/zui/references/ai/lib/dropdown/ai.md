@@ -330,6 +330,6 @@ export interface DropdownButtonOptions extends ButtonProps {
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/dropdown/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/dropdown/src/main.ts>)
 - [Preact 入口](<https://github.com/easysoft/zui/blob/main/lib/dropdown/src/main-react.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/dropdown/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/dropdown/docs/index.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

@@ -184,6 +184,6 @@ CSS hint 用 data-hint 和伪元素，不依赖 JS，但默认只响应 hover、
 
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/tooltip/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/tooltip/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/tooltip/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/tooltip/docs/index.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

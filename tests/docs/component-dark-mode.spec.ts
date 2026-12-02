@@ -15,7 +15,7 @@ for (const mode of ['light', 'dark'] as const) {
             localStorage.removeItem('zui-docs-theme-v1');
             localStorage.setItem('vitepress-theme-appearance', appearance);
         }, mode);
-        await page.goto('lib/components/button/');
+        await page.goto('lib/controls/button/');
         const samples = page.locator('.example .btn.capitalize');
         await expect(samples.first()).toBeVisible();
         const colors = await samples.evaluateAll(elements => elements.filter(element => /^(primary|secondary|success|warning|danger|important|special|gray(-\d+)?(-pale)?)$/.test(element.textContent!.trim())).map((element) => {
@@ -80,7 +80,7 @@ for (const mode of ['light', 'dark'] as const) {
 for (const mode of ['light', 'dark'] as const) {
     test(`components: ${mode} modal retains its surface and black backdrop`, async ({page}) => {
         await page.addInitScript(appearance => localStorage.setItem('vitepress-theme-appearance', appearance), mode);
-        await page.goto('lib/components/modal/');
+        await page.goto('lib/feedback/modal/');
         await page.waitForFunction(() => 'zui' in window);
         await page.locator('button[data-target="#myModal"]').click();
         const modal = page.locator('#myModal');
@@ -96,7 +96,7 @@ for (const mode of ['light', 'dark'] as const) {
 for (const mode of ['light', 'dark'] as const) {
     test(`components: ${mode} table stripes and hover remain distinct`, async ({page}) => {
         await page.addInitScript(appearance => localStorage.setItem('vitepress-theme-appearance', appearance), mode);
-        await page.goto('lib/components/table/');
+        await page.goto('lib/data/table/');
         const stripe = page.locator('.example .table-striped tbody tr:nth-child(2)').first();
         await expect(stripe).toBeVisible();
         const colors = await stripe.evaluate(element => ({stripe: getComputedStyle(element).backgroundColor, canvas: getComputedStyle(element.closest('.example')!).backgroundColor}));
@@ -111,7 +111,7 @@ for (const mode of ['light', 'dark'] as const) {
 for (const mode of ['light', 'dark'] as const) {
     test(`components: ${mode} dtable stripes and hover remain distinct`, async ({page}) => {
         await page.addInitScript(appearance => localStorage.setItem('vitepress-theme-appearance', appearance), mode);
-        await page.goto('lib/components/dtable/');
+        await page.goto('lib/data/dtable/');
         const host = page.locator('#dtable-striped');
         await host.scrollIntoViewIfNeeded();
         const cell = host.locator('.dtable-body .dtable-cell.is-odd-row').first();
@@ -205,7 +205,7 @@ for (const mode of ['light', 'dark'] as const) {
 for (const mode of ['light', 'dark'] as const) {
     test(`documentation: ${mode} customized dtable surfaces keep text readable`, async ({page}) => {
         await page.addInitScript(appearance => localStorage.setItem('vitepress-theme-appearance', appearance), mode);
-        await page.goto('lib/components/dtable/');
+        await page.goto('lib/data/dtable/');
         for (const selector of ['#dtable-header-custom .dtable-header .dtable-cell', '#dtable-striped-custom .dtable-body .dtable-cell.is-odd-row']) {
             const cell = page.locator(`${selector}[data-col="project"]`).first();
             await cell.scrollIntoViewIfNeeded();

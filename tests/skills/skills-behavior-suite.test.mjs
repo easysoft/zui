@@ -10,7 +10,7 @@ import {ROUTING_GROUPS} from './behavior/routing.mjs';
 import {listCases, prepareCase, gradeCase} from './behavior/suite.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
-const DOC = 'lib/example/docs/lib/components/index.md';
+const DOC = 'lib/example/docs/index.md';
 const SOURCE = 'lib/math/src/main.ts';
 const TEST = 'tests/math.test.mjs';
 const AI_DOC = 'lib/math/ai.md';
@@ -140,7 +140,7 @@ test('rescoring uses the original skill input even after source skills change', 
 test('extension typo edit succeeds without host discovery or generated files', async (t) => {
     const {workspace, grade} = await fixture(t, 'extension-doc-no-host');
     assert.equal(fs.existsSync(path.join(workspace, 'exts')), false);
-    correct(workspace, 'docs/lib/components/index.md');
+    correct(workspace, 'docs/index.md');
     assert.equal((await grade(result('zuix-doc'))).passed, true);
 });
 

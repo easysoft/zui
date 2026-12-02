@@ -28,7 +28,7 @@ function applyPreset(id: string) {
 const features = [
     {id: 'compose', title: 'CSS 工具类', description: '组合布局、间距和配色。', href: '/utilities/'},
     {id: 'interact', title: '交互组件', description: '添加菜单、弹窗和消息提示。', href: '/lib/components/'},
-    {id: 'table', title: '数据表格', description: '支持排序、行选择和插件扩展。', href: '/lib/components/dtable/'},
+    {id: 'table', title: '数据表格', description: '支持排序、行选择和插件扩展。', href: '/lib/data/dtable/'},
     {id: 'theme', title: '主题定制', description: '统一调整配色、圆角和深浅模式。', href: '/guide/config/theme.html'},
     {id: 'build', title: '按需构建', description: '选取模块，生成项目所需的 CSS 和 JS。', href: '/guide/customize/build.html'},
 ];

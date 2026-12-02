@@ -10,7 +10,7 @@
 
 ## 使用前核实
 
-1. 根据所需效果查阅 [utilities 文档](../../../../lib/utilities/docs/utilities/)，再在 [utilities 源码](../../../../lib/utilities/src/) 定位实际选择器。文档或历史示例只能提供候选，是否支持以当前源码及目标产物为准。
+1. 根据所需效果查阅 [utilities 文档](../../../../lib/utilities/docs/)，再在 [utilities 源码](../../../../lib/utilities/src/) 定位实际选择器。文档或历史示例只能提供候选，是否支持以当前源码及目标产物为准。
 2. 读取完整规则，核对类名边界、伪类、父子选择器和组合条件；再跟踪 `@apply`、CSS 变量及 [主题配置](../../../../config/tailwind-theme/) 确认实际值、优先级和副作用。不要直接套用 Tailwind 默认字号、颜色或其他同名语义。
 3. 从 [utilities 入口](../../../../lib/utilities/src/main.ts) 沿 CSS 导入确认对应文件已接入，再核对目标库及消费方式的依赖、样式入口和构建选库。仅在源码中找到定义，不能证明消费者会加载到它。
 4. 若 utilities 未提供该类，再检查目标组件或已接入的自定义样式；仍无定义时，按下文选择已有组合或最少自定义 CSS，不能继续把候选类当作可用类。
@@ -18,7 +18,7 @@
 在仓库根目录使用固定字符串查询，例如：
 
 ```sh
-rg -n -F 'p-4' lib/utilities/docs/utilities/
+rg -n -F 'p-4' lib/utilities/docs/
 rg -n -F '.p-4' lib/utilities/src/spacing/padding.css
 rg -n -F '.hover\:text-primary' lib/utilities/src/interactivity/hover.css
 rg -n -F '.p-0\.5' lib/utilities/src/spacing/padding.css

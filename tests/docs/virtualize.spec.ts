@@ -5,7 +5,7 @@ import {expect, test} from '@playwright/test';
 import type {Locator} from '@playwright/test';
 import type {VirtualList} from '@zui/virtualize';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/virtualize/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/virtualize/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const examples = [
     {id: 'virtual-list-fixed', count: 10000, label: '待分派工单列表', text: '工单 #10001 · 待分派'},
@@ -80,7 +80,7 @@ for (const width of [1280, 320]) {
             await page.setViewportSize({width, height: 900});
             expect(snippets).toHaveLength(examples.length);
             if (mode === 'preview') {
-                await page.goto('lib/components/virtualize/');
+                await page.goto('lib/data/virtualize/');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(examples.length);
             }
 

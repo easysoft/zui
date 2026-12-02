@@ -1,18 +1,13 @@
 import {defineConfig} from 'vitepress';
 import {tabsMarkdownPlugin} from 'vitepress-plugin-tabs';
-import {themeConfig, extLibs} from './theme-config';
+import {themeConfig, extLibs, pageSources, preparedLibs} from './theme-config';
 import pkg from '../../../package.json';
-import {fileURLToPath} from 'node:url';
-import {resolveDocSourcePath} from '../../../scripts/docs/source-path';
-import zuiLibs from '../public/zui-libs';
 import {renderComponentOverview} from './component-overview';
 import {themeBootstrapScript} from './theme/theme-bootstrap';
 
 const base = process.env.BASE_PATH ?? '/';
 // Social crawlers require an absolute image URL.
 const shareImage = `${process.env.SITE_ORIGIN ?? 'https://easysoft.github.io'}${base}og-image.png`;
-const root = fileURLToPath(new URL('../../../', import.meta.url));
-const preparedLibs = new Set(zuiLibs.map(lib => lib.zui.name));
 
 /** Define vitepress config */
 export default defineConfig({
@@ -26,7 +21,7 @@ export default defineConfig({
     // Those files must stay downloadable assets and must not become docs pages.
     srcExclude: ['public/**'],
     transformPageData(page) {
-        const sourcePath = resolveDocSourcePath(page.filePath, zuiLibs, root);
+        const sourcePath = pageSources.get(page.filePath);
         if (sourcePath) {
             page.frontmatter.sourcePath = sourcePath;
         } else {

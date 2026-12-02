@@ -60,7 +60,7 @@
 - 公开组件、函数、类、构造器、options/props、方法、成员、事件和类型是否有准确说明；
 - 默认值、错误、异步、生命周期、返回值和兼容性是否明确；
 - 文档是否只描述真实导出，示例是否使用真实 API；
-- `lib/<name>/docs/lib/<category>/index.md` 第一屏是否有可运行基础示例；
+- `lib/<name>/docs/index.md` 第一屏是否有可运行基础示例；
 - HTML/CSS、Preact、vanilla、自动创建/toggle 等已承诺消费方式是否覆盖；
 - CSS 类、变量、无障碍和限制是否与源码一致。
 

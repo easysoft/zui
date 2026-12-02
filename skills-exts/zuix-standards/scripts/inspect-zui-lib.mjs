@@ -340,15 +340,18 @@ function inspectPublicApi(packageJson, textEntries) {
 }
 
 async function inspectDocs(libPath) {
-    const docsRoot = path.join(libPath, 'docs', 'lib');
-    const files = (await listFiles(docsRoot))
-        .filter(file => file.endsWith('.md'))
-        .map(file => relativePosix(docsRoot, file))
-        .sort();
-    return {
-        categories: [...new Set(files.map(file => file.split('/')[0]))].sort(),
-        files,
-    };
+    const docsRoot = path.join(libPath, 'docs');
+    if (!await isDirectory(docsRoot)) {
+        return {categories: [], files: []};
+    }
+    const entries = await readdir(docsRoot, {withFileTypes: true});
+    const files = entries.filter(entry => entry.isFile() && entry.name.endsWith('.md')).map(entry => entry.name).sort();
+    const categories = await Promise.all(files.map(async (file) => {
+        const text = await readFile(path.join(docsRoot, file), 'utf8');
+        const header = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+        return header?.match(/^category:[ \t]*(['"]?)([\w-]+\/[\w-]+)\1[ \t]*(?:#.*)?\r?$/m)?.[2];
+    }));
+    return {categories: [...new Set(categories.filter(Boolean))].sort(), files};
 }
 
 async function inspectLibrary(root, folder) {

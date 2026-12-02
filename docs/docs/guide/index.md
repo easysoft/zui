@@ -14,10 +14,10 @@
 
 | 需求 | 阅读入口 |
 | --- | --- |
-| 使用 CSS 类组织界面 | [CSS 组件](/lib/basic/core/css-component.html) |
-| 在普通网页中创建、更新组件 | [组件实例与生命周期](/lib/basic/core/component.html)、[便捷组件声明](/lib/basic/core/zui-create.html) |
-| 通过 HTML 声明事件和组件调用 | [便捷事件绑定](/lib/basic/core/zui-on.html)、[全局触发调用](/lib/basic/core/zui-toggle.html) |
-| 在 React 应用中接入 | [在 React 中使用 ZUI 组件](/lib/basic/core/use-zui-in-react.html) |
+| 使用 CSS 类组织界面 | [CSS 组件](/guide/usage/core/css-component.html) |
+| 在普通网页中创建、更新组件 | [组件实例与生命周期](/guide/usage/core/component.html)、[便捷组件声明](/guide/usage/core/zui-create.html) |
+| 通过 HTML 声明事件和组件调用 | [便捷事件绑定](/guide/usage/core/zui-on.html)、[全局触发调用](/guide/usage/core/zui-toggle.html) |
+| 在 React 应用中接入 | [在 React 中使用 ZUI 组件](/guide/integration/core/use-zui-in-react.html) |
 
 ## 全局配置
 
@@ -29,18 +29,18 @@
 
 ## 定制与扩展
 
-- [JSON UI](/lib/components/json-ui/)：通过配置组装界面。
-- [Web Component 使用与开发](/lib/basic/core/web-component.html)：将应用组件封装为自定义 HTML 元素。
-- [Preact 组件与原生包装层](/lib/basic/core/react.html)：开发 ZUI 内部组件。
+- [JSON UI](/guide/customize/json-ui/)：通过配置组装界面。
+- [Web Component 使用与开发](/guide/customize/core/web-component.html)：将应用组件封装为自定义 HTML 元素。
+- [Preact 组件与原生包装层](/guide/customize/core/react.html)：开发 ZUI 内部组件。
 - [开发调试](/guide/customize/dev.html)：运行源码开发环境。
 - [自定义构建](/guide/customize/build.html)：按项目需要选择输出内容。
 - [扩展库](/guide/customize/exts-lib.html)：接入外部扩展。
 
 ## JS 工具
 
-- [Cash（jQuery）扩展](/lib/basic/core/cash.html)：操作 DOM、调用组件及使用扩展方法。
-- [远程查询](/lib/basic/core/query.html)：管理请求、缓存和数据更新。
-- [通用辅助方法](/lib/helpers/helpers/)：查找日期、字符串、对象等常用工具。
+- [Cash（jQuery）扩展](/guide/helpers/core/cash.html)：操作 DOM、调用组件及使用扩展方法。
+- [远程查询](/guide/helpers/core/query.html)：管理请求、缓存和数据更新。
+- [通用辅助方法](/guide/helpers/helpers/)：查找日期、字符串、对象等常用工具。
 
 ## 关于
 

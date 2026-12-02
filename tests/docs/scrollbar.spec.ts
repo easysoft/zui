@@ -5,7 +5,7 @@ test.use({launchOptions: {ignoreDefaultArgs: ['--hide-scrollbars']}});
 for (const colorScheme of ['light', 'dark'] as const) {
     test(`scrollbar: documentation preserves ZUI styles in ${colorScheme} mode`, async ({page}, testInfo) => {
         await page.emulateMedia({colorScheme});
-        await page.goto('lib/components/scrollbar/');
+        await page.goto('lib/interaction/scrollbar/');
         await expect(page.locator('h1')).toContainText('滚动条');
 
         for (const width of [1280, 390]) {

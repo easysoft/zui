@@ -128,5 +128,5 @@ font-display: block，字体加载期间图标可能暂不可见；图标字体�
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/icons/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/icons/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/icons/docs/lib/icons/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/icons/docs/index.md>)
 - [源码 src/style/index.ts](<https://github.com/easysoft/zui/blob/main/lib/icons/src/style/index.ts>)

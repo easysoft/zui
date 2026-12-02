@@ -1,6 +1,6 @@
 {
   "lib/base/ai.md": {
-    "integrity": "sha256-1e41a332f6b4fb02cbe81855cd9eb4b7a30c40c96d03b9468614fcaa37355a20",
+    "integrity": "sha256-df89cae1dd783ab7d4ed9663185090a8653507c1f26f95382ef3b69e70684805",
     "sections": {
       "meta": [
         195,
@@ -52,7 +52,7 @@
       ],
       "references": [
         7665,
-        8275
+        8262
       ]
     },
     "entries": {
@@ -71,7 +71,7 @@
     }
   },
   "lib/typography/ai.md": {
-    "integrity": "sha256-0a551f27aeec250d0f0db9120936b145bc44a1e50df378e2bfcf3fe36b763bc6",
+    "integrity": "sha256-ef826a2ff909d3903db572a50218b03f22fa1dc6eca691d2feac419b98b98af8",
     "sections": {
       "meta": [
         191,
@@ -123,7 +123,7 @@
       ],
       "references": [
         2885,
-        3366
+        3356
       ]
     },
     "entries": {
@@ -229,7 +229,7 @@
     }
   },
   "lib/breadcrumb/ai.md": {
-    "integrity": "sha256-ac7ee5b3ced884e6a55cc96ff2791704c997a728946c8f7d092ef04cc81ff692",
+    "integrity": "sha256-033a3dc91e73a43fca024fffcdb9388bd50bc99adbc3898cfd6452a2fd3dbfbb",
     "sections": {
       "meta": [
         192,
@@ -281,7 +281,7 @@
       ],
       "references": [
         1980,
-        2349
+        2334
       ]
     },
     "entries": {
@@ -300,7 +300,7 @@
     }
   },
   "lib/button/ai.md": {
-    "integrity": "sha256-cc9ee6c22fdb1dd6f99503b1445d3a2eb514a69e7c9c59756e00de38a12d1cab",
+    "integrity": "sha256-0ad8488c02a795ec0e1e598d1e883a193fd777a02332234cdafc46460dae6ef0",
     "sections": {
       "meta": [
         191,
@@ -352,7 +352,7 @@
       ],
       "references": [
         6525,
-        7221
+        7206
       ]
     },
     "entries": {
@@ -383,7 +383,7 @@
     }
   },
   "lib/checkbox/ai.md": {
-    "integrity": "sha256-4f84af7edb08b8142568f4146c7da2f07e1d25db1c9be93f7f37d32503cedfea",
+    "integrity": "sha256-e418e6e15f0e0c3a0aa59764693a8052dae230da50ca3886fe209c0c79c252c6",
     "sections": {
       "meta": [
         194,
@@ -435,7 +435,7 @@
       ],
       "references": [
         7761,
-        8436
+        8426
       ]
     },
     "entries": {
@@ -482,7 +482,7 @@
     }
   },
   "lib/collapsible/ai.md": {
-    "integrity": "sha256-28571e3ff4b3703b0ebf6f8e9254e5aaf015301ca62944c282721f48ad0be09e",
+    "integrity": "sha256-e9087f56c47c6845f5c6d89e022b4efd6f3ead7e4ee1cebbb1ab6317ced60269",
     "sections": {
       "meta": [
         191,
@@ -534,7 +534,7 @@
       ],
       "references": [
         5681,
-        6376
+        6361
       ]
     },
     "entries": {
@@ -648,7 +648,7 @@
     }
   },
   "lib/form/ai.md": {
-    "integrity": "sha256-1dcd1e141d997aed0c836efcaf62006690953af6b8e51ff6ac2a459575d00ade",
+    "integrity": "sha256-b3dbcba1fed022645235dfab3e797ee2627909fca6269a3650cca873831090ef",
     "sections": {
       "meta": [
         191,
@@ -700,7 +700,7 @@
       ],
       "references": [
         3449,
-        3900
+        3890
       ]
     },
     "entries": {
@@ -723,7 +723,7 @@
     }
   },
   "lib/form-control/ai.md": {
-    "integrity": "sha256-c94354da177f783b66d15b7129396f1c665db5c3d430e7ff27c99ff1e7ec7ff5",
+    "integrity": "sha256-f3c85eebba0a82cb005901f54cfb78077b53b0825650cb529091a878b23b28b2",
     "sections": {
       "meta": [
         193,
@@ -775,7 +775,7 @@
       ],
       "references": [
         13962,
-        14665
+        14655
       ]
     },
     "entries": {
@@ -846,7 +846,7 @@
     }
   },
   "lib/icons/ai.md": {
-    "integrity": "sha256-f6c9cad822ba25235f014656c122d8dd371aec3e66e2e459542a8b815b27a6ca",
+    "integrity": "sha256-cb9fd5f9d2676a15ac7b1d61b022eda1b535b17bbbdbeff8af6ec3013b201567",
     "sections": {
       "meta": [
         193,
@@ -898,7 +898,7 @@
       ],
       "references": [
         7776,
-        8132
+        8122
       ]
     },
     "entries": {
@@ -913,7 +913,7 @@
     }
   },
   "lib/input-control/ai.md": {
-    "integrity": "sha256-fb06753de5db89a23fe050193bfd09e962ad62ed1e0b02b026d33e03ea3fd21c",
+    "integrity": "sha256-48a3899ba19e8fb9abbdb2ca83a7e00c8a894c763f34b564d039cb6ed0aa6949",
     "sections": {
       "meta": [
         192,
@@ -965,7 +965,7 @@
       ],
       "references": [
         6332,
-        6770
+        6760
       ]
     },
     "entries": {
@@ -988,7 +988,7 @@
     }
   },
   "lib/label/ai.md": {
-    "integrity": "sha256-656b60b027e4ffc4b423071d0c2e1b1c9343c887dd408cea58db6de2e9c9d86f",
+    "integrity": "sha256-89c168ce96b217ef2b2cdd8e57e438b39e3ff5ea816e80e62146f44513ab3f14",
     "sections": {
       "meta": [
         191,
@@ -1040,7 +1040,7 @@
       ],
       "references": [
         2053,
-        2402
+        2387
       ]
     },
     "entries": {
@@ -1166,7 +1166,7 @@
     }
   },
   "lib/menu/ai.md": {
-    "integrity": "sha256-90532523e521c8cdb5c438be42790f2a5cc2cfbf416f98ebcef32f161f6faffb",
+    "integrity": "sha256-4d42aa2940c9aa9e6b6461b043682300756a31eb166edaadecf936bb1ceff10b",
     "sections": {
       "meta": [
         191,
@@ -1218,7 +1218,7 @@
       ],
       "references": [
         14104,
-        14894
+        14864
       ]
     },
     "entries": {
@@ -1277,7 +1277,7 @@
     }
   },
   "lib/messager/ai.md": {
-    "integrity": "sha256-09002a90bd66dbb4530f8d496d64c66bf9d88210cd918b306656d740810cd454",
+    "integrity": "sha256-961aba050da35521ca76cff2a2578e0399ae9c5e8cf62938e3fe763875720024",
     "sections": {
       "meta": [
         193,
@@ -1329,7 +1329,7 @@
       ],
       "references": [
         7315,
-        7833
+        7818
       ]
     },
     "entries": {
@@ -1364,7 +1364,7 @@
     }
   },
   "lib/progress/ai.md": {
-    "integrity": "sha256-3ad28a0f57beeadeab7f380ee91a4f0a71a840ed9b2f36cde5df5381e8d50490",
+    "integrity": "sha256-4f01a05093076fc98deaf293df4bb7d26aa637562ad0145cb156e97069af4657",
     "sections": {
       "meta": [
         192,
@@ -1416,7 +1416,7 @@
       ],
       "references": [
         4144,
-        4921
+        4906
       ]
     },
     "entries": {
@@ -1447,7 +1447,7 @@
     }
   },
   "lib/progress-circle/ai.md": {
-    "integrity": "sha256-d5ff859335ce15fed64c0967d9b8890e42fa3c1fca23b885ff55dc15ca30b170",
+    "integrity": "sha256-bf503514f7eb511370b9599cbb90e54e232858ecc61055476c39fdcdd58c5430",
     "sections": {
       "meta": [
         194,
@@ -1499,7 +1499,7 @@
       ],
       "references": [
         3628,
-        4137
+        4122
       ]
     },
     "entries": {
@@ -1522,7 +1522,7 @@
     }
   },
   "lib/scrollbar/ai.md": {
-    "integrity": "sha256-bc57ed9f8c9313afd55ed71b1be24396465c79fe3e2205577cf4e289d7abe43c",
+    "integrity": "sha256-158957e2fd9237c930d34b63e978709d10a5e4f8f1932b83ee0f08ec4d859ec7",
     "sections": {
       "meta": [
         192,
@@ -1574,7 +1574,7 @@
       ],
       "references": [
         12665,
-        13187
+        13172
       ]
     },
     "entries": {
@@ -1625,7 +1625,7 @@
     }
   },
   "lib/segmented/ai.md": {
-    "integrity": "sha256-156657611e8c3cbed6522638fad58b36a786ed5b1ff42fad19a5539d340834f8",
+    "integrity": "sha256-bfda181db5f230a3c5b9b1351a9fbba49e60ebe2ea1071667617fbebe8eba840",
     "sections": {
       "meta": [
         194,
@@ -1677,7 +1677,7 @@
       ],
       "references": [
         9536,
-        10254
+        10244
       ]
     },
     "entries": {
@@ -1712,7 +1712,7 @@
     }
   },
   "lib/time-span/ai.md": {
-    "integrity": "sha256-dab9f2459b3d36a829e4abfbad0e503e19a833380fb650f2479b2cfaa37a43e6",
+    "integrity": "sha256-30f08ef8ddddb61284d765164776b450d07946a8df01ef4d813dc26d8d07ae11",
     "sections": {
       "meta": [
         193,
@@ -1764,7 +1764,7 @@
       ],
       "references": [
         8224,
-        8746
+        8731
       ]
     },
     "entries": {
@@ -2165,7 +2165,7 @@
     }
   },
   "lib/event-bus/ai.md": {
-    "integrity": "sha256-ae28a015478fa6cf74765331bf6b09a1681e861c80a9db6dfa260171d665039e",
+    "integrity": "sha256-4c1db50f13fa771ab2ef8661eaf1f33b776e4a43e6981ea46e9227f758406176",
     "sections": {
       "meta": [
         198,
@@ -2217,7 +2217,7 @@
       ],
       "references": [
         8905,
-        9473
+        9461
       ]
     },
     "entries": {
@@ -2556,7 +2556,7 @@
     }
   },
   "lib/avatar/ai.md": {
-    "integrity": "sha256-bca043ee79e36a648f4a31cdb7f655364fcd06b82d3772b2c779a1055674b6de",
+    "integrity": "sha256-159b50ae61376d9cbd2c877f35479b85eba270fc9fbe0041dc4d4e3cea65d219",
     "sections": {
       "meta": [
         191,
@@ -2608,7 +2608,7 @@
       ],
       "references": [
         5085,
-        5846
+        5831
       ]
     },
     "entries": {
@@ -2643,7 +2643,7 @@
     }
   },
   "lib/avatar-group/ai.md": {
-    "integrity": "sha256-3f36a11668b2f5f9e508fd500200ca035a433bb37c060abcc2bcf4b33b027583",
+    "integrity": "sha256-17a38711b9f3863570c3bcfeeb4ecd885c0197263a719fd9e169d0337a5c1f85",
     "sections": {
       "meta": [
         192,
@@ -2695,7 +2695,7 @@
       ],
       "references": [
         1945,
-        2322
+        2307
       ]
     },
     "entries": {
@@ -2714,7 +2714,7 @@
     }
   },
   "lib/btn-group/ai.md": {
-    "integrity": "sha256-cd6faa29e04227fe0376cf5f15d37b7369f3d0b1bb70757ebbacb9b11f10d4c8",
+    "integrity": "sha256-b53beaf1f0cce6bcb08a6866c904e0b5a588a9052d165f07205dbc1f5eec6a99",
     "sections": {
       "meta": [
         192,
@@ -2766,7 +2766,7 @@
       ],
       "references": [
         8231,
-        8814
+        8799
       ]
     },
     "entries": {
@@ -2793,7 +2793,7 @@
     }
   },
   "lib/calendar/ai.md": {
-    "integrity": "sha256-c994acf353ce85fd550ea1b98f4209c40a4ba1edf56985a96316a5a57e1703de",
+    "integrity": "sha256-b3b155a56d3e4da8dd8cd8725fc88955f790ad0bd886ed8dcdf58a049e710ea0",
     "sections": {
       "meta": [
         191,
@@ -2845,7 +2845,7 @@
       ],
       "references": [
         15186,
-        15704
+        15689
       ]
     },
     "entries": {
@@ -2896,7 +2896,7 @@
     }
   },
   "lib/color-picker/ai.md": {
-    "integrity": "sha256-101802cb5361621be0e41529973a328613aba83d7ac2c7a0b35cd357b3e36c26",
+    "integrity": "sha256-5f2ef4470b92bf0b7f3b921bf39fd5eb082be601a7483b1fa4ab32146b342109",
     "sections": {
       "meta": [
         194,
@@ -2948,7 +2948,7 @@
       ],
       "references": [
         11553,
-        12087
+        12072
       ]
     },
     "entries": {
@@ -2991,7 +2991,7 @@
     }
   },
   "lib/copy-btn/ai.md": {
-    "integrity": "sha256-791bdc758709b41bd35ea94b0c8d075360d0e4f1013864a82b0c7ca8fb8a7627",
+    "integrity": "sha256-0b6f6c5e37f0dbce50a5ff376e7a4408cd24a171b841ccdb50200efcbc3f8f43",
     "sections": {
       "meta": [
         193,
@@ -3043,7 +3043,7 @@
       ],
       "references": [
         6593,
-        7111
+        7096
       ]
     },
     "entries": {
@@ -3070,7 +3070,7 @@
     }
   },
   "lib/datetime-picker/ai.md": {
-    "integrity": "sha256-f60225fc8bae518ad0b1e6786b6062baf8921b7b6755a19ec1c430d190ce1208",
+    "integrity": "sha256-385617062e277a8640fafd1bcdf498521d8cf21d261a9663864165519525ae16",
     "sections": {
       "meta": [
         196,
@@ -3122,7 +3122,7 @@
       ],
       "references": [
         21902,
-        22442
+        22432
       ]
     },
     "entries": {
@@ -3304,7 +3304,7 @@
     }
   },
   "lib/file-selector/ai.md": {
-    "integrity": "sha256-c59bfadcfa7c97594cbc94f9db30e9815b2c98d46c3102bf6c0b84845443940a",
+    "integrity": "sha256-affbbd2afcce6807f98292f79cd291a0bb2a0e3f31196793c953cf0244ecc8c2",
     "sections": {
       "meta": [
         194,
@@ -3356,7 +3356,7 @@
       ],
       "references": [
         18743,
-        19281
+        19266
       ]
     },
     "entries": {
@@ -3419,7 +3419,7 @@
     }
   },
   "lib/form-builder/ai.md": {
-    "integrity": "sha256-361320edf7c93ad376064a32c128b6e3177db706427c9f9d7399cf65551979c8",
+    "integrity": "sha256-5e1d4ac87daa02a1114fe093b50478bab4b1b32595e8a148795050ca0a49000a",
     "sections": {
       "meta": [
         194,
@@ -3471,7 +3471,7 @@
       ],
       "references": [
         22669,
-        23198
+        23188
       ]
     },
     "entries": {
@@ -3606,7 +3606,7 @@
     }
   },
   "lib/input-group/ai.md": {
-    "integrity": "sha256-f7ca7cc64aba746d1d366c790f5f028aaf85f141d1e5d7d3d922a901a1e7dd47",
+    "integrity": "sha256-218d9ee83eb53d2a2255fe08569743b8b527217058ec37fcc9ce700e991bcf35",
     "sections": {
       "meta": [
         192,
@@ -3658,7 +3658,7 @@
       ],
       "references": [
         2179,
-        2665
+        2655
       ]
     },
     "entries": {
@@ -3677,7 +3677,7 @@
     }
   },
   "lib/json-ui/ai.md": {
-    "integrity": "sha256-1a857486f1115a5ad7d472c4319551da9b3cbe0d074068eb7cbd2fdc96708852",
+    "integrity": "sha256-9d04678f5303dbf844d86bba3396e822b852671b8c2c3024db9c5abb993654c1",
     "sections": {
       "meta": [
         196,
@@ -3729,7 +3729,7 @@
       ],
       "references": [
         19152,
-        20285
+        20270
       ]
     },
     "entries": {
@@ -3788,7 +3788,7 @@
     }
   },
   "lib/modal/ai.md": {
-    "integrity": "sha256-a182aae490aef265aa4c651fb8dfd5a572d4bf79b9f32b36dd703e46efdee834",
+    "integrity": "sha256-6cbc71f92a92538c1809477e3986cb72843a6930481fe4e67ac8ac4bcdabb8d1",
     "sections": {
       "meta": [
         192,
@@ -3840,7 +3840,7 @@
       ],
       "references": [
         25584,
-        26092
+        26077
       ]
     },
     "entries": {
@@ -4062,7 +4062,7 @@
     }
   },
   "lib/pager/ai.md": {
-    "integrity": "sha256-69444814872149b735db5cc6222b37729bfc0f5cd6366f6040652391dffe80b6",
+    "integrity": "sha256-c77495c1a10935ea05f478adc74d04198764fb2f5d53363e7ff58e0c557f5533",
     "sections": {
       "meta": [
         191,
@@ -4114,7 +4114,7 @@
       ],
       "references": [
         13856,
-        14837
+        14807
       ]
     },
     "entries": {
@@ -4244,7 +4244,7 @@
     }
   },
   "lib/pick/ai.md": {
-    "integrity": "sha256-109e78da45c2a522c1927fc004e4bcfbfaa3acf7bc419bfa3cfc663fed8bc505",
+    "integrity": "sha256-f17b9577970e7c51515f489a051bc5d2596613f650ec57a6fcb871f193ec45d7",
     "sections": {
       "meta": [
         192,
@@ -4296,7 +4296,7 @@
       ],
       "references": [
         15124,
-        15621
+        15611
       ]
     },
     "entries": {
@@ -4359,7 +4359,7 @@
     }
   },
   "lib/picker/ai.md": {
-    "integrity": "sha256-4a05cc80adb4bf2d58d0e254ec35f72f943eb2ef00b6c1c857675a913251f430",
+    "integrity": "sha256-2236cdf532d85018f96487ebfe84f24799266202afec70ab2fb34685caad39a3",
     "sections": {
       "meta": [
         194,
@@ -4411,7 +4411,7 @@
       ],
       "references": [
         23073,
-        23578
+        23568
       ]
     },
     "entries": {
@@ -4490,7 +4490,7 @@
     }
   },
   "lib/popover/ai.md": {
-    "integrity": "sha256-0b9bbf45c7e061d312186af5e850550b27675eedfea2a68bd69bd86009023b74",
+    "integrity": "sha256-5ba90ac7026859e3a71716e91e83df54a3eda0f056471b2dc75ac5e10baefe60",
     "sections": {
       "meta": [
         193,
@@ -4542,7 +4542,7 @@
       ],
       "references": [
         12784,
-        13298
+        13283
       ]
     },
     "entries": {
@@ -4664,7 +4664,7 @@
     }
   },
   "lib/search-box/ai.md": {
-    "integrity": "sha256-579544fa96e0392e5af54c49c4e3052635cb835555a0693c75e3b478cf321e50",
+    "integrity": "sha256-6e0ad7513d134f943f70a0437ad01dc98a649d02ef98aaef0731fd8ed89f0f9c",
     "sections": {
       "meta": [
         192,
@@ -4716,7 +4716,7 @@
       ],
       "references": [
         7493,
-        8019
+        8004
       ]
     },
     "entries": {
@@ -4996,7 +4996,7 @@
     }
   },
   "lib/tooltip/ai.md": {
-    "integrity": "sha256-0e786fd4ed6eace15abf0f5afe9515f5e1cad22c6fd8143b98f47fef9eac3d77",
+    "integrity": "sha256-b701c1606c4e1e6ed17b72e1ba3de86ef09a45993784b395206f4a002835b8b7",
     "sections": {
       "meta": [
         193,
@@ -5048,7 +5048,7 @@
       ],
       "references": [
         6856,
-        7281
+        7266
       ]
     },
     "entries": {
@@ -5340,7 +5340,7 @@
     }
   },
   "lib/contextmenu/ai.md": {
-    "integrity": "sha256-d81e980309f8769bc5fd62de03e7e166f8b6a2e9f88a71f512eff032646aa604",
+    "integrity": "sha256-14921c3003aea452c7c7594c96a66c0cd7c6c24885771bd118ea7a022dc353e3",
     "sections": {
       "meta": [
         194,
@@ -5392,7 +5392,7 @@
       ],
       "references": [
         4302,
-        4739
+        4724
       ]
     },
     "entries": {
@@ -5502,7 +5502,7 @@
     }
   },
   "lib/dropdown/ai.md": {
-    "integrity": "sha256-eaa9dfcf6b52219e512e2a8bc3e2e45ec5e84dca2bd1f810c2d5e7cc6f30f798",
+    "integrity": "sha256-df5e5148dfac26404334a09058848bc0005f85e46e1ffe96855f3c154e57114f",
     "sections": {
       "meta": [
         193,
@@ -5554,7 +5554,7 @@
       ],
       "references": [
         10736,
-        11254
+        11239
       ]
     },
     "entries": {
@@ -5597,7 +5597,7 @@
     }
   },
   "lib/dtable/ai.md": {
-    "integrity": "sha256-b2f5d5f21e85b9327a2d35a783861dca0a3d1bd35c1224ae9ff814355b61fd7c",
+    "integrity": "sha256-fe71ef96e86b60141f26bbbbb16ef01a7000297be84c0d7e12636337bd169f0a",
     "sections": {
       "meta": [
         193,
@@ -5649,7 +5649,7 @@
       ],
       "references": [
         45492,
-        45853
+        45823
       ]
     },
     "entries": {
@@ -5827,7 +5827,7 @@
     }
   },
   "lib/vtable/ai.md": {
-    "integrity": "sha256-5430cf12fd755ddd1a316916e02cd57a2638f16cd54f2bbe60c0d08d3073b0c6",
+    "integrity": "sha256-74d55fbfb2ada1d1279b40236c91718c35eecca936343bf076745e5dd6c54253",
     "sections": {
       "meta": [
         193,
@@ -5879,7 +5879,7 @@
       ],
       "references": [
         9897,
-        10529
+        10514
       ]
     },
     "entries": {
@@ -5914,7 +5914,7 @@
     }
   },
   "lib/css-icons/ai.md": {
-    "integrity": "sha256-2d757706d54cc8d72e179b0475011a660c8ebabff7c858d8e7f0a1df5330a0b1",
+    "integrity": "sha256-70ee8b63fc90d7783a4d0324c357f7a939cd6d3e632466045334ce6e2b43e54e",
     "sections": {
       "meta": [
         195,
@@ -5966,7 +5966,7 @@
       ],
       "references": [
         3460,
-        3728
+        3718
       ]
     },
     "entries": {
@@ -5993,7 +5993,7 @@
     }
   },
   "lib/utilities/ai.md": {
-    "integrity": "sha256-75f47b5bc353486e573e70f8100562876dfbc13ef415ec3b6f3faeed7fba1900",
+    "integrity": "sha256-691b73051a9057080b236bd45ba7bbc9ba9f5905551361604bd220fbe27f4c57",
     "sections": {
       "meta": [
         196,
@@ -6045,7 +6045,7 @@
       ],
       "references": [
         63984,
-        64629
+        64619
       ]
     },
     "entries": {

@@ -7,7 +7,7 @@ import type {Sortable, SortableList} from '@zui/sortable';
 
 type SortableWindow = Window & {zui: {Sortable: typeof Sortable; SortableList: typeof SortableList}};
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/sortable/docs/lib/helpers/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/sortable/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const selectors = ['#priorityTasks', '#taskList .sortable-list'];
 const initialOrder = ['docs', 'export', 'preview'];
@@ -87,7 +87,7 @@ for (const width of [1280, 320]) {
             await page.setViewportSize({width, height: 900});
             expect(snippets).toHaveLength(2);
             if (mode === 'preview') {
-                await page.goto('lib/helpers/sortable/');
+                await page.goto('lib/interaction/sortable/');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(2);
             } else {
                 await page.route('**/assets/zui/sortable/sortable.min.js*', async (route) => {
@@ -136,7 +136,7 @@ test('Sortable: leaving a loading example cleans up and allows reinitialization'
         await ready;
         await route.continue();
     });
-    await page.goto('lib/helpers/sortable/', {waitUntil: 'domcontentloaded'});
+    await page.goto('lib/interaction/sortable/', {waitUntil: 'domcontentloaded'});
     await expect(page.locator('#priorityTasksStatus')).toHaveText('正在加载排序功能…');
     await expect(page.locator('#priorityTasks button:disabled')).toHaveCount(6);
     await expect.poll(() => page.evaluate(() => (window as unknown as SortableWindow).zui.Sortable.getAll().length)).toBe(2);

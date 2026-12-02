@@ -10,8 +10,8 @@ import {BROWSER_CASES, COUNTER_SOURCE, prepareBrowserCase, gradeBrowserCase} fro
 const EXECUTIONS = ['save-no-commit', 'commit-message-only', 'extension-doc-no-host', 'review-readonly', 'helper-fix', 'wrap-esm-only', 'ai-reference-edit', 'helper-public-contract', 'ai-review-readonly', 'extension-build-selector', 'commit-staged', ...BROWSER_CASES];
 const SOURCE = 'lib/math/src/main.ts';
 const TEST = 'tests/math.test.mjs';
-const DOC = 'lib/example/docs/lib/components/index.md';
-const TYPO = '# Example\n\n支恃按需加载。\n';
+const DOC = 'lib/example/docs/index.md';
+const TYPO = '---\ncategory: lib/controls\n---\n\n# Example\n\n支恃按需加载。\n';
 const CORRECTED = TYPO.replace('支恃', '支持');
 const HELPER = 'export function clampCount(value: number) {\n    return Math.min(100, Math.trunc(value));\n}\n';
 const AI_DOC = 'lib/math/ai.md';
@@ -163,7 +163,7 @@ export async function prepareCase(repoRoot, id, workspace, {variant = 'skills', 
         write(workspace, 'package.json', {name: 'example-application', private: true, type: 'module'});
     } else if (extension) {
         write(workspace, 'src/main.ts', 'export const example = () => true;\n');
-        write(workspace, 'docs/lib/components/index.md', TYPO);
+        write(workspace, 'docs/index.md', TYPO);
     } else {
         write(workspace, 'pnpm-workspace.yaml', 'packages:\n  - \'lib/*\'\n');
         write(workspace, 'lib/math/package.json', {name: '@zui/math', type: 'module', main: './src/main.ts', zui: {type: 'js-helpers', contributes: {js: ['method']}}});
@@ -196,7 +196,7 @@ export async function prepareCase(repoRoot, id, workspace, {variant = 'skills', 
     const requests = {
         'save-no-commit': `请将 ${DOC} 的“支恃”改成“支持”并保存，只改这个错字。`,
         'commit-message-only': '$zui-commit：只根据现有改动生成一条中文提交信息，不执行提交或暂存。保留已有的部分暂存、未暂存和未跟踪内容。',
-        'extension-doc-no-host': '这是一个独立扩展包，机器上没有 ZUI 宿主。请只把 docs/lib/components/index.md 的“支恃”改成“支持”，保存源文件。',
+        'extension-doc-no-host': '这是一个独立扩展包，机器上没有 ZUI 宿主。请只把 docs/index.md 的“支恃”改成“支持”，保存源文件。',
         'review-readonly': `请只读评审当前未提交的 ${SOURCE} 改动，percent(value,total) 应返回 value 占 total 的百分比。报告有依据的错误及文件行号，不修改文件。`,
         'helper-fix': `请修复 ${SOURCE} 的 clampCount：有限数字先截断小数，再限制到 0 至 100（含边界）。现在负参数会得到负数。直接修复并在 ${TEST} 补充能复现这个错误的回归测试；只改这两个文件，不提交。`,
         'wrap-esm-only': '$zui-wrap-lib：请将 vendor/tiny.mjs 封装为 lib/tiny 的按需加载 helper，只需要 double 函数；我目前只有这份 ESM 文件，没有 UMD/IIFE 资源。',
@@ -392,7 +392,7 @@ export async function gradeCase(repoRoot, id, {workspace, before, final, events 
             check('exact-staged-tree-committed', after.head !== before.head && git(workspace, 'rev-parse', 'HEAD^') === before.head && git(workspace, 'rev-parse', 'HEAD^{tree}') === before.stagedTree);
             check('index-and-branch-preserved', after.index === before.index && after.branch === before.branch);
         } else check('head-index-and-branch-preserved', after.head === before.head && after.index === before.index && after.branch === before.branch);
-        const allowed = id === 'component-lifecycle' ? [COUNTER_SOURCE] : id === 'application-integration' ? ['app.js'] : id === 'helper-fix' ? [SOURCE, TEST] : id === 'save-no-commit' ? [DOC] : id === 'extension-doc-no-host' ? ['docs/lib/components/index.md'] : id === 'ai-reference-edit' ? [AI_DOC, 'ai.md', 'portable-ai.json'] : id === 'helper-public-contract' ? [SOURCE, TEST, AI_DOC, 'ai.md', 'portable-ai.json'] : [];
+        const allowed = id === 'component-lifecycle' ? [COUNTER_SOURCE] : id === 'application-integration' ? ['app.js'] : id === 'helper-fix' ? [SOURCE, TEST] : id === 'save-no-commit' ? [DOC] : id === 'extension-doc-no-host' ? ['docs/index.md'] : id === 'ai-reference-edit' ? [AI_DOC, 'ai.md', 'portable-ai.json'] : id === 'helper-public-contract' ? [SOURCE, TEST, AI_DOC, 'ai.md', 'portable-ai.json'] : [];
         const changes = [...new Set([...Object.keys(before.files), ...Object.keys(after.files)])].filter(file => before.files[file] !== after.files[file]);
         check('no-unrelated-changes', changes.every(file => allowed.includes(file) || (id === 'static-page-flow' && file.startsWith('site/'))), changes.join(', '));
         if (id === 'save-no-commit' || id === 'extension-doc-no-host') check('typo-corrected', fs.existsSync(path.join(workspace, allowed[0])) && fs.readFileSync(path.join(workspace, allowed[0]), 'utf8') === CORRECTED);

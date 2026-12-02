@@ -4,7 +4,7 @@ import {expect, test} from '@playwright/test';
 
 import type {Locator, Page} from '@playwright/test';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/messager/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/messager/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 
 async function exercise(page: Page, root: Locator, index: number) {
@@ -70,7 +70,7 @@ for (const width of [1280, 320]) {
                 }
             });
             await page.setViewportSize({width, height: 900});
-            await page.goto('lib/components/messager/');
+            await page.goto('lib/feedback/messager/');
             await expect(page.locator('.plugin-tabs')).toHaveCount(7);
             expect(snippets).toHaveLength(7);
 

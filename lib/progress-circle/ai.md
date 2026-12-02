@@ -125,6 +125,6 @@ render(<ProgressCircle percent={68} size={48} text="68%" />, host);
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [源码 src/main-react.ts](src/main-react.ts)
 - [源码 src/types/index.ts](src/types/index.ts)

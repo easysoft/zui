@@ -7,7 +7,7 @@ import type {Card, CardList} from '@zui/cards';
 
 type CardsWindow = Window & {zui: {Card: typeof Card; CardList: typeof CardList}};
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/cards/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/cards/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const ids = ['projectCardStructure', 'projectCard', 'projectActionCard', 'releaseChecklistCard', 'projectCardSelection', 'projectCards'];
 const instanceIds = ['projectCard', 'projectActionCard', 'releaseChecklistCard', 'selectedProjectCard', 'projectCards'];
@@ -138,7 +138,7 @@ for (const width of [1280, 320]) {
             expect(snippets).toHaveLength(ids.length);
             if (mode === 'preview') {
                 await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-                await page.goto('lib/components/cards/');
+                await page.goto('lib/data/cards/');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(ids.length);
             }
 

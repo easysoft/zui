@@ -225,7 +225,7 @@ const table = new VTable('#projects', {
 ## references
 
 - [包元数据](package.json)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [原生入口](src/vanilla/index.ts)
 - [Preact 实现](src/component/vtable.tsx)
 - [完整公共类型](src/types.ts)

@@ -7,7 +7,7 @@ import type {FormBuilder} from '@zui/form-builder';
 
 type FormBuilderWindow = Window & {zui: {FormBuilder: typeof FormBuilder}};
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/form-builder/docs/lib/forms/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/form-builder/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const ids = ['formBuilderBasic', 'formBuilderWidgets', 'formBuilderLayout', 'formBuilderLinkage', 'formBuilderValidation', 'formBuilderSubmit'];
 const initialData = [

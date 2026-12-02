@@ -1784,7 +1784,7 @@ finishLoading(); // 实际项目在请求完成或失败并完成错误展示后
 
 - [公共样式入口](src/main.ts)
 - [全局默认变量](src/vars.css)
-- [正式工具类文档](docs/utilities/)
+- [正式工具类文档](docs/)
 - [公开工具类使用规范](../../.agents/skills/zui-standards/references/utilities.md)
 - [主题字号](../../config/tailwind-theme/font-size.cjs)
 - [主题层叠顺序](../../config/tailwind-theme/z-index.cjs)

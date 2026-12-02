@@ -109,7 +109,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('home feature links work under the deployment base and keep one keyboard stop per card', async ({page, baseURL}) => {
-    const routes = ['utilities/', 'lib/components/', 'lib/components/dtable/', 'guide/config/theme.html', 'guide/customize/build.html'];
+    const routes = ['utilities/', 'lib/components/', 'lib/data/dtable/', 'guide/config/theme.html', 'guide/customize/build.html'];
     await page.goto('./');
     const cards = page.locator('.home-feature');
     for (let index = 0; index < routes.length; index++) {

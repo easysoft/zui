@@ -311,6 +311,6 @@ scrollPos 存在时为受控：scroll/scrollOffset 只发 onScroll(newPos,type)�
 - [包元信息](package.json)
 - [主入口](src/main.ts)
 - [Preact 入口](src/main-react.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](../../.agents/skills/zui-standards/references/consumption.md)

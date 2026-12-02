@@ -800,6 +800,6 @@ Ajax 模式会请求 url，`executeScript` 默认为 true，控制返回脚本�
 - [包元信息](<https://github.com/easysoft/zui/blob/main/lib/modal/package.json>)
 - [主入口](<https://github.com/easysoft/zui/blob/main/lib/modal/src/main.ts>)
 - [Preact 入口](<https://github.com/easysoft/zui/blob/main/lib/modal/src/main-react.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/modal/docs/lib/components/trigger.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/modal/docs/trigger.md>)
 - [组件生命周期](../core/ai.md#vanilla-component)
 - [工作区与发布消费边界](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/consumption.md>)

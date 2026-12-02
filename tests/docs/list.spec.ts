@@ -7,7 +7,7 @@ import type {List, NestedList} from '@zui/list';
 
 type ListWindow = Window & {zui: {List: typeof List; NestedList: typeof NestedList}};
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/list/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/list/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const ids = ['documentList', 'largeDocumentList', 'autoDocumentList', 'checkableDocuments', 'nestedDocuments'];
 const initialCounts = [3, 3, 20, 2, 2];
@@ -113,7 +113,7 @@ for (const width of [1280, 320]) {
             expect(snippets).toHaveLength(ids.length);
             if (mode === 'preview') {
                 await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-                await page.goto('lib/components/list/');
+                await page.goto('lib/data/list/');
                 await expect(page.locator('.plugin-tabs')).toHaveCount(ids.length);
             }
 

@@ -175,7 +175,7 @@ JS 根为 `.details.collapsible`；部件 `.collapsible-header`、`.collapsible-
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/collapsible/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/collapsible/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/collapsible/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/collapsible/docs/index.md>)
 - [源码 src/main-react.ts](<https://github.com/easysoft/zui/blob/main/lib/collapsible/src/main-react.ts>)
 - [源码 src/main-css.ts](<https://github.com/easysoft/zui/blob/main/lib/collapsible/src/main-css.ts>)
 - [源码 src/types/index.ts](<https://github.com/easysoft/zui/blob/main/lib/collapsible/src/types/index.ts>)

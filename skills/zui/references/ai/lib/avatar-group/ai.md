@@ -99,5 +99,5 @@ browser（已加载本库 CSS）：
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/avatar-group/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/avatar-group/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/avatar-group/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/avatar-group/docs/index.md>)
 - [源码 src/vars.css](<https://github.com/easysoft/zui/blob/main/lib/avatar-group/src/vars.css>)

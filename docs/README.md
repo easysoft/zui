@@ -12,41 +12,25 @@
 
 子路径部署、诊断文件与上线复测方式见 [CI 维护说明](../.github/CI.md#官网示例门禁)。
 
-## 文档网站目录结构
-
-文档网站目录结构分为两级，第一级为网站顶部导航，第二级为左侧垂直导航分组。
-
-* 指引 `guide`
-  * 开始 `start`：指引用户快速在项目中使用 ZUI 3
-  * 设计理念 `concepts`：ZUI 3 的设计理念介绍
-  * 配置 `config`：介绍 ZUI 3 可供配置的内容，指引用户如何对项目进行配置
-  * 定制 `customize`：介绍组件库扩展机制，指引开发者进行定制
-  * 贡献 `contributes`：指引开发者参与贡献
-  * 关于 `about`：关于此项目的其他信息
-* CSS 工具类 `utilities`
-  * 外观 `style`
-  * 背景 `backgrounds`
-  * 边框 `borders`
-  * 布局 `layout`
-  * Flex `flex`
-  * 间距 `spacing`
-  * 尺寸 `sizing`
-  * 排版 `typography`
-  * 效果 `effects`
-  * 交互 `interactivity`
-* 组件 `lib`
-  * 布局 `layout`
-  * 内容 `content`
-  * 图标 `icons`
-  * 表单 `forms`
-  * 组件 `components`
-  * JS 工具方法 `helpers`
-* 主题 `themes`
-  * 官方主题 `official`
-  * 社区主题 `community`
-  * 主题制作 `create`
-
 ## 组件库文档
+
+每个库的官网页面直接放在 `lib/<name>/docs/` 下。例如 `lib/alert/docs/index.md` 的开头为：
+
+```md
+---
+category: lib/feedback
+---
+
+# 消息框
+```
+
+`category` 必填，格式为 `<栏目>/<分组>`。官网按该分类生成侧栏和网址。上例出现在「组件 → 反馈与浮层」，网址为 `/lib/feedback/alert/`。普通页面保留文件名，如 `lib/dtable/docs/plugins.md` 使用 `lib/data` 时生成 `/lib/data/dtable/plugins.html`。扩展网址包含完整库名，例如 `/lib/data/@zentao/kanban/`。修改分类时一并更新指向该页的链接。
+
+迁移旧格式时，将页面从原分类目录移到库的 `docs/` 根目录，再按官网实际分组填写 `category`。例如 Alert 原来位于 `docs/lib/components/index.md`，迁移后使用上面的路径和分类。发布时只生成新网址。
+
+标题取正文的第一个一级标题。侧栏需要不同名称时可在 Frontmatter 中添加 `sidebarTitle`。一个库的各页可分别选择分类，例如框架接入页使用 `guide/integration`，工具页使用 `guide/helpers`。页面相对导入的 JS、TS 示例模块与 Markdown 同目录；独立开发资料放在库的 `dev/` 下。
+
+[分类表](../scripts/docs/categories.ts)列出合法标识、中文名称及展示顺序。站点级页面继续放在 `docs/docs/` 对应栏目目录下。
 
 ### 组件封面 HTML
 
@@ -58,22 +42,4 @@
 
 ```md
 <!--@include: @/public/assets/button/preview.html-->
-```
-
-### 文档目录
-
-组件文档通常在组件开发目录的 `docs` 目录下，每个文档必须属于文档目录中的一个，需要将目录结构与文档的目录名称保持一致。
-
-例如在输入组组件（`input-group`）中为用户文档网站上的**组件（`lib`）/表单（`forms`）**上添加文档的目录结构为：
-
-```
-/lib/input-group/docs/lib/forms/index.md
-```
-
-同一个组件可以包含多个文档页面，这些页面可以属于同一个目录也可以属于不同的目录。
-
-上面的文档在页面中的实际引用地址为：
-
-```
-/lib/forms/input-group/
 ```

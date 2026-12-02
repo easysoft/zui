@@ -78,3 +78,22 @@ test('docs preparation preserves all old public files when prebuild fails', asyn
     expect(await snapshot()).toEqual(before);
     expect(await fs.readdir(Path.join(fixture, 'build'))).toEqual(['sentinel.txt']);
 });
+
+test('invalid page metadata leaves the previous prepared page and library manifests together', async () => {
+    await fs.outputFile(Path.join(fixture, 'docs/docs/index.md'), '# Fixture');
+    const page = Path.join(fixture, 'lib/fixture/docs/index.md');
+    await fs.outputFile(page, '---\ncategory: lib/forms\n---\n# Before');
+    await prepare('--copy', '--build=no', '--lib', 'fixture');
+    const manifest = Path.join(fixture, 'docs/_/doc-pages.json');
+    const before = await fs.readFile(manifest, 'utf8');
+    const libraryManifest = Path.join(publicDir, 'zui-libs.json');
+    const previousLibs = await fs.readFile(libraryManifest, 'utf8');
+    const pkgPath = Path.join(fixture, 'lib/fixture/package.json');
+    const pkg = await fs.readJSON(pkgPath);
+    await fs.writeJSON(pkgPath, {...pkg, description: 'new selection metadata'});
+    await fs.writeFile(page, '# Missing category');
+    await expect(prepare('--copy', '--build=no', '--lib', 'fixture')).rejects.toThrow('missing category');
+    expect(await fs.readFile(libraryManifest, 'utf8')).toBe(previousLibs);
+    expect(await fs.readFile(manifest, 'utf8')).toBe(before);
+    expect(await fs.readFile(Path.join(fixture, 'docs/_/lib/forms/fixture/index.md'), 'utf8')).toContain('# Before');
+});

@@ -3,7 +3,7 @@ import Path from 'node:path';
 import {expect, test} from '@playwright/test';
 import type {JsonUI} from '@zui/json-ui';
 
-const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/json-ui/docs/lib/components/index.md'), 'utf8');
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/json-ui/docs/index.md'), 'utf8');
 const snippet = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]).find(code => code.includes('jsonUIStateExample'))!;
 
 for (const width of [1280, 360]) {
@@ -16,7 +16,7 @@ for (const width of [1280, 360]) {
             });
             await page.setViewportSize({width, height: 900});
             if (mode === 'preview') {
-                await page.goto('lib/components/json-ui/');
+                await page.goto('guide/customize/json-ui/');
                 await expect(page.getByRole('heading', {name: /^JSON UI/, level: 1})).toBeVisible();
             } else {
                 expect(snippet).toBeTruthy();

@@ -46,6 +46,7 @@ async function preparedFixture() {
     const lib = createLibFromPackageJson(pkg, {path: libPath, packageJsonPath: Path.join(libPath, 'package.json')});
     await fs.outputFile(Path.join(root, 'docs/docs/index.md'), '# Fixture');
     await fs.outputFile(Path.join(root, 'docs/_/index.md'), '# Fixture');
+    await fs.outputJSON(Path.join(root, 'docs/_/doc-pages.json'), []);
     await fs.outputFile(Path.join(root, 'favicon.svg'), '<svg/>');
     await fs.outputJSON(Path.join(root, 'docs/_/public/zui-libs.json'), [lib]);
     for (const file of ['zui-libs.js', 'zui/zui.js', 'zui/zui.css']) {
@@ -132,4 +133,14 @@ test('tool failure retains its exit code and releases the docs lease', async () 
     await expect(execFileAsync(process.execPath, ['--import', tsx, script, 'dev-fast'], {cwd: root, env: environment({DOCS_TEST_EXIT: '23'})})).rejects.toMatchObject({code: 23});
     const release = await acquireDocsLease(root);
     await release();
+});
+
+test('dev-fast serves the prepared snapshot without requiring its original sources', async () => {
+    const {libPath} = await preparedFixture();
+    await fs.remove(libPath);
+    await fs.remove(Path.join(root, 'docs/docs'));
+    await run('dev-fast');
+    expect((await fs.readJSON(Path.join(root, 'tool.json'))).args[0]).toBe('dev');
+    await fs.remove(Path.join(root, 'docs/_/doc-pages.json'));
+    await expect(run('dev-fast')).rejects.toThrow('Run pnpm docs:prepare --copy');
 });

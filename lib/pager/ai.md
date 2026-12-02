@@ -336,4 +336,4 @@ goto 不自动进入页码按钮的内部更新路径；回调返回 false 阻�
 - [包入口](package.json)、[原生入口](src/vanilla/index.ts)、[Preact 入口](src/main-react.ts)
 - [Pager 实现](src/component/pager.tsx)、[子组件导出](src/component/index.ts)、[公开类型](src/types/index.ts)
 - [Web Component 定义](src/web-component/pager.ts)、[分页计算](src/helpers/update-pager-info.ts)
-- [样式](src/style/pager.css)、[正式 JS 文档](docs/lib/components/js.md)、[静态文档](docs/lib/components/index.md)
+- [样式](src/style/pager.css)、[正式 JS 文档](docs/js.md)、[静态文档](docs/index.md)

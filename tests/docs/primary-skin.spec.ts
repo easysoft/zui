@@ -9,7 +9,7 @@ async function expectStandardPrimary(element: Locator) {
 }
 
 test('solid skins fall back to legacy theme foregrounds when on-color tokens are absent', async ({page}) => {
-    await page.goto('lib/components/button/');
+    await page.goto('lib/controls/button/');
     await page.evaluate(() => {
         const tokens = ['primary', 'secondary', 'success', 'warning', 'danger', 'important', 'special',
             ...[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(shade => `gray-${shade}`)];
@@ -30,7 +30,7 @@ for (const mode of ['light', 'dark'] as const) {
         test(`primary skins keep the standard appearance in ${mode} at ${width}px`, async ({page}) => {
             await page.setViewportSize({width, height: 900});
             await page.emulateMedia({colorScheme: mode, reducedMotion: 'reduce'});
-            await page.goto('lib/components/button/');
+            await page.goto('lib/controls/button/');
             const referenceFont = await page.getByRole('button', {name: '发布文章', exact: true}).evaluate(button => getComputedStyle(button).font);
             await page.goto('./');
             const message = page.locator('.home-demo-result > .btn.primary');

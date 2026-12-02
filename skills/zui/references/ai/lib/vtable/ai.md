@@ -229,7 +229,7 @@ const table = new VTable('#projects', {
 ## references
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/vtable/package.json>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/vtable/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/vtable/docs/index.md>)
 - [原生入口](<https://github.com/easysoft/zui/blob/main/lib/vtable/src/vanilla/index.ts>)
 - [Preact 实现](<https://github.com/easysoft/zui/blob/main/lib/vtable/src/component/vtable.tsx>)
 - [完整公共类型](<https://github.com/easysoft/zui/blob/main/lib/vtable/src/types.ts>)

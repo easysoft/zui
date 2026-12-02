@@ -104,7 +104,7 @@ async function checkTableTabs(page: Page, examples: [string, string?][]) {
 }
 
 test('F04: DTable and plugin examples release instances on tab and page changes', async ({page}) => {
-    await page.goto('lib/components/dtable/');
+    await page.goto('lib/data/dtable/');
     for (let visit = 0; visit < 2; visit++) {
         const basic = page.locator('#dtable-basic');
         await basic.scrollIntoViewIfNeeded();
@@ -233,12 +233,12 @@ async function expectDashboardExampleLayout(page: Page) {
 for (const width of [1280, 390]) {
     test(`F06: Dashboard preview and copied HTML preserve multi-column, text and full-panel layouts at ${width}px`, async ({page, baseURL}) => {
         await page.setViewportSize({width, height: 900});
-        await page.goto('lib/components/dashboard/');
+        await page.goto('lib/interaction/dashboard/');
         await expectDashboardExampleLayout(page);
         await page.getByRole('tab', {name: 'HTML', exact: true}).click();
         const snippet = page.locator('.language-html').first();
         const code = await snippet.locator('pre code').innerText();
-        const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/dashboard/docs/lib/components/index.md'), 'utf8');
+        const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/dashboard/docs/index.md'), 'utf8');
         expect(code.trim(), 'The published copyable code must match its source').toBe(source.match(/```html\n([\s\S]*?)\n```/)?.[1].trim());
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await snippet.locator('button.copy').click();

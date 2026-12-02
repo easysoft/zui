@@ -254,5 +254,5 @@ panel.dispose(); // 在所属页面或组件销毁时调用
 - [EventEmitter](src/event-emitter.ts)
 - [EventBus、nativeEvents 与公共类型](src/event-bus.ts)
 - [EventHub](src/event-hub.ts)
-- [正式文档](docs/lib/helpers/index.md)
+- [正式文档](docs/index.md)
 - [现有单元测试](../../tests/unit/event-bus.test.ts)

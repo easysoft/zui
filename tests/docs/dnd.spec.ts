@@ -54,7 +54,7 @@ async function exercise(page: Page, name: DndName) {
 
 for (const name of Object.keys(examples) as DndName[]) {
     test(`${name} rebinds all demos after a tab switch and releases them on navigation`, async ({page}) => {
-        await page.goto(`lib/components/dnd/${name.toLowerCase()}.html`);
+        await page.goto(`lib/interaction/dnd/${name.toLowerCase()}.html`);
         for (const [index, selector] of examples[name].entries()) {
             await page.waitForFunction(({name, selector}) => !!(window as unknown as DndWindow).zui?.[name].get(selector), {name, selector});
             const previous = await page.evaluateHandle(({name, selector}) => (window as unknown as DndWindow).zui[name].get(selector)!, {name, selector});

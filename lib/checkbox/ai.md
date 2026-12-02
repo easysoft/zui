@@ -217,7 +217,7 @@ checkbox-primary/radio-primary 的同节点 checked/focus/disabled 提供视觉�
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/forms/index.md)
+- [正式文档](docs/index.md)
 - [源码 src/main-react.ts](src/main-react.ts)
 - [源码 src/types/index.ts](src/types/index.ts)
 - [源码 src/style/index.ts](src/style/index.ts)

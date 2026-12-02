@@ -866,7 +866,7 @@ stopScrollToMouse(): void;
 ### 共同前提及模块导出边界
 
 - 本组八个插件都有源码、调用工厂 `definePlugin()` 注册的插件名和实际功能，**但没有由 `src/plugins/index.ts` 汇出**，因此不能把它们写成现有 `@zui/dtable` 顶层公开导出或默认内置插件。消费方当前要显式导入相应深层模块，并将工厂/插件配置加入 `plugins`；导入的模块会注册名称，之后可按名称引用。`dev.ts:24,33,132` 演示导入 `datagrid`、`contextmenu` 并显式使用。
-- 官方 `docs/lib/components/plugins.md:1483-1497` 将大多数本组插件列在“更多插件开发中”；应兼容已存在的源码接口和有效行为，不把文档“开发中”误判为完全没有功能，也不把源码缺陷写成完成的产品能力。
+- 官方 `docs/plugins.md:1483-1497` 将大多数本组插件列在“更多插件开发中”；应兼容已存在的源码接口和有效行为，不把文档“开发中”误判为完全没有功能，也不把源码缺陷写成完成的产品能力。
 - 每个深层模块都导出同名插件工厂：`editable`、`draft`、`history`、`datagrid`、`selectable`、`hotkey`、`contextmenu`、`store`；额外公开原始插件对象仅为 `datagridPlugin` 与 `hotkeyPlugin`。
 - 插件工厂支持 `factory()`/直接放入 `plugins`，或 `factory(options)` 覆盖该插件默认选项；`.plugin` 为原始定义。插件默认值最终仍会被用户 props 覆盖。
 - `when` 控制有效插件的事件、渲染和生命周期，但 DTable 构造时先为 **全部解析出来的插件** 注入 methods/data/state；默认选项及 `options` 转换也在 `when` 过滤之前执行。因此停用不是删除方法/状态，也不阻止初始化数据分配；例如 `store:false` 仍构造 Store，history 的方法仍可调用。
@@ -1241,11 +1241,11 @@ data.contextmenu: ContextMenu;
 | [Dashboard HTML 示例](../dashboard/public/block-6.html) 和 [调试页](../dashboard/dev.ts) | `new zui.DTable(selector, options)` 全局注册；固定列、`flex/minWidth`、sortType、复选、nestedToggle、action 列、样式/响应式、footPager、footer token | 必须提供全局/Vanilla 适配。该示例含历史 `'col-hover'` 插件名和 `null` 插件项；当前无 col-hover 实现，不能误当成新增插件需求；需维持对假值条目和未知插件的既定处理 |
 | [form-builder 包](../form-builder/package.json) | 只发现 `@zui/dtable` 依赖声明，没有实际源代码导入 | 不以未使用依赖推导运行时需求 |
 | [NPM 类型聚合器](../../scripts/build/npm-types.ts) | 根 `zui` 包重命名导出 `BlockProps as DTableBlockProps`、`CustomRenderResult as DTableCustomRenderResult`、`CustomRenderResultGenerator as DTableCustomRenderResultGenerator`、`CustomRenderResultList as DTableCustomRenderResultList` | 改名新组件后仍应维持旧类型别名入口；避免与 core / dashboard 同名类型冲突 |
-| [官网示例脚本](../dtable/docs/lib/components/index.js)、[插件示例脚本](../dtable/docs/lib/components/plugins.js) | 浏览器全局 DTable、按名称激活插件、初始化 option、多个样式变量和示例 DOM | 可整理为手工/浏览器验收夹具，但现有源码文档不是已运行通过的证明 |
+| [官网示例脚本](../dtable/docs/index.js)、[插件示例脚本](../dtable/docs/plugins.js) | 浏览器全局 DTable、按名称激活插件、初始化 option、多个样式变量和示例 DOM | 可整理为手工/浏览器验收夹具，但现有源码文档不是已运行通过的证明 |
 
 文档与源码差异需要显式处理：
 
-- [插件文档](../dtable/docs/lib/components/plugins.md) 的 `sortable.onSortEnd` 少了第五个 `orders` 参数；把 `onSort` 说成“拖动过程中”调用，但源码实际在释放时调用。
+- [插件文档](../dtable/docs/plugins.md) 的 `sortable.onSortEnd` 少了第五个 `orders` 参数；把 `onSort` 说成“拖动过程中”调用，但源码实际在释放时调用。
 - 同一文档把 `toolbar.footToolbar` 缩写成 `Partial<ToolbarOptions>`，源码是 `ToolbarSetting<[DTableWithToolbar]>`；文档展示 toolbar 用法却未告知该模块未被插件聚合入口导出。
 - `resize/contextmenu/hotkey/mousemove/selectable/filter/moveable/datagrid/draft/editable/history/autoscroll` 被文档列为“更多插件开发中”，但都有实际源码；VTable 范围不能把它们排除。`sort-col/custom-col` 甚至未在该列表中出现。
 - 复选文档部分段落使用 `isAllChecked()`，实际方法是 `isAllRowChecked()`；API 快照里 `canRowCheckable` 写成仅 boolean，源码还支持 `'disabled'`。保留实际实现名称，并对旧文档名选择显式兼容别名或纠正文档，不能误称原实现已经支持。

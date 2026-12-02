@@ -479,6 +479,6 @@ fetcher 必须是 URL 字符串，按 document.baseURI 解析；HTTP(S) GET，�
 - [文档状态与命令实现](src/document.ts)
 - [表达式实现](src/expression.ts)
 - [JSON 与路径约束](src/json.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [文档协议测试](../../tests/dom/json-ui-document.test.tsx)
 - [节点协议测试](../../tests/dom/json-ui.test.tsx)

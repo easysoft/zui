@@ -170,4 +170,4 @@ browser（已加载本库 CSS）：
 - [颜色配置](../../config/tailwind-theme/colors.cjs)
 - [深色配置](../../config/tailwind-theme/dark-colors.cjs)
 - [构建配置](../../scripts/build/css-config.cjs)
-- [主题说明](docs/guide/config/color.md)
+- [主题说明](docs/color.md)

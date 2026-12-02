@@ -152,7 +152,7 @@ progress-striped 放根，给直接子 progress-bar 增加 45 度条纹；active
 
 - [包元数据](<https://github.com/easysoft/zui/blob/main/lib/progress/package.json>)
 - [公开入口](<https://github.com/easysoft/zui/blob/main/lib/progress/src/main.ts>)
-- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/progress/docs/lib/components/index.md>)
+- [正式文档](<https://github.com/easysoft/zui/blob/main/lib/progress/docs/index.md>)
 - [源码 src/main-react.ts](<https://github.com/easysoft/zui/blob/main/lib/progress/src/main-react.ts>)
 - [源码 src/main-css.ts](<https://github.com/easysoft/zui/blob/main/lib/progress/src/main-css.ts>)
 - [源码 src/types/index.ts](<https://github.com/easysoft/zui/blob/main/lib/progress/src/types/index.ts>)

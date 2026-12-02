@@ -103,5 +103,5 @@ browser（已加载本库 CSS）：
 
 - [包元数据](package.json)
 - [公开入口](src/main.ts)
-- [正式文档](docs/lib/components/index.md)
+- [正式文档](docs/index.md)
 - [源码 src/vars.css](src/vars.css)

@@ -1788,7 +1788,7 @@ finishLoading(); // 实际项目在请求完成或失败并完成错误展示后
 
 - [公共样式入口](<https://github.com/easysoft/zui/blob/main/lib/utilities/src/main.ts>)
 - [全局默认变量](<https://github.com/easysoft/zui/blob/main/lib/utilities/src/vars.css>)
-- [正式工具类文档](<https://github.com/easysoft/zui/blob/main/lib/utilities/docs/utilities/>)
+- [正式工具类文档](<https://github.com/easysoft/zui/blob/main/lib/utilities/docs/>)
 - [公开工具类使用规范](<https://github.com/easysoft/zui/blob/main/.agents/skills/zui-standards/references/utilities.md>)
 - [主题字号](<https://github.com/easysoft/zui/blob/main/config/tailwind-theme/font-size.cjs>)
 - [主题层叠顺序](<https://github.com/easysoft/zui/blob/main/config/tailwind-theme/z-index.cjs>)

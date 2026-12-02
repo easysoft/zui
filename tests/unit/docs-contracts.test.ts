@@ -1,43 +1,9 @@
-import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync} from 'node:fs';
 import Path from 'node:path';
 import ts from 'typescript';
-import {afterAll, expect, test} from 'vitest';
-import {resolveDocSourcePath} from '../../scripts/docs/source-path';
-
-import type {LibInfo} from '../../scripts/libs/lib-info';
+import {expect, test} from 'vitest';
 
 const root = Path.resolve(import.meta.dirname, '../..');
-const fixture = mkdtempSync(Path.join(tmpdir(), 'zui-doc-source-'));
-afterAll(() => rmSync(fixture, {recursive: true, force: true}));
-
-function addSource(file: string) {
-    const target = Path.join(fixture, file);
-    mkdirSync(Path.dirname(target), {recursive: true});
-    writeFileSync(target, '# Example');
-}
-
-test('maps guides, library pages and nested pages to their source, hiding external sources', () => {
-    const libs = [
-        {zui: {name: 'tree', path: Path.join(fixture, 'lib/tree'), sourceType: 'build-in'}},
-        {zui: {name: 'core', path: Path.join(fixture, 'lib/core'), sourceType: 'build-in'}},
-        {zui: {name: '@demo/tree', path: Path.join(fixture, 'exts/tree'), sourceType: 'exts'}},
-    ] as LibInfo[];
-    for (const [page, source] of [
-        ['guide/about/changelog.md', 'CHANGELOG.md'],
-        ['guide/start/index.md', 'docs/docs/guide/start/index.md'],
-        ['lib/components/tree/index.md', 'lib/tree/docs/lib/components/index.md'],
-        ['lib/components/tree/nested/more.md', 'lib/tree/docs/lib/components/nested/more.md'],
-        ['guide/config/core/index.md', 'lib/core/docs/guide/config/index.md'],
-    ]) {
-        addSource(source);
-        expect(resolveDocSourcePath(page, libs, fixture)).toBe(source);
-    }
-    addSource('exts/tree/docs/lib/components/index.md');
-    expect(resolveDocSourcePath('lib/components/@demo/tree/index.md', libs, fixture)).toBeUndefined();
-    expect(resolveDocSourcePath('missing.md', libs, fixture)).toBeUndefined();
-    expect(resolveDocSourcePath('../../lib/tree/docs/lib/components/index.md', libs, fixture)).toBeUndefined();
-});
 
 function source(file: string) {
     const text = readFileSync(Path.join(root, file), 'utf8');
@@ -45,7 +11,7 @@ function source(file: string) {
 }
 
 function props(lib: string) {
-    const doc = readFileSync(Path.join(root, `lib/${lib}/docs/lib/components/index.md`), 'utf8');
+    const doc = readFileSync(Path.join(root, `lib/${lib}/docs/index.md`), 'utf8');
     const block = doc.match(/<Props>([\s\S]*?)<\/Props>/)![1].replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
     return new Map([...block.matchAll(/^(\w+)\??:\s*(.+?);/gm)].map(([, name, declaration]) => {
         const [type, defaultValue] = declaration.split(' = ');
