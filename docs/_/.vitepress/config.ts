@@ -101,7 +101,17 @@ export default defineConfig({
     @keydown.esc="if (isScreenOpen) { closeScreen(); $event.currentTarget.querySelector('[aria-controls=VPNavScreen]')?.focus() }"`,
                     ]],
                     'VPSidebar.vue': [['Sidebar Navigation', '侧边导航']],
-                    'VPSidebarItem.vue': [['aria-label="toggle section"', 'aria-label="展开或收起分组"']],
+                    'VPSidebarItem.vue': [
+                        ['<div\n      v-if="item.text"', `<component :is="textTag" v-if="item.text && collapsible && !isLink && hasChildren">
+      <button type="button" class="item" :aria-expanded="!collapsed" @click="toggle">
+        <span class="text" v-html="item.text" />
+        <span class="caret" aria-hidden="true"><span class="vpi-chevron-right caret-icon" /></span>
+      </button>
+    </component>
+    <div v-else-if="item.text"`],
+                        [':href="item.link"', `:href="item.link" :aria-current="isActiveLink ? 'page' : undefined"`],
+                        ['aria-label="toggle section"', 'aria-label="展开或收起分组"'],
+                    ],
                     'Layout.vue': [[
                         '<VPSidebar :open="isSidebarOpen">',
                         '<VPSidebar :open="isSidebarOpen" @focusout="isSidebarOpen && $event.relatedTarget && !$event.currentTarget.contains($event.relatedTarget) && closeSidebar()">',

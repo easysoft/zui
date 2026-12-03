@@ -31,6 +31,32 @@ test('search returns keyboard focus to the control or shortcut origin', async ({
     await expect(origin).toBeFocused();
 });
 
+test('sidebar groups have one keyboard stop, an announced state and one current page', async ({page}) => {
+    await page.goto('lib/controls/button/');
+    const sidebar = page.getByRole('navigation', {name: '侧边导航'});
+    const forms = sidebar.getByRole('button', {name: '表单与输入', exact: true});
+    const navigation = sidebar.getByRole('button', {name: '导航与菜单', exact: true});
+    const current = sidebar.locator('a[aria-current="page"]');
+    await expect(current).toHaveText('按钮');
+    await expect(forms).toHaveAttribute('aria-expanded', 'false');
+    await forms.focus();
+    await forms.press('Tab');
+    await expect(navigation).toBeFocused();
+    await navigation.press('Shift+Tab');
+    await expect(forms).toBeFocused();
+    await forms.press('Space');
+    await expect(forms).toHaveAttribute('aria-expanded', 'true');
+    await forms.press('Enter');
+    await expect(forms).toHaveAttribute('aria-expanded', 'false');
+    await forms.press('Enter');
+    await forms.press('Tab');
+    await expect(sidebar.locator('section').filter({has: page.getByRole('button', {name: '表单与输入', exact: true})}).getByRole('link').first()).toBeFocused();
+    const target = sidebar.getByRole('link', {name: '表单', exact: true});
+    await target.click();
+    await expect(current).toHaveText('表单');
+    await expect(forms).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('ZUI-DOC-009: component navigation starts with task groups and exposes the current button', async ({page, baseURL}) => {
     const libraries = await (await page.request.get(new URL('zui-libs.json', baseURL).href)).json() as {name: string}[];
     const hasFontIcons = libraries.some(lib => lib.name === '@zui/icons');
@@ -39,7 +65,7 @@ test('ZUI-DOC-009: component navigation starts with task groups and exposes the 
     await page.goto('lib/controls/button/');
     const sidebar = page.locator('.VPSidebar');
     const groups = sidebar.locator('.VPSidebarItem.level-0.collapsible');
-    await expect(groups.locator(':scope > .item > .text')).toHaveText([
+    await expect(groups.getByRole('button')).toHaveText([
         '基础控件', '表单与输入', '导航与菜单', '数据展示', '布局与交互', '反馈与浮层',
     ]);
     await expect(sidebar.locator('.VPSidebarItem.level-0')).toHaveCount(7);
@@ -230,7 +256,7 @@ for (const [route, name] of [
         await expect(navbar.getByRole('link', {name: '文档', exact: true})).toHaveClass(/\bactive\b/);
         await expect(navbar.getByRole('link', {name: '组件', exact: true})).not.toHaveClass(/\bactive\b/);
         const sidebar = page.locator('.VPSidebar');
-        await expect(sidebar.locator('.VPSidebarItem.level-0.collapsible > .item > .text')).toHaveText([
+        await expect(sidebar.locator('.VPSidebarItem.level-0.collapsible').getByRole('button')).toHaveText([
             '开始', '全局配置', '组件使用', '框架集成', '定制与扩展', 'JS 工具', '关于',
         ]);
         await expect(sidebar.locator('.VPSidebarItem.is-active').getByRole('link', {name, exact: true})).toBeVisible();
@@ -285,7 +311,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(menu).toHaveAttribute('aria-expanded', 'true');
         const sidebar = page.getByRole('navigation', {name: '侧边导航'});
         await expect(sidebar).toBeVisible();
-        await expect(sidebar.getByRole('button', {name: '展开或收起分组'}).first()).toBeVisible();
+        await expect(sidebar.getByRole('button', {name: '基础控件', exact: true})).toHaveAttribute('aria-expanded', 'true');
         await page.keyboard.press('Escape');
         await expect(menu).toHaveAttribute('aria-expanded', 'false');
 
@@ -343,7 +369,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(outline).toHaveAttribute('aria-expanded', 'false');
 
         await menu.click();
-        await sidebar.locator(':is(a[href], [tabindex="0"]):visible').last().press('Tab');
+        await sidebar.locator(':is(a[href], button):visible').last().press('Tab');
         await expect(menu).toHaveAttribute('aria-expanded', 'false');
         await outline.click();
         await topLink.click();
