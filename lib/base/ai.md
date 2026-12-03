@@ -142,7 +142,7 @@ browser（已加载本库 CSS）：
 | `--color-border-strong` | `#cbd5e1` | `#334155` |
 | `--color-border-light` | `#f1f5f9` | `#0f172a` |
 
-实色皮肤另使用 `--color-on-primary`、`--color-on-secondary`、`--color-on-success`、`--color-on-warning`、`--color-on-danger`、`--color-on-important`、`--color-on-special` 和 `--color-on-gray-{50,100,200,300,400,500,600,700,800,900,950}`。七种标准语义色在深浅模式下均保留白字（对应 on 变量为 `#fff`），延续 ZUI 标准外观；原有配色不保证普通字号文字达到 4.5:1，例如默认蓝底白字约为 3.68:1。浅色灰阶保留原契约：50 至 300 使用 fore，400 至 950 使用白字；深色灰阶按反转后的实色背景选用达到 4.5:1 的白色或黑色，均带同名 `-rgb` 变量。手动更改背景变量时须配套维护 on 变量。
+实色皮肤另使用 `--color-on-primary`、`--color-on-secondary`、`--color-on-success`、`--color-on-warning`、`--color-on-danger`、`--color-on-important`、`--color-on-special` 和 `--color-on-gray-{50,100,200,300,400,500,600,700,800,900,950}`。七种标准语义色在深浅模式下均保留白字（对应 on 变量为 `#fff`），500 色阶提供原始品牌色，实心皮肤在白字背景过亮时自动加深实际填色，为普通文字和悬停状态保留至少 4.5:1 的对比度。浅色灰阶保留原契约：50 至 300 使用 fore，400 至 950 使用白字；深色灰阶按反转后的实色背景选用达到 4.5:1 的白色或黑色，均带同名 `-rgb` 变量。手动更改背景变量时须配套维护 on 变量。
 
 每个值为十六进制颜色的变量还生成同名 `-rgb` 变量，值为逗号分隔十进制 R,G,B（如 `--color-primary-500-rgb: 59,130,246`）；在 rgba() 中使用。改变颜色时同步对应 RGB，避免透明色仍使用旧值。声明在 `:root`，深色覆盖在 `.dark`，`.light-in-dark` 恢复浅色，系统深色下 `.dark-auto` 使用深色。建议覆盖相同主题作用节点。
 

@@ -26,6 +26,36 @@
   --state-focus-color: rgba(0,0,0,.1);
 }
 
+/* Carry the brand's XYZ channels and the ink's luminance limit into one color.
+   Missing channels in color-mix come from the other color. Y is relative luminance.
+   White ink caps Y at .13 for the hover overlay; black ink keeps the original fill. */
+@supports (color: color(from color-mix(in xyz-d65, red, blue) xyz-d65 calc(x / max(y, .0001)) y z)) {
+  .primary, .secondary, .success, .warning, .danger, .important, .special {
+    --skin-brand: color(from rgb(var(--skin-solid-rgb)) xyz-d65 x y z / none);
+    --skin-limit: color(from rgb(var(--skin-on-rgb, var(--color-fore-in-dark-rgb))) xyz-d65 none none none / clamp(.13, 1 - 2 * y, 1));
+    --skin-sample: color-mix(in xyz-d65, var(--skin-brand), var(--skin-limit));
+    --skin-scale: min(1, alpha / max(y, .0001));
+    --skin-color: color(from var(--skin-sample) xyz-d65 calc(x * var(--skin-scale)) calc(y * var(--skin-scale)) calc(z * var(--skin-scale)) / 1);
+  }
+}
+
+/* Limit luminosity with the ink over white, then retain the darker of the brand and the result. */
+@supports not (color: color(from color-mix(in xyz-d65, red, blue) xyz-d65 calc(x / max(y, .0001)) y z)) {
+  .primary, .secondary, .success, .warning, .danger, .important, .special {
+    --skin-ink-layer: rgba(var(--skin-on-rgb, var(--color-fore-in-dark-rgb)), .75);
+    background-image: linear-gradient(var(--skin-bg), var(--skin-bg)), linear-gradient(var(--skin-bg), var(--skin-bg)), linear-gradient(var(--skin-ink-layer), var(--skin-ink-layer)), linear-gradient(white, white);
+    background-blend-mode: darken, color, difference, normal;
+  }
+}
+
+:is(.primary, .secondary, .success, .warning, .danger, .important, .special):is([disabled], .disabled) {
+  --skin-bg: var(--color-surface);
+  --skin-text: var(--color-fore);
+  --skin-border: var(--color-border);
+  --opacity-disabled: 1;
+  background-image: none;
+}
+
 .primary {
   --skin-solid-rgb: var(--color-primary-500-rgb);
   --skin-on-rgb: var(--color-on-primary-rgb);

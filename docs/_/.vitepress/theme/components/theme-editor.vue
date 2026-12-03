@@ -113,7 +113,7 @@ function download() {
                 <div class="theme-section-heading"><h2 id="theme-preview-heading">实时预览</h2><span>使用 ZUI 组件样式</span></div>
                 <div class="theme-preview-canvas">
                     <div class="theme-preview-panel">
-                        <div class="theme-preview-top"><span class="theme-preview-mark" aria-hidden="true">Z</span><strong>项目工作台</strong><span class="label success">进行中</span></div>
+                        <div class="theme-preview-top"><span class="theme-preview-mark primary" aria-hidden="true">Z</span><strong>项目工作台</strong><span class="label success">进行中</span></div>
                         <div class="theme-preview-body">
                             <h3>让创意开始成形</h3>
                             <p>按钮、表单与状态颜色，都跟随你的主题。</p>

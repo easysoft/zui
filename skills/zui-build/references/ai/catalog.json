@@ -1,6 +1,6 @@
 {
   "lib/base/ai.md": {
-    "integrity": "sha256-df89cae1dd783ab7d4ed9663185090a8653507c1f26f95382ef3b69e70684805",
+    "integrity": "sha256-19b9c6582dc13cccb913574161347133a180288807eff063e4ee5c7f4c1fd798",
     "sections": {
       "meta": [
         195,
@@ -32,27 +32,27 @@
       ],
       "css-variables": [
         1339,
-        7346
+        7355
       ],
       "javascript": [
-        7346,
-        7365
+        7355,
+        7374
       ],
       "types": [
-        7365,
-        7379
+        7374,
+        7388
       ],
       "recipes": [
-        7379,
-        7512
+        7388,
+        7521
       ],
       "constraints": [
-        7512,
-        7665
+        7521,
+        7674
       ],
       "references": [
-        7665,
-        8262
+        7674,
+        8271
       ]
     },
     "entries": {
@@ -66,7 +66,7 @@
       ],
       "css-variables/vars-base-colors": [
         3864,
-        7346
+        7355
       ]
     }
   },
@@ -5993,7 +5993,7 @@
     }
   },
   "lib/utilities/ai.md": {
-    "integrity": "sha256-691b73051a9057080b236bd45ba7bbc9ba9f5905551361604bd220fbe27f4c57",
+    "integrity": "sha256-ea3c18329fbd65bb59b156c3c4b0c720632a7d71c51b034414a33e909e700f8e",
     "sections": {
       "meta": [
         196,
@@ -6021,31 +6021,31 @@
       ],
       "css": [
         1255,
-        57332
+        57382
       ],
       "css-variables": [
-        57332,
-        62013
+        57382,
+        62063
       ],
       "javascript": [
-        62013,
-        62032
+        62063,
+        62082
       ],
       "types": [
-        62032,
-        62046
+        62082,
+        62096
       ],
       "recipes": [
-        62046,
-        63542
+        62096,
+        63592
       ],
       "constraints": [
-        63542,
-        63984
+        63592,
+        64034
       ],
       "references": [
-        63984,
-        64619
+        64034,
+        64669
       ]
     },
     "entries": {
@@ -6179,195 +6179,195 @@
       ],
       "css/css-skin-solid": [
         24752,
-        26061
+        26111
       ],
       "css/css-skin-surface": [
-        26061,
-        26628
+        26111,
+        26678
       ],
       "css/css-typography-decoration": [
-        26628,
-        27141
+        26678,
+        27191
       ],
       "css/css-typography-font-family": [
-        27141,
-        27591
+        27191,
+        27641
       ],
       "css/css-typography-font-size": [
-        27591,
-        28257
+        27641,
+        28307
       ],
       "css/css-typography-font-weight": [
-        28257,
-        28858
+        28307,
+        28908
       ],
       "css/css-typography-leading": [
-        28858,
-        29572
+        28908,
+        29622
       ],
       "css/css-typography-line-clamp": [
-        29572,
-        30213
+        29622,
+        30263
       ],
       "css/css-typography-list-style": [
-        30213,
-        30737
+        30263,
+        30787
       ],
       "css/css-typography-text-align": [
-        30737,
-        31320
+        30787,
+        31370
       ],
       "css/css-typography-text-color": [
-        31320,
-        32903
+        31370,
+        32953
       ],
       "css/css-typography-text-opacity": [
-        32903,
-        33675
+        32953,
+        33725
       ],
       "css/css-typography-text-overflow": [
-        33675,
-        34248
+        33725,
+        34298
       ],
       "css/css-typography-text-transform": [
-        34248,
-        34767
+        34298,
+        34817
       ],
       "css/css-typography-whitespace": [
-        34767,
-        35416
+        34817,
+        35466
       ],
       "css/css-typography-word-break": [
-        35416,
-        36025
+        35466,
+        36075
       ],
       "css/css-backgrounds-background-image": [
-        36025,
-        36909
+        36075,
+        36959
       ],
       "css/css-backgrounds-background-opacity": [
-        36909,
-        37636
+        36959,
+        37686
       ],
       "css/css-backgrounds-background": [
-        37636,
-        39112
+        37686,
+        39162
       ],
       "css/css-borders-border-color": [
-        39112,
-        40264
+        39162,
+        40314
       ],
       "css/css-borders-border-opacity": [
-        40264,
-        41088
+        40314,
+        41138
       ],
       "css/css-borders-border-style": [
-        41088,
-        41655
+        41138,
+        41705
       ],
       "css/css-borders-border-width": [
-        41655,
-        42368
+        41705,
+        42418
       ],
       "css/css-borders-divider": [
-        42368,
-        42967
+        42418,
+        43017
       ],
       "css/css-borders-ring": [
-        42967,
-        44464
+        43017,
+        44514
       ],
       "css/css-borders-rounded": [
-        44464,
-        45202
+        44514,
+        45252
       ],
       "css/css-effects-animation": [
-        45202,
-        46036
+        45252,
+        46086
       ],
       "css/css-effects-filters": [
-        46036,
-        46883
+        46086,
+        46933
       ],
       "css/css-effects-opacity": [
-        46883,
-        47607
+        46933,
+        47657
       ],
       "css/css-effects-shadow-color": [
-        47607,
-        48542
+        47657,
+        48592
       ],
       "css/css-effects-shadow": [
-        48542,
-        49092
+        48592,
+        49142
       ],
       "css/css-effects-transforms": [
-        49092,
-        49815
+        49142,
+        49865
       ],
       "css/css-effects-transition": [
-        49815,
-        50679
+        49865,
+        50729
       ],
       "css/css-interactivity-cursor": [
-        50679,
-        51190
+        50729,
+        51240
       ],
       "css/css-interactivity-disabled": [
-        51190,
-        51730
+        51240,
+        51780
       ],
       "css/css-interactivity-hover": [
-        51730,
-        53687
+        51780,
+        53737
       ],
       "css/css-interactivity-loading": [
-        53687,
-        54363
+        53737,
+        54413
       ],
       "css/css-interactivity-pointer-events": [
-        54363,
-        54929
+        54413,
+        54979
       ],
       "css/css-interactivity-scroll": [
-        54929,
-        55393
+        54979,
+        55443
       ],
       "css/css-interactivity-state": [
-        55393,
-        56106
+        55443,
+        56156
       ],
       "css/css-interactivity-user-select": [
-        56106,
-        56598
+        56156,
+        56648
       ],
       "css/css-state-modifiers": [
-        56598,
-        57332
+        56648,
+        57382
       ],
       "css-variables/css-variables-state": [
-        57350,
-        59204
+        57400,
+        59254
       ],
       "css-variables/css-variables-skin": [
-        59204,
-        60897
+        59254,
+        60947
       ],
       "css-variables/css-variables-text-animation": [
-        60897,
-        62013
+        60947,
+        62063
       ],
       "recipes/recipe-layout": [
-        62058,
-        62526
+        62108,
+        62576
       ],
       "recipes/recipe-loading": [
-        62526,
-        63080
+        62576,
+        63130
       ],
       "recipes/recipe-custom-skin": [
-        63080,
-        63542
+        63130,
+        63592
       ]
     }
   },
@@ -6471,7 +6471,7 @@
     }
   },
   "ai.md": {
-    "integrity": "sha256-b0a341db71321a4072eef10fe38296732e51162af7a7f8d1c5576b722665e37d",
+    "integrity": "sha256-75c941dd91221133061df36ae73980cb1ab6b16cffafbc42e9d2e9ec83650e7d",
     "sections": {},
     "entries": {}
   }

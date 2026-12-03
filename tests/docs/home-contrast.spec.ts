@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
-import {contrastRatio, expectFeatureContrast} from './home-contrast';
+import {contrastRatio} from '../helpers/solid-skin';
+import {expectFeatureContrast} from './home-contrast';
 
 import type {Page} from '@playwright/test';
 

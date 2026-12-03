@@ -4,6 +4,7 @@ import {promises as fs} from 'node:fs';
 import Path from 'node:path';
 import {promisify} from 'node:util';
 import {expect, test} from '@playwright/test';
+import {expectSolidSkin} from '../helpers/solid-skin';
 
 import type {Server} from 'node:http';
 import type {AddressInfo} from 'node:net';
@@ -95,8 +96,7 @@ for (const mode of ['esm', 'umd']) {
         const button = page.getByRole('button', {name: 'Count 3'});
         await expect(button).toBeVisible();
         await expect(button).toHaveCSS('display', 'inline-flex');
-        const primary = await button.evaluate(element => `rgb(${getComputedStyle(element).getPropertyValue('--color-primary-500-rgb').split(',').map(value => value.trim()).join(', ')})`);
-        await expect(button).toHaveCSS('background-color', primary);
+        await expectSolidSkin(button, '#3b82f6');
         const input = page.getByRole('textbox', {name: 'Note'});
         await input.fill('User input');
         await button.focus();

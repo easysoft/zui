@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
+import {expectSolidSkin} from '../helpers/solid-skin';
 
 import type {Page} from '@playwright/test';
 
@@ -34,7 +35,7 @@ function rgbColor(hex: string) {
 
 async function expectPrimaryPreview(page: Page, primary: string) {
     for (const selector of ['.theme-preview-actions .btn.primary', '.theme-preview-mark', '.theme-export-actions .btn.primary']) {
-        await expect(page.locator(selector)).toHaveCSS('background-color', rgbColor(primary));
+        await expectSolidSkin(page.locator(selector), primary);
         await expect(page.locator(selector)).toHaveCSS('color', rgbColor(await cssVariable(page, '--color-on-primary')));
     }
     await expect(page.locator('.theme-preview progress')).toHaveCSS('color', rgbColor(await cssVariable(page, '--color-link')));
@@ -107,7 +108,7 @@ test('theme: documentation navigation exposes the editor and all presets apply',
             const semantic: Record<string, string> = {};
             for (const key of ['success', 'warning', 'danger']) {
                 semantic[key] = await editor.getByTestId(`theme-color-${key}`).inputValue();
-                await expect(page.locator(`.theme-preview-labels .${key}`)).toHaveCSS('background-color', rgbColor(semantic[key]));
+                await expectSolidSkin(page.locator(`.theme-preview-labels .${key}`), semantic[key]);
                 expect(block).toContain(`--color-${key}-500: ${semantic[key]};`);
             }
             const gray = block.match(/--color-gray-600:\s*(#[\da-f]{6});/i)![1];
@@ -173,7 +174,7 @@ test('theme: documentation navigation exposes the editor and all presets apply',
 
     await page.locator('.VPNavBar').getByRole('link', {name: '组件', exact: true}).click();
     await page.getByRole('main').getByRole('link', {name: '按钮', exact: true}).click();
-    await expect(page.locator('.example .btn.primary').first()).toHaveCSS('background-color', rgbColor(primary));
+    await expectSolidSkin(page.locator('.example .btn.primary').first(), primary);
     const buttonsScreenshot = testInfo.outputPath('theme-iris-buttons.png');
     await page.screenshot({path: buttonsScreenshot});
     await testInfo.attach('鸢尾紫按钮文档', {path: buttonsScreenshot, contentType: 'image/png'});
@@ -306,11 +307,11 @@ test('theme: edits apply to the whole site and survive navigation, reload and re
     await expect(page.locator('.VPNavBar').getByRole('link', {name: '组件', exact: true})).toHaveCSS('color', brandColor);
     await page.getByRole('main').getByRole('link', {name: '按钮', exact: true}).click();
     const exampleButton = page.locator('.example .btn.primary').first();
-    await expect(exampleButton).toHaveCSS('background-color', rgbColor(primary));
+    await expectSolidSkin(exampleButton, primary);
     await expect(exampleButton).toHaveCSS('color', rgbColor(await cssVariable(page, '--color-on-primary')));
     await page.reload();
     await expect.poll(() => cssVariable(page, '--color-primary-500')).toBe(primary);
-    await expect(exampleButton).toHaveCSS('background-color', rgbColor(primary));
+    await expectSolidSkin(exampleButton, primary);
     expect(await savedTheme(page)).toBe(saved);
 
     const reopened = await context.newPage();
@@ -321,7 +322,7 @@ test('theme: edits apply to the whole site and survive navigation, reload and re
 
     await reopened.getByTestId('theme-color-primary').fill('#8142a1');
     await expectPrimaryPreview(reopened, '#8142a1');
-    await expect(exampleButton).toHaveCSS('background-color', 'rgb(129, 66, 161)');
+    await expectSolidSkin(exampleButton, '#8142a1');
 
     await openEditor(page);
     await expect(page.locator('#zui-custom-theme')).toHaveCount(1);
@@ -416,14 +417,14 @@ test('theme: semantic colors reach the preview labels without overriding native 
         await page.getByTestId(`theme-color-${key}`).fill(value);
         await expect(page.locator(`.theme-preview .label.${key}`).first()).toBeVisible();
         for (const label of await page.locator(`.theme-preview .label.${key}`).all()) {
-            await expect(label).toHaveCSS('background-color', rgbColor(value));
+            await expectSolidSkin(label, value);
             await expect(label).toHaveCSS('color', rgbColor(await cssVariable(page, `--color-on-${key}`)));
         }
     }
     await page.reload();
     for (const [key, value] of colors) {
         for (const label of await page.locator(`.theme-preview .label.${key}`).all()) {
-            await expect(label).toHaveCSS('background-color', rgbColor(value));
+            await expectSolidSkin(label, value);
             await expect(label).toHaveCSS('color', rgbColor(await cssVariable(page, `--color-on-${key}`)));
         }
     }
@@ -489,7 +490,7 @@ test('theme: header customizes an ordinary document and persists through the edi
     await expect(panel.getByRole('button', {name: /^应用.+主题$/})).toHaveCount(12);
     await panel.getByRole('button', {name: '应用森林绿主题', exact: true}).click();
     await expect(panel.getByRole('button', {name: '应用森林绿主题', exact: true})).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.example .btn.primary').first()).toHaveCSS('background-color', 'rgb(53, 100, 75)');
+    await expectSolidSkin(page.locator('.example .btn.primary').first(), '#35644b');
     const lightScreenshot = testInfo.outputPath('nav-theme-light.png');
     await page.screenshot({path: lightScreenshot, animations: 'disabled'});
     await testInfo.attach('顶部主题面板（浅色）', {path: lightScreenshot, contentType: 'image/png'});
@@ -501,7 +502,7 @@ test('theme: header customizes an ordinary document and persists through the edi
 
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-    await expect(page.locator('.example .btn.primary').first()).toHaveCSS('background-color', 'rgb(53, 100, 75)');
+    await expectSolidSkin(page.locator('.example .btn.primary').first(), '#35644b');
     await trigger.click();
     await expect(panel.getByRole('button', {name: '深色', exact: true})).toHaveAttribute('aria-pressed', 'true');
     const customize = panel.getByRole('link', {name: '自定义主题', exact: true});
@@ -696,7 +697,7 @@ test('theme: exported CSS themes standalone ZUI with system and explicit appeara
     await expect.poll(() => cssVariable(standalone, '--color-canvas')).toBe('#151b25');
     await expect(standalone.locator('#panel')).toHaveCSS('background-color', 'rgb(36, 48, 64)');
     await expect(standalone.locator('#light-panel')).toHaveCSS('background-color', 'rgb(232, 237, 243)');
-    await expect(standalone.getByRole('button', {name: '创建项目'})).toHaveCSS('background-color', 'rgb(18, 52, 86)');
+    await expectSolidSkin(standalone.getByRole('button', {name: '创建项目'}), '#123456');
 
     await standalone.locator('html').evaluate(element => element.setAttribute('class', 'light'));
     await expect.poll(() => cssVariable(standalone, '--color-canvas')).toBe('#f7f8fa');

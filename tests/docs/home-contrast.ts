@@ -1,17 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import {expect} from '@playwright/test';
+import {contrastRatio} from '../helpers/solid-skin';
 
 import type {Page} from '@playwright/test';
-
-export function contrastRatio(foreground: number[], background: number[]) {
-    const luminance = (color: number[]) => color.slice(0, 3).map((channel) => {
-        const value = channel / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-    const fg = luminance(foreground);
-    const bg = luminance(background);
-    return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-}
 
 export async function expectFeatureContrast(page: Page) {
     const result = await new AxeBuilder({page}).include('.home-feature').withRules(['color-contrast']).analyze();
