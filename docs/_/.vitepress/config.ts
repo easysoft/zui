@@ -32,7 +32,7 @@ export default defineConfig({
     head: [
         ['link', {rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg`}],
         ['link', {id: 'zui-stylesheet', rel: 'stylesheet', href: `${base}zui/zui.css?v=${Date.now() % 10000}`}],
-        ['script', {src: `${base}zui/zui.js?v=${Date.now() % 10000}`}],
+        ['script', {defer: '', src: `${base}zui/zui.js?v=${Date.now() % 10000}`}],
         ['script', {}, themeBootstrapScript],
         ['meta', {property: 'og:image', content: shareImage}],
         ['meta', {property: 'og:image:width', content: '1200'}],
