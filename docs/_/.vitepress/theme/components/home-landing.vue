@@ -32,6 +32,7 @@ const features = [
     {id: 'theme', title: '主题定制', description: '统一调整配色、圆角和深浅模式。', href: '/guide/config/theme.html'},
     {id: 'build', title: '按需构建', description: '选取模块，生成项目所需的 CSS 和 JS。', href: '/guide/customize/build.html'},
 ];
+const mounted = ref(false);
 const tiles = ref<InstanceType<typeof HomeFeatureTile>[]>([]);
 const reducedMotion = ref(false);
 let media: MediaQueryList | undefined;
@@ -80,6 +81,7 @@ function onVisibilityChange() {
 }
 
 onMounted(() => {
+    mounted.value = true;
     media = window.matchMedia('(prefers-reduced-motion: reduce)');
     onPreferenceChange();
     media.addEventListener('change', onPreferenceChange);
@@ -136,7 +138,7 @@ onUnmounted(() => {
             </div>
             <div class="home-demo-themes backdrop-blur" role="group" aria-label="主题" @pointermove="onGlowPointerMove" @pointerleave="clearGlow" @pointercancel="clearGlow">
                 <span class="home-feature-glow" aria-hidden="true"></span>
-                <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
+                <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :disabled="!mounted" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
                     <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
                 </button>
                 <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题"><i class="icon icon-paint-brush" aria-hidden="true"></i></a>

@@ -229,6 +229,9 @@ test('home install code and share metadata stay available without JavaScript', a
     const page = await context.newPage();
     try {
         await page.goto(baseURL!);
+        const themes = page.getByRole('group', {name: '主题', exact: true});
+        await expect(themes.locator('button:disabled')).toHaveCount(6);
+        await expect(themes.getByRole('link', {name: '自定义主题'})).toHaveAttribute('href', /guide\/config\/theme\.html$/);
         await expect(page.getByRole('tablist')).toHaveCount(0);
         expect(await page.locator('.home-install-panel').evaluateAll(panels => panels.map(panel => panel.id))).toEqual(['home-install-download', 'home-install-cdn', 'home-install-npm']);
         const archive = page.locator('.home-install').getByRole('link', {name: /\.zip$/});
