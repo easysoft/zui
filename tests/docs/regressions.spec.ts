@@ -71,18 +71,45 @@ test('checkbox examples show a focus outline for keyboard navigation', async ({p
     await expect(checkbox).not.toBeChecked();
 });
 
-test('API types keep their union syntax and scroll inside the table on narrow screens', async ({page}) => {
+test('API tables keep names and selectable types readable while scrolling by keyboard', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('lib/forms/segmented/');
-    const table = page.locator('.zui-component-props').first();
-    const row = table.getByRole('row').filter({has: page.getByRole('cell', {name: 'items', exact: true})});
-    await expect(row.getByRole('cell').nth(1)).toHaveText('(string | number | SegmentedItem)[] | DatalistRef');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-    const scrolled = await table.evaluate((element) => {
-        element.scrollLeft = element.scrollWidth;
-        return element.scrollLeft;
-    });
-    expect(scrolled).toBeGreaterThan(0);
+    const table = page.getByRole('group', {name: '参数表'}).first();
+    const name = table.getByRole('rowheader', {name: 'items', exact: true});
+    const row = table.getByRole('row').filter({has: page.getByRole('rowheader', {name: 'items', exact: true})});
+    const type = row.getByRole('cell').first();
+    const union = '(string | number | SegmentedItem)[] | DatalistRef';
+    await expect(type).toHaveText(union);
+    expect(await type.evaluate((element) => {
+        const selection = window.getSelection()!;
+        selection.selectAllChildren(element);
+        const text = selection.toString();
+        selection.removeAllRanges();
+        return text;
+    })).toBe(union);
+    expect(await table.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
+
+    await page.setViewportSize({width: 320, height: 844});
+    await table.focus();
+    const initialX = (await name.boundingBox())!.x;
+    const initialTypeX = (await type.boundingBox())!.x;
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    expect((await type.boundingBox())!.x).toBeLessThan(initialTypeX);
+    expect((await name.boundingBox())!.x).toBeCloseTo(initialX, 0);
+    await expect(table).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('API row headers distinguish required values from options with defaults', async ({page}) => {
+    await page.goto('lib/controls/time-span/');
+    const props = page.getByRole('group', {name: '参数表'}).first();
+    await expect(props.getByRole('rowheader', {name: 'time 必需', exact: true})).toBeVisible();
+    await expect(props.getByRole('rowheader', {name: 'format', exact: true})).toBeVisible();
+    await page.goto('lib/forms/datetime-picker/time.html');
+    const name = page.getByRole('rowheader', {name: 'minuteStep', exact: true});
+    const row = page.getByRole('row').filter({has: name});
+    await expect(row.getByRole('cell').nth(1)).toHaveText('5');
 });
 
 async function switchTablePage(page: Page, title: string) {

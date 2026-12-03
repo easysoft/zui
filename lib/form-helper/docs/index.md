@@ -255,7 +255,7 @@ query: string;
 /** 字段 name 属性值。 */
 name: string;
 /** 字段的 Cash 封装的 DOM 元素。 */
-\$field: Cash;
+$field: Cash;
 /** 字段当前值。 */
 value: unknown;
 /** 关联的控件信息，无控件时为 undefined。 */
@@ -272,7 +272,7 @@ type: string;
 /** 控件实例。 */
 instance: Component;
 /** 控件的 Cash 封装的 DOM 元素。 */
-\$element: Cash;
+$element: Cash;
 /** 获取控件值的方法。 */
 getVal: () => unknown;
 /** 设置控件值的方法，返回是否成功。 */

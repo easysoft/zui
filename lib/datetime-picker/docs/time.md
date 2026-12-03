@@ -130,8 +130,8 @@ placeholder?: string;
 /** 时间格式，默认 hh:mm。 */
 format?: string;
 
-/** 分钟选择间隔，默认 5（分钟）。 */
-minuteStep: number;
+/** 分钟选择间隔，单位为分钟。 */
+minuteStep?: number = 5;
 
 /** 在输入框右侧显示的图标。 */
 icon?: string | boolean;
