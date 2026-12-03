@@ -1,5 +1,26 @@
 import {expect, test} from '@playwright/test';
 
+for (const javaScriptEnabled of [true, false]) {
+    test(`touch viewports keep the document in bounds with JavaScript ${javaScriptEnabled ? 'enabled' : 'disabled'}`, async ({browser, browserName, baseURL}) => {
+        for (const width of [320, 360, 390]) {
+            const context = await browser.newContext({baseURL, javaScriptEnabled, isMobile: true, hasTouch: true, viewport: {width, height: 700}});
+            try {
+                const page = await context.newPage();
+                await page.goto('lib/controls/button/');
+                await expect(page.getByRole('heading', {level: 1})).toContainText('按钮');
+                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+                if (browserName === 'chromium') {
+                    const session = await context.newCDPSession(page);
+                    await session.send('Input.synthesizeScrollGesture', {x: 270, y: 310, xDistance: -150, yDistance: 0, gestureSourceType: 'touch'});
+                    expect(await page.evaluate(() => window.visualViewport!.pageLeft)).toBe(0);
+                }
+            } finally {
+                await context.close();
+            }
+        }
+    });
+}
+
 test('section navigation lands on the corresponding task index', async ({page}) => {
     await page.goto('lib/controls/button/');
     const nav = page.getByRole('navigation', {name: '主导航'});

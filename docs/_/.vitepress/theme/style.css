@@ -2,6 +2,7 @@
  * Custom style for zui
  * -------------------------------------------------------------------------- */
 body {
+  min-width: 0;
   background-color: var(--vp-c-bg)!important;
 }
 .Layout {
