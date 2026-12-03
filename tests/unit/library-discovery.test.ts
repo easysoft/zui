@@ -31,8 +31,20 @@ test('resolves groups before directories and supports a project lib folder and a
     await addLib(Path.join(root, 'group'), '@example/wrong');
     await fs.outputJSON(Path.join(root, 'exts/libs.json'), {group: './registered'});
     const result = await discoverLibraries({rootDir: root, extensions: ['group', './one, two', 'group']});
-    expect(Object.values(result.libsMap).map(lib => lib.name)).toEqual(['@zui/button', '@example/widget', '@example/standalone']);
+    expect(Object.values(result.libsMap).map(lib => [lib.name, lib.zui.extsName])).toEqual([
+        ['@zui/button', undefined], ['@example/widget', 'group'], ['@example/standalone', 'one, two'],
+    ]);
     expect(result.sources).toHaveLength(3);
+});
+
+test('uses the collection name in public labels for direct project and lib directory selections', async () => {
+    const project = Path.join(root, 'build', 'vendor');
+    await addLib(Path.join(project, 'lib/widget'), '@example/widget');
+    for (const directory of [project, Path.join(project, 'lib')]) {
+        const {libsMap, sources} = await discoverLibraries({rootDir: root, extensions: [directory]});
+        expect(libsMap['@example/widget'].zui.extsName).toBe('vendor');
+        expect(sources).toContain(directory);
+    }
 });
 
 test('validates registry values, missing sources and empty collections', async () => {

@@ -18,7 +18,8 @@ export async function discoverLibraries({rootDir = process.cwd(), extensions}: {
             if (typeof source !== 'string' || !source.trim() || source !== source.trim()) {
                 throw new Error('Extension sources must be non-empty strings without surrounding whitespace.');
             }
-            let path = Object.hasOwn(registry, source) ? registry[source] : undefined;
+            const registered = Object.hasOwn(registry, source);
+            let path = registered ? registry[source] : undefined;
             if (path !== undefined) {
                 if (typeof path !== 'string' || !path.trim() || path !== path.trim()) {
                     throw new Error(`Extension ${source} must be a non-empty string without surrounding whitespace.`);
@@ -38,7 +39,9 @@ export async function discoverLibraries({rootDir = process.cwd(), extensions}: {
             const pkg = await fs.pathExists(packagePath) ? await fs.readJSON(packagePath) : undefined;
             const collectionPath = Path.join(path, 'lib');
             const discoveryPath = !pkg?.zui && await fs.pathExists(collectionPath) && (await fs.stat(collectionPath)).isDirectory() ? collectionPath : path;
-            const discovered = await getLibs(discoveryPath, {root: rootDir, cache: false, sourceType: 'exts', extsName: source, hasSubs: !pkg?.zui, idx: sources.length});
+            const groupDir = !pkg?.zui && Path.basename(discoveryPath) === 'lib' ? Path.dirname(discoveryPath) : discoveryPath;
+            const extsName = registered ? source : Path.basename(groupDir);
+            const discovered = await getLibs(discoveryPath, {root: rootDir, cache: false, sourceType: 'exts', extsName, hasSubs: !pkg?.zui, idx: sources.length});
             if (!Object.keys(discovered).length) throw new Error(`No extension libraries found in "${path}".`);
             Object.assign(libsMap, discovered);
             sources.push(path);
