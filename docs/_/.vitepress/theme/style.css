@@ -36,8 +36,22 @@ body {
 .vp-doc .example a:hover {
   @apply -no-underline;
 }
+/* Extension bundles can set a minimum width on ZUI's public .container. */
+.VPNav .container,
+.VPLocalNav > .container,
+.VPFooter > .container,
 .VPDoc > .container {
   @apply -min-w-0;
+}
+@media (max-width: 959px) {
+  .VPNavBar .container > .title {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .VPNavBarTitle .title > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 input:focus, textarea:focus, select:focus {
   @apply -outline-1 -outline;
@@ -63,8 +77,48 @@ input[type="checkbox"]:focus {
   max-height: 500px;
   font-size: inherit;
 }
+.vp-doc [class*='language-'] > button.copy.copied {
+  --vp-code-copy-copied-text-content: none;
+}
+.docs-code-copy-status:not(:empty) {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 52px;
+  padding: 0 8px;
+  height: 40px;
+  line-height: 40px;
+  font-size: 12px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border-radius: 4px;
+}
+@media (hover: none) {
+  .vp-doc [class*='language-'] > button.copy {
+    top: 2px;
+    right: 4px;
+    opacity: 1;
+  }
+  .vp-doc [class*='language-'] > button.copy + span.lang {
+    top: 12px;
+    right: 52px;
+  }
+  .vp-doc [class*='language-'] > button.copy ~ pre,
+  .vp-doc [class*='language-'] > button.copy ~ .line-numbers-wrapper {
+    padding-top: 44px;
+  }
+  .docs-code-copy-status:not(:empty) {
+    top: 2px;
+    right: 44px;
+  }
+}
 .VPSidebar > .nav {
   @apply -block;
+}
+@media (max-width: 959px) {
+  .VPSidebar:not(.open) {
+    visibility: hidden;
+  }
 }
 .VPSidebar .VPSidebarItem.level-0 {
   padding-bottom: 10px;

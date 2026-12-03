@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
+import {expectFeatureContrast} from './home-contrast';
 
 test('home glass keeps its left edges aligned while following the pointer and resets on exit', async ({page}) => {
     const errors: string[] = [];
@@ -120,9 +120,7 @@ test('home glow follows the pointer without moving content and stops for reduced
     await expect.poll(async () => (await readGlow()).background).not.toBe(firstGlow.background);
     expect(await card.boundingBox()).toEqual(before);
     expect(await card.locator('.home-feature-copy').boundingBox()).toEqual(copyBefore);
-    const contrast = await new AxeBuilder({page}).include('.home-features').withRules(['color-contrast']).analyze();
-    expect(contrast.violations).toEqual([]);
-    expect(contrast.incomplete).toEqual([]);
+    await expectFeatureContrast(page);
     await page.mouse.move(0, 0);
     await expect.poll(async () => (await readGlow()).opacity).toBe(0);
 

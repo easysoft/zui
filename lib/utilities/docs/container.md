@@ -38,7 +38,7 @@ category: utilities/layout
 ::: tabs
 == 示例
 
-<Example background="blue-circle">
+<Example background="blue-circle" class="overflow-auto">
   <div class="container h-56 font-mono bg-opacity-50 center canvas backdrop-blur-lg">
     .container
   </div>

@@ -5,7 +5,7 @@ aside: false
 
 # 组件封面
 
-点击组件名称查看用法和示例。封面按 120 × 120 像素展示，可随站点主题切换深浅外观。
+选择组件，查看用法和示例。
 
 ## 基础控件
 
@@ -505,6 +505,7 @@ aside: false
     margin: 24px 0 40px;
 }
 .component-cover-gallery figure {
+    position: relative;
     min-width: 0;
     margin: 0;
 }
@@ -515,8 +516,24 @@ aside: false
     color: inherit;
     text-decoration: none;
 }
-.component-cover-gallery figcaption a:hover {
+.component-cover-gallery figcaption a::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: var(--radius-lg);
+    content: '';
+}
+.component-cover-gallery figcaption a:hover,
+.component-cover-gallery figcaption a:focus-visible {
+    color: var(--vp-c-brand-1);
     text-decoration: underline;
+}
+.component-cover-gallery figcaption a:focus-visible::after {
+    outline: 2px solid var(--vp-c-brand-1);
+    outline-offset: 2px;
+}
+.component-cover-gallery figcaption a:focus-visible {
+    outline: none;
 }
 .component-cover-stage {
     padding: 12px 0;

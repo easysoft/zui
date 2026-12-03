@@ -17,7 +17,7 @@ category: lib/interaction
 == 示例
 
 <Example>
-  <ZUI use="sortable" id="priorityTasks" class="col gap-2" role="list" aria-label="需求优先级" :beforeCreate="prepareSortable" :options="priorityOptions">
+  <ZUI use="sortable" id="priorityTasks" class="col gap-2" role="list" aria-label="需求优先级" :options="priorityOptions">
     <div class="flex flex-wrap items-center gap-2 p-2 border rounded" role="listitem" data-id="docs">
       <span class="drag-handle cursor-move i-move" title="拖动排序"></span>
       <span class="flex-auto">补充使用指南</span>
@@ -202,7 +202,7 @@ sortable.destroy();
 == 示例
 
 <Example>
-  <ZUI use="SortableList" id="taskList" :beforeCreate="prepareSortable" :options="taskListOptions" />
+  <ZUI use="SortableList" id="taskList" :options="taskListOptions" />
   <p id="taskListStatus" class="mt-3 mb-0" role="status" aria-live="polite">当前顺序：docs → export → preview</p>
 </Example>
 
@@ -249,12 +249,6 @@ import type {SortableOptions, SortableEvent} from '@zui/sortable';
 列表、树及拖动状态的样式需随 ZUI 样式一起加载。拖拽排序本身不提供键盘排序；实际页面应提供“上移”“下移”等按钮，调整业务顺序后调用 `sort()` 或重新渲染，并保留操作后的焦点。
 
 <script setup>
-import {withBase} from 'vitepress';
-
-function prepareSortable() {
-    zui.registerLib('sortablejs', {src: 'sortable/sortable.min.js', root: withBase('/zui/'), check: 'Sortable'});
-}
-
 function showPriorityOrder(sortable) {
     const order = sortable.toArray();
     document.getElementById('priorityTasksStatus').textContent = `当前顺序：${order.join(' → ')}`;

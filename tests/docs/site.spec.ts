@@ -44,11 +44,11 @@ test('all generated pages: internal links, anchors and declared resources exist'
         anchors.set(Path.join(dist, doc.file), new Set([...document.querySelectorAll('[id], a[name]')].map(el => el.id || el.getAttribute('name')!)));
         expect(document.querySelector('.VPContent'), doc.file).not.toBeNull();
         for (const element of document.querySelectorAll('a[href], script[src], link[href], img[src], iframe[src], source[src], video[src], audio[src]')) {
-            // Demo controls use illustrative destinations; documentation/navigation links remain checked.
-            if (element.tagName === 'A' && element.closest('.example')) {
+            const href = element.getAttribute('href') ?? element.getAttribute('src')!;
+            // Hash targets inside examples can be component controls or illustrative destinations.
+            if (element.tagName === 'A' && element.closest('.example') && href.startsWith('#')) {
                 continue;
             }
-            const href = element.getAttribute('href') ?? element.getAttribute('src')!;
             // VitePress marks authored external links, including other sites on the deployment host.
             if (element.tagName === 'A' && element.classList.contains('vp-external-link-icon') && /^(https?:)?\/\//.test(href)) {
                 continue;

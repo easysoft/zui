@@ -93,13 +93,18 @@ test('the hero deck rotates its cards and each example runs from the displayed H
 
     await deck.getByRole('button', {name: '查看表单'}).press('Enter');
     await expect(front).toHaveAttribute('data-demo', 'form');
+    // A floating menu follows its moving card. Finish the card transition before
+    // Playwright tries to scroll an option in that menu into a stable position.
+    await form.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
     const readForm = () => result.locator('form').evaluate(element => Object.fromEntries(new FormData(element as HTMLFormElement)));
     expect(await readForm()).toEqual({owner: 'linyue', date: '', hours: '', color: '#0ea5e9'});
     const owner = result.locator('[zui-create="picker"]');
     await expect(owner).toHaveAttribute('data-items', '#taskOwners');
     await expect(result.locator('datalist#taskOwners option')).toHaveText(['林悦', '陈晨']);
     await owner.locator('.picker').click();
-    await page.locator('.picker-menu').getByRole('link', {name: '陈晨', exact: true}).click();
+    const member = page.locator('.picker-menu').getByRole('link', {name: '陈晨', exact: true});
+    await expect(member).toBeInViewport({ratio: 1});
+    await member.click();
     const dateInput = result.locator('[zui-create="datePicker"] input[type="text"]');
     await dateInput.click();
     await page.getByRole('button', {name: '今天', exact: true}).click();

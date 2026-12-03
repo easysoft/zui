@@ -50,6 +50,7 @@ export const themeConfig = {
                     displayDetails: '显示详细列表',
                     noResultsText: '无法找到相关结果',
                     resetButtonTitle: '清除查询条件',
+                    backButtonTitle: '关闭搜索',
                     footer: {
                         selectText: '选择',
                         navigateText: '切换',
@@ -60,8 +61,8 @@ export const themeConfig = {
         }
     },
     nav: [
-        {text: '文档', link: '/guide/start/', activeMatch: '^/guide/'},
-        {text: 'CSS 工具类', link: '/utilities/skin/utilities/solid', activeMatch: '^/utilities/'},
+        {text: '文档', link: '/guide/', activeMatch: '^/guide/'},
+        {text: 'CSS 工具类', link: '/utilities/', activeMatch: '^/utilities/'},
         {text: '组件', link: '/lib/components/', activeMatch: '^/lib/'},
         {text: 'ZUI1', link: 'https://openzui.com/1/'},
         {text: 'ZIN', link: 'https://openzui.com/zin/'},
@@ -152,7 +153,11 @@ function createSidebar(): Record<string, DefaultTheme.SidebarItem[]> {
         if (group) group.push(entry);
         else groups.set(entry.category, [entry]);
     }
-    const sidebars: Record<string, DefaultTheme.SidebarItem[]> = {'/lib/': [{text: '组件总览', link: '/lib/components/'}]};
+    const sidebars: Record<string, DefaultTheme.SidebarItem[]> = {
+        '/guide/': [{text: '文档指引', link: '/guide/'}],
+        '/utilities/': [{text: '工具类总览', link: '/utilities/'}],
+        '/lib/': [{text: '组件总览', link: '/lib/components/'}],
+    };
     for (const {id, text, collapsed, hidden} of docCategories) {
         const section = '/' + id.split('/')[0] + '/';
         const sidebar = sidebars[section] ||= [];

@@ -23,7 +23,7 @@ category: guide/config
 
 使用屏幕断点最简单的方式为使用 CSS 工具类 `.container`，此工具类会让所属元素成为一个随屏幕宽度自动响应的容器。下面为一个示例：
 
-<Example>
+<Example class="overflow-auto">
   <div class="container p-4 secondary">自适应容器</div>
 </Example>
 

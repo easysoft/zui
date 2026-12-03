@@ -44,9 +44,9 @@ category: lib/navigation
 
 <Example background="light-grid">
   <menu class="menu popup w-32">
-    <li class="menu-item"><a href="/guide/start/">快速开始</a></li>
-    <li class="menu-item"><a href="/lib/components/">组件总览</a></li>
-    <li class="menu-item"><a href="/utilities/">CSS 工具类</a></li>
+    <li class="menu-item"><a :href="withBase('/guide/start/')">快速开始</a></li>
+    <li class="menu-item"><a :href="withBase('/lib/components/')">组件总览</a></li>
+    <li class="menu-item"><a :href="withBase('/utilities/')">CSS 工具类</a></li>
   </menu>
 </Example>
 
@@ -340,3 +340,7 @@ category: lib/navigation
 | `--menu-selected-color` | 选中项的文字颜色 | `var(--color-primary-500)` |
 | `--menu-icon-opacity` | 菜单项图标透明度 | `.5` |
 | `--menu-heading-color` | 菜单标题文字颜色 | `var(--color-gray-500)` |
+
+<script setup>
+import {withBase} from 'vitepress';
+</script>

@@ -9,8 +9,8 @@ type ListWindow = Window & {zui: {List: typeof List; NestedList: typeof NestedLi
 
 const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/list/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
-const ids = ['documentList', 'largeDocumentList', 'autoDocumentList', 'checkableDocuments', 'nestedDocuments'];
-const initialCounts = [3, 3, 20, 2, 2];
+const ids = ['documentList', 'largeDocumentList', 'autoDocumentList', 'checkableDocuments', 'nestedDocuments', 'team-list'];
+const initialCounts = [3, 3, 20, 2, 2, 2];
 
 function listRoot(page: Page, id: string) {
     return page.locator(`ul#${id}, #${id} > ul`);
@@ -25,6 +25,11 @@ async function expectInitial(page: Page, index: number) {
         for (const input of await list.getByRole('checkbox').all()) await expect(input).not.toBeChecked();
     } else if (index === 4) {
         await expect(list.locator('[z-list="docs"]')).not.toBeVisible();
+    } else if (ids[index] === 'team-list') {
+        await expect(list.locator(':scope > [z-item] .item-title')).toHaveText(['研发', '测试']);
+        await expect(list.locator(':scope > [z-item]').last().locator('.listitem')).toHaveClass(/disabled/);
+        expect(await page.evaluate(() => (window as unknown as ListWindow).zui.List.get('#team-list')!.$!.getItem('dev')))
+            .toMatchObject({value: 'dev', text: '研发', 'data-code': '001'});
     }
 }
 
@@ -90,7 +95,7 @@ async function exercise(page: Page, index: number) {
         await expect(status).toHaveText('已勾选：无');
         await list.locator('.item-checkbox label').first().click();
         await expect(status).toHaveText('已勾选：docs');
-    } else {
+    } else if (index === 4) {
         const toggle = items.first().locator('.nested-toggle-icon').first();
         const children = list.locator('[z-list="docs"]');
         await toggle.click();
@@ -98,6 +103,14 @@ async function exercise(page: Page, index: number) {
         await expect(children.locator(':scope > [z-item]')).toHaveText(['介绍', 'API']);
         await toggle.click();
         await expect(children).not.toBeVisible();
+    } else {
+        await page.locator('#list-teams').evaluate((element) => {
+            const option = new Option('产品', 'pm');
+            element.append(option);
+            (window as unknown as ListWindow).zui.List.get('#team-list')!.$!.load();
+        });
+        await expect(items).toHaveCount(3);
+        await expect(items.last()).toHaveText('产品');
     }
 }
 

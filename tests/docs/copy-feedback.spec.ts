@@ -90,3 +90,60 @@ test('ZUI-DOC-005: pending writes can settle after client-side navigation', asyn
     await expect(page.locator('.docs-copy-control')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+test.describe('Markdown code blocks', () => {
+    test.use({viewport: {width: 390, height: 844}, hasTouch: true});
+
+    test('touch readers can find copy and retry a denied write without losing keyboard focus', async ({page}) => {
+        const errors: string[] = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto('lib/controls/button/');
+        const example = page.locator('.plugin-tabs').first();
+        await example.getByRole('tab', {name: 'HTML', exact: true}).tap();
+        const copy = example.getByRole('button', {name: '复制代码'});
+        const code = example.locator('pre');
+        const status = example.getByRole('status');
+        await expect(copy).toHaveCSS('opacity', '1');
+        const buttonBox = (await copy.boundingBox())!;
+        expect((await code.locator('code').boundingBox())!.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
+        await copy.focus();
+        await copy.press('Enter');
+        await expect(status).toHaveText('正在复制…');
+        await copy.press('Enter');
+        expect(await page.evaluate(() => (window as unknown as CopyWindow).copyTest.calls)).toEqual([await code.textContent()]);
+        await page.evaluate(() => (window as unknown as CopyWindow).copyTest.pending.shift()!.reject());
+        await expect(status).toHaveText('复制失败，请重试');
+        await copy.press('Enter');
+        await page.evaluate(() => (window as unknown as CopyWindow).copyTest.pending.shift()!.resolve());
+        await expect(status).toHaveText('已复制');
+        await expect(status).toBeEmpty();
+        await expect(copy).toBeFocused();
+        expect(errors).toEqual([]);
+    });
+
+    test('failed legacy clipboard copies restore focus and keep the code selectable', async ({page}) => {
+        await page.goto('lib/controls/button/');
+        const example = page.locator('.plugin-tabs').first();
+        await example.getByRole('tab', {name: 'HTML', exact: true}).tap();
+        await page.evaluate(() => {
+            Object.defineProperty(navigator, 'clipboard', {value: undefined});
+            document.execCommand = () => false;
+        });
+        const copy = example.getByRole('button', {name: '复制代码'});
+        await copy.focus();
+        await copy.press('Enter');
+        await expect(example.getByRole('status')).toHaveText('复制失败，请重试');
+        await expect(copy).toBeFocused();
+        await expect(page.locator('body > textarea')).toHaveCount(0);
+        await expect(example.locator('pre code')).toContainText('<button');
+        await page.evaluate(() => {
+            document.execCommand = () => {
+                throw new Error('Clipboard denied');
+            };
+        });
+        await copy.press('Enter');
+        await expect(example.getByRole('status')).toHaveText('复制失败，请重试');
+        await expect(copy).toBeFocused();
+        await expect(page.locator('body > textarea')).toHaveCount(0);
+    });
+});

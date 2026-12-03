@@ -230,29 +230,29 @@ const nested = new zui.NestedList('#nestedDocuments', {
 == 示例
 
 <Example>
-  <ZUI use="list" :options="{items: '#list-teams', itemKey: 'value'}" />
+  <ZUI id="team-list" use="list" :options="{items: '#list-teams', itemKey: 'value'}" />
   <datalist id="list-teams">
     <option value="dev" label="研发" data-code="001"></option>
     <option value="qa" label="测试" disabled></option>
   </datalist>
 </Example>
 
-== HTML
+== 完整代码
 
 ```html
 <div id="team-list"></div>
-<datalist id="teams">
+<datalist id="list-teams">
     <option value="dev" label="研发" data-code="001"></option>
     <option value="qa" label="测试" disabled></option>
 </datalist>
 <script>
-const list = new zui.List('#team-list', {items: '#teams', itemKey: 'value'});
+const teamList = new zui.List('#team-list', {items: '#list-teams', itemKey: 'value'});
 </script>
 ```
 
 :::
 
-第一项的数据是 `{value: 'dev', text: '研发', 'data-code': '001'}`，第二项的 `disabled` 为 `true`。修改选项后，调用 `list.$?.load()` 刷新列表。
+第一项的数据是 `{value: 'dev', text: '研发', 'data-code': '001'}`，第二项的 `disabled` 为 `true`。修改选项后，调用 `teamList.$?.load()` 刷新列表。
 
 ## 异步数据
 

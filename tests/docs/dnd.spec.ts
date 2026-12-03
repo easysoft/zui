@@ -68,7 +68,7 @@ for (const name of Object.keys(examples) as DndName[]) {
         await exercise(page, name);
         const active = await page.evaluateHandle(({name, selectors}) => selectors.map(selector => (window as unknown as DndWindow).zui[name].get(selector)!), {name, selectors: examples[name]});
         await page.locator('.VPNavBarMenu').getByRole('link', {name: '文档', exact: true}).click();
-        await expect(page).toHaveURL(/\/guide\/start\/$/);
+        await expect(page).toHaveURL(/\/guide\/$/);
         await expect.poll(() => active.evaluate(instances => instances.every(instance => instance.destroyed && !instance.element.isConnected))).toBe(true);
         await active.dispose();
     });

@@ -1,13 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
+import {contrastRatio, expectFeatureContrast} from './home-contrast';
 
 import type {Page} from '@playwright/test';
-
-async function expectTextContrast(page: Page, selector: string) {
-    const result = await new AxeBuilder({page}).include(selector).withRules(['color-contrast']).analyze();
-    expect(result.violations, 'Text must meet the applicable contrast ratio').toEqual([]);
-    expect(result.incomplete, 'Text contrast must be measurable').toEqual([]);
-}
 
 async function expectButtonContrast(page: Page) {
     // Axe cannot resolve ZUI's translucent ::before state layer. Check the
@@ -27,21 +21,17 @@ async function expectButtonContrast(page: Page) {
         const highlight = highlights?.reduce((peak, color) => (color[3] ?? 1) > (peak[3] ?? 1) ? color : peak, [0, 0, 0, 0]) ?? [0, 0, 0, 0];
         const highlightAlpha = highlight[3] ?? 1;
         const shine = (color: number[]) => color.slice(0, 3).map((channel, index) => channel * (1 - highlightAlpha) + highlight[index] * highlightAlpha);
-        const luminance = (color: number[]) => color.slice(0, 3).map((channel) => {
-            const value = channel / 255;
-            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-        const ratios = [false, true].flatMap(withSheen => [foreground, blend(foreground)].map((color) => {
-            const backgroundLight = luminance(withSheen ? shine(blend(background)) : blend(background));
-            const foregroundLight = luminance(withSheen ? shine(color) : color);
-            return (Math.max(foregroundLight, backgroundLight) + 0.05) / (Math.min(foregroundLight, backgroundLight) + 0.05);
-        }));
-        return {foregroundAlpha: foreground[3] ?? 1, backgroundAlpha: background[3] ?? 1, ratio: Math.min(...ratios)};
+        const samples = [false, true].flatMap(withSheen => [foreground, blend(foreground)].map(color => ({
+            foreground: withSheen ? shine(color) : color,
+            background: withSheen ? shine(blend(background)) : blend(background),
+        })));
+        return {foregroundAlpha: foreground[3] ?? 1, backgroundAlpha: background[3] ?? 1, samples};
     }));
     for (const color of colors) {
         expect(color.foregroundAlpha).toBe(1);
         expect(color.backgroundAlpha).toBe(1);
-        expect(color.ratio, 'Button text must retain 4.5:1 contrast through its state layer and peak sheen').toBeGreaterThanOrEqual(4.5);
+        const minimum = Math.min(...color.samples.map(sample => contrastRatio(sample.foreground, sample.background)));
+        expect(minimum, 'Button text must retain 4.5:1 contrast through its state layer and peak sheen').toBeGreaterThanOrEqual(4.5);
     }
 }
 
@@ -95,7 +85,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
                 await expect(card).toHaveAccessibleDescription(/\S/);
                 await expect(card.locator('.home-art')).toHaveAttribute('aria-hidden', 'true');
             }
-            await expectTextContrast(page, '.home-features');
+            await expectFeatureContrast(page);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
             await page.locator('.VPFooter').scrollIntoViewIfNeeded();
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

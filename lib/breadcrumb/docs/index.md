@@ -14,8 +14,8 @@ category: lib/navigation
 
 <Example>
   <ol class="breadcrumb">
-    <li><a href="/">首页</a></li>
-    <li><a href="/lib/components/">组件</a></li>
+    <li><a :href="withBase('/')">首页</a></li>
+    <li><a :href="withBase('/lib/components/')">组件</a></li>
     <li class="active" aria-current="page">面包屑</li>
   </ol>
 </Example>
@@ -47,3 +47,7 @@ category: lib/navigation
 | `--breadcrumb-divider`           | 层级间的分隔符，默认为 `"/"` |
 | `--breadcrumb-divider-color`     | 面包屑分割元素颜色 |
 | `--breadcrumb-color-active`      | 面包屑选中态元素颜色 |
+
+<script setup>
+import {withBase} from 'vitepress';
+</script>

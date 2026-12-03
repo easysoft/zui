@@ -47,7 +47,7 @@ category: lib/controls
       <li>验证关键流程，确认消息通知正常。</li>
     </ol>
     <hr>
-    <p>操作说明参见<a href="/guide/start/">使用指南</a>。<em>发布后持续观察 30 分钟</em>，发现异常及时回滚。</p>
+    <p>操作说明参见<a :href="withBase('/guide/start/')">使用指南</a>。<em>发布后持续观察 30 分钟</em>，发现异常及时回滚。</p>
   </article>
 </Example>
 
@@ -207,3 +207,7 @@ import '@zui/typography';
 `@zui/typography` 是源码工作区包。普通应用按[快速上手](/guide/start/)加载 ZUI 样式；按需构建时包含 `typography` 库。
 
 基础元素规则会影响页面中的同名 HTML 元素，文章间距等增强规则仅作用于 `.article` 容器。
+
+<script setup>
+import {withBase} from 'vitepress';
+</script>

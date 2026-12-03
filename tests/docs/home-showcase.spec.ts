@@ -56,6 +56,28 @@ test('showcase tabs switch by click and keyboard with live code results', async 
     const declare = page.getByRole('tabpanel', {name: '复杂组件声明'});
     for (const name of ['picker', 'datepicker', 'colorpicker']) await expect(declare.locator(`[z-use-${name}]`)).toHaveCount(1);
     await expect(declare.locator('.picker-select-placeholder')).toHaveText('选择成员');
+    const assignee = declare.getByRole('button', {name: '指派给'});
+    await declare.locator('pre').focus();
+    await page.keyboard.press('Tab');
+    await expect(assignee).toBeFocused();
+    await assignee.press('Enter');
+    const member = declare.getByRole('link', {name: '林悦'});
+    await expect(member).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(member).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(assignee).toHaveText('林悦');
+
+    const color = declare.getByRole('button', {name: '标签颜色'});
+    await color.focus();
+    await color.press('Space');
+    const swatch = declare.getByRole('button', {name: '#ef4444'});
+    await expect(swatch).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(swatch).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(color.locator('.color-picker-item')).toHaveCSS('background-color', 'rgb(239, 68, 68)');
+    await tab('复杂组件声明').focus();
     await page.keyboard.press('ArrowRight');
     await expect(tab('上手引入')).toBeFocused();
     await page.keyboard.press('ArrowLeft');

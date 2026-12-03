@@ -38,6 +38,23 @@ const test = baseTest.extend({
     },
 });
 
+test('component covers navigate from the preview and stay usable with extension layout styles', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 844});
+    await page.goto('lib/previews.html');
+    // Some extension bundles style their own containers and append their name to the site title.
+    await page.addStyleTag({content: '.container { min-width: 1200px; }'});
+    await page.locator('.VPNavBarTitle .title > span:last-child').evaluate((title) => {
+        title.textContent = 'ZUI 3 + example-extension';
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(page.locator('.VPNavBarHamburger')).toBeInViewport({ratio: 1});
+
+    const cover = page.locator('.component-cover-gallery figure').first();
+    await expect(cover.getByRole('link', {name: '按钮'})).toHaveCount(1);
+    await cover.click();
+    await expect(page.locator('h1')).toHaveText('按钮');
+});
+
 test('checkbox examples show a focus outline for keyboard navigation', async ({page}) => {
     await page.goto('lib/forms/checkbox/');
     const checkbox = page.getByRole('checkbox', {name: '接收项目动态'});
@@ -59,7 +76,7 @@ test('API types keep their union syntax and scroll inside the table on narrow sc
     await page.goto('lib/forms/segmented/');
     const table = page.locator('.zui-component-props').first();
     const row = table.getByRole('row').filter({has: page.getByRole('cell', {name: 'items', exact: true})});
-    await expect(row.getByRole('cell').nth(1)).toHaveText('(string | number | SegmentedItem)[]');
+    await expect(row.getByRole('cell').nth(1)).toHaveText('(string | number | SegmentedItem)[] | DatalistRef');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const scrolled = await table.evaluate((element) => {
         element.scrollLeft = element.scrollWidth;

@@ -33,7 +33,7 @@ category: lib/feedback
 == 示例
 
 <Example>
-  <div class="alert">当前版本包含新的权限设置。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
+  <div class="alert">当前版本包含新的权限设置。<a :href="withBase('/guide/start/')" class="alert-link">查看使用指南</a></div>
 </Example>
 
 == HTML
@@ -53,7 +53,7 @@ category: lib/feedback
 
 <Example>
   <div class="alert">
-    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a href="/guide/start/" class="alert-link">查看使用指南</a></div>
+    <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。<a :href="withBase('/guide/start/')" class="alert-link">查看使用指南</a></div>
     <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
@@ -80,7 +80,7 @@ category: lib/feedback
 <Example>
   <div class="alert">
     <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
-    <a class="btn size-sm" href="/guide/start/">查看指南</a>
+    <a class="btn size-sm" :href="withBase('/guide/start/')">查看指南</a>
     <button type="button" class="alert-close btn ghost square" aria-label="关闭消息" zui-on-click="$element.closest('.alert').hide()"><span class="close"></span></button>
   </div>
 </Example>
@@ -106,7 +106,7 @@ category: lib/feedback
  <div class="alert">
     <div class="alert-text"><i class="i-info"></i> 项目设置已更新，下次登录时生效。</div>
     <div class="toolbar gap-3">
-      <a class="btn size-sm" href="/guide/start/">查看指南</a>
+      <a class="btn size-sm" :href="withBase('/guide/start/')">查看指南</a>
       <button type="button" class="btn success size-sm" zui-on-click="$element.closest('.alert').hide()">知道了</button>
     </div>
   </div>
@@ -443,6 +443,7 @@ category: lib/feedback
 | `--alert-bg`         | 消息框默认背景色   |
 
 <script setup>
+import {withBase} from 'vitepress';
 const messages = {
     primary: '项目设置已更新，下次登录时生效。',
     secondary: '邀请链接已复制，可发送给团队成员。',

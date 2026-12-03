@@ -131,7 +131,7 @@ test('theme: documentation navigation exposes the editor and all presets apply',
                 await testInfo.attach(`${name}（${mode}）实际预览`, {path: screenshot, contentType: 'image/png'});
                 if (mode === '深色') {
                     await page.locator('.VPNavBar').getByRole('link', {name: '文档', exact: true}).click();
-                    await expect(page).toHaveURL(/\/guide\/start\/$/);
+                    await expect(page).toHaveURL(/\/guide\/$/);
                     await expect(editor).toHaveCount(0);
                     expect(await cssVariable(page, '--color-primary-500')).toBe(primary);
                     await expect(page.locator('.VPNavBar').getByRole('link', {name: '文档', exact: true})).toHaveCSS('color', rgbColor(brand));
@@ -657,6 +657,10 @@ test('theme: CSS remains available for manual export after clipboard failure', a
     await code.focus();
     await code.selectText();
     expect(await code.evaluate((element: HTMLTextAreaElement) => element.selectionEnd - element.selectionStart)).toBe(exported.length);
+    await page.getByRole('button', {name: '下载 CSS', exact: true}).click();
+    await expect(page.locator('.theme-export-status')).toHaveText('已生成 zui-theme.css');
+    await page.getByRole('button', {name: '复制 CSS', exact: true}).click();
+    await expect(page.locator('.theme-export-status')).toHaveText('复制失败，请重试');
 });
 
 test('theme: downloaded CSS matches the visible standalone export', async ({page}) => {

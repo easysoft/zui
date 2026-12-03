@@ -1,5 +1,36 @@
 import {expect, test} from '@playwright/test';
 
+test('section navigation lands on the corresponding task index', async ({page}) => {
+    await page.goto('lib/controls/button/');
+    const nav = page.getByRole('navigation', {name: '主导航'});
+    for (const [section, title, sidebarLabel] of [
+        ['文档', '指引', '文档指引'],
+        ['CSS 工具类', 'CSS 工具类', '工具类总览'],
+    ]) {
+        const link = nav.getByRole('link', {name: section, exact: true});
+        await link.click();
+        await expect(page.locator('main h1')).toHaveText(title);
+        await expect(page.locator('.VPSidebarItem.is-active').getByRole('link', {name: sidebarLabel})).toBeVisible();
+    }
+});
+
+test('search returns keyboard focus to the control or shortcut origin', async ({page}) => {
+    await page.goto('lib/controls/button/');
+    const search = page.getByRole('button', {name: '搜索文档'});
+    const input = page.locator('#localsearch-input');
+    await search.click();
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await expect(search).toBeFocused();
+
+    const origin = page.locator('.VPSidebar .is-active a.link');
+    await origin.focus();
+    await origin.press('/');
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await expect(origin).toBeFocused();
+});
+
 test('ZUI-DOC-009: component navigation starts with task groups and exposes the current button', async ({page, baseURL}) => {
     const libraries = await (await page.request.get(new URL('zui-libs.json', baseURL).href)).json() as {name: string}[];
     const hasFontIcons = libraries.some(lib => lib.name === '@zui/icons');
@@ -61,6 +92,7 @@ test('ZUI-DOC-009: client navigation opens the new current group and preserves m
 test('ZUI-DOC-009: mobile menu reveals the current helper without taking over manual or document scrolling', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('guide/helpers/helpers/string-helper.html');
+    await expect(page.locator('main h1')).toHaveText('字符串辅助方法');
     await page.evaluate(() => window.scrollTo(0, 600));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
     const menu = page.locator('.VPLocalNav').getByRole('button', {name: '菜单', exact: true});
@@ -282,13 +314,38 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await mainMenu.focus();
         await page.keyboard.press('Space');
         await expect(mainMenu).toHaveAttribute('aria-expanded', 'true');
-        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        await expect(page.locator('#VPNavScreen').getByRole('link', {name: '文档', exact: true})).toBeFocused();
+        await page.keyboard.press('Escape');
         await expect(mainMenu).toHaveAttribute('aria-expanded', 'false');
-        await expect(page.locator('#VPNavScreen')).toBeHidden();
+        await expect(mainMenu).toBeFocused();
 
-        await page.getByRole('button', {name: '本页目录', exact: true}).click();
+        await mainMenu.press('Space');
+        await page.locator('#VPNavScreen a').last().focus();
+        await page.keyboard.press('Tab');
+        await expect(mainMenu).toHaveAttribute('aria-expanded', 'false');
+        await expect(menu).toBeFocused();
+        await expect(page.locator('#VPNavScreen')).toBeHidden();
+        await expect(page.getByRole('navigation', {name: '侧边导航'})).toHaveCount(0);
+
+        const outline = page.getByRole('button', {name: '本页目录', exact: true});
+        await outline.click();
         const topLink = page.getByRole('link', {name: '返回顶部', exact: true});
-        await expect(topLink).toBeVisible();
+        await expect(outline).toHaveAttribute('aria-expanded', 'true');
+        await topLink.focus();
+        await topLink.press('Escape');
+        await expect(outline).toBeFocused();
+        await expect(outline).toHaveAttribute('aria-expanded', 'false');
+        await outline.press('Enter');
+        const lastSection = page.locator('.VPLocalNavOutlineDropdown .outline-link').last();
+        await lastSection.focus();
+        await lastSection.press('Tab');
+        await expect(outline).toHaveAttribute('aria-expanded', 'false');
+
+        await menu.click();
+        await sidebar.locator(':is(a[href], [tabindex="0"]):visible').last().press('Tab');
+        await expect(menu).toHaveAttribute('aria-expanded', 'false');
+        await outline.click();
         await topLink.click();
         await expect(topLink).toBeHidden();
     });

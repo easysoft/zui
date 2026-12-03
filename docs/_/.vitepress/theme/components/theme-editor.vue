@@ -12,6 +12,7 @@ const css = computed(() => exportThemeCSS(theme.value));
 const themeName = computed(() => presets.find(preset => preset.id === theme.value.preset)?.name || '自定义主题');
 const fieldRevision = ref(0);
 const {copy, copying, message} = useCopyFeedback();
+const exportMessage = ref('');
 const previewName = ref('我的新项目');
 const previewMessage = ref('');
 
@@ -34,6 +35,11 @@ function setSize(key: 'radius' | 'fontSize', event: Event) {
     updateTheme({...theme.value, preset: 'custom', [key]: Number((event.target as HTMLInputElement).value)});
 }
 
+function copyCSS() {
+    exportMessage.value = '';
+    void copy(css.value, 'CSS 已复制');
+}
+
 function download() {
     try {
         downloadTheme();
@@ -42,7 +48,6 @@ function download() {
         exportMessage.value = '下载失败，请复制下方 CSS 保存。';
     }
 }
-const exportMessage = ref('');
 </script>
 
 <template>
@@ -135,9 +140,9 @@ const exportMessage = ref('');
         </div>
 
         <section class="theme-export" aria-labelledby="theme-export-heading">
-            <div class="theme-section-heading"><h2 id="theme-export-heading">带到你的项目</h2><div class="theme-export-actions"><button type="button" class="btn" :disabled="copying" :aria-busy="copying" @click="copy(css, 'CSS 已复制')">复制 CSS</button><button type="button" class="btn primary" @click="download">下载 CSS</button></div></div>
+            <div class="theme-section-heading"><h2 id="theme-export-heading">带到你的项目</h2><div class="theme-export-actions"><button type="button" class="btn" :disabled="copying" :aria-busy="copying" @click="copyCSS">复制 CSS</button><button type="button" class="btn primary" @click="download">下载 CSS</button></div></div>
             <p>将以下代码保存为 <code>zui-theme.css</code>，在 ZUI 样式之后加载。包含浅色、深色及跟随系统的规则，无需重新构建 ZUI。</p>
-            <div class="theme-export-status" role="status" aria-live="polite">{{message || exportMessage}}</div>
+            <div class="theme-export-status" role="status" aria-live="polite">{{exportMessage || message}}</div>
             <textarea class="form-control" :value="css" aria-label="主题 CSS" readonly spellcheck="false" wrap="off"></textarea>
             <p class="theme-export-hint">默认跟随系统外观；在 <code>&lt;html&gt;</code> 上使用 <code>class="light"</code> 或 <code>class="dark"</code> 可手动指定。导出仅含 ZUI 变量，不包含文档站布局样式。自定义配色后，请检查文字与背景的对比度。</p>
         </section>
