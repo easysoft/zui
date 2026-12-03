@@ -195,12 +195,18 @@ test('install tabs switch by keyboard and copy the visible code', async ({page})
     const cdn = tabs.getByRole('tab', {name: 'CDN'});
     await expect(cdn).toBeFocused();
     await expect(cdn).toHaveAttribute('aria-selected', 'true');
+    const cdnPanel = page.getByRole('tabpanel', {name: 'CDN'});
+    const cdnCode = (await cdnPanel.locator('code').textContent())!.trimEnd();
+    await expect(cdnPanel.getByRole('link', {name: /\.zip$/})).toHaveCount(0);
+    await cdnPanel.getByRole('button', {name: '复制CDN'}).click();
+    await expect(cdnPanel.getByRole('status')).toHaveText('已复制CDN');
     await expect(download).toHaveAttribute('tabindex', '-1');
-    await page.keyboard.press('End');
+    await cdn.press('End');
     const npm = tabs.getByRole('tab', {name: 'npm'});
     await expect(npm).toBeFocused();
     const panel = page.getByRole('tabpanel', {name: 'npm'});
     await expect(panel).toBeVisible();
+    await expect(panel.getByRole('link', {name: /\.zip$/})).toHaveCount(0);
     await page.keyboard.press('ArrowRight');
     await expect(download).toBeFocused();
     await page.keyboard.press('ArrowLeft');
@@ -210,8 +216,11 @@ test('install tabs switch by keyboard and copy the visible code', async ({page})
     await copy.click();
     await expect(panel.getByRole('status').last()).toHaveText('已复制入口模块');
     const copied = await page.evaluate(() => (window as unknown as {copyCalls: string[]}).copyCalls);
-    expect(copied).toEqual([await panel.locator('.home-code').last().locator('code').textContent().then(text => text!.trimEnd())]);
-    expect(copied[0]).toContain('import \'zui/css\';');
+    expect(copied).toEqual([
+        cdnCode,
+        (await panel.locator('code').last().textContent())!.trimEnd(),
+    ]);
+    expect(copied[1]).toContain('import \'zui/css\';');
     for (const button of await page.locator('.home-code-body button.copy').all()) await expect(button).toBeHidden();
 });
 
@@ -221,6 +230,13 @@ test('home install code and share metadata stay available without JavaScript', a
     try {
         await page.goto(baseURL!);
         await expect(page.getByRole('tablist')).toHaveCount(0);
+        expect(await page.locator('.home-install-panel').evaluateAll(panels => panels.map(panel => panel.id))).toEqual(['home-install-download', 'home-install-cdn', 'home-install-npm']);
+        const archive = page.locator('.home-install').getByRole('link', {name: /\.zip$/});
+        await expect(archive).toHaveCount(1);
+        await expect(page.locator('#home-install-download').getByRole('link', {name: /\.zip$/})).toBeVisible();
+        const zip = await page.request.get((await archive.getAttribute('href'))!);
+        expect(zip.ok()).toBe(true);
+        expect((await zip.body()).subarray(0, 4)).toEqual(Buffer.from('504b0304', 'hex'));
         for (const label of ['下载构建', 'CDN', 'npm 安装', '入口模块']) {
             await expect(page.locator('.home-code-label', {hasText: label}).first()).toBeVisible();
         }
