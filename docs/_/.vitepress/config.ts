@@ -113,7 +113,11 @@ export default defineConfig({
     @keydown.esc="open && main?.querySelector('button')?.focus()"`],
                     ],
                     // Allow the search focus trap to capture its opener before selecting the input.
-                    'VPLocalSearchBox.vue': [['onMounted(() => {\n  focusSearchInput()\n})', 'onMounted(() => nextTick(() => focusSearchInput()))']],
+                    'VPLocalSearchBox.vue': [
+                        ['onMounted(() => {\n  focusSearchInput()\n})', 'onMounted(() => nextTick(() => focusSearchInput()))'],
+                        ['import localSearchIndex from', `import {prioritizeExactPage} from ${JSON.stringify(fileURLToPath(new URL('./search-ranking.ts', import.meta.url)))}\nimport localSearchIndex from`],
+                        ['index\n      .search(filterTextValue)', 'prioritizeExactPage(index.search(filterTextValue), filterTextValue)'],
+                    ],
                 };
                 const replacements = changes[id.slice(id.lastIndexOf('/') + 1)];
                 if (!replacements) return;

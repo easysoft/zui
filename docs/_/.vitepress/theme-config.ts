@@ -41,6 +41,18 @@ export const themeConfig = {
     search: {
         provider: 'local',
         options: {
+            miniSearch: {
+                options: {
+                    extractField(doc, field) {
+                        if (field === 'text' && !doc.titles.length) {
+                            // Index the public component name on its main section, even if the introduction omits it.
+                            const slug = doc.id.match(/\/lib\/[^/]+\/(?:@[^/]+\/)?([^/]+)\/#/)?.[1];
+                            if (slug) return [doc.text, slug, slug.includes('-') && slug.replace(/-/g, '')].filter(Boolean).join(' ');
+                        }
+                        return doc[field];
+                    },
+                },
+            },
             translations: {
                 button: {
                     buttonText: '搜索文档',
