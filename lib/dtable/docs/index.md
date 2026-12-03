@@ -4,102 +4,15 @@ category: lib/data
 
 # 数据表格
 
-本页使用固定的项目计划数据，涵盖已完成、进行中和未开始的项目及其阶段；日期为示例计划日期，刷新页面不会改变排序与进度。
-
-数据表格是一种展示二维数据的强大方式，相比较普通的[表格（`<table>`）组件](/lib/data/table/)，提供了更多的交互形式，并且拥有插件机制方便定制复杂交互的界面。
+数据表格支持固定列、虚拟滚动、行选择和自定义单元格。基础 HTML 表格的样式见[表格](/lib/data/table/)。
 
 ## 基础用法
 
-查配置时可直接查看 [API 速查](#api)，其中列出常用选项、默认值及对应场景。
-
-按[快速上手](/guide/start/)接入 ZUI 后，浏览器脚本通过 `zui.DTable` 创建表格。将容器放在初始化脚本之前：
-
-```html
-<div id="myDtable"></div>
-
-<script>
-const table = new zui.DTable('#myDtable', {
-    responsive: true,
-    'aria-label': '项目计划',
-    cols: [
-        {name: 'id', title: 'ID', width: 60},
-        {name: 'project', title: '项目名称', flex: 1},
-    ],
-    data: [
-        {id: '1', project: '客户服务门户'},
-        {id: '2', project: '移动端工单'},
-    ],
-});
-</script>
-```
-
-## 模块化入口
-
-### npm（普通项目）
-
-使用支持 ESM 和 CSS 导入的构建工具时，按[快速上手的 npm 说明](/guide/start/#使用-npm)安装 `zui`，从发布包导入组件和样式。在页面准备好 `<div id="myDtable"></div>` 后执行：
-
-```js
-import {DTable} from 'zui';
-import 'zui/css';
-
-const table = new DTable('#myDtable', {
-    responsive: true,
-    'aria-label': '项目计划',
-    cols: [
-        {name: 'id', title: 'ID', width: 60},
-        {name: 'project', title: '项目名称', flex: 1},
-    ],
-    data: [
-        {id: '1', project: '客户服务门户'},
-        {id: '2', project: '移动端工单'},
-    ],
-});
-```
-
-组件依赖浏览器 DOM；SSR 项目应在客户端加载并初始化。
-
-### 源码工作区与 Preact（进阶）
-
-以下 `@zui/*` 写法仅适用于已配置 ZUI 源码工作区包解析、支持 TypeScript、TSX 和 CSS 的构建环境。它们是源码工作区入口，不是普通项目安装 `zui` 后可用的子路径，也不作为独立发布包安装。
-
-工作区内可通过公开入口导入原生组件和样式，不要依赖 `src/` 下的内部文件：
-
-```ts
-import {DTable} from '@zui/dtable';
-import '@zui/dtable/css';
-
-new DTable('#myDtable', {cols: [], data: []});
-```
-
-直接使用 Preact 组件时，还需将 JSX 编译配置为 Preact，并导入样式：
-
-```tsx
-import {DTable} from '@zui/dtable/react';
-import '@zui/dtable/css';
-
-<DTable cols={[]} data={[]} />
-```
-
-源码工作区中的内置插件可从 `@zui/dtable/plugins` 导入；Preact 入口需要显式导入所用插件。其他插件模块及构建要求见[插件的单独模块接入](/lib/data/dtable/plugins.html#单独模块接入)。普通浏览器和 npm 用法通过 `plugins` 配置已注册的插件，参见[注册与启用](/lib/data/dtable/plugins.html#注册与启用)。
-
-## 示例
-
-基本功能和增强功能的“完整代码”可直接放入已接入 ZUI 的页面；两个示例可以独立运行。负责人头像保存在示例 HTML 同目录下的 `assets/avatar/` 中，可下载[头像 1](/assets/avatar/avatar-1.png)、[头像 2](/assets/avatar/avatar-2.png)、[头像 3](/assets/avatar/avatar-3.png)、[头像 4](/assets/avatar/avatar-4.png) 放到对应路径，或将 `managerAvatar` 换成项目中的图片地址。
-
-本页示例随容器宽度重新布局；容器不足 600px 时取消固定列，使用表格下方的横向滚动条查看完整内容。键盘操作方式见[无障碍与键盘操作](#无障碍与键盘操作)。
+按[快速上手](/guide/start/)接入 ZUI 后，用 `zui.DTable` 创建表格。配置项、默认值与方法见 [API 速查](#api)。
 
 ### 基本功能
 
-下面的示例中展示了数据表格的基本功能，包括：
-
-* 在固定区域内展示数据，超出部分可以滚动查看；
-* 滚动时固定两侧的列和表头；
-* 根据设定的列宽显示列；
-* 虚拟渲染（仅渲染可见范围内的单元格）；
-* 根据列设置调整单元格对齐方式。
-
-拖动表格底部的滚动条查看完整列；操作列链接仅演示入口，`#action=...` 需替换为项目中的实际地址。
+<div id="示例"></div>
 
 ::: tabs
 
@@ -179,7 +92,34 @@ const table = new zui.DTable('#dtable-basic', {
 </script>
 ```
 
+== 最小配置
+
+下面用两列、两行数据展示创建表格所需的容器、列定义和行数据。
+
+```html
+<div id="myDtable"></div>
+
+<script>
+const table = new zui.DTable('#myDtable', {
+    responsive: true,
+    'aria-label': '项目计划',
+    cols: [
+        {name: 'id', title: 'ID', width: 60},
+        {name: 'project', title: '项目名称', flex: 1},
+    ],
+    data: [
+        {id: '1', project: '客户服务门户'},
+        {id: '2', project: '移动端工单'},
+    ],
+});
+</script>
+```
+
 :::
+
+表格在固定区域内渲染可见行，表头和两侧的列随滚动保持可见。容器不足 600px 时取消固定列，可用表格下方的滚动条查看其余列。键盘操作见[无障碍与键盘操作](#无障碍与键盘操作)。
+
+本页使用固定的项目计划数据。复制完整示例时，将操作列的 `#action=...` 替换为业务地址。将[头像 1](/assets/avatar/avatar-1.png)、[头像 2](/assets/avatar/avatar-2.png)、[头像 3](/assets/avatar/avatar-3.png)、[头像 4](/assets/avatar/avatar-4.png) 放入示例 HTML 同目录的 `assets/avatar/`，或把 `managerAvatar` 换成项目中的图片地址。
 
 ### 增强功能
 
@@ -270,6 +210,60 @@ const table = new zui.DTable('#dtable-advanced', {
 });
 </script>
 ```
+
+:::
+
+## 模块化入口
+
+### npm（普通项目）
+
+使用支持 ESM 和 CSS 导入的构建工具时，按[快速上手的 npm 说明](/guide/start/#使用-npm)安装 `zui`，从发布包导入组件和样式。在页面准备好 `<div id="myDtable"></div>` 后执行：
+
+```js
+import {DTable} from 'zui';
+import 'zui/css';
+
+const table = new DTable('#myDtable', {
+    responsive: true,
+    'aria-label': '项目计划',
+    cols: [
+        {name: 'id', title: 'ID', width: 60},
+        {name: 'project', title: '项目名称', flex: 1},
+    ],
+    data: [
+        {id: '1', project: '客户服务门户'},
+        {id: '2', project: '移动端工单'},
+    ],
+});
+```
+
+组件依赖浏览器 DOM；SSR 项目应在客户端加载并初始化。
+
+### 源码工作区与 Preact（进阶）
+
+::: details 查看导入方式与构建要求
+
+以下 `@zui/*` 写法仅适用于已配置 ZUI 源码工作区包解析、支持 TypeScript、TSX 和 CSS 的构建环境。它们是源码工作区入口，不是普通项目安装 `zui` 后可用的子路径，也不作为独立发布包安装。
+
+工作区内可通过公开入口导入原生组件和样式，不要依赖 `src/` 下的内部文件：
+
+```ts
+import {DTable} from '@zui/dtable';
+import '@zui/dtable/css';
+
+new DTable('#myDtable', {cols: [], data: []});
+```
+
+直接使用 Preact 组件时，还需将 JSX 编译配置为 Preact，并导入样式：
+
+```tsx
+import {DTable} from '@zui/dtable/react';
+import '@zui/dtable/css';
+
+<DTable cols={[]} data={[]} />
+```
+
+源码工作区中的内置插件可从 `@zui/dtable/plugins` 导入；Preact 入口需要显式导入所用插件。其他插件模块及构建要求见[插件的单独模块接入](/lib/data/dtable/plugins.html#单独模块接入)。普通浏览器和 npm 用法通过 `plugins` 配置已注册的插件，参见[注册与启用](/lib/data/dtable/plugins.html#注册与启用)。
 
 :::
 

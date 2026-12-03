@@ -41,6 +41,7 @@ for (const width of [390, 1280]) {
             await page.goto('lib/data/dtable/');
             const tabs = page.locator('.plugin-tabs').nth(index);
             const host = page.locator(`#${id}`);
+            if (index === 0) await expect(host.locator('[data-row="1"][data-col="id"]')).toBeInViewport();
             await host.scrollIntoViewIfNeeded();
             await expect(host.getByRole('table')).toBeVisible();
             await tabs.getByRole('tab', {name: '完整代码', exact: true}).click();
@@ -89,6 +90,37 @@ for (const width of [390, 1280]) {
         expect(errors).toEqual([]);
     });
 }
+
+test('DTable readers can open existing sections and copy the minimal example', async ({page, baseURL}) => {
+    await page.goto('lib/data/dtable/#示例');
+    const example = page.locator('.plugin-tabs').first();
+    await expect(page.locator('#示例')).toBeAttached();
+    await example.getByRole('tab', {name: '最小配置'}).click();
+    const snippet = example.locator('.language-html');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await snippet.locator('button.copy').click();
+    const code = await snippet.locator('pre code').innerText();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+    const url = new URL('__dtable_minimal__.html', baseURL).href;
+    await page.route(url, route => route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><link rel="stylesheet" href="zui/zui.css"><script src="zui/zui.js"></script>${code}`,
+    }));
+    await page.goto(url);
+    const table = page.getByRole('table', {name: '项目计划'});
+    await expect(table).toHaveAttribute('aria-colcount', '2');
+    await expect(table).toHaveAttribute('aria-rowcount', '3');
+    await expect(page.getByRole('cell', {name: '移动端工单'})).toBeVisible();
+
+    await page.goto('lib/data/dtable/#源码工作区与-preact-进阶');
+    const advanced = page.locator('#源码工作区与-preact-进阶 + details');
+    await expect(advanced.locator('pre').first()).toBeHidden();
+    await advanced.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(advanced.locator('pre').first()).toBeVisible();
+    await page.goto('lib/data/dtable/#api');
+    await expect(page.locator('h2#api')).toBeInViewport();
+});
 
 for (const initialWidth of [390, 1440]) {
     test(`DTable examples fit on initial load and after resizing from ${initialWidth}px`, async ({page}) => {
