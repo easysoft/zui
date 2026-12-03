@@ -62,26 +62,62 @@ test('showcase tabs switch by click and keyboard with live code results', async 
     await expect(assignee).toBeFocused();
     await assignee.press('Enter');
     const member = declare.getByRole('link', {name: '林悦'});
-    await expect(member).toBeVisible();
-    await page.keyboard.press('Tab');
     await expect(member).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(assignee).toHaveText('林悦');
+    const selected = declare.getByRole('group', {name: '指派给', exact: true});
+    await expect(selected).toHaveText('林悦');
+    await expect(selected).toBeFocused();
+    await expect(declare.locator('button button')).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(selected.getByRole('button', {name: '清除选择'})).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(assignee).toBeFocused();
+    await expect(assignee).toHaveText('选择成员');
 
     const color = declare.getByRole('button', {name: '标签颜色'});
     await color.focus();
     await color.press('Space');
     const swatch = declare.getByRole('button', {name: '#ef4444'});
-    await expect(swatch).toBeVisible();
-    await page.keyboard.press('Tab');
     await expect(swatch).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(color.locator('.color-picker-item')).toHaveCSS('background-color', 'rgb(239, 68, 68)');
+    await expect(color).toBeFocused();
     await tab('复杂组件声明').focus();
     await page.keyboard.press('ArrowRight');
     await expect(tab('上手引入')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await expect(tab('复杂组件声明')).toBeFocused();
+});
+
+test('the copied declaration works on a standalone page with the downloadable runtime', async ({context, page, baseURL}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: new URL(baseURL!).origin});
+    await page.goto('./');
+    await showcase(page).tab('复杂组件声明').click();
+    const declaration = page.getByRole('tabpanel', {name: '复杂组件声明'});
+    await declaration.getByRole('button', {name: '复制HTML'}).click();
+    const html = await page.evaluate(() => navigator.clipboard.readText());
+    expect(html).toBe((await declaration.locator('code').textContent())?.trimEnd());
+    const url = new URL('declaration.html', baseURL).href;
+    await page.route(url, route => route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><html lang="zh-CN"><head><link rel="stylesheet" href="./zui/zui.css"><script src="./zui/zui.js"></script></head><body>${html}</body></html>`,
+    }));
+    await page.goto(url);
+    const assignee = page.getByRole('button', {name: '指派给'});
+    await expect(assignee).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(assignee).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', {name: '林悦'})).toBeFocused();
+    await page.keyboard.press('Enter');
+    const selected = page.getByRole('group', {name: '指派给'});
+    await expect(selected).toBeFocused();
+    await expect(selected.getByRole('button', {name: '清除选择'})).toBeVisible();
+    await expect(page.locator('button button')).toHaveCount(0);
+    await page.getByRole('button', {name: '标签颜色'}).press('Space');
+    await expect(page.getByRole('button', {name: '#ef4444'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', {name: '标签颜色'})).toBeFocused();
 });
 
 test('showcase autoplays in order, pauses on hover and resumes after an idle period', async ({page}) => {

@@ -16,6 +16,8 @@ value 外部值优先于 state，defaultValue 默认空串；setValue 会将 nul
 
 name 设置时生成隐藏字段，或同步已存在的同 id input；PickTrigger 监听 change/syncValue，卸载解除。PickPop 挂载到 popContainer 下的共享 .pick-container，跟踪定位并监听文档外部点击；卸载停止观察和删除面板。onPopShow/Shown/Hide/Hidden 基于当前 open 状态变化触发，不承诺与 CSS transitionend 严格同步。
 
+Tab 可到达默认触发器，Enter、空格或 ↓ 打开弹层。键盘打开后焦点进入弹层内可操作的控件，可用 Esc 关闭。选择或关闭后，若焦点原本在随弹层移除的控件上，会回到触发器。自定义内容应使用可聚焦的按钮或链接。readonly 可聚焦但不能打开，disabled 跳过 Tab。触发器完全滚出页面或滚动容器时弹层暂时隐藏，滚回后自动恢复。
+
 ## setup
 
 环境：`workspace`。需要 ZUI 源码工作区的 TypeScript、`@zui/*` 别名和 Vite/PostCSS 配置；涉及 JSX 时使用 Preact，不能使用 React 或 hooks。页面需要 DOM 和基础主题，示例统一先导入 `@zui/base` 与 `@zui/utilities`。

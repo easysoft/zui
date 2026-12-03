@@ -140,6 +140,7 @@ export class TimePicker extends Pick<PickState, TimePickerOptions> {
         const triggerProps = super._getTriggerProps(props, state);
         return {
             ...triggerProps,
+            attrs: {role: 'group', tabIndex: -1, ...triggerProps.attrs},
             className: classes(triggerProps.className, 'time-picker input-control has-suffix-icon'),
         };
     }

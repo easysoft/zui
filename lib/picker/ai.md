@@ -16,6 +16,8 @@ setValue/select/deselect/toggleValue/clear 走 beforeChange 和选项校验；on
 
 公开属性 value/valueList 及 searchBox，方法详见视图成员表。Dropdown 是动作菜单，Picker 用于表单值；Pick 是构建基础，不应混用三者。
 
+键盘打开后，默认搜索框获得焦点。使用 ↑/↓ 选择结果、Enter 确认；Esc 先清空搜索，搜索为空时关闭。输入法组词期间保留输入法操作。使用 `search: false` 时，Tab 可直接浏览弹层选项，Enter 选择当前焦点项。
+
 ## setup
 
 环境：`workspace`。需要 ZUI 源码工作区的 TypeScript、`@zui/*` 别名和 Vite/PostCSS 配置；涉及 JSX 时使用 Preact，不能使用 React 或 hooks。页面需要 DOM 和基础主题，示例统一先导入 `@zui/base` 与 `@zui/utilities`。

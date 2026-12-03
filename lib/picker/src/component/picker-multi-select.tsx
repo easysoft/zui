@@ -1,4 +1,4 @@
-import {classes, $, createRef, CustomContent, ComponentChildren, toCssSize} from '@zui/core';
+import {classes, $, createRef, CustomContent, ComponentChildren, getLang, toCssSize} from '@zui/core';
 import {formatString} from '@zui/helpers';
 import '@zui/css-icons';
 import {PickTrigger, EVENT_PICK} from '@zui/pick/react';
@@ -16,6 +16,9 @@ export class PickerMultiSelect extends PickTrigger<PickerState, PickerSelectProp
         const {onDeselect, state: {selections}} = this.props;
         const value = $(event.target as HTMLElement).closest('.picker-deselect-btn').attr('data-value');
         if (onDeselect && selections.length && typeof value === 'string') {
+            if (!event.detail) {
+                document.getElementById(`pick-${this.props.id}`)?.focus({preventScroll: true});
+            }
             onDeselect(value);
         }
         event.stopPropagation();
@@ -46,10 +49,11 @@ export class PickerMultiSelect extends PickTrigger<PickerState, PickerSelectProp
 
     protected _renderSelection = (selection: PickerItemBasic) => {
         const {text} = selection;
+        const label = typeof text === 'string' ? text : selection.value;
         return (
             <div className="picker-multi-selection" key={selection.value} title={typeof text === 'string' ? text : undefined}>
                 <span className="text"><CustomContent content={text} /></span>
-                {(this.props.disabled || this.props.readonly) ? null : <button type="button" className="picker-deselect-btn btn size-xs ghost" onClick={this._handleDeselectClick} data-value={selection.value}><span className="close"></span></button>}
+                {(this.props.disabled || this.props.readonly) ? null : <button type="button" className="picker-deselect-btn btn size-xs ghost" aria-label={getLang('pickerRemove', [label], `Remove ${label}`)} onClick={this._handleDeselectClick} data-value={selection.value}><span className="close"></span></button>}
             </div>
         );
     };

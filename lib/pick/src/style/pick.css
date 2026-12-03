@@ -7,3 +7,10 @@
 .pick-pop.in {
   @apply -opacity-100;
 }
+.pick-pop[data-reference-hidden] {
+  visibility: hidden;
+}
+.pick:focus-visible,
+.pick-pop :focus-visible {
+  @apply -outline -outline-2 -outline-offset-2 -outline-focus;
+}

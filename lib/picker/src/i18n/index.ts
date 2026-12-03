@@ -1,6 +1,11 @@
 import {i18n} from '@zui/core';
 
 const zh_cn = {
+    pickerSelect: '选择选项',
+    pickerClear: '清除选择',
+    pickerClearSearch: '清空搜索',
+    pickerRemove: '移除 {0}',
+    pickerSearch: '搜索选项',
     selectAll: '全选',
     cancelSelect: '取消选择',
     searchEmptyHint: '无匹配选项',
@@ -10,6 +15,11 @@ const zh_cn = {
 };
 
 const zh_tw: typeof zh_cn = {
+    pickerSelect: '選擇選項',
+    pickerClear: '清除選擇',
+    pickerClearSearch: '清空搜尋',
+    pickerRemove: '移除 {0}',
+    pickerSearch: '搜尋選項',
     selectAll: '全選',
     cancelSelect: '取消選擇',
     searchEmptyHint: '無匹配選項',
@@ -19,6 +29,11 @@ const zh_tw: typeof zh_cn = {
 };
 
 const en: typeof zh_cn = {
+    pickerSelect: 'Select an option',
+    pickerClear: 'Clear selection',
+    pickerClearSearch: 'Clear search',
+    pickerRemove: 'Remove {0}',
+    pickerSearch: 'Search options',
     selectAll: 'Select All',
     cancelSelect: 'Cancel Select',
     searchEmptyHint: 'No matching options',

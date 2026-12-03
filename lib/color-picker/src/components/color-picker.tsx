@@ -1,10 +1,16 @@
 import {ComponentChildren, RenderableProps} from 'preact';
-import {Icon, $, classes, getLang} from '@zui/core';
+import {Icon, $, classes, getLang, i18n} from '@zui/core';
 import '@zui/css-icons';
 import {Pick} from '@zui/pick/react';
 import {PickOptions, PickState, PickTriggerProps} from '@zui/pick';
 import {ColorPickerOptions} from '../types';
 import {ColorInput} from './color-input';
+
+const labels = {
+    zh_cn: {choose: '选择颜色', clear: '清除颜色'},
+    zh_tw: {choose: '選擇顏色', clear: '清除顏色'},
+    en: {choose: 'Choose a color', clear: 'Clear color'},
+};
 
 export class ColorPicker extends Pick<PickState, ColorPickerOptions> {
     static defaultProps = {
@@ -80,6 +86,7 @@ export class ColorPicker extends Pick<PickState, ColorPickerOptions> {
             color: state.value,
         }, triggerProps.style);
         triggerProps.className = classes('color-picker', triggerProps.className, {disabled: props.disabled});
+        triggerProps.attrs = {'aria-label': props.hint || i18n(labels, 'choose', labels.en.choose), ...triggerProps.attrs};
         return triggerProps;
     }
 
@@ -93,7 +100,7 @@ export class ColorPicker extends Pick<PickState, ColorPickerOptions> {
             headingView = (
                 <div key="heading" className="color-picker-heading">
                     {heading}
-                    {closeBtn ? <button type="button" className="btn ghost square rounded size-sm" data-dismiss="pick"><span className="close"></span></button> : null}
+                    {closeBtn ? <button type="button" className="btn ghost square rounded size-sm" data-dismiss="pick" aria-label={getLang('close', 'Close')}><span className="close"></span></button> : null}
                 </div>
             );
         }
@@ -120,7 +127,7 @@ export class ColorPicker extends Pick<PickState, ColorPickerOptions> {
                         }}
                     />
                 ) : null}
-                <button type="button" className="btn color-picker-item" data-pick-value=""><Icon className="text-fore" icon={{className: 'i-trash', 'aria-hidden': true}} /></button>
+                <button type="button" className="btn color-picker-item" data-pick-value="" aria-label={i18n(labels, 'clear', labels.en.clear)}><Icon className="text-fore" icon={{className: 'i-trash', 'aria-hidden': true}} /></button>
             </div>,
         ];
     }

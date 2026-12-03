@@ -1,5 +1,5 @@
 import {Component, ComponentChildren, JSX, RefObject, RenderableProps, VNode, createRef} from 'preact';
-import {computePosition, flip, offset, shift, autoUpdate, Placement} from '@floating-ui/dom';
+import {computePosition, flip, hide, offset, shift, autoUpdate, Placement} from '@floating-ui/dom';
 import {$, classes, createPortal, CustomContent, dom, toCssSize} from '@zui/core';
 
 import type {PickState, PickPopProps} from '../types';
@@ -82,6 +82,13 @@ export class PickPop<S extends PickState = PickState, P extends PickPopProps<S> 
             style: finalStyle,
             ref: this._ref,
             onClick: this._handleClick,
+            onKeyDown: (event) => {
+                if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void props.togglePop(false);
+                }
+            },
         };
     }
 
@@ -195,20 +202,20 @@ export class PickPop<S extends PickState = PickState, P extends PickPopProps<S> 
             const lastPlacement = this._lastPlacement;
             computePosition(trigger, element, {
                 placement: (noFlipAfterShow && lastPlacement) ? lastPlacement : ((!placement || placement === 'auto') ? 'bottom-start' : placement),
-                middleware: [(placement === 'auto' && (!noFlipAfterShow || !lastPlacement)) ? flip() : null, shift(), offset(1)].filter(Boolean),
-            }).then(({x, y, placement: actualPlacement}) => {
+                middleware: [(placement === 'auto' && (!noFlipAfterShow || !lastPlacement)) ? flip() : null, shift(), offset(1), hide()].filter(Boolean),
+            }).then(({x, y, placement: actualPlacement, middlewareData}) => {
                 if (this.element !== element || !this.props.state.open || dom.isElementDetached(element)) {
                     return;
                 }
-                if (dom.isElementDetached(trigger) || !dom.isVisible(trigger, {checkZeroSize: true})) {
-                    $(element).css({display: 'none'});
-                    return;
-                }
+                const hidden = middlewareData.hide?.referenceHidden || dom.isElementDetached(trigger) || !dom.isVisible(trigger, {checkZeroSize: true});
+                element.toggleAttribute('data-reference-hidden', hidden);
                 $(element).css(this._getStyle({
                     left: x,
                     top: y,
                 }, actualPlacement));
-                this.props.onLayout?.(element);
+                if (!hidden) {
+                    this.props.onLayout?.(element);
+                }
                 if (!lastPlacement) {
                     this._lastPlacement = actualPlacement;
                 }

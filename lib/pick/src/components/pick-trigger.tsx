@@ -41,8 +41,33 @@ export class PickTrigger<S extends PickState = PickState, P extends PickTriggerP
                 return;
             }
         }
-        requestAnimationFrame(() => togglePop(toggle));
+        const trigger = event.currentTarget as HTMLElement;
+        const keyboard = event.detail === 0 && document.activeElement === trigger;
+        requestAnimationFrame(async () => {
+            if (!trigger.isConnected) {
+                return;
+            }
+            const {open} = await togglePop(toggle);
+            if (keyboard && open === true && document.activeElement === trigger) {
+                const pop = document.getElementById(`pick-pop-${this.props.id}`);
+                pop?.querySelector<HTMLElement>('button:enabled, a[href]:not(.disabled), input:enabled:not([type="hidden"]), select:enabled, textarea:enabled, [tabindex="0"]')?.focus({preventScroll: true});
+            }
+        });
     }
+
+    protected _handleKeyDown = (event: KeyboardEvent) => {
+        if (event.target !== event.currentTarget || event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey || this.props.disabled || this.props.readonly) {
+            return;
+        }
+        if (event.key === 'Escape' && this.props.state.open) {
+            event.preventDefault();
+            event.stopPropagation();
+            void this.props.togglePop(false);
+        } else if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).click();
+        }
+    };
 
     protected _getClass(props: RenderableProps<P>) {
         const {state, className, disabled, readonly, pickerName, empty} = props;
@@ -59,13 +84,20 @@ export class PickTrigger<S extends PickState = PickState, P extends PickTriggerP
     }
 
     protected _getProps(props: RenderableProps<P>): JSX.HTMLAttributes<HTMLElement> {
-        const {id, style, attrs} = props;
+        const {id, style, attrs, disabled, readonly, state, tagName} = props;
+        const expanded = state.open === true || state.open === 'opening';
         return {
             id: `pick-${id}`,
             className: this._getClass(props),
             style,
-            tabIndex: -1,
+            role: tagName === 'button' ? undefined : 'button',
+            ...(tagName === 'button' ? {type: 'button', disabled} : {}),
+            tabIndex: disabled ? -1 : 0,
+            'aria-disabled': disabled || readonly || undefined,
+            'aria-expanded': expanded,
+            'aria-controls': expanded ? `pick-pop-${id}` : undefined,
             onClick: this._handleClick,
+            onKeyDown: this._handleKeyDown,
             ...attrs,
         };
     }

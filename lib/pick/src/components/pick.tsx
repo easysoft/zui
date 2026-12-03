@@ -139,7 +139,13 @@ export class Pick<S extends PickState = PickState, O extends PickOptions<S> = Pi
             if (toggleVersion !== this._toggleVersion) {
                 return this.state;
             }
+            const trigger = document.getElementById(`pick-${this.id}`);
+            const active = document.activeElement;
+            const restoreFocus = trigger?.contains(active) || this.pop?.element?.contains(active);
             newState = await this.changeState({open: false} as Partial<S>);
+            if (restoreFocus && trigger && trigger.tabIndex >= 0 && document.activeElement === document.body) {
+                trigger.focus({preventScroll: true});
+            }
         } else if (openState === 'opening') {
             await this._waitForToggle(50);
             if (toggleVersion !== this._toggleVersion) {

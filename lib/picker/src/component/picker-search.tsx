@@ -1,5 +1,5 @@
 import {Component, ComponentChild, RenderableProps, createRef} from 'preact';
-import {$, getHotkeysMap, nextGid} from '@zui/core';
+import {$, getHotkeysMap, getLang, nextGid} from '@zui/core';
 import {PickerSearchProps} from '../types';
 import '@zui/css-icons';
 
@@ -169,7 +169,7 @@ export class PickerSearch extends Component<PickerSearchProps, PickerSearchState
             );
         } else if (hasSearch) {
             extraView = (
-                <button type="button" className="btn picker-search-clear square size-sm ghost" onClick={this._handleClear}><span className="close"></span></button>
+                <button type="button" className="btn picker-search-clear square size-sm ghost" aria-label={getLang('pickerClearSearch', 'Clear search')} onClick={this._handleClear}><span className="close"></span></button>
             );
         } else {
             extraView = <span className="magnifier"></span>;
@@ -180,6 +180,7 @@ export class PickerSearch extends Component<PickerSearchProps, PickerSearchState
                 <input
                     className="form-control picker-search-input"
                     type="text"
+                    aria-label={placeholder || getLang('pickerSearch', 'Search options')}
                     placeholder={placeholder}
                     value={search}
                     autoComplete="off"

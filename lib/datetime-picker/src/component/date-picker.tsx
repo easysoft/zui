@@ -152,6 +152,7 @@ export class DatePicker<T extends DatePickerOptions = DatePickerOptions> extends
         const triggerProps = super._getTriggerProps(props, state);
         return {
             ...triggerProps,
+            attrs: {role: 'group', tabIndex: -1, ...triggerProps.attrs},
             className: classes(triggerProps.className, 'date-picker input-control has-suffix-icon'),
         };
     }

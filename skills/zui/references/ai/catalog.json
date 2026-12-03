@@ -2896,7 +2896,7 @@
     }
   },
   "lib/color-picker/ai.md": {
-    "integrity": "sha256-381e4b62cd3048ccf555492f632f50a6199fb254365215ae522155ea29ad2ab5",
+    "integrity": "sha256-f304a58690d8e7dae66b4f5d2637678603ddc1c6a75ca0c4a048d37a93402304",
     "sections": {
       "meta": [
         177,
@@ -2904,89 +2904,89 @@
       ],
       "overview": [
         347,
-        981
+        1101
       ],
       "setup": [
-        981,
-        1574
+        1101,
+        1694
       ],
       "vanilla": [
-        1574,
-        3446
+        1694,
+        3566
       ],
       "preact": [
-        3446,
-        6131
+        3566,
+        6251
       ],
       "web-components": [
-        6131,
-        6217
+        6251,
+        6337
       ],
       "css": [
-        6217,
-        8458
+        6337,
+        8578
       ],
       "css-variables": [
-        8458,
-        9089
+        8578,
+        9209
       ],
       "javascript": [
-        9089,
-        9108
+        9209,
+        9228
       ],
       "types": [
-        9108,
-        10719
+        9228,
+        10839
       ],
       "recipes": [
-        10719,
-        10858
+        10839,
+        10978
       ],
       "constraints": [
-        10858,
-        11536
+        10978,
+        11656
       ],
       "references": [
-        11536,
-        12055
+        11656,
+        12175
       ]
     },
     "entries": {
       "vanilla/vanilla-color-picker": [
-        1586,
-        2529
+        1706,
+        2649
       ],
       "vanilla/vanilla-color-input": [
-        2529,
-        3446
+        2649,
+        3566
       ],
       "preact/preact-color-picker": [
-        3457,
-        5060
+        3577,
+        5180
       ],
       "preact/preact-color-input": [
-        5060,
-        6131
+        5180,
+        6251
       ],
       "css/css-structure": [
-        6225,
-        7865
+        6345,
+        7985
       ],
       "css/css-modifiers": [
-        7865,
-        8458
+        7985,
+        8578
       ],
       "css-variables/css-variables-config": [
-        8476,
-        9089
+        8596,
+        9209
       ],
       "types/types-color-picker-options": [
-        9436,
-        10099
+        9556,
+        10219
       ],
       "types/types-color-input-options": [
-        10099,
-        10719
+        10219,
+        10839
       ]
     }
   },
@@ -4244,7 +4244,7 @@
     }
   },
   "lib/pick/ai.md": {
-    "integrity": "sha256-0aca1ee82ab34cdf150d77126533148228c914a647f333761f40dcadaed78d5a",
+    "integrity": "sha256-b0b472b1308bf46c8f340c0597d5623ce2243fc512ed177cfc63a4f5b18535e9",
     "sections": {
       "meta": [
         175,
@@ -4252,114 +4252,114 @@
       ],
       "overview": [
         310,
-        1040
+        1213
       ],
       "setup": [
-        1040,
-        1578
+        1213,
+        1751
       ],
       "vanilla": [
-        1578,
-        2468
+        1751,
+        2641
       ],
       "preact": [
-        2468,
-        6690
+        2641,
+        6863
       ],
       "web-components": [
-        6690,
-        6776
+        6863,
+        6949
       ],
       "css": [
-        6776,
-        7581
+        6949,
+        7754
       ],
       "css-variables": [
-        7581,
-        7673
+        7754,
+        7846
       ],
       "javascript": [
-        7673,
-        8146
+        7846,
+        8319
       ],
       "types": [
-        8146,
-        14197
+        8319,
+        14370
       ],
       "recipes": [
-        14197,
-        14336
+        14370,
+        14509
       ],
       "constraints": [
-        14336,
-        15107
+        14509,
+        15280
       ],
       "references": [
-        15107,
-        15594
+        15280,
+        15767
       ]
     },
     "entries": {
       "vanilla/vanilla-pick": [
-        1590,
-        2468
+        1763,
+        2641
       ],
       "preact/preact-pick": [
-        2479,
-        4468
+        2652,
+        4641
       ],
       "preact/preact-pick-pop": [
-        4468,
-        5631
+        4641,
+        5804
       ],
       "preact/preact-pick-trigger": [
-        5631,
-        6690
+        5804,
+        6863
       ],
       "css/css-structure": [
-        6784,
-        7320
+        6957,
+        7493
       ],
       "css/css-modifiers": [
-        7320,
-        7581
+        7493,
+        7754
       ],
       "javascript/javascript-event-pick": [
-        7688,
-        8146
+        7861,
+        8319
       ],
       "types/types-pick-options": [
-        8474,
-        10394
+        8647,
+        10567
       ],
       "types/types-pick-state": [
-        10394,
-        10716
+        10567,
+        10889
       ],
       "types/types-picker-state-changer": [
-        10716,
-        11139
+        10889,
+        11312
       ],
       "types/types-pick-pop-props": [
-        11139,
-        12426
+        11312,
+        12599
       ],
       "types/types-pick-trigger-props": [
-        12426,
-        13522
+        12599,
+        13695
       ],
       "types/types-pick-pop-layout": [
-        13522,
-        13880
+        13695,
+        14053
       ],
       "types/types-pick-pop-placement": [
-        13880,
-        14197
+        14053,
+        14370
       ]
     }
   },
   "lib/picker/ai.md": {
-    "integrity": "sha256-98124b4f49de75c4f315e5f6087da07fdf5e102b277dc1b79c6579d07c62d7b4",
+    "integrity": "sha256-6233746845068c2d4e79d0750b3bd8b82b14db902e764e0f21fb08bf54a1ed32",
     "sections": {
       "meta": [
         177,
@@ -4367,125 +4367,125 @@
       ],
       "overview": [
         317,
-        1171
+        1292
       ],
       "setup": [
-        1171,
-        1719
+        1292,
+        1840
       ],
       "vanilla": [
-        1719,
-        2633
+        1840,
+        2754
       ],
       "preact": [
-        2633,
-        9789
+        2754,
+        9910
       ],
       "web-components": [
-        9789,
-        10128
+        9910,
+        10249
       ],
       "css": [
-        10128,
-        14452
+        10249,
+        14573
       ],
       "css-variables": [
-        14452,
-        15456
+        14573,
+        15577
       ],
       "javascript": [
-        15456,
-        15475
+        15577,
+        15596
       ],
       "types": [
-        15475,
-        22019
+        15596,
+        22140
       ],
       "recipes": [
-        22019,
-        22158
+        22140,
+        22279
       ],
       "constraints": [
-        22158,
-        23056
+        22279,
+        23177
       ],
       "references": [
-        23056,
-        23551
+        23177,
+        23672
       ]
     },
     "entries": {
       "vanilla/vanilla-picker": [
-        1731,
-        2633
+        1852,
+        2754
       ],
       "preact/preact-picker": [
-        2644,
-        5366
+        2765,
+        5487
       ],
       "preact/preact-picker-single-select": [
-        5366,
-        6470
+        5487,
+        6591
       ],
       "preact/preact-picker-multi-select": [
-        6470,
-        7568
+        6591,
+        7689
       ],
       "preact/preact-picker-menu": [
-        7568,
-        8732
+        7689,
+        8853
       ],
       "preact/preact-picker-search": [
-        8732,
-        9789
+        8853,
+        9910
       ],
       "css/css-structure": [
-        10136,
-        13395
+        10257,
+        13516
       ],
       "css/css-modifiers": [
-        13395,
-        14452
+        13516,
+        14573
       ],
       "css-variables/css-variables-config": [
-        14470,
-        15456
+        14591,
+        15577
       ],
       "types/types-picker-options": [
-        15803,
-        17270
+        15924,
+        17391
       ],
       "types/types-picker-menu-props": [
-        17270,
-        18514
+        17391,
+        18635
       ],
       "types/types-picker-search-props": [
-        18514,
-        19037
+        18635,
+        19158
       ],
       "types/types-picker-item-basic": [
-        19037,
-        19431
+        19158,
+        19552
       ],
       "types/types-picker-item-options": [
-        19431,
-        19848
+        19552,
+        19969
       ],
       "types/types-picker-item-props": [
-        19848,
-        20160
+        19969,
+        20281
       ],
       "types/types-picker-select-props": [
-        20160,
-        21210
+        20281,
+        21331
       ],
       "types/types-picker-state": [
-        21210,
-        21674
+        21331,
+        21795
       ],
       "types/types-picker-search-state": [
-        21674,
-        22019
+        21795,
+        22140
       ]
     }
   },

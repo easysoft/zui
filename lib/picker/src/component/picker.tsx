@@ -5,6 +5,7 @@ import {Toolbar} from '@zui/toolbar/react';
 import {PickerMultiSelect} from './picker-multi-select';
 import {PickerSingleSelect} from './picker-single-select';
 import {PickerMenu} from './picker-menu';
+import '../i18n';
 
 import type {ComponentType, RenderableProps} from 'preact';
 import type {ListItem, ListItemsFetcher, NestedItem} from '@zui/list';
@@ -570,8 +571,17 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
     }
 
     protected _getTriggerProps(props: RenderableProps<O>, state: Readonly<S>): PickerSelectProps<S> {
+        const clearable = !!this.valueList.length && !props.required;
+        const showsSearch = !!(state.open && props.search);
+        const hasActions = !props.readonly && (props.multiple ? !!this.valueList.length : clearable);
         return {
             ...super._getTriggerProps(props, state),
+            attrs: {
+                ...(showsSearch || hasActions ? {role: 'group'} : {}),
+                ...(showsSearch ? {tabIndex: -1} : {}),
+                'aria-label': props.placeholder || (typeof state.selections[0]?.text === 'string' ? state.selections[0].text : i18n.getLang('pickerSelect', 'Select an option')),
+                ...props.attrs,
+            },
             multiple: props.multiple,
             hotkeys: props.hotkeys,
             placeholder: props.placeholder,
@@ -580,7 +590,7 @@ export class Picker<S extends PickerState = PickerState, O extends PickerOptions
             searchHint: props.searchHint,
             caretClass: props.caretClass,
             maxHeight: props.maxHeight,
-            clearable: !!this.valueList.length && !props.required,
+            clearable,
             valueList: this.valueList,
             emptyValue: this.firstEmptyValue,
             onDeselect: this.deselect,

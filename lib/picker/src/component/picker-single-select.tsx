@@ -1,5 +1,5 @@
 import {ComponentChildren, createRef} from 'preact';
-import {CustomContent, classes} from '@zui/core';
+import {CustomContent, classes, getLang} from '@zui/core';
 import {PickTrigger} from '@zui/pick/react';
 import {formatString} from '@zui/helpers';
 import {PickerSearch} from './picker-search';
@@ -16,6 +16,9 @@ export class PickerSingleSelect extends PickTrigger<PickerState, PickerSelectPro
     protected _handleDeselectClick = (event: MouseEvent) => {
         if (this.props.disabled) {
             return;
+        }
+        if (!event.detail) {
+            document.getElementById(`pick-${this.props.id}`)?.focus({preventScroll: true});
         }
         this.props.onClear();
         event.stopPropagation();
@@ -99,7 +102,7 @@ export class PickerSingleSelect extends PickTrigger<PickerState, PickerSelectPro
             view = <span key="main" className="picker-select-placeholder">{placeholder}</span>;
         }
         const deselectBtnView = (clearable && !showSearch && !readonly) ? (
-            <button key="deselect" type="button" className="btn picker-deselect-btn size-xs square ghost" disabled={disabled} onClick={this._handleDeselectClick}><span className="close"></span></button>
+            <button key="deselect" type="button" className="btn picker-deselect-btn size-xs square ghost" disabled={disabled} aria-label={getLang('pickerClear', 'Clear selection')} onClick={this._handleDeselectClick}><span className="close"></span></button>
         ) : null;
         const caret = showSearch ? null : <span key="caret" className={classes('caret flex-none', caretClass)}></span>;
         return [
