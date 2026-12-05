@@ -2,6 +2,8 @@ import type {PagerInfo, PagerOptions} from '@zui/pager';
 import type {ToolbarItemOptions} from '@zui/toolbar';
 import {Pager} from '@zui/pager/react';
 import {definePlugin} from '../../helpers/shared-plugins';
+import {getInitialPager} from '../../helpers/initial-state';
+import {remembersField} from '../remember/options';
 
 import type {DTablePlugin, DTableWithPlugin} from '../../types/plugin';
 
@@ -20,20 +22,7 @@ export type DTablePager = DTableWithPlugin<DTablePagerTypes>;
 const pagerPlugin: DTablePlugin<DTablePagerTypes> = {
     name: 'pager',
     state() {
-        const localPager = this.props.localPager as DTablePagerTypes['options']['localPager'];
-        if (localPager) {
-            const {page = 1, recTotal = 0, recPerPage = 20, pageTotal = 1} = (this.props.footPager || {}) as Partial<PagerInfo>;
-            return {
-                pager: {
-                    page,
-                    recTotal,
-                    recPerPage,
-                    pageTotal,
-                    ...(typeof localPager === 'object' ? localPager : null),
-                },
-            };
-        }
-        return {};
+        return {pager: getInitialPager(this.props)};
     },
     footer: {
         pager() {
@@ -75,12 +64,13 @@ const pagerPlugin: DTablePlugin<DTablePagerTypes> = {
                 };
                 if (this.options.localPager) {
                     const onChangePageInfo = pagerOptions.onChangePageInfo;
+                    const remembered = remembersField(this, 'pager');
                     pagerOptions = {
                         ...pagerOptions,
                         ...(typeof localPager === 'object' ? localPager : null),
                         ...this.state.pager,
-                        recTotal: this.layout.allRows.length,
-                        useState: true,
+                        recTotal: remembered && this.state.pager ? this.state.pager.recTotal : this.layout.allRows.length,
+                        useState: !remembered,
                         onChangePageInfo: (newPager, event) => {
                             onChangePageInfo?.(newPager, event);
                             this.update({
@@ -108,6 +98,10 @@ const pagerPlugin: DTablePlugin<DTablePagerTypes> = {
             const actualRecPerPage = Number.isFinite(recPerPage) ? Math.max(1, Math.floor(recPerPage)) : 20;
             const pageTotal = Math.max(1, Math.ceil(rows.length / actualRecPerPage));
             const actualPage = Number.isFinite(page) ? Math.max(1, Math.min(Math.floor(page), pageTotal)) : 1;
+            if (remembersField(this, 'pager')) {
+                // Keep a saved page while waiting for rows. The footer derives its totals from this slice.
+                this.state.pager = {page: rows.length ? actualPage : page, recPerPage: actualRecPerPage, recTotal: rows.length, pageTotal: rows.length ? pageTotal : 0};
+            }
             const start = (actualPage - 1) * actualRecPerPage;
             const end = Math.min(actualPage * actualRecPerPage, rows.length);
             return rows.slice(start, end);

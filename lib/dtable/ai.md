@@ -469,6 +469,7 @@ export type DTableNestedTypes = {
     data: {
         nestedMap: Map<RowID, NestedRowInfo>;
         nestedRowMap: Map<RowID, RowInfo>;
+        nestedMapComplete: boolean;
     };
     methods: {
         getNestedInfo: typeof getNestedInfo;
@@ -756,6 +757,37 @@ export type DTablePager = DTableWithPlugin<DTablePagerTypes>;
 
 来源：[插件实现](src/plugins/pager/index.tsx)。
 
+### javascript-plugin-remember
+
+```json
+{"name": "remember / DTableRememberOptions / DTableRememberField", "summary": "按业务键在本地或会话中恢复滚动、行勾选、排序、分页和树形展开。"}
+```
+
+加入 `plugins: [remember]` 并传入 `remember: {key, storage?, fields?}`。非空字符串 `key` 由业务提供。同一来源下，同一存储方式和业务键可跨页面复用。默认 `storage: 'local'`，选用 `'session'` 时在当前标签页内保存。原生浏览器入口也可使用注册名 `'remember'`。
+
+`fields?: readonly DTableRememberField[]` 省略时覆盖全部已启用项。`scroll` 保存横纵坐标，`checkedRows` 保存跨本地分页和折叠分组的勾选行 ID，`sortBy` 保存本地排序列的优先级和方向，`pager` 保存本地页码与每页条数，`nestedState` 保存折叠节点 ID。树形展开由记忆插件管理时使用所选存储，单独启用 `preserveNested` 时沿用原表格存储。
+
+原生实例 `table.render({data, remember: ...})` 或更新 Preact props 可原地切换键或存储方式。新业务优先采用自己的有效记录，缺失或损坏的字段使用当前初始化选项。数据到达后按稳定的 `rowKey` 和当前可勾选规则恢复，页码和滚动位置限制在当前布局内。恢复过程不会触发勾选、滚动或翻页回调。字段移出配置时保留原记录。
+
+workspace 示例使用显式业务键，只记住当前标签页的滚动和勾选。
+
+```ts
+import {DTable} from '@zui/dtable';
+import {checkable, remember, type DTableRememberOptions} from '@zui/dtable/plugins';
+
+const host = document.createElement('div');
+document.body.append(host);
+const memory: DTableRememberOptions = {key: 'project:42:tasks', storage: 'session', fields: ['scroll', 'checkedRows']};
+const table = new DTable(host, {
+    plugins: [checkable, remember], remember: memory, height: 140,
+    cols: [{name: 'id', title: '编号', checkbox: true}],
+    data: Array.from({length: 30}, (_, index) => ({id: String(index + 1)})),
+});
+// 离开页面时调用 table.destroy()。
+```
+
+来源见[记忆插件](src/plugins/remember/index.ts)和[配置类型](src/plugins/remember/options.ts)。
+
 ## types
 
 ### types-options
@@ -826,6 +858,7 @@ export interface DTableOptions<C = ColSetting> extends DTableDataOptions<C>, DTa
     style?: Record<string, string | number>;
     parent?: HTMLElement;
     plugins?: DTablePluginLike[];
+    remember?: DTableRememberOptions | false;
     commandScope?: string;
     onCommand?: CommandCallback;
     commands?: Record<string, CommandCallback>;

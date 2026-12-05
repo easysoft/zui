@@ -6,6 +6,7 @@
         "paths": {
             "zui-dev": ["./dev/src/dev.ts"],
             "zui-config": ["./config"],
+            "@zui/dtable/plugins": ["./lib/dtable/src/plugins/index.ts"],
             "@zui/virtualize/virtualizer": ["./lib/virtualize/src/virtualizer.ts"],
             "@zui/vtable/plugins/*": ["./lib/vtable/src/plugins/*"],
             "@zui/*/react": ["./lib/*/src/main-react.ts"],

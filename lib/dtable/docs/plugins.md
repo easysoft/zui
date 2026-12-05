@@ -79,7 +79,7 @@ const table = new zui.DTable('#dtable-plugin-basic', {
 | 接入方式 | 插件 | 使用方式 |
 | --- | --- | --- |
 | 内置插件 | `rich`、`sort-type`、`sort`、`avatar` | 自动加入实例；仍需配置对应列或启用选项，例如本地排序默认关闭。 |
-| 随 DTable 注册的可选插件 | `custom`、`checkable`、`nested`、`group`、`header-group`、`cellspan`、`sortable`、`pager` | 在 `plugins` 中指定注册名或插件对象。 |
+| 随 DTable 注册的可选插件 | `custom`、`checkable`、`nested`、`group`、`header-group`、`cellspan`、`sortable`、`pager`、`remember` | 在 `plugins` 中指定注册名或插件对象。 |
 | 随依赖注册的辅助插件 | `store`、`mousemove`、`autoscroll` | 分别由 `nested`、`sortable` 的模块依赖注册；使用上层插件时会自动加入实例，也可以单独声明。 |
 | 需单独导入模块 | `actions`、`toolbar`、`resize`、`contextmenu`、`hotkey`、`selectable`、`filterable`、`moveable`、`datagrid`、`draft`、`editable`、`history`、`sort-col`、`custom-col` | 按对应章节导入模块，再将导出的插件传入 `plugins`。 |
 
@@ -2450,6 +2450,43 @@ function redo() {
 | `getHistory(cursor?)` | 获取指定游标处的历史记录，省略参数时读取当前游标。 |
 
 撤销后新增修改会清除后续可重做记录。历史游标和记录列表保存在当前表格实例中，不会在刷新页面后自动恢复。
+
+## 记住交互状态 `remember`
+
+为每张业务表设置稳定的 `remember.key`。在同一来源下使用相同的业务键和存储方式，再次打开表格即可恢复。默认的 `local` 可跨标签页和浏览器会话使用，`session` 适合只在当前标签页中保留进度。
+
+下面的任务表在当前标签页记住滚动位置和已勾选的行。勾选一行、向下滚动，再刷新页面即可查看效果。
+
+```html
+<div id="task-list"></div>
+<script>
+const projectId = 42;
+const table = new zui.DTable('#task-list', {
+    plugins: ['checkable', 'remember'],
+    remember: {key: `project:${projectId}:tasks`, storage: 'session', fields: ['scroll', 'checkedRows']},
+    cols: [
+        {name: 'id', title: '编号', width: 90, checkbox: true},
+        {name: 'name', title: '任务', flex: 1},
+    ],
+    data: Array.from({length: 50}, (_, index) => ({id: String(index + 1), name: `任务 ${index + 1}`})),
+    height: 180,
+});
+</script>
+```
+
+`key` 是必填的非空字符串。省略 `fields` 时，插件自动记住表格已启用的以下能力。
+
+| 字段 | 保存内容 |
+| --- | --- |
+| `scroll` | 表格内部水平和垂直滚动的位置 |
+| `checkedRows` | `checkable` 勾选的行 ID，包含其他本地分页和折叠节点内的行 |
+| `sortBy` | `sort` 的本地排序列、方向和多列排序优先级 |
+| `pager` | `localPager` 的页码和每页条数，总数由当前数据计算 |
+| `nestedState` | `nested` 中已折叠的节点 ID |
+
+切换项目时，用 `table.render({data, remember: {key, storage, fields}})` 传入新的配置。表格先保存原业务键的变化，再恢复新键的记录。首次进入以该业务的初始化选项为准。行 ID 由 `rowKey` 决定，默认是 `id`。异步数据到达后，表格按当前可勾选行、可用排序列和布局范围恢复。
+
+同一键移出某个字段会保留它的记录，再次加入即可恢复。启用 `nestedState` 记忆时，树形展开随 `remember.storage` 保存。单独使用 `preserveNested` 的表格按原表格 ID 保存。
 
 ## 表格存储 `store`
 

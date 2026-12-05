@@ -1118,6 +1118,7 @@
 - [cellspan](lib/dtable/ai.md#javascript-plugin-cellspan)（javascript）：按回调合并单元格。
 - [sortable](lib/dtable/ai.md#javascript-plugin-sortable)（javascript）：鼠标拖动表格行顺序。
 - [pager](lib/dtable/ai.md#javascript-plugin-pager)（javascript）：表格底部分页与本地切片。
+- [remember / DTableRememberOptions / DTableRememberField](lib/dtable/ai.md#javascript-plugin-remember)（javascript）：按业务键在本地或会话中恢复滚动、行勾选、排序、分页和树形展开。
 - [DTableOptions / DTableDataOptions / DTableLayoutOptions / DTableStyleOptions / DTableCallbackOptions](lib/dtable/ai.md#types-options)（types）：表格全部基础配置。
 - [RowInfo / RowData / ColInfo / ColSetting 及关联别名](lib/dtable/ai.md#types-rows-columns)（types）：业务数据、布局行和布局列的区别。
 - [CellInfo / CellProps / CellsProps / BlockProps / CustomRenderResult](lib/dtable/ai.md#types-rendering)（types）：单元格渲染与子部件配置。

@@ -5,6 +5,7 @@ import type {ColSetting} from './col';
 import type {CustomRenderResultList, CustomRenderResultGenerator, CustomRenderResultItem} from './common';
 import type {DTableColsLayout, DTableLayout} from './layout';
 import type {DTablePluginLike} from './plugin';
+import type {DTableRememberOptions} from '../plugins/remember/options';
 import type {RowData, RowInfo} from './row';
 
 export interface DTableDataOptions<C = ColSetting> {
@@ -70,6 +71,7 @@ export interface DTableOptions<C = ColSetting> extends DTableDataOptions<C>, DTa
     style?: Record<string, string | number>;
     parent?: HTMLElement;
     plugins?: DTablePluginLike[];
+    remember?: DTableRememberOptions | false;
     commandScope?: string;
     onCommand?: CommandCallback;
     commands?: Record<string, CommandCallback>;

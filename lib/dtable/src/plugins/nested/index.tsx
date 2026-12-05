@@ -1,5 +1,7 @@
 import {formatString} from '@zui/helpers';
 import {definePlugin} from '../../helpers/shared-plugins';
+import {getInitialNestedState} from '../../helpers/initial-state';
+import {remembersField} from '../remember/options';
 import {store} from '../store';
 import '@zui/css-icons';
 import './style.css';
@@ -52,6 +54,7 @@ export type DTableNestedTypes = {
     data: {
         nestedMap: Map<RowID, NestedRowInfo>;
         nestedRowMap: Map<RowID, RowInfo>;
+        nestedMapComplete: boolean;
     };
     methods: {
         getNestedInfo: typeof getNestedInfo;
@@ -128,15 +131,13 @@ function toggleRow(this: DTableNested, rowID: RowID | RowID[], collapsed?: boole
             }
         });
     }
+    const legacyStore = this.options.preserveNested && !remembersField(this, 'nestedState') ? this.data.store : undefined;
     this.update({
         dirtyType: 'layout',
         state: {nestedState: {...nestedState}},
     }, () => {
-        const {onNestedChange, preserveNested} = this.options;
-        onNestedChange?.call(this);
-        if (preserveNested) {
-            this.data.store.set('nestedState', nestedState);
-        }
+        this.options.onNestedChange?.call(this);
+        legacyStore?.set('nestedState', nestedState);
     });
 }
 
@@ -237,7 +238,7 @@ const nestedPlugin: DTablePlugin<DTableNestedTypes, DTableNestedDependencies> = 
     },
     when: options => !!options.nested,
     data() {
-        return {nestedMap: new Map(), nestedRowMap: new Map()};
+        return {nestedMap: new Map(), nestedRowMap: new Map(), nestedMapComplete: false};
     },
     state() {
         return {nestedState: {}};
@@ -249,6 +250,9 @@ const nestedPlugin: DTablePlugin<DTableNestedTypes, DTableNestedDependencies> = 
         getNestedRowInfo,
     },
     onCreate() {
+        if (remembersField(this, 'nestedState')) {
+            return;
+        }
         let {defaultNestedState} = this.options;
         if (this.options.preserveNested) {
             const localNestedState = this.data.store.get('nestedState');
@@ -256,19 +260,10 @@ const nestedPlugin: DTablePlugin<DTableNestedTypes, DTableNestedDependencies> = 
                 defaultNestedState = localNestedState as typeof defaultNestedState;
             }
         }
-        if (defaultNestedState === true) {
-            const {data, rowKey = 'id'} = this.options;
-            if (Array.isArray(data)) {
-                defaultNestedState = data.reduce<Record<string, boolean>>((nestedState, row) => {
-                    nestedState[typeof row === 'string' ? row : (row[rowKey] as string)] = true;
-                    return nestedState;
-                }, {});
-            }
-        }
-        this.state.nestedState = (defaultNestedState || {}) as Record<string, boolean>;
+        this.state.nestedState = getInitialNestedState(this.options, defaultNestedState);
     },
     onMounted() {
-        if (this.options.defaultNestedState === true && !this.options.preserveNested) {
+        if (this.options.defaultNestedState === true && !this.options.preserveNested && !remembersField(this, 'nestedState')) {
             this.toggleRow('HEADER', true);
         }
     },
@@ -281,6 +276,7 @@ const nestedPlugin: DTablePlugin<DTableNestedTypes, DTableNestedDependencies> = 
     },
     onAddRows(rows) {
         const {nestedMap, nestedRowMap} = this.data;
+        this.data.nestedMapComplete = rows.length === nestedRowMap.size;
         rows.forEach((row) => {
             const info: NestedRowInfo = nestedMap.get(row.id) ?? {
                 state: NestedRowState.unknown,

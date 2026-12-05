@@ -17,6 +17,7 @@
     "types": ["vite/client"],
     "paths": {
       "zui-dev": ["./dev"],
+      "@zui/dtable/plugins": ["./lib/dtable/src/plugins/index.ts"],
       "@zui/virtualize/virtualizer": ["./lib/virtualize/src/virtualizer.ts"],
       "@zui/vtable/plugins/*": ["./lib/vtable/src/plugins/*"],
       "@zui/*": ["./lib/*"]

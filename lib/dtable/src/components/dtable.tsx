@@ -115,7 +115,9 @@ export class DTable extends Component<DTableOptions, DTableState> {
     }
 
     componentWillReceiveProps(): void {
+        // Plugins must see the incoming options while building the next layout.
         this._options = undefined;
+        this._layout = undefined;
     }
 
     shouldComponentUpdate() {
