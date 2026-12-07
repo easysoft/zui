@@ -11,29 +11,27 @@ export interface SchemaRendererProps {
     onChangeField: (path: string, value: unknown) => void;
     errorsGetter: (path: string) => [code: string, error: string][];
     getRowKey: (row: object) => number;
-    arrayRow?: boolean;
+    layout?: 'row' | 'cell';
     path?: string;
 }
 
 export class SchemaRenderer extends Component<SchemaRendererProps> {
-    protected _renderField(path: string, key?: string | number, arrayRow?: boolean) {
+    protected _renderField = (path: string, layout?: 'row' | 'cell', key?: string | number) => {
         const {infoGetter, errorsGetter, onChangeField, getRowKey} = this.props;
-        return <SchemaRenderer key={key} path={path} arrayRow={arrayRow} infoGetter={infoGetter} errorsGetter={errorsGetter} onChangeField={onChangeField} getRowKey={getRowKey} />;
-    }
-
-    protected _renderArrayRow = (path: string) => this._renderField(path, undefined, true);
+        return <SchemaRenderer key={key} path={path} layout={layout} infoGetter={infoGetter} errorsGetter={errorsGetter} onChangeField={onChangeField} getRowKey={getRowKey} />;
+    };
 
     protected _renderObjectSchema(schemaInfo: FieldSchemaInfo) {
-        const {path = '', arrayRow} = this.props;
+        const {path = '', layout} = this.props;
         const {schema, properties = []} = schemaInfo;
         const {title, description, displayType = 'vert', displayMode = 'grid'} = schema as ObjectSchema;
         const cells: ComponentChild[] = [];
         for (const key of properties) {
             const propertyPath = path.length ? `${path}.${key}` : key;
-            cells.push(this._renderField(propertyPath, key));
+            cells.push(this._renderField(propertyPath, undefined, key));
         }
         const itemsClass = `form-builder-items form-${displayMode} form-${displayType}`;
-        if (path.length && !arrayRow) {
+        if (path.length && layout !== 'row') {
             return (
                 <Collapsible
                     title={title}
@@ -55,7 +53,7 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
         if (items) {
             const values = Array.isArray(schemaInfo.value) ? schemaInfo.value : [];
             if (items.type === 'object') {
-                return <ObjectArray path={path} rows={values} schema={schema} getRowKey={getRowKey} onChangeField={onChangeField} infoGetter={this.props.infoGetter} renderRow={this._renderArrayRow} />;
+                return <ObjectArray path={path} rows={values} schema={schema} getRowKey={getRowKey} onChangeField={onChangeField} infoGetter={this.props.infoGetter} errorsGetter={this.props.errorsGetter} renderField={this._renderField} />;
             }
             return (
                 <Collapsible
@@ -65,7 +63,7 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
                     collapsed={typeof schema.collapsed === 'boolean' ? schema.collapsed : !schema.title}
                     className="form-builder-collapsible"
                 >
-                    {values.map((_, index) => this._renderField(`${path}[${index}]`, index))}
+                    {values.map((_, index) => this._renderField(`${path}[${index}]`, undefined, index))}
                 </Collapsible>
             );
         }
@@ -84,7 +82,7 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
     }
 
     protected _renderFormItem(schemaInfo: FieldSchemaInfo) {
-        return <SchemaFormItem schemaInfo={schemaInfo} onChangeField={this.props.onChangeField} />;
+        return <SchemaFormItem schemaInfo={schemaInfo} tableCell={this.props.layout === 'cell'} onChangeField={this.props.onChangeField} />;
     }
 
     protected _getWidthStyle(width?: FormGridWidth): string {

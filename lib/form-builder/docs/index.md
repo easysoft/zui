@@ -190,6 +190,25 @@ const defaultData = {contacts: [{name: '林悦', phone: '010-55550101'}]};
 
 自定义构建使用 `pnpm build --lib form-builder --lib sortable` 一并生成拖放资源。部署时保留 `sortable/sortable.min.js`，并将 `setLibRoot()` 指向资源根目录。[Sortable 资源说明](/lib/interaction/sortable/)
 
+#### 表格子表单
+
+在数组字段上设置 `widget: 'tableform'`，每个对象显示为一行，列来自 `items.properties`。字段标题用作表头，省略标题时使用属性名。每行末尾可以删除、上移或下移，表格下方的按钮按 Schema 默认值追加一行。
+
+```js
+const conditions = {
+    type: 'array',
+    widget: 'tableform',
+    title: '扫描通过条件',
+    items: {
+        type: 'object', title: '条件',
+        properties: {
+            metric: {type: 'string', title: '指标类型', defaultValue: '问题数'},
+            threshold: {type: 'integer', title: '判定阈值', widget: 'input', defaultValue: 2},
+        },
+    },
+};
+```
+
 ### 表单联动
 
 字段属性可以使用 <code v-pre>{{...}}</code> 表达式，`dependencies` 必须列出依赖字段的路径。切换下面的用户类型，可观察授权说明的显隐和必填状态，同时通过 `onFieldChange` 更新审核人。

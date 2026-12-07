@@ -2,11 +2,11 @@ import {isValidElement, type ComponentType, type RenderableProps} from 'preact';
 import {type ClassNameLike, type ComponentChildren, computed, CustomContent, HElement, mergeProps, ReadonlySignal, Signal, effect, $, signal, batch, untracked} from '@zui/core';
 import {Toolbar} from '@zui/toolbar/react';
 import {Picker} from '@zui/picker/react';
-import type {FormBuilderOptions, FormSchema, FormWidgetMap, JSONSchema, FieldSchemaInfo, FormWidgetSetting, FormWidgetSettingDefinition, ObjectSchema, FormValidateRulePattern, StringSchema} from '../types';
+import type {FormBuilderOptions, FormSchema, FormWidgetMap, JSONSchema, FieldSchemaInfo, FormWidgetSetting, FormWidgetSettingDefinition, FormValidateRulePattern, StringSchema} from '../types';
 import {SchemaRenderer} from './schema-renderer';
 import {getLang} from '../i18n';
 import {isSchemaEqual} from '../helpers/is-schema-equal';
-import {createRow, fieldPaths, parentFieldPath, readFieldValue, schemaPath, writeFieldValue} from '../helpers/field-data';
+import {createRow, fieldPaths, getObjectPropertyKeys, parentFieldPath, readFieldValue, schemaPath, writeFieldValue} from '../helpers/field-data';
 
 function mergeSchema<T>(...sources: unknown[]): T {
     function mergeValue(target: unknown, source: unknown): unknown {
@@ -694,20 +694,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
         }
 
         const schemaType = finalSchema.type;
-        const propertyKeys = (schemaType === 'object' && finalSchema.properties) ? Object.keys(finalSchema.properties) : undefined;
-        if (propertyKeys) {
-            const propertyOrderMap = new Map<string, number>();
-            for (const key of propertyKeys) {
-                const propertySchema = (finalSchema as unknown as ObjectSchema).properties[key];
-                if (typeof propertySchema.order !== 'number') {
-                    break;
-                }
-                propertyOrderMap.set(key, propertySchema.order);
-            }
-            if (propertyOrderMap.size === propertyKeys.length) {
-                propertyKeys.sort((a, b) => propertyOrderMap.get(a)! - propertyOrderMap.get(b)!);
-            }
-        }
+        const propertyKeys = schemaType === 'object' && finalSchema.properties ? getObjectPropertyKeys(finalSchema) : undefined;
         let required = Array.isArray(finalSchema.required) ? false : !!finalSchema.required;
         if (schemaType !== 'object' && finalSchema.required === undefined && Array.isArray(parent?.required)) {
             required = parent.required.includes(path.slice(path.lastIndexOf('.') + 1));

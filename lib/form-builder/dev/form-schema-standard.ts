@@ -236,6 +236,28 @@ export const schema = {
                         },
                     },
                 },
+                conditions: {
+                    type: 'array',
+                    widget: 'tableform',
+                    title: '扫描通过条件',
+                    items: {
+                        type: 'object',
+                        title: '条件',
+                        properties: {
+                            severity: {type: 'string', title: '严重程度', widget: 'select', defaultValue: 'high', props: {items: [
+                                {text: '高', value: 'high'}, {text: '中', value: 'medium'}, {text: '低', value: 'low'},
+                            ]}},
+                            category: {type: 'string', title: '类型', widget: 'select', defaultValue: 'bug', props: {items: [
+                                {text: '缺陷', value: 'bug'}, {text: '漏洞', value: 'vulnerability'},
+                            ]}},
+                            metric: {type: 'string', title: '指标类型', widget: 'select', defaultValue: 'count', props: {items: [
+                                {text: '问题数', value: 'count'}, {text: '新增问题数', value: 'newCount'},
+                            ]}},
+                            operator: {type: 'string', title: '运算逻辑', widget: 'text', defaultValue: '<='},
+                            threshold: {type: 'integer', title: '判定阈值', widget: 'input', defaultValue: 2},
+                        },
+                    },
+                },
                 simpleArray: {
                     title: '简单数组',
                     type: 'array',
@@ -287,6 +309,7 @@ export const defaultData = {
     checked: true,
     arrays: {
         contacts: [{name: '林悦', phone: '010-55550101'}, {name: '陈曦', phone: '021-55550102'}],
+        conditions: [{}],
         simpleArray: ['item1', 'item2', 'item3'],
     },
     objects: {

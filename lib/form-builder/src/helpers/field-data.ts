@@ -3,6 +3,14 @@ import type {JSONSchema, ObjectSchema} from '../types';
 type DataMap = Record<string, unknown>;
 type KeepRowKey = (previous: object, next: object) => void;
 
+export function getObjectPropertyKeys({properties}: ObjectSchema): string[] {
+    const keys = Object.keys(properties);
+    if (keys.every(key => typeof properties[key].order === 'number')) {
+        keys.sort((a, b) => properties[a].order! - properties[b].order!);
+    }
+    return keys;
+}
+
 export function schemaPath(path: string): string {
     return path.replace(/\[\d+\]/g, '[]');
 }

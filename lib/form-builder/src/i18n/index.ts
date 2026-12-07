@@ -4,6 +4,9 @@ const zh_cn = {
     item: '条目',
     addItem: '添加一项',
     addNamed: '添加{name}',
+    actions: '操作',
+    moveItemUp: '上移第 {index} 个{name}',
+    moveItemDown: '下移第 {index} 个{name}',
     moveItem: '移动第 {index} 个{name}（可用上下方向键）',
     removeItem: '删除第 {index} 个{name}',
     validate: {
@@ -23,6 +26,9 @@ const zh_tw: typeof zh_cn = {
     item: '項目',
     addItem: '新增一項',
     addNamed: '新增{name}',
+    actions: '操作',
+    moveItemUp: '上移第 {index} 個{name}',
+    moveItemDown: '下移第 {index} 個{name}',
     moveItem: '移動第 {index} 個{name}（可用上下方向鍵）',
     removeItem: '刪除第 {index} 個{name}',
     validate: {
@@ -42,6 +48,9 @@ const en: typeof zh_cn = {
     item: 'item',
     addItem: 'Add item',
     addNamed: 'Add {name}',
+    actions: 'Actions',
+    moveItemUp: 'Move {name} {index} up',
+    moveItemDown: 'Move {name} {index} down',
     moveItem: 'Move {name} {index} (use Up or Down arrow)',
     removeItem: 'Delete {name} {index}',
     validate: {

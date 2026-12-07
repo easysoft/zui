@@ -11,6 +11,7 @@ const disableWhenReadonly = new Set(['checkbox', 'switch', 'radio', 'checkboxLis
 
 export interface SchemaFormItemProps {
     schemaInfo: FieldSchemaInfo;
+    tableCell?: boolean;
     onChangeField: (path: string, value: unknown) => void;
 }
 
@@ -63,7 +64,7 @@ export class SchemaFormItem extends Component<SchemaFormItemProps> {
         onChangeField(schemaInfo.path, value);
     };
 
-    render({schemaInfo}: RenderableProps<SchemaFormItemProps>) {
+    render({schemaInfo, tableCell}: RenderableProps<SchemaFormItemProps>) {
         const {schema, value, widget: widgetSetting, path, required} = schemaInfo;
         const {title, description, tooltip, disabled, readonly, placeholder, props} = schema;
         const [widget, widgetProps] = widgetSetting;
@@ -89,7 +90,7 @@ export class SchemaFormItem extends Component<SchemaFormItemProps> {
             <FormGroup
                 key={this._controlKey}
                 name={path}
-                label={title}
+                label={title || (tableCell ? path.slice(path.lastIndexOf('.') + 1) : undefined)}
                 hint={description}
                 tooltip={tooltip}
                 required={controlProps.required}

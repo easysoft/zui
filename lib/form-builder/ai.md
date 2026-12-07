@@ -140,6 +140,7 @@ const dispose = mountExample();
 | `.form-builder-extra` | `px-2`（内部样式） |
 | `.form-builder-array-editor` / `.form-builder-array-list` | 对象数组的添加按钮和有序列表 |
 | `.form-builder-array-row` / `.form-builder-array-tools` | 单个子表单的边框与右上角排序、删除工具栏 |
+| `.form-builder-table` / `.form-builder-table-actions` | 表格子表单与行末的删除、上移、下移按钮 |
 | `.form-builder-collapsible` | 1px 边框；`m-2`（内部样式） |
 | `.form-builder-collapsible .collapsible-header` | 指针光标 |
 | `.form-builder-collapsible .collapsible-body` | `pt-0`（内部样式） |
@@ -765,6 +766,8 @@ export type FieldSchemaInfo = {
 ## recipes
 
 **对象数组**。在 `properties.contacts` 配置 `{type: 'array', items: {type: 'object', title: '联系人', properties: {name: {type: 'string', title: '姓名'}}}}`，并用 `defaultData.contacts` 传入已有记录。每个对象使用独立子表单，“添加联系人”按 Schema 默认值追加一项。对象名缺省时使用数组标题，两者均缺省时显示“添加一项”。
+
+在此数组字段加上 `widget: 'tableform'` 可将每个联系人显示为可编辑表格的一行。表头取 `items.properties` 中的字段标题或属性名，末列提供删除、上移、下移按钮，第一行和最后一行分别禁用上移和下移。表格与普通对象数组共用默认值、数量限制、校验和变更回调。
 
 用 `setSchemaByPath('contacts[].name', patch)` 修改共用模板，用 `setFieldValue('contacts[0].name', value)` 编辑具体字段。`min` 和 `max` 控制删除和添加，`readonly` 和 `disabled` 向子字段与工具栏传递。新增、删除和排序向 `onFieldChange` 提供数组路径和新旧数组，可返回 `false` 取消。校验错误使用实际下标，排序后跟随对应对象。手柄支持上下方向键。自定义构建使用 `pnpm build --lib form-builder --lib sortable` 生成拖放所需的 `sortable/sortable.min.js`。参见 [Sortable 接入说明](../sortable/ai.md#setup)。
 

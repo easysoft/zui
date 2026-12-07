@@ -1141,6 +1141,9 @@ importers:
       '@zui/sortable':
         specifier: workspace:*
         version: link:../sortable
+      '@zui/table':
+        specifier: workspace:*
+        version: link:../table
       '@zui/toolbar':
         specifier: workspace:*
         version: link:../toolbar

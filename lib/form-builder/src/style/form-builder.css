@@ -78,14 +78,46 @@
   @apply -hidden;
 }
 .form-builder-array-row {
-  @apply -grid -min-w-0 -items-start -rounded -border -border-border -p-2;
+  @apply -grid -min-w-0 -items-start -rounded -border -border-border -p-2 -relative;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .form-builder-array-tools {
-  @apply -col-start-2 -row-start-1 -flex -gap-1;
+  @apply -flex -absolute -right-0 -top-0;
 }
 .form-builder-array-tools [data-array-handle]:enabled {
   @apply -cursor-grab -touch-none;
+}
+
+.form-builder-table-scroll {
+  @apply -w-full -overflow-x-auto -border;
+  contain: inline-size;
+}
+.form-builder-table {
+  @apply -border-collapse -relative;
+}
+.form-builder-table > thead > tr > th {
+  @apply -text-center -font-bold -p-2;
+}
+.form-builder-table > tbody > tr > td {
+  @apply -align-middle -p-2;
+}
+.form-builder-table > tbody > tr > td > .form-builder-item {
+  @apply -min-w-24;
+}
+.form-builder-table > tbody > tr > td > .form-builder-item > .form-group {
+  @apply -block -p-0;
+}
+.form-builder-table > tbody > tr > td > .form-builder-item > .form-group > .form-label {
+  @apply -sr-only;
+}
+.form-builder-table .form-builder-table-actions {
+  @apply -w-px -whitespace-nowrap -sticky -right-0 -z-10 -bg-canvas;
+}
+.form-builder-table th.form-builder-table-actions {
+  @apply -bg-[--table-head-bg];
+}
+.form-builder-table-buttons {
+  @apply -flex -items-center -justify-center;
 }
 
 @container form-builder-array (max-width: 20rem) {

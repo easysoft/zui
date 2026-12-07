@@ -506,3 +506,78 @@ describe('FormBuilder object arrays', () => {
         }
     });
 });
+
+describe('FormBuilder tableform', () => {
+    const items: ObjectSchema = {type: 'object', title: '条件', properties: {
+        threshold: {type: 'integer', title: '阈值', widget: 'input', defaultValue: 2, order: 2},
+        code: {type: 'string', order: 1},
+        id: {type: 'string', hidden: true, order: 0},
+    }};
+    const schema: FormSchema = {type: 'object', properties: {
+        conditions: {type: 'array', title: '通过条件', widget: 'tableform', items},
+    }};
+
+    it('renders schema columns in order for empty arrays and applies defaults, limits and read-only state', () => {
+        const ref = createRef<FormBuilder>();
+        const view = render(<FormBuilder ref={ref} schema={schema} />);
+        const table = within(view.getByRole('table', {name: '通过条件'}));
+        const add = view.getByRole('button', {name: '添加条件'});
+        expect(table.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['code', '阈值', '操作']);
+        expect(table.getAllByRole('row')).toHaveLength(1);
+        act(() => ref.current!.setSchemaByPath('conditions', {min: 1, max: 2}));
+        fireEvent.click(add);
+        expect(table.getByRole('textbox', {name: 'code'})).toHaveValue('');
+        expect(table.getByRole('spinbutton', {name: '阈值'})).toHaveValue(2);
+        expect(table.getAllByRole('cell')).toHaveLength(3);
+        expect(table.getAllByRole('button').every(button => button.matches(':disabled'))).toBe(true);
+        fireEvent.click(add);
+        expect(add).toBeDisabled();
+        expect(table.getByRole('button', {name: '上移第 1 个条件'})).toBeDisabled();
+        expect(table.getByRole('button', {name: '下移第 2 个条件'})).toBeDisabled();
+        expect(table.getByRole('button', {name: '上移第 2 个条件'})).toBeEnabled();
+        act(() => ref.current!.setSchemaByPath('conditions', {readonly: true, max: 3}));
+        expect(table.getAllByRole('spinbutton')[0]).toHaveAttribute('readonly');
+        expect(table.getAllByRole('button').every(button => button.matches(':disabled'))).toBe(true);
+        expect(add).toBeDisabled();
+    });
+
+    it('preserves the edited control, row error and keyboard focus across cancelled and accepted row actions', async () => {
+        const ref = createRef<FormBuilder>();
+        let veto = false;
+        const onFieldChange = vi.fn(() => !veto);
+        const onSubmit = vi.fn(() => false);
+        const defaultData = {conditions: [{code: 'A'}, {code: 'B'}]};
+        const view = render(
+            <FormBuilder ref={ref} component="form" schema={schema} defaultData={defaultData} onFieldChange={onFieldChange} onSubmit={onSubmit} />,
+        );
+        const table = within(view.getByRole('table'));
+        const first = table.getAllByRole('textbox', {name: 'code'})[0];
+        fireEvent.change(first, {target: {value: 'Edited'}});
+        expect(onFieldChange).toHaveBeenLastCalledWith('conditions[0].code', 'Edited', 'A');
+        act(() => ref.current!.setValidationErrors({'conditions[0].code': '校验失败'}));
+        const down = table.getByRole('button', {name: '下移第 1 个条件'});
+        down.focus();
+        veto = true;
+        fireEvent.click(down);
+        fireEvent.click(table.getByRole('button', {name: '删除第 1 个条件'}));
+        expect(table.getAllByRole('textbox', {name: 'code'})[0]).toBe(first);
+        expect(ref.current!.formData.conditions).toHaveLength(2);
+        veto = false;
+        const before = ref.current!.formData.conditions as object[];
+        fireEvent.click(down);
+        await Promise.resolve();
+        expect(onFieldChange).toHaveBeenLastCalledWith('conditions', [before[1], before[0]], before);
+        expect(document.activeElement === table.getByRole('button', {name: '上移第 2 个条件'})).toBe(true);
+        expect(table.getAllByRole('textbox', {name: 'code'})[1]).toBe(first);
+        expect(within(first.closest('tr')!).getByText('校验失败')).toBeVisible();
+        fireEvent.click(table.getByRole('button', {name: '上移第 2 个条件'}));
+        expect(table.getAllByRole('textbox', {name: 'code'})[0]).toBe(first);
+        const remove = table.getByRole('button', {name: '删除第 2 个条件'});
+        remove.focus();
+        fireEvent.click(remove);
+        await Promise.resolve();
+        expect(document.activeElement === table.getByRole('button', {name: '删除第 1 个条件'})).toBe(true);
+        fireEvent.submit(view.container.querySelector('form')!);
+        expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {conditions: [before[0]]});
+    });
+});

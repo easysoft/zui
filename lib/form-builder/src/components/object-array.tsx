@@ -5,7 +5,8 @@ import {Button} from '@zui/button/react';
 import {Collapsible} from '@zui/collapsible/react';
 import {Sortable, type SortableEvent} from '@zui/sortable';
 import {getLang} from '../i18n';
-import type {ArraySchema, FieldSchemaInfo} from '../types';
+import {getObjectPropertyKeys} from '../helpers/field-data';
+import type {ArraySchema, FieldSchemaInfo, ObjectSchema} from '../types';
 
 type ObjectArrayProps = {
     path: string;
@@ -13,7 +14,8 @@ type ObjectArrayProps = {
     rows: object[];
     getRowKey: (row: object) => number;
     infoGetter: (path: string) => FieldSchemaInfo | undefined;
-    renderRow: (path: string) => ComponentChild;
+    errorsGetter: (path: string) => [string, string][];
+    renderField: (path: string, layout: 'row' | 'cell') => ComponentChild;
     onChangeField: (path: string, rows: object[]) => void;
 };
 
@@ -85,48 +87,141 @@ export class ObjectArray extends Component<ObjectArrayProps> {
         queueMicrotask(() => handle.focus({preventScroll: true}));
     };
 
-    render({schema, path, rows, getRowKey, infoGetter, renderRow, onChangeField}: ObjectArrayProps) {
-        const name = schema.items?.title || schema.title;
+    private _remove(index: number) {
+        const {path, rows, onChangeField} = this.props;
+        onChangeField(path, rows.filter((_, position) => position !== index));
+    }
+
+    private _handleTableAction(event: MouseEvent, index: number, action: 'delete' | 'up' | 'down') {
+        const button = event.currentTarget as HTMLButtonElement;
+        const row = button.closest('tr')!;
+        const neighbor = row.nextElementSibling || row.previousElementSibling;
+        const editor = row.closest('.form-builder-array-editor');
+        const focused = button === button.ownerDocument.activeElement;
+        if (action === 'delete') {
+            this._remove(index);
+        } else {
+            this._move(index, index + (action === 'up' ? -1 : 1));
+        }
+        if (focused) {
+            queueMicrotask(() => {
+                let target: HTMLButtonElement | null | undefined = button;
+                if (!button.isConnected) {
+                    target = neighbor?.querySelector(':scope > .form-builder-table-actions button:enabled');
+                } else if (button.disabled) {
+                    target = button.parentElement?.querySelector('[data-table-move]:enabled');
+                }
+                (target || editor?.querySelector<HTMLButtonElement>(':scope > button:enabled'))?.focus();
+            });
+        }
+    }
+
+    private _renderRow(row: object, index: number, columns?: string[]) {
+        const {schema, path, rows, getRowKey, infoGetter, renderField, errorsGetter} = this.props;
+        const rowPath = `${path}[${index}]`;
+        const rowSchema = infoGetter(rowPath)?.schema;
+        const locked = schema.readonly || schema.disabled || rowSchema?.readonly || rowSchema?.disabled;
+        const name = schema.items?.title || schema.title || getLang('item')!;
+        const args = {name, index: index + 1};
+        const removeText = getLang('removeItem', args);
+        const remove = (
+            <Button
+                type="ghost"
+                size="sm"
+                icon={{className: 'i-trash', 'aria-hidden': true}}
+                hint={removeText}
+                attrs={{'aria-label': removeText}}
+                disabled={locked || (schema.min !== undefined && rows.length <= schema.min)}
+                onClick={event => columns ? this._handleTableAction(event, index, 'delete') : this._remove(index)}
+            />
+        );
+        if (columns) {
+            const errors = errorsGetter(rowPath);
+            return (
+                <tr key={getRowKey(row)} z-key={rowPath} hidden={rowSchema?.hidden}>
+                    {columns.map(key => <td key={key}>{renderField(`${rowPath}.${key}`, 'cell')}</td>)}
+                    <td className="form-builder-table-actions">
+                        <div className="form-builder-table-buttons">
+                            {remove}
+                            {(['up', 'down'] as const).map((direction) => {
+                                const up = direction === 'up';
+                                const text = getLang(up ? 'moveItemUp' : 'moveItemDown', args);
+                                return (
+                                    <Button
+                                        key={direction}
+                                        type="ghost"
+                                        size="sm"
+                                        icon={{className: `i-arrow-${direction}`, 'aria-hidden': true}}
+                                        hint={text}
+                                        attrs={{'aria-label': text, 'data-table-move': direction}}
+                                        disabled={locked || (up ? index === 0 : index === rows.length - 1)}
+                                        onClick={event => this._handleTableAction(event, index, direction)}
+                                    />
+                                );
+                            })}
+                        </div>
+                        {errors.map(([code, message]) => <div key={code} className="form-item-error">{message}</div>)}
+                    </td>
+                </tr>
+            );
+        }
+        const moveText = getLang('moveItem', args);
+        return (
+            <li key={getRowKey(row)} className="form-builder-array-row" data-index={index} hidden={rowSchema?.hidden}>
+                {renderField(rowPath, 'row')}
+                <div className="form-builder-array-tools">
+                    <Button
+                        type="ghost"
+                        size="sm"
+                        icon={{className: 'i-move', 'aria-hidden': true}}
+                        hint={moveText}
+                        disabled={locked || rows.length < 2}
+                        attrs={{'data-array-handle': this._id, 'aria-label': moveText, 'aria-keyshortcuts': 'ArrowUp ArrowDown', onKeyDown: this._handleMoveKey}}
+                    />
+                    {remove}
+                </div>
+            </li>
+        );
+    }
+
+    private _renderTable(items: ObjectSchema) {
+        const {schema, path, rows, infoGetter} = this.props;
+        const columns = getObjectPropertyKeys(items).filter(key => items.properties[key].hidden !== true);
+        const label = schema.title || items.title || getLang('item');
+        return (
+            <div className="form-builder-table-scroll" role="region" aria-label={label} tabIndex={0}>
+                <table className="table form-builder-table relative" aria-label={label}>
+                    <thead>
+                        <tr>
+                            {columns.map((key) => {
+                                const {title} = items.properties[key];
+                                const header = title?.startsWith('{{') ? infoGetter(`${path}[0].${key}`)?.schema.title : title;
+                                return <th key={key} scope="col">{header || key}</th>;
+                            })}
+                            <th scope="col" className="form-builder-table-actions">{getLang('actions')}</th>
+                        </tr>
+                    </thead>
+                    <tbody>{rows.map((row, index) => this._renderRow(row, index, columns))}</tbody>
+                </table>
+            </div>
+        );
+    }
+
+    render({schema, path, rows, onChangeField}: ObjectArrayProps) {
+        const {items} = schema;
+        const table = schema.widget === 'tableform' && items?.type === 'object';
+        const name = items?.title || schema.title;
         const locked = schema.readonly || schema.disabled;
         const addText = name ? getLang('addNamed', {name}) : getLang('addItem');
         const body = (
             <div className="form-builder-array-editor">
-                <ol className="form-builder-array-list" ref={this._list} aria-label={schema.title || name}>
-                    {rows.map((row, index) => {
-                        const rowPath = `${path}[${index}]`;
-                        const rowSchema = infoGetter(rowPath)?.schema;
-                        const rowLocked = locked || rowSchema?.readonly || rowSchema?.disabled;
-                        const args = {name: name || getLang('item')!, index: index + 1};
-                        const moveText = getLang('moveItem', args);
-                        const removeText = getLang('removeItem', args);
-                        return (
-                            <li key={getRowKey(row)} className="form-builder-array-row" data-index={index} hidden={rowSchema?.hidden}>
-                                {renderRow(rowPath)}
-                                <div className="form-builder-array-tools">
-                                    <Button
-                                        type="ghost"
-                                        size="sm"
-                                        icon={{className: 'i-move', 'aria-hidden': true}}
-                                        hint={moveText}
-                                        disabled={rowLocked || rows.length < 2}
-                                        attrs={{'data-array-handle': this._id, 'aria-label': moveText, 'aria-keyshortcuts': 'ArrowUp ArrowDown', onKeyDown: this._handleMoveKey}}
-                                    />
-                                    <Button
-                                        type="ghost"
-                                        size="sm"
-                                        icon={{className: 'i-trash', 'aria-hidden': true}}
-                                        hint={removeText}
-                                        attrs={{'aria-label': removeText}}
-                                        disabled={rowLocked || (schema.min !== undefined && rows.length <= schema.min)}
-                                        onClick={() => onChangeField(path, rows.filter((_, position) => position !== index))}
-                                    />
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ol>
+                {table ? this._renderTable(items) : (
+                    <ol className="form-builder-array-list" ref={this._list} aria-label={schema.title || name}>
+                        {rows.map((row, index) => this._renderRow(row, index))}
+                    </ol>
+                )}
                 <Button
-                    type="default"
+                    type={table ? 'primary' : 'default'}
                     size="sm"
                     icon={{className: 'i-plus', 'aria-hidden': true}}
                     text={addText}

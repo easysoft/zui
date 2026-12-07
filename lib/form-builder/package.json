@@ -20,6 +20,7 @@
         "@zui/dtable": "workspace:*",
         "@zui/form-control": "workspace:*",
         "@zui/sortable": "workspace:*",
+        "@zui/table": "workspace:*",
         "@zui/collapsible": "workspace:*",
         "@zui/progress-circle": "workspace:*",
         "@zui/tooltip": "workspace:*"
