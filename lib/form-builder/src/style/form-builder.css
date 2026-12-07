@@ -65,3 +65,38 @@
 .form-builder-items.form-column > .form-builder-item {
   @apply -w-[var(--form-item-width,100%)];
 }
+
+.form-builder-array-editor {
+  @apply -flex -min-w-0 -flex-col -items-start -gap-2 -p-2;
+}
+.form-builder-array-list {
+  @apply -m-0 -flex -w-full -list-none -flex-col -gap-2 -p-0;
+  container: form-builder-array / inline-size;
+}
+.form-builder-array-list:empty,
+.form-builder-array-row[hidden] {
+  @apply -hidden;
+}
+.form-builder-array-row {
+  @apply -grid -min-w-0 -items-start -rounded -border -border-border -p-2;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.form-builder-array-tools {
+  @apply -col-start-2 -row-start-1 -flex -gap-1;
+}
+.form-builder-array-tools [data-array-handle]:enabled {
+  @apply -cursor-grab -touch-none;
+}
+
+@container form-builder-array (max-width: 20rem) {
+  .form-builder-array-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-builder-array-tools {
+    @apply -col-start-1 -justify-self-end;
+  }
+  .form-builder-array-row > .form-builder-item > .form-grid > .form-builder-item {
+    @apply -grow;
+    min-width: min(9rem, 100%);
+  }
+}

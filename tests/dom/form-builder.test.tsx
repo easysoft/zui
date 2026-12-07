@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import {act, fireEvent, render, waitFor} from '@testing-library/preact';
+import {act, fireEvent, render, waitFor, within} from '@testing-library/preact';
 import {Component, createRef} from 'preact';
 import {describe, expect, it, vi} from 'vitest';
+import {i18n} from '@zui/core';
 import {FormBuilder} from '@zui/form-builder/src/components/form-builder';
 import type {FormSchema, FormWidgetMap, JSONSchema, ObjectSchema} from '@zui/form-builder/src/types';
 
@@ -312,5 +313,196 @@ describe('FormBuilder schema merging', () => {
         expect(schema.properties.product.props).toBe(originalProps);
         expect(originalProps).toEqual({style: {color: 'red'}});
         await waitFor(() => expect(view.getByText('Patched toolbar')).toBeInTheDocument());
+    });
+});
+
+describe('FormBuilder object arrays', () => {
+    const contact: ObjectSchema = {type: 'object', title: '联系人', required: ['name'], properties: {
+        name: {type: 'string', title: '姓名', autoTrim: true},
+        details: {type: 'object', properties: {
+            tags: {type: 'array', widget: 'stringList', defaultValue: ['工作']},
+        }},
+    }};
+    const schema: FormSchema = {type: 'object', properties: {
+        contacts: {type: 'array', title: '联系人列表', items: contact},
+    }};
+
+    it('adds independent defaults to an empty array and applies count limits to the controls and validation', () => {
+        const ref = createRef<FormBuilder>();
+        const view = render(<FormBuilder ref={ref} schema={schema} />);
+        const add = view.getByRole('button', {name: '添加联系人'});
+        act(() => ref.current!.setSchemaByPath('contacts', {min: 1, max: 2}));
+        expect(ref.current!.validateField('contacts')[0][0]).toBe('minCount');
+        fireEvent.click(add);
+        expect(view.getByRole('button', {name: '删除第 1 个联系人'})).toBeDisabled();
+        expect(view.getByRole('button', {name: /^移动/})).toBeDisabled();
+        fireEvent.click(add);
+        const rows = ref.current!.formData.contacts as {name: string; details: {tags: string[]}}[];
+        expect(rows).toEqual(Array(2).fill({name: '', details: {tags: ['工作']}}));
+        expect(rows[0].details.tags).not.toBe(rows[1].details.tags);
+        expect(add).toBeDisabled();
+        act(() => expect(ref.current!.validate()).toBe(false));
+        expect(Object.keys(ref.current!.validationErrors)).toEqual(['contacts[0].name', 'contacts[1].name']);
+        expect(view.container.querySelector('[z-key="contacts[1].name"] .form-item-error')).toHaveTextContent('姓名');
+        fireEvent.click(view.getByRole('button', {name: '删除第 1 个联系人'}));
+        expect(ref.current!.formData.contacts).toHaveLength(1);
+        expect(ref.current!.validationErrors['contacts[1].name']).toBeUndefined();
+        act(() => ref.current!.setSchemaByPath('contacts', {min: 0, max: 0}));
+        expect(ref.current!.validateField('contacts')[0][0]).toBe('maxCount');
+        fireEvent.click(view.getByRole('button', {name: '删除第 1 个联系人'}));
+        expect(ref.current!.formData.contacts).toEqual([]);
+        expect(add).toBeDisabled();
+    });
+
+    it('shares indexed edits, dependent fields, nested arrays and submitted data with the parent', () => {
+        const ref = createRef<FormBuilder>();
+        const grouped: FormSchema = {type: 'object', properties: {
+            groups: {type: 'array', items: {type: 'object', properties: {
+                members: {type: 'array', items: {type: 'object', title: '成员', properties: {
+                    name: {type: 'string', title: '姓名', autoTrim: true},
+                    note: {type: 'string', title: '备注', dependencies: ['groups[].members[].name'], hint: '{{formData.groups[0].members[0].name}}'},
+                }}},
+            }}},
+            summary: {type: 'string', title: '摘要', dependencies: ['groups[].members[].name'], hint: '{{formData.groups[0].members.map(member => member.name).join(",")}}'},
+        }};
+        const defaultData = {groups: [{id: 9, members: [{name: '原名', id: 17}]}]};
+        const onFieldChange = vi.fn((path: string, value: unknown) => path.endsWith('.name') ? {[path.replace(/\.name$/, '.note')]: value} : undefined);
+        const onDataChange = vi.fn();
+        const onSubmit = vi.fn(() => false);
+        const view = render(
+            <FormBuilder
+                ref={ref}
+                schema={grouped}
+                defaultData={defaultData}
+                component="form"
+                formName="json"
+                onFieldChange={onFieldChange}
+                onDataChange={onDataChange}
+                onSubmit={onSubmit}
+            />,
+        );
+        fireEvent.change(view.getByLabelText('姓名'), {target: {value: '  新名  '}});
+        expect(onFieldChange).toHaveBeenLastCalledWith('groups[0].members[0].name', '新名', '原名');
+        expect(view.getByLabelText('备注')).toHaveValue('新名');
+        expect(view.container.querySelector('[z-key="groups[0].members[0].note"] .form-hint')).toHaveTextContent('新名');
+        expect(view.container.querySelector('[z-key="summary"] .form-hint')).toHaveTextContent('新名');
+        fireEvent.click(view.getByRole('button', {name: '添加成员'}));
+        expect(view.container.querySelector('[z-key="summary"] .form-hint')).toHaveTextContent('新名,');
+        const expected = {groups: [{id: 9, members: [{name: '新名', note: '新名', id: 17}, {name: '', note: ''}]}], summary: ''};
+        expect(ref.current!.formData).toEqual(expected);
+        expect(defaultData.groups[0].members).toEqual([{name: '原名', id: 17}]);
+        expect(onDataChange.mock.lastCall?.[0]).toEqual(expected);
+        expect(view.container.querySelector('[name="json"]')).toHaveValue(JSON.stringify(ref.current!.formData));
+        fireEvent.submit(view.container.querySelector('form')!);
+        expect(onSubmit).toHaveBeenCalledWith(expect.anything(), expected);
+    });
+
+    it('moves mounted widgets and server errors with the row, including after an immutable field edit', async () => {
+        const {widgets, mount, unmount} = createTrackedWidget();
+        const ref = createRef<FormBuilder>();
+        const editors: FormSchema = {type: 'object', properties: {
+            contacts: {type: 'array', items: {type: 'object', title: '联系人', properties: {
+                name: {type: 'string', widget: 'editor', required: '{{value === "B"}}' as unknown as boolean},
+            }}},
+        }};
+        let veto = false;
+        const onFieldChange = vi.fn(() => !veto);
+        const view = render(<FormBuilder ref={ref} schema={editors} widgets={widgets} defaultData={{contacts: [{name: 'A'}, {name: 'B'}]}} onFieldChange={onFieldChange} />);
+        const first = view.getByTestId('contacts[0].name');
+        const firstRow = first.closest('li')!;
+        const handle = within(firstRow).getByRole('button', {name: /^移动/});
+        fireEvent.input(first, {target: {value: 'Edited'}});
+        act(() => ref.current!.setValidationErrors({'contacts[0].name': 'Server error'}));
+        handle.focus();
+        veto = true;
+        fireEvent.keyDown(handle, {key: 'ArrowDown'});
+        fireEvent.click(within(firstRow).getByRole('button', {name: /^删除/}));
+        fireEvent.click(view.getByRole('button', {name: '添加联系人'}));
+        expect(view.getByTestId('contacts[0].name')).toBe(first);
+        const before = [{name: 'Edited'}, {name: 'B'}];
+        expect(ref.current!.formData.contacts).toEqual(before);
+        veto = false;
+        fireEvent.keyDown(handle, {key: 'ArrowDown'});
+        await Promise.resolve();
+        expect(document.activeElement === handle).toBe(true);
+        expect(onFieldChange).toHaveBeenLastCalledWith('contacts', [before[1], before[0]], before);
+        expect(view.getByTestId('contacts[1].name')).toBe(first);
+        expect(view.container.querySelector('[z-key="contacts[1].name"] .form-item-error')).toHaveTextContent('Server error');
+        expect(mount).toHaveBeenCalledTimes(2);
+        expect(unmount).not.toHaveBeenCalled();
+        fireEvent.click(view.getByRole('button', {name: '删除第 1 个联系人'}));
+        expect(view.getByTestId('contacts[0].name')).toBe(first);
+        expect(ref.current!.getFieldValidationErrors('contacts[0].name')[0][1]).toBe('Server error');
+        expect(unmount).toHaveBeenCalledTimes(1);
+    });
+
+    it('applies template patches and inherited readonly/disabled state to actual rows', () => {
+        const ref = createRef<FormBuilder>();
+        const initial = {contacts: [{name: 'A'}, {name: 'B'}]};
+        const view = render(<FormBuilder ref={ref} schema={schema} defaultData={initial} />);
+        act(() => ref.current!.setSchemaByPath('contacts[].name', {title: '新姓名', placeholder: '填入姓名'}));
+        expect(view.getAllByLabelText('新姓名')).toHaveLength(2);
+        expect(view.getAllByPlaceholderText('填入姓名')).toHaveLength(2);
+        act(() => ref.current!.setSchemaByPath('contacts', {disabled: true}));
+        for (const input of view.getAllByLabelText('新姓名')) {
+            expect(input).toBeDisabled();
+        }
+        expect(view.getByRole('button', {name: '添加联系人'})).toBeDisabled();
+        expect(view.getByRole('button', {name: /移动第 1/})).toBeDisabled();
+        act(() => ref.current!.setSchemaByPath('contacts', {disabled: false}));
+        view.rerender(<FormBuilder ref={ref} schema={schema} defaultData={initial} readonly />);
+        expect(view.getAllByLabelText('新姓名')[0]).toHaveAttribute('readonly');
+        expect(view.getByRole('button', {name: /删除第 2/})).toBeDisabled();
+    });
+
+    it('opens a collapsed array to reveal the first invalid field', () => {
+        const ref = createRef<FormBuilder>();
+        const collapsed: FormSchema = {type: 'object', properties: {
+            contacts: {type: 'array', title: '联系人列表', items: contact, collapsed: true},
+        }};
+        const view = render(<FormBuilder ref={ref} schema={collapsed} defaultData={{contacts: [{}]}} />);
+        const group = view.container.querySelector('[z-key="contacts"] > details')!;
+        expect(group).not.toHaveAttribute('open');
+        act(() => expect(ref.current!.validate()).toBe(false));
+        expect(group).toHaveAttribute('open');
+        expect(view.container.querySelector('[z-key="contacts[0].name"] .form-item-error')).toHaveTextContent('姓名');
+    });
+
+    it('accepts whole-array updates and keeps concrete indexed values in the submitted object', () => {
+        const ref = createRef<FormBuilder>();
+        const view = render(<FormBuilder ref={ref} schema={schema} />);
+        const duplicate = {name: '相同'};
+        act(() => ref.current!.setFieldValue('contacts[]', [duplicate, duplicate]));
+        const names = view.getAllByLabelText('姓名', {exact: false});
+        expect(names).toHaveLength(2);
+        act(() => {
+            ref.current!.setFieldValue('contacts[1]', {name: '替换'});
+            ref.current!.setFieldValue('contacts[8].name', '越界');
+        });
+        expect(view.getAllByLabelText('姓名', {exact: false})[0]).toBe(names[0]);
+        expect(view.getAllByLabelText('姓名', {exact: false})[1]).toHaveValue('替换');
+        expect(ref.current!.formData).toEqual({contacts: [
+            {name: '相同', details: {tags: ['工作']}},
+            {name: '替换', details: {tags: ['工作']}},
+        ]});
+        act(() => ref.current!.setFieldValue('contacts', []));
+        expect(view.queryByLabelText(/姓名/)).not.toBeInTheDocument();
+    });
+
+    it('uses the array title or the localized add-item label when the item has no title', () => {
+        const language = i18n.getCode();
+        const unnamed: FormSchema = {type: 'object', properties: {rows: {type: 'array', items: {type: 'object', properties: {}}}}};
+        try {
+            for (const [code, label] of [['zh_cn', '添加一项'], ['zh_tw', '新增一項'], ['en', 'Add item']]) {
+                i18n.setCode(code);
+                const view = render(<FormBuilder schema={unnamed} />);
+                expect(view.getByRole('button', {name: label})).toBeEnabled();
+                view.unmount();
+            }
+            const view = render(<FormBuilder schema={{type: 'object', properties: {rows: {...unnamed.properties.rows, title: 'Contact'}}}} />);
+            expect(view.getByRole('button', {name: 'Add Contact'})).toBeEnabled();
+        } finally {
+            i18n.setCode(language);
+        }
     });
 });

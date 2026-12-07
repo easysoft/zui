@@ -4,37 +4,38 @@ import {classes, CustomContent} from '@zui/core';
 import {Collapsible} from '@zui/collapsible/react';
 import type {ArraySchema, FieldSchemaInfo, FormGridWidth, ObjectSchema} from '../types';
 import {SchemaFormItem} from './schema-form-item';
+import {ObjectArray} from './object-array';
 
 export interface SchemaRendererProps {
     infoGetter: (path?: string) => FieldSchemaInfo | undefined;
     onChangeField: (path: string, value: unknown) => void;
     errorsGetter: (path: string) => [code: string, error: string][];
-    schemaInfo?: FieldSchemaInfo;
-    errors?: [code: string, error: string][];
+    getRowKey: (row: object) => number;
+    arrayRow?: boolean;
     path?: string;
 }
 
 export class SchemaRenderer extends Component<SchemaRendererProps> {
-    protected _getSchemaInfo(props: SchemaRendererProps) {
-        const {infoGetter, path = ''} = props;
-        return props.schemaInfo || infoGetter(path);
+    protected _renderField(path: string, key?: string | number, arrayRow?: boolean) {
+        const {infoGetter, errorsGetter, onChangeField, getRowKey} = this.props;
+        return <SchemaRenderer key={key} path={path} arrayRow={arrayRow} infoGetter={infoGetter} errorsGetter={errorsGetter} onChangeField={onChangeField} getRowKey={getRowKey} />;
     }
 
+    protected _renderArrayRow = (path: string) => this._renderField(path, undefined, true);
+
     protected _renderObjectSchema(schemaInfo: FieldSchemaInfo) {
-        const {infoGetter, errorsGetter, path = '', onChangeField} = this.props;
+        const {path = '', arrayRow} = this.props;
         const {schema, properties = []} = schemaInfo;
         const {title, description, displayType = 'vert', displayMode = 'grid'} = schema as ObjectSchema;
         const cells: ComponentChild[] = [];
         for (const key of properties) {
             const propertyPath = path.length ? `${path}.${key}` : key;
-            const errors = errorsGetter(propertyPath);
-            cells.push(<SchemaRenderer key={key} infoGetter={infoGetter} path={propertyPath} onChangeField={onChangeField} errorsGetter={errorsGetter} errors={errors.length ? errors : undefined} />);
+            cells.push(this._renderField(propertyPath, key));
         }
         const itemsClass = `form-builder-items form-${displayMode} form-${displayType}`;
-        if (path.length) {
+        if (path.length && !arrayRow) {
             return (
                 <Collapsible
-                    key={path}
                     title={title}
                     caption={description}
                     className="form-builder-collapsible"
@@ -48,20 +49,14 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
     }
 
     protected _renderArraySchema(schemaInfo: FieldSchemaInfo) {
-        const {infoGetter, errorsGetter, path = ''} = this.props;
-        if (!schemaInfo) {
-            console.warn('[ZUI] Schema not found:', path);
-            return null;
-        }
+        const {path = '', getRowKey, onChangeField} = this.props;
         const schema = schemaInfo.schema as ArraySchema;
         const {title, description, items} = schema;
         if (items) {
-            const arraySchemaInfo = infoGetter(`${path}[]`);
-            if (!arraySchemaInfo) {
-                console.warn('[ZUI] Schema not found:', `${path}[]`);
-                return null;
+            const values = Array.isArray(schemaInfo.value) ? schemaInfo.value : [];
+            if (items.type === 'object') {
+                return <ObjectArray path={path} rows={values} schema={schema} getRowKey={getRowKey} onChangeField={onChangeField} infoGetter={this.props.infoGetter} renderRow={this._renderArrayRow} />;
             }
-            const valueList = Array.isArray(arraySchemaInfo.value) ? arraySchemaInfo.value : [];
             return (
                 <Collapsible
                     title={title}
@@ -70,15 +65,7 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
                     collapsed={typeof schema.collapsed === 'boolean' ? schema.collapsed : !schema.title}
                     className="form-builder-collapsible"
                 >
-                    {valueList.map((value, index) => {
-                        const itemSchemaInfo = {
-                            ...arraySchemaInfo,
-                            path: `${path}[${index}]`,
-                            value,
-                        };
-                        const errors = errorsGetter(itemSchemaInfo.path);
-                        return <SchemaRenderer key={itemSchemaInfo.path} infoGetter={infoGetter} errors={errors.length ? errors : undefined} errorsGetter={errorsGetter} path={itemSchemaInfo.path} schemaInfo={itemSchemaInfo} onChangeField={this.props.onChangeField} />;
-                    })}
+                    {values.map((_, index) => this._renderField(`${path}[${index}]`, index))}
                 </Collapsible>
             );
         }
@@ -121,8 +108,8 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
     }
 
     render(props: RenderableProps<SchemaRendererProps>) {
-        const {infoGetter, errors, path = ''} = props;
-        const schemaInfo = props.schemaInfo || infoGetter(path);
+        const {infoGetter, errorsGetter, path = ''} = props;
+        const schemaInfo = infoGetter(path);
         if (!schemaInfo) {
             console.warn('[ZUI] Schema not found:', path);
             return null;
@@ -131,12 +118,13 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
         if (schema.hidden) {
             return null;
         }
+        const errors = errorsGetter(path);
         const {extra, hint, width, type, disabled, readonly, required, className, wrapBefore, wrapAfter} = schema;
         const widthStyle = this._getWidthStyle(width);
         return [
-            wrapBefore ? <div key={`${path}-wrap-before`} className="form-grid-wrap form-grid-wrap-before" z-wrap-before={path} /> : null,
+            wrapBefore ? <div key="before" className="form-grid-wrap form-grid-wrap-before" z-wrap-before={path} /> : null,
             <div
-                key={path}
+                key="field"
                 z-key={path}
                 z-type={type}
                 className={classes('form-builder-item', {
@@ -159,7 +147,7 @@ export class SchemaRenderer extends Component<SchemaRendererProps> {
                 {hint ? <div className="form-hint">{hint}</div> : null}
                 {extra ? <CustomContent className="form-builder-extra" content={extra} /> : null}
             </div>,
-            wrapAfter ? <div key={`${path}-wrap-after`} className="form-grid-wrap form-grid-wrap-after" data-wrap-after={path} /> : null,
+            wrapAfter ? <div key="after" className="form-grid-wrap form-grid-wrap-after" data-wrap-after={path} /> : null,
         ];
     }
 }

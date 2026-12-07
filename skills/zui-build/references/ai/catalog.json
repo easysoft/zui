@@ -3419,7 +3419,7 @@
     }
   },
   "lib/form-builder/ai.md": {
-    "integrity": "sha256-5e1d4ac87daa02a1114fe093b50478bab4b1b32595e8a148795050ca0a49000a",
+    "integrity": "sha256-3ce9c7face7ad4c791a4ff662a494034921f78e19cca15847b4be7e9bc3486b7",
     "sections": {
       "meta": [
         194,
@@ -3447,31 +3447,31 @@
       ],
       "css": [
         5364,
-        7632
+        7794
       ],
       "css-variables": [
-        7632,
-        7724
+        7794,
+        7886
       ],
       "javascript": [
-        7724,
-        7743
+        7886,
+        7905
       ],
       "types": [
-        7743,
-        21805
+        7905,
+        21967
       ],
       "recipes": [
-        21805,
-        21944
+        21967,
+        22731
       ],
       "constraints": [
-        21944,
-        22669
+        22731,
+        23456
       ],
       "references": [
-        22669,
-        23188
+        23456,
+        23975
       ]
     },
     "entries": {
@@ -3485,123 +3485,123 @@
       ],
       "css/css-structure": [
         5372,
-        6957
+        7119
       ],
       "css/css-modifiers": [
-        6957,
-        7632
+        7119,
+        7794
       ],
       "types/types-form-widget-type": [
-        8071,
-        8411
+        8233,
+        8573
       ],
       "types/types-form-widget-value-change-handler": [
-        8411,
-        8809
+        8573,
+        8971
       ],
       "types/types-form-widget-setting": [
-        8809,
-        9224
+        8971,
+        9386
       ],
       "types/types-form-widget-setting-definition": [
-        9224,
-        9723
+        9386,
+        9885
       ],
       "types/types-form-widget-map": [
-        9723,
-        10060
+        9885,
+        10222
       ],
       "types/types-form-builder-options": [
-        10060,
-        11518
+        10222,
+        11680
       ],
       "types/types-jsonschema-type": [
-        11518,
-        11903
+        11680,
+        12065
       ],
       "types/types-form-validate-rule": [
-        11903,
-        12296
+        12065,
+        12458
       ],
       "types/types-form-extra": [
-        12296,
-        12586
+        12458,
+        12748
       ],
       "types/types-form-grid-width": [
-        12586,
-        12941
+        12748,
+        13103
       ],
       "types/types-form-display-type": [
-        12941,
-        13262
+        13103,
+        13424
       ],
       "types/types-form-display-mode": [
-        13262,
-        13574
+        13424,
+        13736
       ],
       "types/types-form-validate-rule-pattern": [
-        13574,
-        13954
+        13736,
+        14116
       ],
       "types/types-base-schema": [
-        13954,
-        15493
+        14116,
+        15655
       ],
       "types/types-string-schema": [
-        15493,
-        16105
+        15655,
+        16267
       ],
       "types/types-number-schema": [
-        16105,
-        16506
+        16267,
+        16668
       ],
       "types/types-integer-schema": [
-        16506,
-        16913
+        16668,
+        17075
       ],
       "types/types-boolean-schema": [
-        16913,
-        17251
+        17075,
+        17413
       ],
       "types/types-object-schema": [
-        17251,
-        17906
+        17413,
+        18068
       ],
       "types/types-map-schema": [
-        17906,
-        18358
+        18068,
+        18520
       ],
       "types/types-array-schema": [
-        18358,
-        18885
+        18520,
+        19047
       ],
       "types/types-jsonschema": [
-        18885,
-        19253
+        19047,
+        19415
       ],
       "types/types-jsonschema-types": [
-        19253,
-        19728
+        19415,
+        19890
       ],
       "types/types-jsonschema-data-type": [
-        19728,
-        20101
+        19890,
+        20263
       ],
       "types/types-expression-or-value": [
-        20101,
-        20428
+        20263,
+        20590
       ],
       "types/types-form-layout": [
-        20428,
-        20826
+        20590,
+        20988
       ],
       "types/types-form-schema": [
-        20826,
-        21330
+        20988,
+        21492
       ],
       "types/types-field-schema-info": [
-        21330,
-        21805
+        21492,
+        21967
       ]
     }
   },

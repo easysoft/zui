@@ -6,6 +6,9 @@ import {$, mergeProps} from '@zui/core';
 import {FieldSchemaInfo} from '../types';
 import {isSchemaEqual} from '../helpers/is-schema-equal';
 
+// These native controls only have a disabled state.
+const disableWhenReadonly = new Set(['checkbox', 'switch', 'radio', 'checkboxList', 'switchList', 'radioList', 'file']);
+
 export interface SchemaFormItemProps {
     schemaInfo: FieldSchemaInfo;
     onChangeField: (path: string, value: unknown) => void;
@@ -27,6 +30,9 @@ export class SchemaFormItem extends Component<SchemaFormItemProps> {
 
     protected _handleChange = (event: unknown) => {
         const {schemaInfo, onChangeField} = this.props;
+        if (schemaInfo.path.includes('[') && (schemaInfo.schema.readonly || schemaInfo.schema.disabled)) {
+            return;
+        }
         const onChange = schemaInfo.widget[2];
         let value: unknown;
         if (onChange) {
@@ -61,13 +67,21 @@ export class SchemaFormItem extends Component<SchemaFormItemProps> {
         const {schema, value, widget: widgetSetting, path, required} = schemaInfo;
         const {title, description, tooltip, disabled, readonly, placeholder, props} = schema;
         const [widget, widgetProps] = widgetSetting;
+        const options: Record<string, unknown> = mergeProps({}, widgetProps, props);
+        if (path.includes('[') && (disabled || readonly)) {
+            // Composite editors such as map/stringList accept readonly, even when the array is disabled.
+            options.readonly = true;
+            if (disabled || (typeof widget === 'string' && disableWhenReadonly.has(widget))) {
+                options.disabled = true;
+            }
+        }
         const controlProps: FormControlProps = {
             widget,
             disabled,
             readonly,
             placeholder,
             required,
-            props: mergeProps({}, widgetProps, props),
+            props: options,
             value: value,
             onChange: this._handleChange,
         };

@@ -223,6 +223,19 @@ export const schema = {
             title: '数组',
             type: 'object',
             properties: {
+                contacts: {
+                    title: '联系人列表',
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        title: '联系人',
+                        required: ['name'],
+                        properties: {
+                            name: {type: 'string', title: '姓名', width: '1/2'},
+                            phone: {type: 'string', title: '电话', width: '1/2'},
+                        },
+                    },
+                },
                 simpleArray: {
                     title: '简单数组',
                     type: 'array',
@@ -273,6 +286,7 @@ export const defaultData = {
     age: 18,
     checked: true,
     arrays: {
+        contacts: [{name: '林悦', phone: '010-55550101'}, {name: '陈曦', phone: '021-55550102'}],
         simpleArray: ['item1', 'item2', 'item3'],
     },
     objects: {

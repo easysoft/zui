@@ -1,6 +1,11 @@
 import {i18n} from '@zui/core';
 
 const zh_cn = {
+    item: '条目',
+    addItem: '添加一项',
+    addNamed: '添加{name}',
+    moveItem: '移动第 {index} 个{name}（可用上下方向键）',
+    removeItem: '删除第 {index} 个{name}',
     validate: {
         required: '“{title}”不能为空',
         minLength: '“{title}”的长度不能少于{min}',
@@ -15,6 +20,11 @@ const zh_cn = {
 };
 
 const zh_tw: typeof zh_cn = {
+    item: '項目',
+    addItem: '新增一項',
+    addNamed: '新增{name}',
+    moveItem: '移動第 {index} 個{name}（可用上下方向鍵）',
+    removeItem: '刪除第 {index} 個{name}',
     validate: {
         required: '“{title}”不能為空',
         minLength: '“{title}”的長度不能少於{min}',
@@ -29,6 +39,11 @@ const zh_tw: typeof zh_cn = {
 };
 
 const en: typeof zh_cn = {
+    item: 'item',
+    addItem: 'Add item',
+    addNamed: 'Add {name}',
+    moveItem: 'Move {name} {index} (use Up or Down arrow)',
+    removeItem: 'Delete {name} {index}',
     validate: {
         required: '"{title}" is required',
         minLength: '"{title}" length must be greater than {min}',

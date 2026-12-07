@@ -24,6 +24,8 @@ import {ProgressCircle} from '@zui/progress-circle';
 import {FormBuilder, type FormSchema} from './src/main';
 import {schema as schemaExampleStandard, defaultData} from './dev/form-schema-standard';
 
+$.registerLib('sortablejs', {src: '/lib/sortable/public/sortable.min.js', check: 'Sortable'});
+
 onPageUpdate(() => {
     const formBuilder = new FormBuilder('#formBuilderExample', {
         component: 'form',

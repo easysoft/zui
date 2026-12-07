@@ -6,6 +6,7 @@ import type {FormBuilderOptions, FormSchema, FormWidgetMap, JSONSchema, FieldSch
 import {SchemaRenderer} from './schema-renderer';
 import {getLang} from '../i18n';
 import {isSchemaEqual} from '../helpers/is-schema-equal';
+import {createRow, fieldPaths, parentFieldPath, readFieldValue, schemaPath, writeFieldValue} from '../helpers/field-data';
 
 function mergeSchema<T>(...sources: unknown[]): T {
     function mergeValue(target: unknown, source: unknown): unknown {
@@ -57,6 +58,26 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
     protected _schemaEffect: () => void;
 
     protected _map = new Map<string, Signal<FieldSchemaInfo>>();
+
+    private _rowKeys = new WeakMap<object, number>();
+
+    private _nextRowKey = 0;
+
+    private _getRowKey = (row: object) => {
+        let key = this._rowKeys.get(row);
+        if (key === undefined) {
+            key = ++this._nextRowKey;
+            this._rowKeys.set(row, key);
+        }
+        return key;
+    };
+
+    private _keepRowKey = (previous: object, next: object) => {
+        const key = this._rowKeys.get(previous);
+        if (key !== undefined) {
+            this._rowKeys.set(next, key);
+        }
+    };
 
     constructor(props: FormBuilderOptions) {
         super(props);
@@ -140,7 +161,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             this.props.onSchemaChange?.call(this, this.props.schema, oldSchema);
         }
         if (previousProps.readonly !== this.props.readonly || !isSchemaEqual(previousProps.widgets, this.props.widgets)) {
-            batch(() => this._updateFieldInfos(Object.keys(this.schemaMap)));
+            batch(() => this._updateFieldInfos(this._map.keys()));
         }
         this.props.afterRender?.call(this, false);
     }
@@ -177,8 +198,90 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
         });
     }
 
+    private _dataPath(path: string) {
+        // Earlier structured arrays exposed their entire value under the template key.
+        return path.endsWith('[]') && this.schemaMap[schemaPath(path.slice(0, -2))]?.type === 'array' ? path.slice(0, -2) : path;
+    }
+
+    private _prepareValue(path: string, schema: JSONSchema | undefined, value: unknown, previous: unknown) {
+        if (schema?.type === 'object' && path.includes('[')) {
+            return createRow(schema, value, FormBuilder.typeDefaultValueMap);
+        }
+        const items = schema?.type === 'array' ? schema.items : undefined;
+        if (items?.type !== 'object' || !Array.isArray(value)) {
+            return value;
+        }
+        const retained = new Set(Array.isArray(previous) ? previous : []);
+        return value.map(row => retained.delete(row) ? row : createRow(items, row, FormBuilder.typeDefaultValueMap));
+    }
+
+    private _moveRowErrors(path: string, positions: (number | undefined)[]) {
+        const errors = this.validationErrors;
+        const next: typeof errors = {};
+        let changed = false;
+        for (const [field, messages] of Object.entries(errors)) {
+            const match = field.startsWith(`${path}[`) && /^\[(\d+)\](.*)$/.exec(field.slice(path.length));
+            if (!match) {
+                next[field] = messages;
+                continue;
+            }
+            const index = positions[Number(match[1])];
+            if (index !== Number(match[1])) {
+                changed = true;
+            }
+            if (index !== undefined) {
+                const newField = `${path}[${index}]${match[2]}`;
+                next[newField] = messages;
+            }
+        }
+        if (changed) {
+            this._validationErrors$.value = next;
+        }
+    }
+
+    private _refreshArrayRows(path: string, items: JSONSchema, previous: unknown, value: unknown, refresh: Set<string>, changes: Set<string>) {
+        const rows: unknown[] = Array.isArray(value) ? value : [];
+        const oldRows: unknown[] = Array.isArray(previous) ? previous : [];
+        const positions = new Map(rows.map((row, index) => [row, index]));
+        this._moveRowErrors(path, oldRows.map((row, index) => items.type === 'object' ? positions.get(row) : (index < rows.length ? index : undefined)));
+
+        const retained = new Set(oldRows);
+        const active = new Set<string>();
+        for (const [index, row] of rows.entries()) {
+            if (index < oldRows.length && Object.is(oldRows[index], row)) {
+                continue;
+            }
+            const isNew = items.type === 'object' ? !retained.has(row) : !Object.is(oldRows[index], row);
+            for (const child of fieldPaths(items, row, `${path}[${index}]`)) {
+                active.add(child);
+                refresh.add(child);
+                if (isNew) {
+                    changes.add(child);
+                }
+            }
+        }
+        for (const [index, row] of oldRows.entries()) {
+            if (index < rows.length && Object.is(rows[index], row)) {
+                continue;
+            }
+            for (const child of fieldPaths(items, row, `${path}[${index}]`)) {
+                if (!active.has(child)) {
+                    this._map.delete(child);
+                    refresh.add(child);
+                }
+            }
+        }
+    }
+
     setFieldValue = (path: string, value: unknown) => {
-        const info = this.getFieldSchemaInfo(path);
+        const dataPath = this._dataPath(path);
+        if (dataPath.includes('[]')) {
+            return;
+        }
+        const info = this.getFieldSchemaInfo(dataPath);
+        if (!info && dataPath !== schemaPath(dataPath)) {
+            return;
+        }
         const autoTrim = (info?.schema as StringSchema | undefined)?.autoTrim;
         if (autoTrim && typeof value === 'string') {
             if (autoTrim === 'start') {
@@ -190,10 +293,11 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             }
         }
         const dataMap = this._dataMap$.value;
-        const oldValue = dataMap[path];
+        const oldValue = readFieldValue(dataMap, dataPath);
         if (oldValue === value) {
             return;
         }
+        value = this._prepareValue(dataPath, info?.schema, value, oldValue);
         const result = this.props.onFieldChange?.call(this, path, value, oldValue);
         if (result === false) {
             return;
@@ -203,15 +307,60 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
                 [path]: value,
                 ...(typeof result === 'object' ? result : {}),
             };
-            this._dataMap$.value = {
-                ...this._dataMap$.value,
-                ...changes,
-            };
-            const allRelativePaths = Object.keys(changes);
-            const updatedPaths = this._updateFieldInfos(allRelativePaths);
+            const next = {...this._dataMap$.value};
+            const previousErrors = this.validationErrors;
+            const changedPaths = new Set<string>();
+            const refreshPaths = new Set<string>();
+            for (const [name, input] of Object.entries(changes)) {
+                const field = this._dataPath(name);
+                if (field.includes('[]')) {
+                    continue;
+                }
+                const schema = this.schemaMap[schemaPath(field)];
+                const previous = readFieldValue(next, field);
+                const change = name === path && input === value ? value : this._prepareValue(field, schema, input, previous);
+                writeFieldValue(next, field, change, this._keepRowKey);
+                changedPaths.add(field);
+                // Expressions can depend on the row or on the complete array.
+                const ancestors: string[] = [];
+                let parent = field;
+                while (parent.includes('[')) {
+                    parent = parentFieldPath(parent);
+                    ancestors.push(parent);
+                }
+                for (const ancestor of ancestors.reverse()) {
+                    refreshPaths.add(ancestor);
+                }
+                if (schema?.type === 'array' && schema.items) {
+                    refreshPaths.add(field);
+                    this._refreshArrayRows(field, schema.items, previous, change, refreshPaths, changedPaths);
+                } else if (schema?.type === 'object' && field.includes('[')) {
+                    const active = new Set(fieldPaths(schema, change, field));
+                    for (const child of fieldPaths(schema, previous, field)) {
+                        if (!active.has(child)) {
+                            this._map.delete(child);
+                            refreshPaths.add(child);
+                        }
+                    }
+                    const errors = this.validationErrors;
+                    const retained = Object.entries(errors).filter(([key]) => key !== field && !key.startsWith(`${field}.`));
+                    if (retained.length !== Object.keys(errors).length) {
+                        this._validationErrors$.value = Object.fromEntries(retained);
+                    }
+                    for (const child of active) {
+                        changedPaths.add(child);
+                    }
+                }
+            }
+            this._dataMap$.value = next;
+            const updatedPaths = this._updateFieldInfos([...refreshPaths, ...changedPaths], previousErrors);
             const {autoValidate} = this.props;
             if (autoValidate?.onChange) {
                 for (const fieldPath of updatedPaths) {
+                    // Moving rows refreshes their indexed fields without clearing their errors.
+                    if (refreshPaths.has(fieldPath) && !changedPaths.has(fieldPath)) {
+                        continue;
+                    }
                     if (autoValidate.onChange === 'removeErrors') {
                         if (this.validationErrors[fieldPath]?.length) {
                             this._validationErrors$.value = {...this.validationErrors, [fieldPath]: []};
@@ -280,7 +429,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             if (typeof schema.min === 'number' && schema.min > 0 && Array.isArray(value) && value.length < schema.min) {
                 errors.push(formatError('minCount'));
             }
-            if (typeof schema.max === 'number' && schema.max > 0 && Array.isArray(value) && value.length > schema.max) {
+            if (typeof schema.max === 'number' && (schema.max > 0 || (schema.max === 0 && schema.items?.type === 'object')) && Array.isArray(value) && value.length > schema.max) {
                 errors.push(formatError('maxCount'));
             }
         } else if (schema.type === 'map' && value && typeof value === 'object' && !Array.isArray(value) && (schema.keyPattern || schema.valuePattern)) {
@@ -322,7 +471,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
         const validateOptions = {skipUpdate: true};
         let fieldErrorsChanged = false;
         let firstErrorPath = '';
-        Object.keys(this.schemaMap).forEach((path) => {
+        for (const path of fieldPaths(this.schemaMap[''], this.formData)) {
             const fieldErrors = this.validateField(path, validateOptions);
             if (!fieldErrorsChanged && JSON.stringify(validationErrors[path] || []) !== JSON.stringify(fieldErrors)) {
                 fieldErrorsChanged = true;
@@ -333,12 +482,16 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
                     firstErrorPath = path;
                 }
             }
-        });
+        }
         if (fieldErrorsChanged) {
             this._validationErrors$.value = errors;
         }
         if (firstErrorPath.length) {
-            $(this.element).find('[z-key]').filter((_index, element) => element.getAttribute('z-key') === firstErrorPath).scrollIntoView();
+            const $field = $(this.element).find('[z-key]').filter((_index, element) => element.getAttribute('z-key') === firstErrorPath);
+            if (firstErrorPath.includes('[')) {
+                $field.parents('details').prop('open', true);
+            }
+            $field.scrollIntoView();
         }
         return Object.keys(errors).length === 0;
     }
@@ -377,11 +530,18 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
 
     protected _updateMap(previousSchemaMap: Record<string, JSONSchema>) {
         const schemaMap = this.schemaMap;
-        const dataMap = FormBuilder.buildDataMap(schemaMap[''], this.props.defaultData);
         const previousData = this._dataMap$.peek();
+        const dataMap = previousSchemaMap[''] ? FormBuilder.buildDataMap(schemaMap[''], this.props.defaultData) : previousData;
         for (const path of Object.keys(dataMap)) {
             if (path in previousData && (!previousSchemaMap[path] || previousSchemaMap[path].type === schemaMap[path]?.type)) {
-                dataMap[path] = previousData[path];
+                const previous = previousSchemaMap[path];
+                const current = schemaMap[path];
+                const value = previousData[path];
+                if (path.endsWith('[]') && previous?.type === 'object' && current?.type === 'object' && Array.isArray(value) && !isSchemaEqual(previous, current)) {
+                    dataMap[path] = value.map(row => createRow(current, row, FormBuilder.typeDefaultValueMap, previous, this._keepRowKey));
+                } else {
+                    dataMap[path] = value;
+                }
             }
         }
         if (!isSchemaEqual(previousData, dataMap)) {
@@ -389,15 +549,17 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
         }
 
         const changedPaths = new Set<string>();
+        const activePaths = new Set(fieldPaths(schemaMap[''], this.formData));
         for (const path of this._map.keys()) {
-            if (!schemaMap[path]) {
+            if (!activePaths.has(path)) {
                 this._map.delete(path);
                 changedPaths.add(path);
             }
         }
-        for (const path of Object.keys(schemaMap)) {
-            const parentPath = path.slice(0, Math.max(0, path.lastIndexOf('.')));
-            if (!isSchemaEqual(previousSchemaMap[path], schemaMap[path]) || (path && !isSchemaEqual(previousSchemaMap[parentPath]?.required, schemaMap[parentPath]?.required))) {
+        for (const path of activePaths) {
+            const template = schemaPath(path);
+            const parent = schemaPath(parentFieldPath(path));
+            if (!this._map.has(path) || !isSchemaEqual(previousSchemaMap[template], schemaMap[template]) || (path && !isSchemaEqual(previousSchemaMap[parent]?.required, schemaMap[parent]?.required))) {
                 changedPaths.add(path);
             }
         }
@@ -405,29 +567,48 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
 
         const errors = this._validationErrors$.peek();
         const retainedErrors = Object.fromEntries(Object.entries(errors).filter(([path]) => {
-            const schemaPath = path.replace(/\[\d+\]/g, '[]');
-            return schemaMap[schemaPath] && previousSchemaMap[schemaPath]?.type === schemaMap[schemaPath].type;
+            const template = schemaPath(path);
+            return activePaths.has(path) && previousSchemaMap[template]?.type === schemaMap[template]?.type;
         }));
         if (!isSchemaEqual(errors, retainedErrors)) {
             this._validationErrors$.value = retainedErrors;
         }
     }
 
-    protected _updateFieldInfos(paths: string[]) {
+    protected _updateFieldInfos(paths: Iterable<string>, previousErrors = this.validationErrors) {
         const handledDependencies = new Set(paths);
-        for (const path of handledDependencies) {
-            this._updateFieldInfo(path);
-            for (const info$ of this._map.values()) {
-                const info = info$.peek();
-                if (info.dependenciesSet.has(path)) {
-                    handledDependencies.add(info.path);
+        const errors = this.validationErrors;
+        // Index dependencies once per batch, including batches which reindex many rows.
+        const dependents = new Map<string, string[]>();
+        for (const info$ of this._map.values()) {
+            const info = info$.peek();
+            for (const dependency of info.dependenciesSet) {
+                const fields = dependents.get(dependency);
+                if (fields) {
+                    fields.push(info.path);
+                } else {
+                    dependents.set(dependency, [info.path]);
                 }
+            }
+        }
+        for (const path of handledDependencies) {
+            const previous = this._map.get(path)?.peek();
+            // Reindexed errors belong to the incoming row, not the schema previously cached here.
+            const info = this._updateFieldInfo(path, previousErrors[path] === errors[path]);
+            if (previous && info && (previous.schema.readonly !== info.schema.readonly || previous.schema.disabled !== info.schema.disabled)
+                && ((info.schema.type === 'array' && info.schema.items) || (path.includes('[') && info.schema.type === 'object'))) {
+                for (const child of fieldPaths(info.schema, info.value, path)) {
+                    handledDependencies.add(child);
+                }
+            }
+            for (const dependent of dependents.get(path) || []) {
+                handledDependencies.add(dependent);
             }
         }
         return handledDependencies;
     }
 
-    protected _updateFieldInfo(path: string) {
+    protected _updateFieldInfo(path: string, validateErrors = true) {
         const newInfo = this._createFieldSchemaInfo(path);
         if (!newInfo) {
             return;
@@ -449,7 +630,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
                 const schema = info.schema as unknown as Record<string, unknown>;
                 return [info.required, ...['type', 'min', 'max', 'pattern', 'keyPattern', 'valuePattern'].map(key => schema[key])];
             };
-            if (this.validationErrors[path]?.length && !isSchemaEqual(getValidation(previous), getValidation(newInfo))) {
+            if (validateErrors && this.validationErrors[path]?.length && !isSchemaEqual(getValidation(previous), getValidation(newInfo))) {
                 this.validateField(newInfo);
             }
         }
@@ -480,12 +661,21 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
     }
 
     protected _createFieldSchemaInfo(path: string): FieldSchemaInfo | undefined {
-        const currentSchema = this.schemaMap[path];
+        const template = schemaPath(path);
+        const currentSchema = this.schemaMap[template];
         if (!currentSchema) {
             return;
         }
 
-        const fieldValue = this._dataMap$.value[path];
+        const dataMap = this._dataMap$.peek();
+        if (path !== template) {
+            const lastIndex = path.lastIndexOf('[');
+            const rows = readFieldValue(dataMap, path.slice(0, lastIndex));
+            if (!Array.isArray(rows) || !Object.hasOwn(rows, path.slice(lastIndex + 1, path.indexOf(']', lastIndex)))) {
+                return;
+            }
+        }
+        const fieldValue = readFieldValue(dataMap, path);
         const keys = Object.keys(currentSchema) as (keyof JSONSchema)[];
         const finalSchema = {} as JSONSchema;
         for (const key of keys) {
@@ -495,8 +685,12 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             }
             (finalSchema as unknown as Record<string, unknown>)[key] = value;
         }
-        if (this.props.readonly) {
+        const parent = path ? this.getFieldSchemaInfo(parentFieldPath(path))?.schema : undefined;
+        if (this.props.readonly || (path !== template && parent?.readonly)) {
             finalSchema.readonly = true;
+        }
+        if (path !== template && parent?.disabled) {
+            finalSchema.disabled = true;
         }
 
         const schemaType = finalSchema.type;
@@ -515,24 +709,24 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             }
         }
         let required = Array.isArray(finalSchema.required) ? false : !!finalSchema.required;
-        if (schemaType !== 'object' && finalSchema.required === undefined && path.length) {
-            const pathParts = path.split('.');
-            const thisKey = pathParts.pop()!;
-            const parentPath = pathParts.join('.');
-            const parentSchemaInfo = this.getFieldSchemaInfo(parentPath);
-            const parentSchema = parentSchemaInfo ? parentSchemaInfo.schema : this.getSchemaByPath(parentPath);
-            if (parentSchema) {
-                required = Array.isArray(parentSchema.required) && parentSchema.required.includes(thisKey);
-            }
+        if (schemaType !== 'object' && finalSchema.required === undefined && Array.isArray(parent?.required)) {
+            required = parent.required.includes(path.slice(path.lastIndexOf('.') + 1));
         }
 
+        const indices = path.match(/\[\d+\]/g) || [];
+        const dependencies = currentSchema.dependencies?.map((dependency) => {
+            let index = 0;
+            const bound = dependency.replace(/\[\]/g, (brackets, offset: number) => template.startsWith(dependency.slice(0, offset + 2)) ? indices[index++] ?? brackets : brackets);
+            // A dependency on all rows is refreshed whenever its containing array changes.
+            return bound.split('[]', 1)[0];
+        });
         const info = {
             required,
             path,
             schema: finalSchema as unknown as JSONSchema,
             properties: propertyKeys,
             value: fieldValue,
-            dependenciesSet: new Set<string>(currentSchema.dependencies || []),
+            dependenciesSet: new Set<string>(dependencies),
         };
 
         return {
@@ -602,6 +796,7 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
                     infoGetter={this.getFieldSchemaInfo}
                     errorsGetter={this.getFieldValidationErrors}
                     onChangeField={this.setFieldValue}
+                    getRowKey={this._getRowKey}
                 />
                 {actions ? Toolbar.render(actions, [], {className: 'form-actions'}) : null}
                 {props.children}
@@ -700,7 +895,9 @@ export class FormBuilder extends HElement<FormBuilderOptions> {
             }
         } else {
             const key = (schema.type === 'array' && schema.items) ? `${path}[]` : path;
-            map[key] = data ?? JSON.parse(JSON.stringify(schema.defaultValue ?? this.typeDefaultValueMap[schema.type] ?? ''));
+            const value = data ?? JSON.parse(JSON.stringify(schema.defaultValue ?? this.typeDefaultValueMap[schema.type] ?? ''));
+            const items = schema.type === 'array' ? schema.items : undefined;
+            map[key] = items?.type === 'object' && Array.isArray(value) ? value.map(row => createRow(items, row, this.typeDefaultValueMap)) : value;
         }
         return map;
     }

@@ -162,6 +162,34 @@ const layoutForm = new zui.FormBuilder('#formBuilderLayout', {
 
 字段路径使用点号，例如 `contact.email`。`width` 支持 `'full'`、`'1/2'`、`'200px'`、`'50%'`，数字表示占用 12 栅格中的列数；`wrapBefore`、`wrapAfter` 可在字段前后换行。
 
+### 对象数组
+
+在 `schema.properties` 中定义数组，将 `items.type` 设为 `'object'`。下面的配置将每个联系人显示为一个子表单。数组标题用于分组，`items.title` 决定“添加联系人”按钮的名称。
+
+```js
+const contacts = {
+    type: 'array',
+    title: '联系人列表',
+    items: {
+        type: 'object',
+        title: '联系人',
+        required: ['name'],
+        properties: {
+            name: {type: 'string', title: '姓名', width: '1/2'},
+            phone: {type: 'string', title: '电话', width: '1/2'},
+        },
+    },
+};
+const schema = {type: 'object', properties: {contacts}};
+const defaultData = {contacts: [{name: '林悦', phone: '010-55550101'}]};
+```
+
+点击底部按钮会追加一个按字段默认值初始化的对象。用右上角手柄拖动联系人，或在手柄获得焦点后按上下方向键移动。删除按钮移除所在的联系人。`min` 和 `max` 分别限制删除和添加，`readonly` 或 `disabled` 同时作用于子字段和操作按钮。对象数组默认展开，`collapsed: true` 表示初始折叠。
+
+字段编辑、校验和服务端错误使用实际下标，如 `contacts[0].name`。修改全部联系人的字段定义使用 `setSchemaByPath('contacts[].name', patch)`。增删和排序触发 `onFieldChange('contacts', 新数组, 旧数组)`，返回 `false` 可取消。提交的 `contacts` 顺序与页面一致。
+
+自定义构建使用 `pnpm build --lib form-builder --lib sortable` 一并生成拖放资源。部署时保留 `sortable/sortable.min.js`，并将 `setLibRoot()` 指向资源根目录。[Sortable 资源说明](/lib/interaction/sortable/)
+
 ### 表单联动
 
 字段属性可以使用 <code v-pre>{{...}}</code> 表达式，`dependencies` 必须列出依赖字段的路径。切换下面的用户类型，可观察授权说明的显隐和必填状态，同时通过 `onFieldChange` 更新审核人。
@@ -445,7 +473,7 @@ form.setValidationErrors({}, true); // 清除全部错误
 
 - 字符串支持 `min`、`max`、`pattern`，以及 `autoTrim: true | 'start' | 'end'`。
 - 数字、整数支持 `min`、`max`；内置数字输入会将输入值转换为数字（清空时为 `0`）。自定义控件的值类型由其回调和映射中的转换函数决定。
-- 数组支持 `min`、`max`；需要可编辑列表时优先使用本页演示的 Picker 或 `stringList`。带 `items` 的结构数组目前不能作为完整的对象数组编辑器使用。
+- 数组支持 `min`、`max`。使用 `items.type: 'object'` 编辑重复子表单，多选值和字符串列表可分别使用 Picker 和 `stringList`。
 - 映射支持 `keyPattern`、`valuePattern`。
 - `anyOf` 当前仅有类型声明，不解析或验证分支。
 

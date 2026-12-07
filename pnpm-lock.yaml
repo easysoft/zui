@@ -1114,6 +1114,9 @@ importers:
 
   lib/form-builder:
     dependencies:
+      '@zui/button':
+        specifier: workspace:*
+        version: link:../button
       '@zui/checkbox':
         specifier: workspace:*
         version: link:../checkbox
@@ -1135,6 +1138,9 @@ importers:
       '@zui/progress-circle':
         specifier: workspace:*
         version: link:../progress-circle
+      '@zui/sortable':
+        specifier: workspace:*
+        version: link:../sortable
       '@zui/toolbar':
         specifier: workspace:*
         version: link:../toolbar
@@ -1148,9 +1154,6 @@ importers:
       '@zui/btn-group':
         specifier: workspace:*
         version: link:../btn-group
-      '@zui/button':
-        specifier: workspace:*
-        version: link:../button
       '@zui/color-picker':
         specifier: workspace:*
         version: link:../color-picker
