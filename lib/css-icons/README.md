@@ -145,8 +145,10 @@
 <span class="i-info" title="信息"></span>
 <span class="i-first-page" title="首页"></span>
 <span class="i-last-page" title="末页"></span>
-<span class="i-upload" title="上传"></span>
-<span class="i-download" title="下载"></span>
+<span class="i-arrow-up" title="向上箭头"></span>
+<span class="i-arrow-down" title="向下箭头"></span>
+<span class="i-arrow-left" title="向左箭头"></span>
+<span class="i-arrow-right" title="向右箭头"></span>
 <span class="i-copy" title="复制"></span>
 <span class="i-menu" title="菜单"></span>
 <span class="i-move" title="拖动"></span>

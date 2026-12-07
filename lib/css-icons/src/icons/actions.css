@@ -9,8 +9,8 @@ svg.icon {
 }
 /* Drawn on a 13 × 13 grid: calc(Nem / 13) is N grid units, so 13px icons get whole-pixel 1px strokes. */
 .i-plus, .i-minus, .i-check, .i-edit, .i-trash, .i-info,
-.i-first-page, .i-last-page, .i-upload, .i-download, .i-copy,
-.i-menu, .i-move {
+.i-first-page, .i-last-page, .i-arrow-up, .i-arrow-down, .i-arrow-left, .i-arrow-right,
+.i-copy, .i-menu, .i-move {
   @apply -inline-block -relative -align-middle -flex-none;
   width: 1em;
   height: 1em;
@@ -133,7 +133,8 @@ svg.icon {
 }
 .i-last-page { transform: rotate(180deg); }
 /* Draw the head and stem on one centered 13-unit grid, even in a larger menu slot. */
-.i-upload::before, .i-download::before {
+.i-arrow-up::before, .i-arrow-down::before,
+.i-arrow-left::before, .i-arrow-right::before {
   content: '';
   @apply -absolute -inset-0 -m-auto -bg-current;
   width: 1em;
@@ -144,7 +145,9 @@ svg.icon {
     46.15% 20.85%, 22.5% 44.5%, 17% 39%
   );
 }
-.i-download { transform: scaleY(-1); }
+.i-arrow-down { transform: scaleY(-1); }
+.i-arrow-left::before { transform: rotate(-90deg); }
+.i-arrow-right::before { transform: rotate(90deg); }
 .i-copy::before, .i-copy::after {
   content: '';
   @apply -absolute;
@@ -183,8 +186,8 @@ svg.icon {
 /* Forced colors suppress the gradients and shadows used to draw these shapes. */
 @media (forced-colors: active) {
   .i-plus, .i-minus, .i-check, .i-edit, .i-trash, .i-info,
-  .i-first-page, .i-last-page, .i-upload, .i-download, .i-copy,
-  .i-menu, .i-move {
+  .i-first-page, .i-last-page, .i-arrow-up, .i-arrow-down, .i-arrow-left, .i-arrow-right,
+  .i-copy, .i-menu, .i-move {
     color: CanvasText;
     forced-color-adjust: none;
   }

@@ -19,8 +19,10 @@ ZUI 提供一组用纯 CSS 绘制的小图标，不依赖图标字体，也不�
 <span class="i-info" title="信息"></span>
 <span class="i-first-page" title="首页"></span>
 <span class="i-last-page" title="末页"></span>
-<span class="i-upload" title="上传"></span>
-<span class="i-download" title="下载"></span>
+<span class="i-arrow-up" title="向上箭头"></span>
+<span class="i-arrow-down" title="向下箭头"></span>
+<span class="i-arrow-left" title="向左箭头"></span>
+<span class="i-arrow-right" title="向右箭头"></span>
 <span class="i-copy" title="复制"></span>
 <span class="i-menu" title="菜单"></span>
 <span class="i-move" title="拖动"></span>
@@ -42,8 +44,10 @@ ZUI 提供一组用纯 CSS 绘制的小图标，不依赖图标字体，也不�
 | `i-info` | 信息 |
 | `i-first-page` | 首页 |
 | `i-last-page` | 末页 |
-| `i-upload` | 上传 |
-| `i-download` | 下载 |
+| `i-arrow-up` | 向上箭头 |
+| `i-arrow-down` | 向下箭头 |
+| `i-arrow-left` | 向左箭头 |
+| `i-arrow-right` | 向右箭头 |
 | `i-copy` | 复制 |
 | `i-menu` | 菜单 |
 | `i-move` | 拖动 |

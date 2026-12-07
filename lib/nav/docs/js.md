@@ -97,8 +97,8 @@ nav.render({items: [
     {id: 'more', type: 'dropdown', text: '更多',
         props: {dropdown: {placement: 'bottom-end'}},
         items: [
-            {text: '导入', icon: {"className": "i-upload"}, onClick() { console.log('导入'); }},
-            {text: '导出', icon: {"className": "i-download"}, onClick() { console.log('导出'); }},
+            {text: '导入', icon: {"className": "i-arrow-up"}, onClick() { console.log('导入'); }},
+            {text: '导出', icon: {"className": "i-arrow-down"}, onClick() { console.log('导出'); }},
         ],
     },
 ]});

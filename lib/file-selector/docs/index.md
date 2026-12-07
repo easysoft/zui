@@ -449,7 +449,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
 == 示例
 
 <Example>
-  <div zui-create="fileSelector" data-upload-btn='{"text": "上传文件", "icon": {"className": "i-upload"}, "className": "rounded primary", "size": "lg"}'></div>
+  <div zui-create="fileSelector" data-upload-btn='{"text": "上传文件", "icon": {"className": "i-arrow-up"}, "className": "rounded primary", "size": "lg"}'></div>
 </Example>
 
 == HTML
@@ -461,7 +461,7 @@ const fileSelector = new zui.FileSelector('#fileSelector', {
 const fileSelector = new zui.FileSelector('#fileSelector', {
     uploadBtn: {
         text: '上传文件',
-        icon: {"className": "i-upload"},
+        icon: {"className": "i-arrow-up"},
         className: 'rounded primary',
         size: 'lg'
     }

@@ -89,7 +89,7 @@ const itemsWithThumbnails = [
 
 const fileActions = (file: FileInfo) => {
     return [
-        {icon: {className: 'i-download'}, title: '下载', url: '#file?id=' + file.id},
+        {icon: {className: 'i-arrow-down'}, title: '下载', url: '#file?id=' + file.id},
         {icon: {className: 'i-trash'}, title: '删除', url: '#delete?id=' + file.id},
     ];
 };

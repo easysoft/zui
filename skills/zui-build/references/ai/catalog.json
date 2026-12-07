@@ -5918,7 +5918,7 @@
     }
   },
   "lib/css-icons/ai.md": {
-    "integrity": "sha256-70ee8b63fc90d7783a4d0324c357f7a939cd6d3e632466045334ce6e2b43e54e",
+    "integrity": "sha256-ef8968bc8f031257052bcb27881fedd2e5c0ae5e7a258ec20faf8eee1f6b232a",
     "sections": {
       "meta": [
         195,
@@ -5946,53 +5946,53 @@
       ],
       "css": [
         754,
-        2820
+        2855
       ],
       "css-variables": [
-        2820,
-        3251
+        2855,
+        3286
       ],
       "javascript": [
-        3251,
-        3270
+        3286,
+        3305
       ],
       "types": [
-        3270,
-        3284
+        3305,
+        3319
       ],
       "recipes": [
-        3284,
-        3386
+        3319,
+        3421
       ],
       "constraints": [
-        3386,
-        3460
+        3421,
+        3495
       ],
       "references": [
-        3460,
-        3718
+        3495,
+        3753
       ]
     },
     "entries": {
       "css/css-action-icons": [
         762,
-        1550
+        1585
       ],
       "css/css-direction-icons": [
-        1550,
-        2070
+        1585,
+        2105
       ],
       "css/css-arrow": [
-        2070,
-        2454
+        2105,
+        2489
       ],
       "css/css-icon-helpers": [
-        2454,
-        2820
+        2489,
+        2855
       ],
       "css-variables/vars-css-icons": [
-        2838,
-        3251
+        2873,
+        3286
       ]
     }
   },

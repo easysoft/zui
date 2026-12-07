@@ -34,7 +34,7 @@ const menu = new zui.Menu('#fileMenu', {
         {id: 'copy', text: '复制', icon: {"className": "i-copy"}},
         {id: 'paste', text: '粘贴', disabled: true},
         {type: 'divider'},
-        {id: 'export', text: '导出', icon: {"className": "i-download"}, items: [
+        {id: 'export', text: '导出', icon: {"className": "i-arrow-down"}, items: [
             {id: 'pdf', text: 'PDF 文件'},
             {id: 'html', text: 'HTML 文件'},
         ]},
@@ -61,7 +61,7 @@ const menuOptions = {
         {id: 'copy', text: '复制', icon: {"className": "i-copy"}},
         {id: 'paste', text: '粘贴', disabled: true},
         {type: 'divider'},
-        {id: 'export', text: '导出', icon: {"className": "i-download"}, items: [
+        {id: 'export', text: '导出', icon: {"className": "i-arrow-down"}, items: [
             {id: 'pdf', text: 'PDF 文件'},
             {id: 'html', text: 'HTML 文件'},
         ]},

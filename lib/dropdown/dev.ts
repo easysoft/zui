@@ -21,10 +21,10 @@ onPageUpdate(() => {
                 {text: '剪切'},
                 {type: 'heading', text: '更多操作'},
                 {type: 'divider'},
-                {text: '导入', icon: {className: 'i-upload'}},
+                {text: '导入', icon: {className: 'i-arrow-up'}},
                 {
                     text: '导出',
-                    icon: {className: 'i-download'},
+                    icon: {className: 'i-arrow-down'},
                     listProps: {
                         searchBox: true,
                     },

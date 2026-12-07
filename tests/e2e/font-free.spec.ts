@@ -35,10 +35,13 @@ for (const name of libraries) {
 test('CSS and embedded SVG icons retain geometry, color and size without fonts', async ({page}) => {
     await page.goto('/css-icons/');
     await page.locator('#libPage.is-loaded').waitFor();
-    const actionIcons = page.locator('#libPage .example').filter({has: page.locator('.i-upload')});
+    const actionIcons = page.locator('#libPage .example').filter({has: page.locator('.i-arrow-up')});
     for (const size of [14, 24]) {
         await actionIcons.evaluate((element, value) => element.style.fontSize = `${value}px`, size);
-        for (const name of ['i-plus', 'i-minus', 'i-check', 'i-edit', 'i-trash', 'i-info', 'i-first-page', 'i-last-page', 'i-upload', 'i-download', 'i-copy', 'i-menu', 'i-move']) {
+        for (const name of [
+            'i-plus', 'i-minus', 'i-check', 'i-edit', 'i-trash', 'i-info', 'i-first-page', 'i-last-page',
+            'i-arrow-up', 'i-arrow-down', 'i-arrow-left', 'i-arrow-right', 'i-copy', 'i-menu', 'i-move',
+        ]) {
             const icon = actionIcons.locator(`.${name}`);
             await expect(icon).toBeVisible();
             await expect(icon).toHaveCSS('width', `${size}px`);
@@ -46,6 +49,8 @@ test('CSS and embedded SVG icons retain geometry, color and size without fonts',
             expect(await icon.evaluate(element => getComputedStyle(element, '::before').content)).toBe('""');
         }
     }
+    await expect(actionIcons.locator('.i-arrow-left')).toHaveCSS('transform', 'matrix(0, -1, 1, 0, 0, 0)', {pseudo: 'before'});
+    await expect(actionIcons.locator('.i-arrow-right')).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)', {pseudo: 'before'});
     await page.goto('/file-selector/');
     await page.locator('#libPage.is-loaded').waitFor();
     await expect(page.locator('#fileSelectorExample1 svg.file-icon').first()).toBeVisible();
@@ -68,11 +73,11 @@ test('CSS and SVG icons respect explicit font-size utilities', async ({page}) =>
     await expect(page.locator('#sizedIcons svg')).toHaveCSS('width', '24px');
 });
 
-test('upload and download arrows are centered in their context menu slots', async ({page}) => {
+test('up and down arrows are centered in their context menu slots', async ({page}) => {
     await page.goto('/contextmenu/');
     await page.locator('#libPage.is-loaded #menuToggle1').click({button: 'right'});
     const centerOffsets: number[] = [];
-    for (const name of ['i-upload', 'i-download']) {
+    for (const name of ['i-arrow-up', 'i-arrow-down']) {
         const icon = page.locator(`.contextmenu .${name}`);
         const png = await icon.screenshot({
             animations: 'disabled',

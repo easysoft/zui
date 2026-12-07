@@ -63,7 +63,7 @@ function renderDropdown(nested = false, longMenu = false) {
                     {key: 'paste', text: '粘贴'},
                     {type: 'divider'},
                     ...(nested ? [{
-                        key: 'export', text: '导出', icon: {className: 'i-download'}, items: [
+                        key: 'export', text: '导出', icon: {className: 'i-arrow-down'}, items: [
                             {key: 'pdf', text: '导出为 PDF'},
                             {key: 'png', text: '导出为 PNG'},
                         ],
