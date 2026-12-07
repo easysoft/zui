@@ -194,13 +194,15 @@ const defaultData = {contacts: [{name: '林悦', phone: '010-55550101'}]};
 
 在数组字段上设置 `widget: 'tableform'`，每个对象显示为一行，列来自 `items.properties`。字段标题用作表头，省略标题时使用属性名。每行末尾可以删除、上移或下移，表格下方的按钮按 Schema 默认值追加一行。
 
+必填列的标题后显示星号。若 `required` 使用联动表达式，有数据且每一行都要求填写该字段时，表头才显示星号。
+
 ```js
 const conditions = {
     type: 'array',
     widget: 'tableform',
     title: '扫描通过条件',
     items: {
-        type: 'object', title: '条件',
+        type: 'object', title: '条件', required: ['threshold'],
         properties: {
             metric: {type: 'string', title: '指标类型', defaultValue: '问题数'},
             threshold: {type: 'integer', title: '判定阈值', widget: 'input', defaultValue: 2},

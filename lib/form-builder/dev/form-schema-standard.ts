@@ -243,6 +243,7 @@ export const schema = {
                     items: {
                         type: 'object',
                         title: '条件',
+                        required: ['severity', 'threshold'],
                         properties: {
                             severity: {type: 'string', title: '严重程度', widget: 'select', defaultValue: 'high', props: {items: [
                                 {text: '高', value: 'high'}, {text: '中', value: 'medium'}, {text: '低', value: 'low'},

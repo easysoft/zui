@@ -194,9 +194,19 @@ export class ObjectArray extends Component<ObjectArrayProps> {
                     <thead>
                         <tr>
                             {columns.map((key) => {
-                                const {title} = items.properties[key];
+                                const {title, type, required} = items.properties[key];
+                                const inherited = required === undefined && type !== 'object';
+                                const rule = inherited ? items.required : required;
+                                const isRequired = typeof rule === 'string'
+                                    ? rows.length > 0 && rows.every((_, index) => infoGetter(`${path}[${index}].${key}`)?.required)
+                                    : rule === true || (inherited && Array.isArray(rule) && rule.includes(key));
                                 const header = title?.startsWith('{{') ? infoGetter(`${path}[0].${key}`)?.schema.title : title;
-                                return <th key={key} scope="col">{header || key}</th>;
+                                return (
+                                    <th key={key} scope="col">
+                                        {header || key}
+                                        {isRequired && <span className="form-builder-table-required" aria-hidden="true">*</span>}
+                                    </th>
+                                );
                             })}
                             <th scope="col" className="form-builder-table-actions">{getLang('actions')}</th>
                         </tr>

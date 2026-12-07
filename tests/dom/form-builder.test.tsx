@@ -517,6 +517,32 @@ describe('FormBuilder tableform', () => {
         conditions: {type: 'array', title: '通过条件', widget: 'tableform', items},
     }};
 
+    it('marks required columns consistently with the fields in each row', () => {
+        const ref = createRef<FormBuilder>();
+        const columns: ObjectSchema = {type: 'object', required: ['name', 'note'], properties: {
+            name: {type: 'string'},
+            note: {type: 'string', required: false},
+            details: {type: 'object', required: ['city'], properties: {city: {type: 'string'}}},
+            code: {type: 'string', required: '{{value === "yes"}}' as unknown as boolean},
+        }};
+        const view = render(<FormBuilder ref={ref} schema={{type: 'object', properties: {rows: {type: 'array', widget: 'tableform', items: columns}}}} />);
+        const table = within(view.getByRole('table'));
+        const header = (name: string) => table.getByRole('columnheader', {name});
+
+        expect(header('name')).toHaveTextContent('*');
+        expect(header('note')).not.toHaveTextContent('*');
+        expect(header('details')).not.toHaveTextContent('*');
+        expect(header('code')).not.toHaveTextContent('*');
+        act(() => ref.current!.setFieldValue('rows', [{code: 'yes'}, {code: ''}]));
+        const [first, second] = table.getAllByRole('textbox', {name: 'code'});
+        expect(first).toBeRequired();
+        expect(second).not.toBeRequired();
+        expect(header('code')).not.toHaveTextContent('*');
+        fireEvent.change(second, {target: {value: 'yes'}});
+        expect(header('code')).toHaveTextContent('*');
+        expect(table.getAllByRole('textbox', {name: 'code'})[1]).toBeRequired();
+    });
+
     it('renders schema columns in order for empty arrays and applies defaults, limits and read-only state', () => {
         const ref = createRef<FormBuilder>();
         const view = render(<FormBuilder ref={ref} schema={schema} />);

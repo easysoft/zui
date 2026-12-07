@@ -96,7 +96,16 @@
   @apply -border-collapse -relative;
 }
 .form-builder-table > thead > tr > th {
-  @apply -text-center -font-bold -p-2;
+  @apply -text-center -font-bold -py-1 -px-2;
+}
+.form-builder-table-required {
+  @apply -ml-1 -inline-block -translate-y-0.5 -scale-125 -text-danger-500;
+}
+.no-required .form-builder-table-required {
+  @apply -hidden;
+}
+.form-builder-table > tbody > tr:last-child {
+  @apply -border-b-0;
 }
 .form-builder-table > tbody > tr > td {
   @apply -align-middle -p-2;
@@ -112,6 +121,10 @@
 }
 .form-builder-table .form-builder-table-actions {
   @apply -w-px -whitespace-nowrap -sticky -right-0 -z-10 -bg-canvas;
+}
+.form-builder-table .form-builder-table-actions::before {
+  content: '';
+  @apply -absolute -left-0 -top-0 -bottom-0 -bg-[--table-border-color] -w-px;
 }
 .form-builder-table th.form-builder-table-actions {
   @apply -bg-[--table-head-bg];
