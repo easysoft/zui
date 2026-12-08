@@ -47,6 +47,37 @@ test('hero demo runs its code and applies site-wide theme presets', async ({page
     await expect(page.getByRole('region', {name: '主题设置'}).getByRole('button', {name: /落日橙/})).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the hero appearance button shows the current mode and shares it with navigation', async ({page}) => {
+    await page.emulateMedia({colorScheme: 'light', reducedMotion: 'reduce'});
+    await page.goto('./');
+    const themes = page.getByRole('group', {name: '主题', exact: true});
+    const toggle = themes.getByRole('button', {name: '深色模式', exact: true});
+    const sun = toggle.locator('.vpi-sun');
+    const moon = toggle.locator('.vpi-moon');
+    await expect(sun).toBeVisible();
+    await expect(moon).toBeHidden();
+
+    await toggle.click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(moon).toBeVisible();
+    await expect(sun).toBeHidden();
+
+    await toggle.press('Space');
+    await expect(sun).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.press('Tab');
+    await expect(themes.getByRole('link', {name: '自定义主题'})).toBeFocused();
+
+    await page.getByRole('button', {name: '主题', exact: true}).click();
+    const panel = page.getByRole('region', {name: '主题设置'});
+    await expect(panel.getByRole('button', {name: '浅色', exact: true})).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByRole('button', {name: '深色', exact: true}).click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(moon).toBeVisible();
+});
+
 test('the hero deck rotates its cards and each example runs from the displayed HTML', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.goto('./');
@@ -231,7 +262,7 @@ test('home install code and share metadata stay available without JavaScript', a
     try {
         await page.goto(baseURL!);
         const themes = page.getByRole('group', {name: '主题', exact: true});
-        await expect(themes.locator('button:disabled')).toHaveCount(6);
+        await expect(themes.locator('button:disabled')).toHaveCount(7);
         await expect(themes.getByRole('link', {name: '自定义主题'})).toHaveAttribute('href', /guide\/config\/theme\.html$/);
         await expect(page.getByRole('tablist')).toHaveCount(0);
         expect(await page.locator('.home-install-panel').evaluateAll(panels => panels.map(panel => panel.id))).toEqual(['home-install-download', 'home-install-cdn', 'home-install-npm']);

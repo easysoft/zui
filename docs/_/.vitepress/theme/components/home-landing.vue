@@ -12,7 +12,7 @@ import '../home-showcase.css';
 
 const repository = 'https://github.com/easysoft/zui';
 const changelogHref = withBase('/guide/about/changelog.html');
-const {page} = useData();
+const {isDark, page} = useData();
 const resources = [
     {text: 'GitHub 源码', href: repository},
     {text: '发布日志', href: changelogHref},
@@ -23,6 +23,10 @@ const demoPresets = ['zui', 'forest', 'iris', 'sunset', 'ink', 'pop'].map(id => 
 
 function applyPreset(id: string) {
     changeTheme(() => updateTheme(createTheme(id)));
+}
+
+function toggleAppearance() {
+    changeTheme(() => {isDark.value = !isDark.value;});
 }
 
 const features = [
@@ -140,6 +144,10 @@ onUnmounted(() => {
                 <span class="home-feature-glow" aria-hidden="true"></span>
                 <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :disabled="!mounted" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
                     <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="home-swatch home-swatch-appearance" :disabled="!mounted" title="切换深浅模式" aria-label="深色模式" :aria-pressed="mounted ? isDark : undefined" @click="toggleAppearance">
+                    <span class="vpi-sun" aria-hidden="true"></span>
+                    <span class="vpi-moon" aria-hidden="true"></span>
                 </button>
                 <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题">
                     <svg width="12" height="12" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true" focusable="false">
