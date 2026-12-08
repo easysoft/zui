@@ -228,7 +228,6 @@ html:not(.dark) .home-code-body span[style*='#E36209'] { color: #b45309; }
   .home-demo-spine, .home-demo-attrs > :not(:first-child) { display: none; }
 }
 .home-demo-themes a { background: #fff; color: #333; forced-color-adjust: auto; }
-.home-demo-themes .icon-paint-brush { transform: scale(.75); }
 .home-swatch { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid color-mix(in srgb, var(--home-ink) 48%, transparent); border-radius: var(--radius-full); color: #fff; cursor: pointer; forced-color-adjust: none; transition: transform 160ms var(--home-ease); }
 .home-swatch:not(:disabled):hover { transform: scale(1.1); }
 .home-swatch:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; }

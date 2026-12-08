@@ -141,7 +141,11 @@ onUnmounted(() => {
                 <button v-for="preset in demoPresets" :key="preset.id" type="button" class="home-swatch" :disabled="!mounted" :style="{background: preset.settings.colors.primary}" :title="preset.name" :aria-label="`应用${preset.name}主题`" :aria-pressed="theme.preset === preset.id" @click="applyPreset(preset.id)">
                     <span v-if="theme.preset === preset.id" class="i-check" aria-hidden="true"></span>
                 </button>
-                <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题"><i class="icon icon-paint-brush" aria-hidden="true"></i></a>
+                <a class="home-swatch" :href="withBase('/guide/config/theme.html')" title="自定义主题" aria-label="自定义主题">
+                    <svg width="12" height="12" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true" focusable="false">
+                        <path d="M922.857 0q40 0 70 26.571t30 66.571q0 36-25.714 86.286-189.714 359.429-265.714 429.714-55.429 52-124.571 52-72 0-123.714-52.857t-51.714-125.429q0-73.143 52.571-121.143l364.571-330.857q33.714-30.857 74.286-30.857zM403.429 590.857q22.286 43.429 60.857 74.286t86 43.429l0.571 40.571q2.286 121.714-74 198.286t-199.143 76.571q-70.286 0-124.571-26.571t-87.143-72.857-49.429-104.571-16.571-125.714q4 2.857 23.429 17.143t35.429 25.429 33.714 20.857 26.286 9.714q23.429 0 31.429-21.143 14.286-37.714 32.857-64.286t39.714-43.429 50.286-27.143 58.857-14.571 71.429-6z" />
+                    </svg>
+                </a>
             </div>
         </section>
 

@@ -36,6 +36,7 @@ test('hero demo runs its code and applies site-wide theme presets', async ({page
     await expect(page.locator('.messager').filter({hasText: 'Hello ZUI 3!'})).toBeVisible();
 
     const themes = page.getByRole('group', {name: '主题', exact: true});
+    await expect(themes.getByRole('link', {name: '自定义主题'}).locator('svg path')).toBeVisible();
     await expect(themes.getByRole('button', {name: '应用ZUI 蓝主题'})).toHaveAttribute('aria-pressed', 'true');
     await themes.getByRole('button', {name: '应用落日橙主题'}).click();
     await expect(themes.getByRole('button', {name: '应用落日橙主题'})).toHaveAttribute('aria-pressed', 'true');
