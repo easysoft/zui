@@ -633,6 +633,29 @@ export interface ArraySchema extends BaseSchema<unknown[]> {
 
 来源：[ArraySchema](src/types/json-schema.ts)。
 
+### types-table-form-props
+
+```json
+{"name":"TableFormProps","summary":"设置表格子表单的添加按钮和行操作图标。"}
+```
+
+在 `widget: 'tableform'` 的数组字段上使用 `props`。源码工作区可从 `@zui/form-builder` 导入 `TableFormProps` 类型。
+
+```ts
+export type TableFormProps = {
+    addBtn?: ButtonProps;
+    removeBtnIcon?: IconType;
+    moveUpBtnIcon?: IconType;
+    moveDownBtnIcon?: IconType;
+};
+```
+
+`addBtn` 接受文字、图标、样式和回调等属性，详见 [Button 属性](../button/ai.md#types-button-props)。例如 `{addBtn: {text: '添加条件', type: 'primary', icon: 'i-plus'}, removeBtnIcon: 'i-minus'}` 将删除图标改为减号。删除、上移、下移的默认图标分别为 `i-trash`、`i-arrow-up`、`i-arrow-down`。添加按钮的 `onClick` 先执行，调用 `event.preventDefault()` 可取消本次添加。数组只读、禁用或达到 `max` 时，添加按钮禁用。
+
+`i-plus` 是 CSS 图标，`plus` 是字体图标，使用后者需加载 ZenIcon 样式和字体资源。参见[字体图标接入说明](../icons/ai.md#setup)。
+
+来源：[TableFormProps](src/types/json-schema.ts)。
+
 ### types-jsonschema
 
 ```json
@@ -768,6 +791,8 @@ export type FieldSchemaInfo = {
 **对象数组**。在 `properties.contacts` 配置 `{type: 'array', items: {type: 'object', title: '联系人', properties: {name: {type: 'string', title: '姓名'}}}}`，并用 `defaultData.contacts` 传入已有记录。每个对象使用独立子表单，“添加联系人”按 Schema 默认值追加一项。对象名缺省时使用数组标题，两者均缺省时显示“添加一项”。
 
 在此数组字段加上 `widget: 'tableform'` 可将每个联系人显示为可编辑表格的一行。表头取 `items.properties` 中的字段标题或属性名，必填列显示星号。若 `required` 使用表达式，列表有数据且每行该字段均为必填时显示星号。末列提供删除、上移、下移按钮，第一行和最后一行分别禁用上移和下移。表格与普通对象数组共用默认值、数量限制、校验和变更回调。
+
+通过数组字段的 `props.addBtn` 设置添加按钮，`props.removeBtnIcon`、`props.moveUpBtnIcon`、`props.moveDownBtnIcon` 设置各行的图标。参见 [TableFormProps](#types-table-form-props)。
 
 用 `setSchemaByPath('contacts[].name', patch)` 修改共用模板，用 `setFieldValue('contacts[0].name', value)` 编辑具体字段。`min` 和 `max` 控制删除和添加，`readonly` 和 `disabled` 向子字段与工具栏传递。新增、删除和排序向 `onFieldChange` 提供数组路径和新旧数组，可返回 `false` 取消。校验错误使用实际下标，排序后跟随对应对象。手柄支持上下方向键。自定义构建使用 `pnpm build --lib form-builder --lib sortable` 生成拖放所需的 `sortable/sortable.min.js`。参见 [Sortable 接入说明](../sortable/ai.md#setup)。
 

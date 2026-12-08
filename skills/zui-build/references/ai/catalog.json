@@ -3419,7 +3419,7 @@
     }
   },
   "lib/form-builder/ai.md": {
-    "integrity": "sha256-9927890d40c1075b40ac8df686fd6d4630cab3caa1634da39e99099996b38c04",
+    "integrity": "sha256-7d7a0b884325b8e84f0bf167b37ed1c859884d9d34568034ea03020c5103594a",
     "sections": {
       "meta": [
         194,
@@ -3459,19 +3459,19 @@
       ],
       "types": [
         7985,
-        22047
+        22919
       ],
       "recipes": [
-        22047,
-        23006
+        22919,
+        24031
       ],
       "constraints": [
-        23006,
-        23731
+        24031,
+        24756
       ],
       "references": [
-        23731,
-        24250
+        24756,
+        25275
       ]
     },
     "entries": {
@@ -3575,33 +3575,37 @@
         18600,
         19127
       ],
-      "types/types-jsonschema": [
+      "types/types-table-form-props": [
         19127,
-        19495
+        19999
+      ],
+      "types/types-jsonschema": [
+        19999,
+        20367
       ],
       "types/types-jsonschema-types": [
-        19495,
-        19970
+        20367,
+        20842
       ],
       "types/types-jsonschema-data-type": [
-        19970,
-        20343
+        20842,
+        21215
       ],
       "types/types-expression-or-value": [
-        20343,
-        20670
+        21215,
+        21542
       ],
       "types/types-form-layout": [
-        20670,
-        21068
+        21542,
+        21940
       ],
       "types/types-form-schema": [
-        21068,
-        21572
+        21940,
+        22444
       ],
       "types/types-field-schema-info": [
-        21572,
-        22047
+        22444,
+        22919
       ]
     }
   },
@@ -6475,7 +6479,7 @@
     }
   },
   "ai.md": {
-    "integrity": "sha256-8a65fdc1eb368020cc20b058fa7cda36f61c84374e99299408af1d5a2f50b23f",
+    "integrity": "sha256-aaf287b43c04e977261cfef55e676f61018e8377a07fec020227c4e9ee7dd419",
     "sections": {},
     "entries": {}
   }

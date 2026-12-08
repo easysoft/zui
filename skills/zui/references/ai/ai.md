@@ -709,6 +709,7 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 - [ObjectSchema](lib/form-builder/ai.md#types-object-schema)（types）：定义 ObjectSchema 的字段、参数或取值范围。
 - [MapSchema](lib/form-builder/ai.md#types-map-schema)（types）：定义 MapSchema 的字段、参数或取值范围。
 - [ArraySchema](lib/form-builder/ai.md#types-array-schema)（types）：定义 ArraySchema 的字段、参数或取值范围。
+- [TableFormProps](lib/form-builder/ai.md#types-table-form-props)（types）：设置表格子表单的添加按钮和行操作图标。
 - [JSONSchema](lib/form-builder/ai.md#types-jsonschema)（types）：定义 JSONSchema 的字段、参数或取值范围。
 - [JSONSchemaTypes](lib/form-builder/ai.md#types-jsonschema-types)（types）：定义 JSONSchemaTypes 的字段、参数或取值范围。
 - [JSONSchemaDataType](lib/form-builder/ai.md#types-jsonschema-data-type)（types）：定义 JSONSchemaDataType 的字段、参数或取值范围。

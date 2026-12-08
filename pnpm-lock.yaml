@@ -1169,6 +1169,9 @@ importers:
       '@zui/form':
         specifier: workspace:*
         version: link:../form
+      '@zui/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@zui/input-control':
         specifier: workspace:*
         version: link:../input-control

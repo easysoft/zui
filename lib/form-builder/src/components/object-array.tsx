@@ -6,7 +6,7 @@ import {Collapsible} from '@zui/collapsible/react';
 import {Sortable, type SortableEvent} from '@zui/sortable';
 import {getLang} from '../i18n';
 import {getObjectPropertyKeys} from '../helpers/field-data';
-import type {ArraySchema, FieldSchemaInfo, ObjectSchema} from '../types';
+import type {ArraySchema, FieldSchemaInfo, ObjectSchema, TableFormProps} from '../types';
 
 type ObjectArrayProps = {
     path: string;
@@ -25,6 +25,11 @@ export class ObjectArray extends Component<ObjectArrayProps> {
     private _id = nextGid();
 
     private _sortable?: Sortable;
+
+    private get _tableProps(): TableFormProps | undefined {
+        const {schema} = this.props;
+        return schema.widget === 'tableform' ? schema.props : undefined;
+    }
 
     componentDidMount() {
         this._syncSortable();
@@ -124,11 +129,12 @@ export class ObjectArray extends Component<ObjectArrayProps> {
         const name = schema.items?.title || schema.title || getLang('item')!;
         const args = {name, index: index + 1};
         const removeText = getLang('removeItem', args);
+        const tableProps = this._tableProps;
         const remove = (
             <Button
                 type="ghost"
                 size="sm"
-                icon={{className: 'i-trash', 'aria-hidden': true}}
+                icon={tableProps?.removeBtnIcon ?? 'i-trash'}
                 hint={removeText}
                 attrs={{'aria-label': removeText}}
                 disabled={locked || (schema.min !== undefined && rows.length <= schema.min)}
@@ -146,12 +152,13 @@ export class ObjectArray extends Component<ObjectArrayProps> {
                             {(['up', 'down'] as const).map((direction) => {
                                 const up = direction === 'up';
                                 const text = getLang(up ? 'moveItemUp' : 'moveItemDown', args);
+                                const icon = up ? tableProps?.moveUpBtnIcon : tableProps?.moveDownBtnIcon;
                                 return (
                                     <Button
                                         key={direction}
                                         type="ghost"
                                         size="sm"
-                                        icon={{className: `i-arrow-${direction}`, 'aria-hidden': true}}
+                                        icon={icon ?? `i-arrow-${direction}`}
                                         hint={text}
                                         attrs={{'aria-label': text, 'data-table-move': direction}}
                                         disabled={locked || (up ? index === 0 : index === rows.length - 1)}
@@ -223,6 +230,8 @@ export class ObjectArray extends Component<ObjectArrayProps> {
         const name = items?.title || schema.title;
         const locked = schema.readonly || schema.disabled;
         const addText = name ? getLang('addNamed', {name}) : getLang('addItem');
+        const {text = addText, icon = 'i-plus', onClick, ...addBtn} = this._tableProps?.addBtn ?? {};
+        const addDisabled = locked || addBtn.disabled || addBtn.loading || (schema.max !== undefined && rows.length >= schema.max);
         const body = (
             <div className="form-builder-array-editor">
                 {table ? this._renderTable(items) : (
@@ -231,12 +240,21 @@ export class ObjectArray extends Component<ObjectArrayProps> {
                     </ol>
                 )}
                 <Button
-                    type={table ? 'primary' : 'default'}
                     size="sm"
-                    icon={{className: 'i-plus', 'aria-hidden': true}}
-                    text={addText}
-                    disabled={locked || (schema.max !== undefined && rows.length >= schema.max)}
-                    onClick={() => onChangeField(path, [...rows, {}])}
+                    {...addBtn}
+                    icon={icon}
+                    text={text}
+                    attrs={text ? addBtn.attrs : {'aria-label': addText, ...addBtn.attrs}}
+                    disabled={addDisabled}
+                    onClick={(event) => {
+                        if (addDisabled) {
+                            return;
+                        }
+                        onClick?.(event);
+                        if (!event.defaultPrevented) {
+                            onChangeField(path, [...rows, {}]);
+                        }
+                    }}
                 />
             </div>
         );

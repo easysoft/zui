@@ -7,7 +7,7 @@ import '@zui/css-icons';
 import '@zui/btn-group';
 import '@zui/input-group';
 import '@zui/input-control';
-import '@zui/css-icons';
+import '@zui/icons';
 import '@zui/panel';
 import '@zui/toolbar';
 import '@zui/tooltip';

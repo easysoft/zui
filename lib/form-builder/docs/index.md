@@ -232,6 +232,10 @@ new zui.FormBuilder('#formBuilderContacts', {
 
 必填列的标题后显示星号。若 `required` 使用联动表达式，有数据且每一行都要求填写该字段时，表头才显示星号。
 
+在数组字段的 `props` 中，`addBtn` 接受 Button 的属性，例如用 `text`、`icon` 和 `type` 设置添加按钮的文字、图标和样式。`removeBtnIcon`、`moveUpBtnIcon` 和 `moveDownBtnIcon` 分别设置删除、上移和下移图标。下例用减号表示删除。
+
+示例使用 `i-plus` 等 CSS 图标。使用 `plus` 等字体图标时，需要加载 ZenIcon 样式和字体资源。
+
 ::: tabs
 
 == 示例
@@ -252,6 +256,10 @@ new zui.FormBuilder('#formBuilderConditions', {
         properties: {
             conditions: {
                 type: 'array', title: '扫描通过条件', widget: 'tableform',
+                props: {
+                    addBtn: {text: '添加条件', icon: 'i-plus', type: 'primary'},
+                    removeBtnIcon: 'i-minus', moveUpBtnIcon: 'i-arrow-up', moveDownBtnIcon: 'i-arrow-down',
+                },
                 items: {
                     type: 'object', title: '条件', required: ['threshold'],
                     properties: {
@@ -682,6 +690,10 @@ const conditionsOptions = {
         properties: {
             conditions: {
                 type: 'array', title: '扫描通过条件', widget: 'tableform',
+                props: {
+                    addBtn: {text: '添加条件', icon: 'i-plus', type: 'primary'},
+                    removeBtnIcon: 'i-minus', moveUpBtnIcon: 'i-arrow-up', moveDownBtnIcon: 'i-arrow-down',
+                },
                 items: {
                     type: 'object', title: '条件', required: ['threshold'],
                     properties: {

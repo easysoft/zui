@@ -258,6 +258,12 @@ export const schema = {
                             threshold: {type: 'integer', title: '判定阈值', widget: 'input', defaultValue: 2},
                         },
                     },
+                    props: {
+                        addBtn: {text: '添加条件', icon: 'plus', type: 'primary'}, // Button 组件的 props
+                        removeBtnIcon: 'i-trash',
+                        moveUpBtnIcon: 'i-arrow-up',
+                        moveDownBtnIcon: 'i-arrow-down',
+                    },
                 },
                 simpleArray: {
                     title: '简单数组',

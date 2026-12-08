@@ -51,7 +51,10 @@ async function expectInitial(page: Page, index: number) {
     } else if (index === 3) {
         await expect(root.getByRole('list', {name: '联系人列表'}).getByRole('listitem')).toHaveCount(2);
     } else if (index === 4) {
-        await expect(root.getByRole('table', {name: '扫描通过条件'}).getByRole('spinbutton')).toHaveCount(2);
+        const table = root.getByRole('table', {name: '扫描通过条件'});
+        await expect(table.getByRole('spinbutton')).toHaveCount(2);
+        await expect(root.getByRole('button', {name: '添加条件'})).toHaveClass(/\bprimary\b/);
+        await expect(table.getByRole('button', {name: '删除第 1 个条件'}).locator('.i-minus')).toHaveCount(1);
     } else if (index === 5) {
         await expect(root.getByLabel('管理员授权说明', {exact: true})).toHaveCount(0);
         await expect(root.getByLabel('审核人', {exact: true})).toHaveValue('部门负责人');

@@ -5,7 +5,7 @@ import {Component, createRef} from 'preact';
 import {describe, expect, it, vi} from 'vitest';
 import {i18n} from '@zui/core';
 import {FormBuilder} from '@zui/form-builder/src/components/form-builder';
-import type {FormSchema, FormWidgetMap, JSONSchema, ObjectSchema} from '@zui/form-builder/src/types';
+import type {FormSchema, FormWidgetMap, JSONSchema, ObjectSchema, TableFormProps} from '@zui/form-builder/src/types';
 
 class InspectableFormBuilder extends FormBuilder {
     fieldSignal(path: string) {
@@ -516,6 +516,59 @@ describe('FormBuilder tableform', () => {
     const schema: FormSchema = {type: 'object', properties: {
         conditions: {type: 'array', title: '通过条件', widget: 'tableform', items},
     }};
+
+    it('uses the configured Button props and action icons only in table mode', () => {
+        const ref = createRef<FormBuilder>();
+        const props: TableFormProps = {
+            addBtn: {text: '追加规则', icon: 'plus', type: 'primary', size: 'lg', hint: '增加一行'},
+            removeBtnIcon: 'i-minus',
+            moveUpBtnIcon: {className: 'chevron-up'},
+            moveDownBtnIcon: 'chevron-down',
+        };
+        const tableSchema: FormSchema = {type: 'object', properties: {
+            conditions: {type: 'array', widget: 'tableform', items, props},
+        }};
+        const view = render(<FormBuilder ref={ref} schema={tableSchema} />);
+        const button = (name: string) => view.getByRole('button', {name});
+        const add = button('追加规则');
+        expect(add).toHaveClass('primary', 'size-lg');
+        expect(add).toHaveAttribute('title', '增加一行');
+        expect(add.querySelector('i')).toHaveClass('icon-plus');
+        fireEvent.click(add);
+        expect(button('删除第 1 个条件').querySelector('i')).toHaveClass('i-minus');
+        expect(button('上移第 1 个条件').querySelector('i')).toHaveClass('chevron-up');
+        expect(button('下移第 1 个条件').querySelector('i')).toHaveClass('icon-chevron-down');
+        expect(button('下移第 1 个条件').querySelector('i')).toHaveAttribute('aria-hidden', 'true');
+
+        act(() => ref.current!.setSchemaByPath('conditions', {props: {removeBtnIcon: 'i-minus'}}, false));
+        expect(button('添加条件').querySelector('i')).toHaveClass('i-plus');
+        expect(button('上移第 1 个条件').querySelector('i')).toHaveClass('i-arrow-up');
+        expect(button('下移第 1 个条件').querySelector('i')).toHaveClass('i-arrow-down');
+        act(() => ref.current!.setSchemaByPath('conditions', {widget: undefined, props}));
+        expect(button('添加条件').querySelector('i')).toHaveClass('i-plus');
+        expect(button('删除第 1 个条件').querySelector('i')).toHaveClass('i-trash');
+    });
+
+    it('composes a custom add button with the array limits and read-only state', () => {
+        const ref = createRef<FormBuilder>();
+        const onClick = vi.fn().mockImplementationOnce((event: MouseEvent) => event.preventDefault());
+        const props: TableFormProps = {addBtn: {text: '', icon: 'i-plus', onClick, disabled: true}};
+        const tableSchema: FormSchema = {type: 'object', properties: {
+            conditions: {type: 'array', widget: 'tableform', items, props, max: 1},
+        }};
+        const view = render(<FormBuilder ref={ref} schema={tableSchema} />);
+        const add = view.getByRole('button', {name: '添加条件'});
+        expect(add).toBeDisabled();
+        act(() => ref.current!.setSchemaByPath('conditions', {props: {addBtn: {disabled: false}}}));
+        fireEvent.click(add);
+        expect(ref.current!.formData.conditions).toHaveLength(0);
+        fireEvent.click(add);
+        expect(onClick).toHaveBeenCalledTimes(2);
+        expect(ref.current!.formData.conditions).toHaveLength(1);
+        expect(add).toBeDisabled();
+        act(() => ref.current!.setSchemaByPath('conditions', {max: 3, readonly: true}));
+        expect(add).toBeDisabled();
+    });
 
     it('marks required columns consistently with the fields in each row', () => {
         const ref = createRef<FormBuilder>();

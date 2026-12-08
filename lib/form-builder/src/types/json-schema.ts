@@ -1,4 +1,5 @@
-import type {ClassNameLike, CustomContentType} from '@zui/core';
+import type {ButtonProps} from '@zui/button';
+import type {ClassNameLike, CustomContentType, IconType} from '@zui/core';
 import type {TooltipOptions} from '@zui/tooltip';
 
 /**
@@ -193,6 +194,14 @@ export interface MapSchema extends BaseSchema<Record<string, unknown>> {
     /** 值的验证模式 */
     valuePattern?: FormValidateRulePattern;
 }
+
+/** 对象数组使用 `widget: 'tableform'` 时的 `props`。 */
+export type TableFormProps = {
+    addBtn?: ButtonProps;
+    removeBtnIcon?: IconType;
+    moveUpBtnIcon?: IconType;
+    moveDownBtnIcon?: IconType;
+};
 
 /**
  * 数组类型字段的 Schema 配置
