@@ -164,31 +164,67 @@ const layoutForm = new zui.FormBuilder('#formBuilderLayout', {
 
 ### 对象数组
 
-在 `schema.properties` 中定义数组，将 `items.type` 设为 `'object'`。下面的配置将每个联系人显示为一个子表单。数组标题用于分组，`items.title` 决定“添加联系人”按钮的名称。
+在 `schema.properties` 中定义数组，将 `items.type` 设为 `'object'`。下面的联系人列表最多可添加到 3 人，每人都有独立的姓名和电话字段。展开“查看联系人数据”，可以看到编辑或排序后的数组。
 
-```js
-const contacts = {
-    type: 'array',
-    title: '联系人列表',
-    items: {
+::: tabs
+
+== 示例
+
+<Example>
+  <ZUI id="formBuilderContacts" use="formBuilder" :options="contactsOptions" />
+  <details>
+    <summary>查看联系人数据</summary>
+    <pre id="formBuilderContactsData" class="whitespace-pre-wrap break-words">{{ contactsData }}</pre>
+  </details>
+</Example>
+
+== 完整代码
+
+```html
+<div id="formBuilderContacts"></div>
+<details>
+    <summary>查看联系人数据</summary>
+    <pre id="formBuilderContactsData" class="whitespace-pre-wrap break-words"></pre>
+</details>
+
+<script>
+zui.setLibRoot('./zui/');
+new zui.FormBuilder('#formBuilderContacts', {
+    schema: {
         type: 'object',
-        title: '联系人',
-        required: ['name'],
         properties: {
-            name: {type: 'string', title: '姓名', width: '1/2'},
-            phone: {type: 'string', title: '电话', width: '1/2'},
+            contacts: {
+                type: 'array', title: '联系人列表', max: 3,
+                items: {
+                    type: 'object', title: '联系人', required: ['name'],
+                    properties: {
+                        name: {type: 'string', title: '姓名', width: '1/2'},
+                        phone: {type: 'string', title: '电话', width: '1/2'},
+                    },
+                },
+            },
         },
     },
-};
-const schema = {type: 'object', properties: {contacts}};
-const defaultData = {contacts: [{name: '林悦', phone: '010-55550101'}]};
+    defaultData: {
+        contacts: [
+            {name: '林悦', phone: '010-55550101'},
+            {name: '陈曦', phone: '021-55550102'},
+        ],
+    },
+    onDataChange(data) {
+        document.getElementById('formBuilderContactsData').textContent = JSON.stringify(data.contacts, null, 2);
+    },
+});
+</script>
 ```
 
-点击底部按钮会追加一个按字段默认值初始化的对象。用右上角手柄拖动联系人，或在手柄获得焦点后按上下方向键移动。删除按钮移除所在的联系人。`min` 和 `max` 分别限制删除和添加，`readonly` 或 `disabled` 同时作用于子字段和操作按钮。对象数组默认展开，`collapsed: true` 表示初始折叠。
+:::
+
+底部的“添加联系人”取名自 `items.title`，每次点击会按字段默认值追加一个对象。用右上角手柄拖动联系人，或在手柄获得焦点后按上下方向键移动。删除按钮移除所在的联系人。`min` 和 `max` 分别限制删除和添加，`readonly` 或 `disabled` 同时作用于子字段和操作按钮。对象数组默认展开，`collapsed: true` 表示初始折叠。
 
 字段编辑、校验和服务端错误使用实际下标，如 `contacts[0].name`。修改全部联系人的字段定义使用 `setSchemaByPath('contacts[].name', patch)`。增删和排序触发 `onFieldChange('contacts', 新数组, 旧数组)`，返回 `false` 可取消。提交的 `contacts` 顺序与页面一致。
 
-自定义构建使用 `pnpm build --lib form-builder --lib sortable` 一并生成拖放资源。部署时保留 `sortable/sortable.min.js`，并将 `setLibRoot()` 指向资源根目录。[Sortable 资源说明](/lib/interaction/sortable/)
+完整代码假设 ZUI 资源位于页面同目录下的 `zui/`。部署到其他位置时，调整 `zui.setLibRoot()` 的路径，并保留 `sortable/sortable.min.js`。自定义构建使用 `pnpm build --lib form-builder --lib sortable` 一并生成拖放资源。[Sortable 资源说明](/lib/interaction/sortable/)
 
 #### 表格子表单
 
@@ -196,20 +232,47 @@ const defaultData = {contacts: [{name: '林悦', phone: '010-55550101'}]};
 
 必填列的标题后显示星号。若 `required` 使用联动表达式，有数据且每一行都要求填写该字段时，表头才显示星号。
 
-```js
-const conditions = {
-    type: 'array',
-    widget: 'tableform',
-    title: '扫描通过条件',
-    items: {
-        type: 'object', title: '条件', required: ['threshold'],
+::: tabs
+
+== 示例
+
+<Example>
+  <ZUI id="formBuilderConditions" use="formBuilder" :options="conditionsOptions" />
+</Example>
+
+== 完整代码
+
+```html
+<div id="formBuilderConditions"></div>
+
+<script>
+new zui.FormBuilder('#formBuilderConditions', {
+    schema: {
+        type: 'object',
         properties: {
-            metric: {type: 'string', title: '指标类型', defaultValue: '问题数'},
-            threshold: {type: 'integer', title: '判定阈值', widget: 'input', defaultValue: 2},
+            conditions: {
+                type: 'array', title: '扫描通过条件', widget: 'tableform',
+                items: {
+                    type: 'object', title: '条件', required: ['threshold'],
+                    properties: {
+                        metric: {
+                            type: 'string', title: '指标类型', widget: 'select', defaultValue: 'bugs',
+                            props: {items: [{text: '缺陷数', value: 'bugs'}, {text: '警告数', value: 'warnings'}]},
+                        },
+                        threshold: {type: 'integer', title: '数量上限', widget: 'input', defaultValue: 2},
+                    },
+                },
+            },
         },
     },
-};
+    defaultData: {
+        conditions: [{metric: 'bugs', threshold: 2}, {metric: 'warnings', threshold: 5}],
+    },
+});
+</script>
 ```
+
+:::
 
 ### 表单联动
 
@@ -583,6 +646,58 @@ const layoutOptions = {
         },
     },
     defaultData: {firstName: '林', lastName: '悦', contact: {email: 'linyue@example.com', phone: ''}},
+};
+
+const contactsData = ref('');
+const contactsOptions = {
+    schema: {
+        type: 'object',
+        properties: {
+            contacts: {
+                type: 'array', title: '联系人列表', max: 3,
+                items: {
+                    type: 'object', title: '联系人', required: ['name'],
+                    properties: {
+                        name: {type: 'string', title: '姓名', width: '1/2'},
+                        phone: {type: 'string', title: '电话', width: '1/2'},
+                    },
+                },
+            },
+        },
+    },
+    defaultData: {
+        contacts: [
+            {name: '林悦', phone: '010-55550101'},
+            {name: '陈曦', phone: '021-55550102'},
+        ],
+    },
+    onDataChange(data) {
+        contactsData.value = JSON.stringify(data.contacts, null, 2);
+    },
+};
+
+const conditionsOptions = {
+    schema: {
+        type: 'object',
+        properties: {
+            conditions: {
+                type: 'array', title: '扫描通过条件', widget: 'tableform',
+                items: {
+                    type: 'object', title: '条件', required: ['threshold'],
+                    properties: {
+                        metric: {
+                            type: 'string', title: '指标类型', widget: 'select', defaultValue: 'bugs',
+                            props: {items: [{text: '缺陷数', value: 'bugs'}, {text: '警告数', value: 'warnings'}]},
+                        },
+                        threshold: {type: 'integer', title: '数量上限', widget: 'input', defaultValue: 2},
+                    },
+                },
+            },
+        },
+    },
+    defaultData: {
+        conditions: [{metric: 'bugs', threshold: 2}, {metric: 'warnings', threshold: 5}],
+    },
 };
 
 const linkageSchema = {

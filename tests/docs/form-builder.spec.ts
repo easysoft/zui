@@ -4,16 +4,21 @@ import {expect, test} from '@playwright/test';
 
 import type {Locator, Page} from '@playwright/test';
 import type {FormBuilder} from '@zui/form-builder';
+import type {Sortable} from '@zui/sortable';
 
-type FormBuilderWindow = Window & {zui: {FormBuilder: typeof FormBuilder}};
+type FormBuilderWindow = Window & {zui: {FormBuilder: typeof FormBuilder; Sortable: typeof Sortable}};
 
 const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/form-builder/docs/index.md'), 'utf8');
 const snippets = [...source.matchAll(/== 完整代码\n\n```html\n([\s\S]*?)\n```/g)].map(match => match[1]);
-const ids = ['formBuilderBasic', 'formBuilderWidgets', 'formBuilderLayout', 'formBuilderLinkage', 'formBuilderValidation', 'formBuilderSubmit'];
+const ids = ['formBuilderBasic', 'formBuilderWidgets', 'formBuilderLayout', 'formBuilderContacts', 'formBuilderConditions', 'formBuilderLinkage', 'formBuilderValidation', 'formBuilderSubmit'];
+const contacts = [{name: '林悦', phone: '010-55550101'}, {name: '陈曦', phone: '021-55550102'}];
+const conditions = [{metric: 'bugs', threshold: 2}, {metric: 'warnings', threshold: 5}];
 const initialData = [
     {name: '林悦', email: 'linyue@example.com', notifications: true},
     {priority: 'normal', description: '', channels: ['email'], enabled: true, quantity: 1},
     {firstName: '林', lastName: '悦', contact: {email: 'linyue@example.com', phone: ''}},
+    {contacts},
+    {conditions},
     {userType: 'normal', adminCode: '', reviewer: '部门负责人'},
     {username: '', email: ''},
     {title: '客户服务门户', notifications: true},
@@ -44,10 +49,14 @@ async function expectInitial(page: Page, index: number) {
         await expect(root.getByLabel('邮箱', {exact: true})).toBeVisible();
         await expect(root.getByLabel('姓', {exact: true})).toHaveValue('林');
     } else if (index === 3) {
+        await expect(root.getByRole('list', {name: '联系人列表'}).getByRole('listitem')).toHaveCount(2);
+    } else if (index === 4) {
+        await expect(root.getByRole('table', {name: '扫描通过条件'}).getByRole('spinbutton')).toHaveCount(2);
+    } else if (index === 5) {
         await expect(root.getByLabel('管理员授权说明', {exact: true})).toHaveCount(0);
         await expect(root.getByLabel('审核人', {exact: true})).toHaveValue('部门负责人');
         await expect(root.getByLabel('审核人', {exact: true})).not.toBeEditable();
-    } else if (index === 4) {
+    } else if (index === 6) {
         await expect(page.locator('#formBuilderValidationResult')).toHaveText('填写字段后点击“验证表单”');
     } else {
         await expect(page.locator('#formBuilderSubmitResult')).toHaveText('点击“提交表单”查看数据');
@@ -103,6 +112,43 @@ async function exercise(page: Page, index: number) {
         await expect(summary).toBeFocused();
         await expect.poll(() => formData(page, index)).toEqual({...initialData[index], contact: {email: 'linyue@example.com', phone: '13800138000'}});
     } else if (index === 3) {
+        const list = root.getByRole('list', {name: '联系人列表'});
+        const names = list.getByLabel('姓名', {exact: true});
+        await expect.poll(() => list.evaluate(el => !!(window as unknown as FormBuilderWindow).zui.Sortable.get(el)?.module)).toBe(true);
+        await list.scrollIntoViewIfNeeded();
+        const handle = (await list.getByRole('button', {name: /^移动第 1 个联系人/}).boundingBox())!;
+        const target = (await list.getByRole('listitem').nth(1).boundingBox())!;
+        const x = handle.x + handle.width / 2;
+        await page.mouse.move(x, handle.y + handle.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x, target.y + target.height - 3, {steps: 18});
+        await page.mouse.up();
+        await expect(names.first()).toHaveValue('陈曦');
+        await list.getByRole('button', {name: /^移动第 2 个联系人/}).press('ArrowUp');
+        await expect(names.first()).toHaveValue('林悦');
+
+        const add = root.getByRole('button', {name: '添加联系人'});
+        await add.click();
+        await expect(add).toBeDisabled();
+        await changeText(names.last(), '周宁');
+        await list.getByRole('button', {name: '删除第 2 个联系人'}).click();
+        await page.getByText('查看联系人数据', {exact: true}).click();
+        const expected = [contacts[0], {name: '周宁', phone: ''}];
+        await expect(page.locator('#formBuilderContactsData')).toHaveText(JSON.stringify(expected, null, 2));
+        await expect.poll(() => formData(page, index)).toEqual({contacts: expected});
+    } else if (index === 4) {
+        const table = root.getByRole('table', {name: '扫描通过条件'});
+        const metrics = table.getByRole('combobox');
+        await table.getByRole('button', {name: '下移第 1 个条件'}).click();
+        await expect(metrics.first()).toHaveValue('warnings');
+        await table.getByRole('button', {name: '上移第 2 个条件'}).press('Enter');
+        await expect(metrics.first()).toHaveValue('bugs');
+        await root.getByRole('button', {name: '添加条件'}).click();
+        await expect(table.getByRole('spinbutton').last()).toHaveValue('2');
+        await metrics.last().selectOption('warnings');
+        await table.getByRole('button', {name: '删除第 2 个条件'}).click();
+        await expect.poll(() => formData(page, index)).toEqual({conditions: [conditions[0], {metric: 'warnings', threshold: 2}]});
+    } else if (index === 5) {
         await label('用户类型').selectOption('admin');
         await expect(label('管理员授权说明')).toBeVisible();
         await expect(label('管理员授权说明')).toHaveJSProperty('required', true);
@@ -115,7 +161,7 @@ async function exercise(page: Page, index: number) {
         await expect.poll(() => formData(page, index)).toEqual({...initialData[index], adminCode: '维护部门成员权限'});
         await label('用户类型').selectOption('admin');
         await expect(label('管理员授权说明')).toHaveValue('维护部门成员权限');
-    } else if (index === 4) {
+    } else if (index === 6) {
         const submit = root.getByRole('button', {name: '验证表单', exact: true});
         const result = page.locator('#formBuilderValidationResult');
         await expect(root.locator('form')).toHaveJSProperty('noValidate', true);
@@ -190,7 +236,7 @@ for (const width of [1280, 320]) {
                     if (mode === 'preview') {
                         const previous = await page.evaluateHandle(id => (window as unknown as FormBuilderWindow).zui.FormBuilder.get(`#${id}`)!, id);
                         const tabs = page.locator('.plugin-tabs').nth(index);
-                        if ([1, 2, 4, 5].includes(index)) await tabs.screenshot({path: testInfo.outputPath(`${id}-${width}.png`), animations: 'disabled'});
+                        if (id !== 'formBuilderBasic' && id !== 'formBuilderLinkage') await tabs.screenshot({path: testInfo.outputPath(`${id}-${width}.png`), animations: 'disabled'});
                         if (index === 1) {
                             await page.locator(`#${id} .picker-select`).click();
                             await expect(page.locator('.picker-menu.in')).toBeVisible();
