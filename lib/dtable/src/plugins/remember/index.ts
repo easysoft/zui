@@ -6,7 +6,7 @@ import {definePlugin} from '../../helpers/shared-plugins';
 import type {StoreType} from '@zui/store';
 import type {PagerInfo} from '@zui/pager';
 import type {DTable} from '../../components/dtable';
-import type {DTableLayout, DTablePlugin, DTableWithPlugin} from '../../types';
+import type {DTableLayout, DTableOptions, DTablePlugin, DTableWithPlugin} from '../../types';
 import type {DTableCheckableTypes} from '../checkable';
 import type {DTableNestedTypes} from '../nested';
 import type {DTablePagerTypes} from '../pager';
@@ -16,7 +16,7 @@ import type {DTableRememberOptions, DTableRememberField} from './options';
 export type {DTableRememberOptions, DTableRememberField} from './options';
 
 export interface DTableRememberTypes {
-    options: {remember?: DTableRememberOptions | false};
+    options: Pick<DTableOptions, 'remember'>;
     data: {rememberMemory?: TableMemory};
 }
 
@@ -253,10 +253,17 @@ function flushPending(this: DTable) {
 
 const rememberPlugin: DTablePlugin<DTableRememberTypes, Dependencies> = {
     name: 'remember',
-    when: ({remember}) => !!remember && typeof remember.key === 'string' && !!remember.key.trim(),
+    options({remember, id}) {
+        if (remember === true) {
+            const {mountElement} = this.props;
+            remember = id?.trim() || mountElement?.id.trim() || (mountElement?.ownerDocument ?? globalThis.document)?.URL;
+        }
+        return {remember: typeof remember === 'string' ? {key: remember} : remember};
+    },
+    when: ({remember}) => typeof remember === 'object' && typeof remember?.key === 'string' && !!remember.key.trim(),
     beforeLayout(options) {
         const config = options.remember as DTableRememberOptions;
-        const storage = config.storage ?? 'local';
+        const storage = config.storage ?? 'session';
         let memory = this.data.rememberMemory;
         let previous: TableMemory | undefined;
         if (!memory || memory.key !== config.key || memory.store.type !== storage) {

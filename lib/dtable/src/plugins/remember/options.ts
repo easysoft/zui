@@ -12,5 +12,5 @@ export interface DTableRememberOptions {
 /** Used by plugins that also own persistence or have an internally stateful control. */
 export function remembersField(table: DTable, field: DTableRememberField): boolean {
     const config = table.options.remember;
-    return !!config && !!table.getPlugin('remember') && (!config.fields || config.fields.includes(field));
+    return !!config && typeof config === 'object' && !!table.getPlugin('remember') && (!config.fields || config.fields.includes(field));
 }

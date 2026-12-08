@@ -767,7 +767,9 @@ export type DTablePager = DTableWithPlugin<DTablePagerTypes>;
 {"name": "remember / DTableRememberOptions / DTableRememberField", "summary": "按业务键在本地或会话中恢复滚动、行勾选、排序、分页和树形展开。"}
 ```
 
-加入 `plugins: [remember]` 并传入 `remember: {key, storage?, fields?}`。非空字符串 `key` 由业务提供。同一来源下，同一存储方式和业务键可跨页面复用。默认 `storage: 'local'`，选用 `'session'` 时在当前标签页内保存。原生浏览器入口也可使用注册名 `'remember'`。
+加入 `plugins: [remember]` 后，`remember: true` 优先使用表格配置的 `id`，其次使用原生 DTable 挂载元素的 `id`，两者都没有时使用当前页面的完整 URL（含查询参数和 `#` 片段）。同一 URL 上多张无 ID 的表格会共用记录。原生浏览器入口也可使用注册名 `'remember'`。
+
+`remember: 'project:42:tasks'` 等价于 `remember: {key: 'project:42:tasks'}`。对象配置为 `{key, storage?, fields?}`，`key` 是必填的非空字符串。默认使用 `storage: 'session'`，在当前标签页内保存。需要跨标签页或浏览器会话恢复时设置 `storage: 'local'`。同一来源下，同一存储方式和业务键可跨页面复用。省略 `remember` 或传 `false` 可关闭记忆。
 
 `fields?: readonly DTableRememberField[]` 省略时覆盖全部已启用项。`scroll` 保存横纵坐标，`checkedRows` 保存跨本地分页和折叠分组的勾选行 ID，`sortBy` 保存本地排序列的优先级和方向，`pager` 保存本地页码与每页条数，`nestedState` 保存折叠节点 ID。树形展开由记忆插件管理时使用所选存储，单独启用 `preserveNested` 时沿用原表格存储。
 
@@ -781,7 +783,7 @@ import {checkable, remember, type DTableRememberOptions} from '@zui/dtable/plugi
 
 const host = document.createElement('div');
 document.body.append(host);
-const memory: DTableRememberOptions = {key: 'project:42:tasks', storage: 'session', fields: ['scroll', 'checkedRows']};
+const memory: DTableRememberOptions = {key: 'project:42:tasks', fields: ['scroll', 'checkedRows']};
 const table = new DTable(host, {
     plugins: [checkable, remember], remember: memory, height: 140,
     cols: [{name: 'id', title: '编号', checkbox: true}],
@@ -862,7 +864,7 @@ export interface DTableOptions<C = ColSetting> extends DTableDataOptions<C>, DTa
     style?: Record<string, string | number>;
     parent?: HTMLElement;
     plugins?: DTablePluginLike[];
-    remember?: DTableRememberOptions | false;
+    remember?: boolean | string | DTableRememberOptions;
     commandScope?: string;
     onCommand?: CommandCallback;
     commands?: Record<string, CommandCallback>;

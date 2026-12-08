@@ -15,7 +15,10 @@ import type {DTableOptions} from '../types/options';
 import type {DTablePlugin} from '../types/plugin';
 import type {RowInfoLike, RowInfo, RowData, RowID} from '../types/row';
 
-export class DTable extends Component<DTableOptions, DTableState> {
+/** The vanilla mount can differ from the parent used to measure the table. */
+type DTableProps = DTableOptions & {mountElement?: HTMLElement};
+
+export class DTable extends Component<DTableProps, DTableState> {
     static addPlugin = addPlugin;
 
     static removePlugin = removePlugin;
@@ -52,7 +55,7 @@ export class DTable extends Component<DTableOptions, DTableState> {
 
     _firstRender = true;
 
-    constructor(props: DTableOptions) {
+    constructor(props: DTableProps) {
         super(props);
 
         this._id = props.id ?? `dtable-${nextGid()}`;

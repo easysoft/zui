@@ -22,6 +22,10 @@ export class DTable extends ComponentFromReact<DTableOptions, DTableReact> {
         return this.options.commandScope || 'dtable';
     }
 
+    protected _getRenderProps(options: Partial<DTableOptions>) {
+        return Object.assign(super._getRenderProps(options), {mountElement: this.element});
+    }
+
     afterInit(): void {
         super.afterInit();
 

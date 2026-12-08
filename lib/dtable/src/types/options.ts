@@ -71,7 +71,7 @@ export interface DTableOptions<C = ColSetting> extends DTableDataOptions<C>, DTa
     style?: Record<string, string | number>;
     parent?: HTMLElement;
     plugins?: DTablePluginLike[];
-    remember?: DTableRememberOptions | false;
+    remember?: boolean | string | DTableRememberOptions;
     commandScope?: string;
     onCommand?: CommandCallback;
     commands?: Record<string, CommandCallback>;

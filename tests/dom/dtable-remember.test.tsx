@@ -17,7 +17,7 @@ function mountTable(overrides: Partial<DTableOptions> = {}) {
     const ref = createRef<DTableCheckable & DTableNested & DTablePager & DTableSort>();
     let options: DTableOptions = {
         width: 240, height: 120, rowHeight: 20, rowKey: 'uid', data, cols,
-        plugins: [remember, sort, checkable, nested, pager], remember: {key: 'A'},
+        plugins: [remember, sort, checkable, nested, pager], remember: 'A',
         checkable: true, nested: true, noNestedCheck: true, sort: true, multiSort: true,
         localPager: true, footPager: {recPerPage: 8, items: [{type: 'info', text: '{page}/{pageTotal}'}, {type: 'link', page: 'next', text: 'Next'}]},
         footer: ['pager'], ...overrides,
@@ -44,15 +44,49 @@ function mountTable(overrides: Partial<DTableOptions> = {}) {
 }
 
 describe('DTable remember', () => {
-    it('remembers scroll on its own and starts only with a nonempty business key', () => {
-        const view = mountTable({plugins: [remember], remember: {key: '   '}, sort: false, footer: undefined});
+    it('uses the configured ID as the automatic key and flushes changes when it switches', () => {
+        const view = mountTable({id: 'tasks', remember: true});
+        view.check('r5');
+        view.scroll({scrollTop: 40});
+        view.change({id: 'issues'});
+        expect(view.table.getChecks()).toEqual([]);
+        expect(view.table.layout.scrollTop).toBe(0);
+        view.check('r7');
+        view.change({remember: 'tasks'});
+        expect(view.table.getChecks()).toEqual(['r5']);
+        expect(view.table.layout.scrollTop).toBe(40);
+        view.change({remember: true});
+        expect(view.table.getChecks()).toEqual(['r7']);
+    });
+
+    it('uses the complete page URL across mounts when there is no table ID', () => {
+        window.history.replaceState({}, '', '/projects?tab=tasks#mine');
+        const parent = document.createElement('div');
+        parent.id = 'layout';
+        const options = {parent, remember: true};
+        const first = mountTable(options);
+        first.check('r6');
+        first.unmount();
+        expect(new Store(`DTableRemember:${document.URL}`, 'session').get('checkedRows')).toEqual(['r6']);
+        window.history.replaceState({}, '', '/projects?tab=tasks#all');
+        const second = mountTable(options);
+        expect(second.table.getChecks()).toEqual([]);
+        window.history.replaceState({}, '', '/projects?tab=tasks#mine');
+        second.change({});
+        expect(second.table.getChecks()).toEqual(['r6']);
+    });
+
+    it.each(['', '   ', {key: '   '}])('starts only after replacing invalid remember setting %j with a nonempty key', (setting) => {
+        const view = mountTable({plugins: [remember], remember: setting, sort: false, footer: undefined});
         view.scroll({scrollTop: 60});
         window.dispatchEvent(new Event('pagehide'));
+        expect(sessionStorage.length).toBe(0);
         expect(localStorage.length).toBe(0);
-        view.change({remember: {key: 'solo'}});
+        view.change({remember: 'solo'});
         view.scroll({scrollTop: 35, scrollLeft: 25});
         view.unmount();
-        expect(new Store('DTableRemember:solo').getAll()).toEqual({scroll: {scrollTop: 35, scrollLeft: 25}});
+        expect(new Store('DTableRemember:solo', 'session').getAll()).toEqual({scroll: {scrollTop: 35, scrollLeft: 25}});
+        expect(localStorage.length).toBe(0);
     });
 
     it('switches profiles in place, restoring the rendered page, tree, checks, ordered sorts and both axes', () => {
@@ -76,7 +110,7 @@ describe('DTable remember', () => {
         expect(table.state.sortBy).toEqual([]);
         expect(table.state.nestedState).toEqual({});
         expect(view.getByText('1/4')).toBeInTheDocument();
-        expect(new Store('DTableRemember:A').get('scroll')).toEqual({scrollLeft: 60, scrollTop: 40});
+        expect(new Store('DTableRemember:A', 'session').get('scroll')).toEqual({scrollLeft: 60, scrollTop: 40});
 
         view.change({remember: {key: 'A'}});
         expect(table.layout).toMatchObject({scrollLeft: 60, scrollTop: 40});
@@ -97,13 +131,16 @@ describe('DTable remember', () => {
         view.check('r6');
         view.change({remember: config});
         expect(view.table.getChecks()).toEqual(['r5']);
-        view.change({remember: {...config, storage: 'session'}});
+        view.change({remember: {...config, storage: 'local'}});
         expect(view.table.getChecks()).toEqual([]);
         expect(view.table.layout.scrollTop).toBe(0);
         view.check('r7');
+        view.change({remember: 'A'});
+        expect(view.table.getChecks()).toEqual(['r5']);
+        expect(view.table.layout.scrollTop).toBe(40);
         view.unmount();
-        expect(new Store('DTableRemember:A').getAll()).toEqual({checkedRows: ['r5'], scroll: {scrollLeft: 0, scrollTop: 40}});
-        expect(new Store('DTableRemember:A', 'session').getAll()).toEqual({checkedRows: ['r7']});
+        expect(new Store('DTableRemember:A', 'session').getAll()).toEqual({checkedRows: ['r5'], scroll: {scrollLeft: 0, scrollTop: 40}});
+        expect(new Store('DTableRemember:A', 'local').getAll()).toEqual({checkedRows: ['r7']});
     });
 
     it('saves interactions and a profile switch batched into the same render under the outgoing key', () => {
@@ -130,12 +167,12 @@ describe('DTable remember', () => {
             } else {
                 view.unmount();
             }
-            expect(new Store('DTableRemember:A').getAll()).toEqual({checkedRows: ['r6'], scroll: {scrollLeft: 0, scrollTop: 40}});
+            expect(new Store('DTableRemember:A', 'session').getAll()).toEqual({checkedRows: ['r6'], scroll: {scrollLeft: 0, scrollTop: 40}});
         });
     });
 
     it('keeps a collapsed parent when pagination puts its child on another page', () => {
-        const store = new Store('DTableRemember:A');
+        const store = new Store('DTableRemember:A', 'session');
         store.set('nestedState', ['r1']);
         const view = mountTable({plugins: [pager, nested, remember], localPager: {recPerPage: 1}});
         expect(view.table.layout.rows.map(row => row.id)).toEqual(['r1']);
@@ -156,7 +193,7 @@ describe('DTable remember', () => {
     });
 
     it('waits for rows and a measurable viewport, then reconciles eligibility, removed columns and shrinking data', () => {
-        const store = new Store('DTableRemember:A');
+        const store = new Store('DTableRemember:A', 'session');
         store.set('scroll', {scrollLeft: 75, scrollTop: 60});
         store.set('checkedRows', ['r2', 'r12', 'r17', 'r18', 'gone']);
         store.set('nestedState', ['r1', 'gone']);
@@ -219,7 +256,7 @@ describe('DTable remember', () => {
     it('coalesces only coordinates and flushes the last position on pagehide, deactivation and unmount', () => {
         const view = mountTable();
         view.check('r1');
-        const writes = vi.spyOn(window.localStorage, 'setItem');
+        const writes = vi.spyOn(window.sessionStorage, 'setItem');
         for (let position = 1; position <= 10; position++) {
             view.scroll({scrollLeft: position, scrollTop: position});
         }
@@ -230,7 +267,7 @@ describe('DTable remember', () => {
         view.scroll({scrollLeft: 0, scrollTop: 0});
         window.dispatchEvent(new Event('pagehide'));
         expect(writes).toHaveBeenCalledTimes(2);
-        expect(new Store('DTableRemember:A').get('scroll')).toEqual({scrollLeft: 0, scrollTop: 0});
+        expect(new Store('DTableRemember:A', 'session').get('scroll')).toEqual({scrollLeft: 0, scrollTop: 0});
         view.scroll({scrollTop: 20});
         view.change({remember: false});
         window.dispatchEvent(new Event('pagehide'));
@@ -240,6 +277,6 @@ describe('DTable remember', () => {
         view.unmount();
         vi.advanceTimersByTime(500);
         expect(writes).toHaveBeenCalledTimes(4);
-        expect(new Store('DTableRemember:A').get('scroll')).toEqual({scrollLeft: 0, scrollTop: 30});
+        expect(new Store('DTableRemember:A', 'session').get('scroll')).toEqual({scrollLeft: 0, scrollTop: 30});
     });
 });

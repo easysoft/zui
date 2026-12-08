@@ -5601,7 +5601,7 @@
     }
   },
   "lib/dtable/ai.md": {
-    "integrity": "sha256-660e339debf5f69965d08d647dfce2981674e199eaf914fe32442415ae658bb4",
+    "integrity": "sha256-90ee619e363e1d88a4b0d17c0a4f0d8514631460f4f1ee35a0672c5c53349948",
     "sections": {
       "meta": [
         176,
@@ -5637,23 +5637,23 @@
       ],
       "javascript": [
         8637,
-        28668
+        28887
       ],
       "types": [
-        28668,
-        46402
+        28887,
+        46632
       ],
       "recipes": [
-        46402,
-        46779
+        46632,
+        47009
       ],
       "constraints": [
-        46779,
-        47128
+        47009,
+        47358
       ],
       "references": [
-        47128,
-        47459
+        47358,
+        47689
       ]
     },
     "entries": {
@@ -5735,31 +5735,31 @@
       ],
       "javascript/javascript-plugin-remember": [
         27097,
-        28668
+        28887
       ],
       "types/types-options": [
-        28678,
-        32202
+        28897,
+        32432
       ],
       "types/types-rows-columns": [
-        32202,
-        34315
+        32432,
+        34545
       ],
       "types/types-rendering": [
-        34315,
-        36897
+        34545,
+        37127
       ],
       "types/types-layout": [
-        36897,
-        38517
+        37127,
+        38747
       ],
       "types/types-state-events": [
-        38517,
-        39319
+        38747,
+        39549
       ],
       "types/types-plugins": [
-        39319,
-        46402
+        39549,
+        46632
       ]
     }
   },
