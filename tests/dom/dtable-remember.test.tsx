@@ -44,6 +44,32 @@ function mountTable(overrides: Partial<DTableOptions> = {}) {
 }
 
 describe('DTable remember', () => {
+    it.each(['tasks', true])('restores state when a dependent plugin supplies remember=%j', (setting) => {
+        const options: Partial<DTableOptions> = {
+            id: 'tasks',
+            remember: undefined,
+            plugins: [{
+                name: 'taskList',
+                plugins: [checkable, nested, remember],
+                options: () => ({remember: setting}),
+            }],
+            footer: undefined,
+            preserveNested: true,
+        };
+        const first = mountTable(options);
+        first.check('r5');
+        first.scroll({scrollTop: 60, scrollLeft: 40});
+        act(() => first.table.toggleRow('r1', true));
+        first.unmount();
+
+        const restored = mountTable(options);
+        expect(restored.table.getChecks()).toEqual(['r5']);
+        expect(restored.table.layout).toMatchObject({scrollTop: 60, scrollLeft: 40});
+        expect(restored.table.getNestedRowInfo('r1').state).toBe('collapsed');
+        expect(new Store('DTableRemember:tasks', 'session').get('nestedState')).toEqual(['r1']);
+        expect(new Store('DTable:tasks').get('nestedState')).toBeUndefined();
+    });
+
     it('uses the configured ID as the automatic key and flushes changes when it switches', () => {
         const view = mountTable({id: 'tasks', remember: true});
         view.check('r5');

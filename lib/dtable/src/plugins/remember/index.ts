@@ -253,14 +253,17 @@ function flushPending(this: DTable) {
 
 const rememberPlugin: DTablePlugin<DTableRememberTypes, Dependencies> = {
     name: 'remember',
-    options({remember, id}) {
+    when(this: DTable, options) {
+        // A plugin depending on remember can supply the key in its own options hook.
+        let {remember} = options;
         if (remember === true) {
             const {mountElement} = this.props;
-            remember = id?.trim() || mountElement?.id.trim() || (mountElement?.ownerDocument ?? globalThis.document)?.URL;
+            remember = options.id?.trim() || mountElement?.id.trim() || (mountElement?.ownerDocument ?? globalThis.document)?.URL;
         }
-        return {remember: typeof remember === 'string' ? {key: remember} : remember};
+        const config = typeof remember === 'string' ? {key: remember} : remember;
+        options.remember = config;
+        return !!config && typeof config.key === 'string' && !!config.key.trim();
     },
-    when: ({remember}) => typeof remember === 'object' && typeof remember?.key === 'string' && !!remember.key.trim(),
     beforeLayout(options) {
         const config = options.remember as DTableRememberOptions;
         const storage = config.storage ?? 'session';

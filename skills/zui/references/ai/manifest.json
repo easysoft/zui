@@ -4,8 +4,8 @@
     "kind": "source-snapshot",
     "repository": "https://github.com/easysoft/zui",
     "version": "3.1.0",
-    "revision": "02dff6f64571fe66add4218deef738f764671fdf",
-    "contentHash": "sha256-5fb4abf2775dc1b0d9fd98f03130f6ff8c43fec9c0cb4aff07325521c3f4da2b",
+    "revision": "5443e149d3ffaaed2fd0897ab93d80dcc1434b02",
+    "contentHash": "sha256-095008eaa007460f15717be144e2b53ab7e203006d9484df4be28a33b189d880",
     "modified": true
   },
   "compatibility": "verify-target-runtime",
