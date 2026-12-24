@@ -234,6 +234,7 @@ const richPlugin: DTablePlugin<DTableRichTypes> = {
 
         result = renderMapCell.call(this, result, info);
         result = renderFormatCell.call(this, result, info);
+        const formattedValue = result[0];
         if (html) {
             result = renderHtmlCell.call(this, result, info);
         } else {
@@ -246,8 +247,8 @@ const richPlugin: DTablePlugin<DTableRichTypes> = {
                 hintText = hint.call(this, info);
             } else if (typeof hint === 'string') {
                 hintText = formatString(hint, info.row.data);
-            } else if (typeof result[0] === 'string') {
-                hintText = result[0];
+            } else if (!html && typeof formattedValue === 'string') {
+                hintText = formattedValue;
             }
             result.push({attrs: {title: hintText}});
         }
