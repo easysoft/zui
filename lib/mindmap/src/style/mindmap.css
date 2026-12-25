@@ -173,7 +173,6 @@
 
 .mindmap-toolbar {
   @apply -flex -items-center;
-  gap: 2px;
   padding: 3px;
 }
 
@@ -183,14 +182,14 @@
 
 .mindmap-toolbar button {
   @apply -flex-none;
-  min-width: 28px;
+  min-width: 24px;
   height: 28px;
   border-radius: 4px;
   font: inherit;
 }
 
 .mindmap-toolbar .mindmap-percent {
-  min-width: 48px;
+  min-width: 40px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -205,8 +204,8 @@
 }
 
 .mindmap-toolbar input {
-  @apply -min-w-0 -cursor-pointer;
-  width: 76px;
+  @apply -min-w-0 -m-0 -cursor-pointer;
+  width: 56px;
   accent-color: var(--mindmap-accent);
 }
 

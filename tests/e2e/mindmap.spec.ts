@@ -342,6 +342,31 @@ test('commits the visible slot when a displaced descendant slides under a statio
     expect((await center(source)).y).toBeCloseTo(slot.y, 0);
 });
 
+test('toggles compact spacing without resetting edits or zoom', async ({page}) => {
+    const compact = page.getByRole('checkbox', {name: '紧凑'});
+    const host = page.locator('#mindmapHost');
+    await expect(compact).not.toBeChecked();
+    await host.getByRole('button', {name: '展开 后续迭代'}).click();
+    await host.getByRole('button', {name: '放大'}).click();
+    const before = await data(page);
+    const spacing = async () => {
+        const [root, branch, first, second] = await Promise.all(['新项目开发', '功能开发', '待办', '进行中'].map(name => center(node(page, name))));
+        return {x: Math.round(branch.x - root.x), y: Math.round(second.y - first.y)};
+    };
+    const normal = await spacing();
+    await compact.check();
+    await expect(node(page, '待办')).toHaveCSS('padding-left', '6px');
+    const dense = await spacing();
+    expect(dense.x).toBeLessThan(normal.x);
+    expect(dense.y).toBeLessThan(normal.y);
+    await compact.uncheck();
+    await expect.poll(spacing).toEqual(normal);
+    await expect(node(page, '待办')).toHaveCSS('padding-left', '9px');
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect(await data(page)).toEqual(before);
+});
+
 test('stacks the minimap above the zoom toolbar and supports either control on its own', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const panel = host.locator('.mindmap-controls');
@@ -349,7 +374,16 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     const toolbar = panel.getByRole('group', {name: '缩放'});
     const overviewOption = page.getByLabel('缩略图', {exact: true});
     const toolbarOption = page.getByLabel('工具栏', {exact: true});
-    for (const width of ['100%', '220px']) {
+    const slider = toolbar.getByRole('slider');
+    const panelWidth = (await panel.boundingBox())!.width;
+    expect(panelWidth).toBeLessThanOrEqual(180);
+    for (const [key, percent] of [['End', '400%'], ['Home', '20%']]) {
+        await slider.press(key);
+        await expect(slider).toHaveAttribute('aria-valuetext', percent);
+        expect((await panel.boundingBox())!.width).toBe(panelWidth);
+    }
+    await toolbar.getByRole('button', {name: '恢复 100%'}).click();
+    for (const width of ['100%', '190px']) {
         await host.evaluate((el, value) => {
             el.style.width = value;
             el.style.height = '520px';
@@ -373,7 +407,7 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await expect(minimap).toBeVisible();
     await expect(toolbar).toHaveCount(0);
     await toolbarOption.check();
-    await expect(toolbar.getByRole('slider')).toHaveAttribute('aria-valuetext', '120%');
+    await expect(slider).toHaveAttribute('aria-valuetext', '120%');
 });
 
 test('pans at screen speed and reverses the minimap transform without changing data', async ({page}) => {

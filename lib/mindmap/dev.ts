@@ -71,6 +71,14 @@ function setup() {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
         checkbox.addEventListener('change', () => map!.render({[option]: checkbox.checked}), {signal});
     }
+    const compact = document.querySelector<HTMLInputElement>('#mindmapCompact')!;
+    compact.addEventListener('change', () => {
+        map!.render({
+            hSpace: compact.checked ? 36 : undefined,
+            vSpace: compact.checked ? 6 : undefined,
+            style: compact.checked ? {'--mindmap-node-padding': '3px 6px'} : undefined,
+        });
+    }, {signal});
     custom = document.getElementById('mindmapCustom');
     if (custom) {
         const ref = createRef<MindmapView>();

@@ -14,6 +14,7 @@
     <option value="folded">1,000 个节点 · 折叠</option>
   </select>
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
+  <label><input id="mindmapCompact" type="checkbox"> 紧凑</label>
   <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
   <button class="btn ml-auto" type="button" id="mindmapRestore">恢复示例</button>
