@@ -466,6 +466,86 @@ test('measures mixed heights again after a hidden host is revealed and content c
     await expect(host.locator('.mindmap-edge')).toHaveCount(2);
 });
 
+test('keeps node and branch geometry stable until an edited title is committed', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const geometry = () => host.locator('.mindmap-node, .mindmap-toggle').evaluateAll(elements => elements.map((element) => {
+        const {x, y, width, height} = element.getBoundingClientRect();
+        return [x, y, width, height];
+    }));
+    for (const name of ['待办', '任务看板', '新项目开发']) {
+        const target = node(page, name);
+        await target.click();
+        const before = await geometry();
+        await target.click();
+        await expect(editor).toBeFocused();
+        expect(await geometry()).toEqual(before);
+        await editor.fill('改成更长的任务标题以检查输入时的布局');
+        await editor.press('ArrowLeft');
+        expect(await geometry()).toEqual(before);
+        await editor.press('Escape');
+        await expect(editor).toHaveCount(0);
+        expect(await geometry()).toEqual(before);
+    }
+    await page.getByLabel('紧凑', {exact: true}).check();
+    await host.getByRole('button', {name: '放大'}).click();
+    const branch = node(page, '任务看板');
+    await branch.click();
+    const compact = await geometry();
+    await branch.click();
+    await expect(editor).toBeFocused();
+    expect(await geometry()).toEqual(compact);
+    await editor.fill('项目任务看板');
+    await editor.press('Enter');
+    await checkConnection(node(page, '项目任务看板'), node(page, '待办'));
+    expect(await geometry()).not.toEqual(compact);
+});
+
+test('preserves the size of wrapped titles, captions and custom content during editing', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const text = '需要换行显示的长标题'.repeat(4);
+    await page.evaluate((title) => {
+        (window as Demo).mindmapDemo.setData({text: title, caption: '节点说明'});
+    }, text);
+    const root = node(page, text);
+    await root.click();
+    const before = await root.boundingBox();
+    await root.click();
+    await expect(host.getByRole('textbox')).toHaveValue(text);
+    expect(await host.locator('.is-editing').boundingBox()).toEqual(before);
+    await host.getByRole('textbox').press('Escape');
+
+    const custom = page.locator('#mindmapCustom');
+    const branch = custom.locator('.mindmap-node').filter({hasText: '功能开发'});
+    const button = custom.getByRole('button', {name: '已完成'});
+    await branch.click({position: {x: 20, y: 20}});
+    const customBefore = await branch.boundingBox();
+    await branch.click({position: {x: 20, y: 20}});
+    await expect(custom.getByRole('textbox')).toHaveValue('功能开发');
+    expect(await custom.locator('.is-editing').boundingBox()).toEqual(customBefore);
+    await expect(button).toBeHidden();
+    await custom.getByRole('textbox').press('Escape');
+    await expect(button).toBeVisible();
+    expect(await branch.boundingBox()).toEqual(customBefore);
+});
+
+test('keeps the editor inside an empty node after clearing its title', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const root = host.locator('.mindmap-node[data-depth="0"]');
+    const editor = host.getByRole('textbox');
+    await root.click();
+    await root.click();
+    await editor.fill('');
+    await editor.press('Enter');
+    await expect(root.locator('.mindmap-title')).toBeEmpty();
+    const before = await root.boundingBox();
+    await root.click();
+    await expect(editor).toBeFocused();
+    await editor.fill('新');
+    expect(await root.boundingBox()).toEqual(before);
+    expect(await editor.boundingBox()).toEqual(before);
+});
+
 test('keeps keyboard editing and custom rendering aligned with real input focus', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await node(page, '任务看板').click();
@@ -516,10 +596,16 @@ test('keeps the title editor in view on narrow maps and moves keyboard focus out
     const input = host.getByRole('textbox');
     await expect(input).toBeFocused();
     const frame = (await host.boundingBox())!;
-    await expect.poll(async () => {
+    const inView = async () => {
         const box = (await input.boundingBox())!;
         return box.x >= frame.x && box.x + box.width <= frame.x + frame.width;
-    }).toBe(true);
+    };
+    await expect.poll(inView).toBe(true);
+    await input.press('Escape');
+    await page.keyboard.press('Space');
+    await page.keyboard.type('a');
+    await expect(input).toHaveValue('a');
+    await expect.poll(inView).toBe(true);
     await input.press('Escape');
     await page.keyboard.press('Escape');
     await expect(host.getByRole('tree')).toBeFocused();

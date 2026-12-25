@@ -21,7 +21,7 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
     const toggle = expandable && options.showToggleButton && translate(collapsed ? 'expand' : 'collapse');
-    const content = !editing && renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
+    const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = {left: x, top: y, '--mindmap-color': color};
     return (
         <div
@@ -37,7 +37,15 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
             aria-selected={selected}
             aria-expanded={expandable ? !collapsed : undefined}
         >
-            {editing ? (
+            <div className="mindmap-content" id={`${domId}-label`} inert={editing || undefined}>
+                {content === undefined ? (
+                    <>
+                        <span className="mindmap-title">{node.text}</span>
+                        {node.caption && <span className="mindmap-caption">{node.caption}</span>}
+                    </>
+                ) : <CustomContent content={content} />}
+            </div>
+            {editing && (
                 <input
                     className="mindmap-editor"
                     aria-label={translate('title')}
@@ -52,15 +60,6 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
                         }
                     }}
                 />
-            ) : (
-                <div className="mindmap-content" id={`${domId}-label`}>
-                    {content === undefined ? (
-                        <>
-                            <span className="mindmap-title">{node.text}</span>
-                            {node.caption && <span className="mindmap-caption">{node.caption}</span>}
-                        </>
-                    ) : <CustomContent content={content} />}
-                </div>
             )}
             {toggle && (
                 <button type="button" className="mindmap-toggle" tabIndex={-1} aria-label={`${toggle} ${node.text}`} title={toggle} aria-expanded={!collapsed}>

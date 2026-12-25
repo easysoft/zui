@@ -75,6 +75,10 @@
   white-space: pre-wrap;
 }
 
+.mindmap-title:empty {
+  @apply -min-w-[1em] -min-h-[1lh];
+}
+
 .mindmap-caption {
   @apply -font-normal;
   font-size: 12px;
@@ -114,18 +118,24 @@
   box-shadow: 0 0 0 7px color-mix(in srgb, var(--mindmap-accent) 16%, transparent);
 }
 
-.mindmap-node.is-editing {
-  background: var(--mindmap-bg);
-  color: var(--mindmap-fg);
+/* Keep the original content in flow so editing never changes the branch layout. */
+.mindmap-node.is-editing > .mindmap-content {
+  @apply -invisible;
 }
 
 .mindmap-editor {
-  @apply -block -box-border -outline-none -border-0 -bg-transparent -p-0 -m-0;
-  width: 12em;
-  max-width: 100%;
+  @apply -absolute -top-0 -left-0 -w-full -min-w-0 -box-border -outline-none -border-0 -bg-transparent -m-0;
+  min-height: inherit;
+  padding: inherit;
+  padding-right: 2px;
   font: inherit;
   color: inherit;
   user-select: text;
+}
+
+.mindmap-node[data-depth="0"] > .mindmap-editor::selection {
+  background: var(--mindmap-bg);
+  color: var(--mindmap-fg);
 }
 
 .mindmap-toggle,

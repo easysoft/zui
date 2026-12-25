@@ -119,7 +119,7 @@ console.log(ref.current?.getData());
 {"name":".mindmap","summary":"脑图视口、分支节点、连线、工具栏和缩略图的组件样式。","role":"js-component"}
 ```
 
-`.mindmap` 占满宿主，子元素由 Mindmap 创建并管理。`.mindmap-viewport` 内的 `.mindmap-stage` 同步变换 `.mindmap-node` 和 `.mindmap-lines` 内的 `.mindmap-edge`。通过节点 `className` 追加类。默认 `.mindmap-content` 内有 `.mindmap-title` 及可选的 `.mindmap-caption`，编辑期间改用 `.mindmap-editor`。`.mindmap-toggle`、`.mindmap-toolbar`、`.mindmap-minimap` 由选项开启。选择、拖动、候选目标、折叠、视口框和放置标记由实例维护。
+`.mindmap` 占满宿主，子元素由 Mindmap 创建并管理。`.mindmap-viewport` 内的 `.mindmap-stage` 同步变换 `.mindmap-node` 和 `.mindmap-lines` 内的 `.mindmap-edge`。通过节点 `className` 追加类。默认 `.mindmap-content` 内有 `.mindmap-title` 及可选的 `.mindmap-caption`。编辑时隐藏原内容并保留其占位，`.mindmap-editor` 在原位编辑标题，提交后按新内容调整布局。`.mindmap-toggle`、`.mindmap-toolbar`、`.mindmap-minimap` 由选项开启。选择、拖动、候选目标、折叠、视口框和放置标记由实例维护。
 
 ## css-variables
 

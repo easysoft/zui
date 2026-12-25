@@ -183,17 +183,19 @@ export class Mindmap extends HElement<MindmapOptions> {
         });
     }
 
+    private _reveal(id: string | null | undefined) {
+        const item = id && this._layout.peek().items.get(id);
+        if (item) {
+            this._view.value = reveal(item, this._view.peek(), this._size.peek());
+        }
+    }
+
     private _select(id: string | null) {
         if (this._selected.peek() === id) {
             return false;
         }
         this._selected.value = id;
-        if (id) {
-            const item = this._layout.peek().items.get(id);
-            if (item) {
-                this._view.value = reveal(item, this._view.peek(), this._size.peek());
-            }
-        }
+        this._reveal(id);
         this.props.onSelect?.(id);
         return true;
     }
@@ -211,7 +213,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!item || this.props.readonly || item.node.readonly || this._editor.peek()?.id === id) {
             return false;
         }
-        this.selectNode(id);
+        if (!this.selectNode(id)) {
+            this._reveal(id);
+        }
         this._focusEditor = true;
         this._editor.value = {id, initialText};
         return true;
@@ -386,14 +390,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (changed) {
             this._drag?.cancel();
-            const layout = this._compute();
-            this._layout.value = layout;
-            const editor = this._editor.peek();
-            const item = editor && layout.items.get(editor.id);
-            if (item) {
-                this._view.value = reveal(item, this._view.peek(), this._size.peek());
-            }
+            this._layout.value = this._compute();
         }
+        this._reveal(this._editor.peek()?.id);
     };
 
     private _syncNodes() {
