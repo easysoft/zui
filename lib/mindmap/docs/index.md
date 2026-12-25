@@ -195,7 +195,7 @@ data?: MindmapNodeInput; // 创建时的单根树，省略时生成本地化的�
 readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和缩放。
 draggable?: boolean = true; // 允许鼠标拖动节点，不影响画布平移。
 toolbar?: boolean = true; // 显示缩放和居中工具栏。
-minimap?: boolean = false; // 显示可拖动的缩略图。
+minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
 showToggleButton?: boolean = false; // 显示分支的展开和折叠按钮。
 hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
 zoom?: number = 1; // 初始缩放倍率。

@@ -497,6 +497,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     protected _getChildren(props: RenderableProps<MindmapOptions>) {
         const layout = this._layout.value;
+        const showToolbar = props.toolbar !== false;
         const items = [...layout.items.values()];
         const selected = this._selected.value;
         const editor = this._editor.value;
@@ -540,19 +541,23 @@ export class Mindmap extends HElement<MindmapOptions> {
                         <div className="mindmap-drop" hidden />
                     </Stage>
                 </div>
-                {props.toolbar !== false && (
-                    <Toolbar
-                        view={this._view}
-                        min={props.zoomMin ?? 0.2}
-                        max={props.zoomMax ?? 4}
-                        translate={this._translate}
-                        onZoom={value => this.setZoom(value)}
-                        onZoomIn={() => this.zoomIn()}
-                        onZoomOut={() => this.zoomOut()}
-                        onCenter={() => this.center()}
-                    />
+                {(props.minimap || showToolbar) && (
+                    <div className="mindmap-controls">
+                        {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}
+                        {showToolbar && (
+                            <Toolbar
+                                view={this._view}
+                                min={props.zoomMin ?? 0.2}
+                                max={props.zoomMax ?? 4}
+                                translate={this._translate}
+                                onZoom={value => this.setZoom(value)}
+                                onZoomIn={() => this.zoomIn()}
+                                onZoomOut={() => this.zoomOut()}
+                                onCenter={() => this.center()}
+                            />
+                        )}
+                    </div>
                 )}
-                {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}
             </>
         );
     }

@@ -342,6 +342,40 @@ test('commits the visible slot when a displaced descendant slides under a statio
     expect((await center(source)).y).toBeCloseTo(slot.y, 0);
 });
 
+test('stacks the minimap above the zoom toolbar and supports either control on its own', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const panel = host.locator('.mindmap-controls');
+    const minimap = panel.locator('.mindmap-minimap');
+    const toolbar = panel.getByRole('group', {name: '缩放'});
+    const overviewOption = page.getByLabel('缩略图', {exact: true});
+    const toolbarOption = page.getByLabel('工具栏', {exact: true});
+    for (const width of ['100%', '220px']) {
+        await host.evaluate((el, value) => {
+            el.style.width = value;
+            el.style.height = '520px';
+        }, width);
+        const top = (await minimap.boundingBox())!;
+        const bottom = (await toolbar.boundingBox())!;
+        const lastLeaf = (await node(page, '确定首版范围').boundingBox())!;
+        expect(lastLeaf.y + lastLeaf.height).toBeLessThanOrEqual(top.y);
+        expect(top.x).toBeCloseTo(bottom.x, 0);
+        expect(top.width).toBeCloseTo(bottom.width, 0);
+        expect(top.y + top.height).toBeCloseTo(bottom.y, 0);
+        expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await toolbar.getByRole('button', {name: '放大'}).click();
+    await overviewOption.uncheck();
+    await expect(minimap).toHaveCount(0);
+    await expect(toolbar).toHaveCSS('border-top-width', '0px');
+    await toolbarOption.uncheck();
+    await expect(panel).toHaveCount(0);
+    await overviewOption.check();
+    await expect(minimap).toBeVisible();
+    await expect(toolbar).toHaveCount(0);
+    await toolbarOption.check();
+    await expect(toolbar.getByRole('slider')).toHaveAttribute('aria-valuetext', '120%');
+});
+
 test('pans at screen speed and reverses the minimap transform without changing data', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const root = node(page, '新项目开发');

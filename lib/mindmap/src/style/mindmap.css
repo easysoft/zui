@@ -13,7 +13,7 @@
   font-size: 13px;
   line-height: 1.5;
   direction: ltr;
-  container-type: inline-size;
+  container-type: size;
 }
 
 .mindmap-viewport {
@@ -160,10 +160,11 @@
   background: var(--mindmap-color);
 }
 
-.mindmap-toolbar,
-.mindmap-minimap {
+.mindmap-controls {
   @apply -absolute -box-border;
+  left: 14px;
   bottom: 14px;
+  max-width: calc(100% - 28px);
   background: var(--mindmap-bg);
   border: 1px solid var(--mindmap-border);
   border-radius: 8px;
@@ -172,10 +173,12 @@
 
 .mindmap-toolbar {
   @apply -flex -items-center;
-  left: 14px;
   gap: 2px;
   padding: 3px;
-  max-width: calc(100% - 28px);
+}
+
+.mindmap-minimap + .mindmap-toolbar {
+  border-top: 1px solid var(--mindmap-border);
 }
 
 .mindmap-toolbar button {
@@ -218,15 +221,15 @@
 }
 
 .mindmap-minimap {
-  left: 14px;
-  width: 160px;
-  height: 104px;
+  @apply -block -min-w-full -max-w-full;
+  width: 158px;
+  height: 102px;
   cursor: grab;
   touch-action: none;
 }
 
-.mindmap-toolbar + .mindmap-minimap {
-  left: 240px;
+.mindmap-minimap:not(:only-child) {
+  height: clamp(72px, 15cqmin, 102px);
 }
 
 .mindmap-minimap:active {
@@ -252,13 +255,4 @@
   border-radius: var(--mindmap-radius);
   background: color-mix(in srgb, var(--mindmap-accent) 8%, transparent);
   transform: translate(-50%, -50%);
-}
-
-@container (max-width: 430px) {
-  .mindmap-toolbar + .mindmap-minimap {
-    left: 14px;
-    bottom: 64px;
-    width: 112px;
-    height: 72px;
-  }
 }
