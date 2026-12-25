@@ -170,6 +170,68 @@
   background: var(--mindmap-color);
 }
 
+.mindmap-add {
+  @apply -hidden -absolute -cursor-pointer -p-0 -m-0 -border-0;
+  --mindmap-add-gap: 7px;
+  top: 50%;
+  left: calc(100% + var(--mindmap-add-gap));
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: #fff;
+  background: var(--mindmap-accent);
+  box-shadow: 0 0 0 2px var(--mindmap-bg);
+}
+
+.mindmap-add[data-side="left"] {
+  left: auto;
+  right: calc(100% + var(--mindmap-add-gap));
+}
+
+.mindmap-toggle + .mindmap-add {
+  --mindmap-add-gap: 10px;
+  top: calc(50% - 19px);
+}
+
+.mindmap-viewport:not(.is-moving) .mindmap-node:is(:hover, .is-selected) > .mindmap-add {
+  @apply -block;
+}
+
+.mindmap-add::before {
+  @apply -absolute -inset-0;
+  content: '';
+  background:
+    linear-gradient(currentColor 0 0) center / 10px 2px no-repeat,
+    linear-gradient(currentColor 0 0) center / 2px 10px no-repeat;
+}
+
+/* Bridge the rounded corner as well as the gap on a diagonal pointer path. */
+.mindmap-node:hover:has(> .mindmap-add)::after {
+  @apply -absolute -z-[-1];
+  content: '';
+  top: 50%;
+  left: calc(100% - 10px);
+  width: 18px;
+  height: 20px;
+  transform: translateY(-50%);
+}
+
+.mindmap-node:hover:has(> .mindmap-toggle + .mindmap-add)::after {
+  width: 21px;
+  height: 36px;
+  margin-top: -10px;
+}
+
+.mindmap-node:hover:has(> .mindmap-add[data-side="left"])::after {
+  left: auto;
+  right: calc(100% - 10px);
+}
+
+.mindmap-add:hover {
+  filter: brightness(.9);
+}
+
 .mindmap-notice,
 .mindmap-controls {
   @apply -absolute -box-border;

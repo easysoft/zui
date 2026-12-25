@@ -1,4 +1,5 @@
 import {CustomContent, classes} from '@zui/core';
+import {nextSide} from '../model';
 
 import type {JSX} from 'preact';
 import type {Translate} from '../i18n';
@@ -21,6 +22,7 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
     const toggle = expandable && options.showToggleButton && translate(collapsed ? 'expand' : 'collapse');
+    const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = {left: x, top: y, '--mindmap-color': color};
     return (
@@ -63,8 +65,20 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
             )}
             {toggle && (
                 <button type="button" className="mindmap-toggle" tabIndex={-1} aria-label={`${toggle} ${node.text}`} title={toggle} aria-expanded={!collapsed}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d={collapsed ? 'M4 8h8M8 4v8' : 'M4 8h8'} /></svg>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d={collapsed ? (side === 'left' ? 'M10 4L6 8l4 4' : 'M6 4l4 4-4 4') : 'M4 8h8'} />
+                    </svg>
                 </button>
+            )}
+            {add && (
+                <button
+                    type="button"
+                    className="mindmap-add"
+                    data-side={side ?? nextSide(node.children ?? [])}
+                    tabIndex={-1}
+                    aria-label={`${add} · ${node.text}`}
+                    title={add}
+                />
             )}
         </div>
     );

@@ -8,7 +8,7 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
 
 ## 基础用法
 
-给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的加号展开子项。导出后可以继续编辑，点「载入快照」回到导出时的状态。
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的圆形箭头展开子项，点击蓝色加号添加子节点。导出后可以继续编辑，点「载入快照」回到导出时的状态。
 
 ::: tabs
 
@@ -90,6 +90,7 @@ document.querySelector('#readonlyMap').onchange = event => {
 | Enter 或失焦 | 提交标题。按 Esc 放弃草稿，保留新增的节点 |
 | ↑ / ↓、← / → | 在同侧同级节点或父子节点间移动选择 |
 | Enter、Tab 或 Insert | 选中时 Enter 新增同级，根上新增一级分支。Tab 或 Insert 新增子项 |
+| 悬停或选中节点，点击外侧的加号 | 在末尾添加子节点并编辑标题。折叠分支会自动展开，根节点会向分支较少的一侧添加 |
 | Delete 或 Backspace | 删除选中节点及其子树，优先选中相邻同级。可点击删除提示中的「撤销」恢复分支 |
 | Ctrl / ⌘ + Z | 撤销上一步编辑 |
 | Ctrl / ⌘ + Shift + Z 或 Ctrl + Y | 重做 |
@@ -203,6 +204,7 @@ draggable?: boolean = true; // 允许鼠标拖动节点，不影响画布平移�
 toolbar?: boolean = true; // 显示缩放和居中工具栏。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
 showToggleButton?: boolean = false; // 显示分支的展开和折叠按钮。
+showAddButton?: boolean = true; // 悬停或选中可编辑节点时显示添加子节点按钮，独立于快捷键。
 hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
 zoom?: number = 1; // 初始缩放倍率。
 zoomMin?: number = 0.2; // 最小倍率。

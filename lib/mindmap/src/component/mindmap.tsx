@@ -343,6 +343,19 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    private _add(node: MindmapNode, sibling = false) {
+        const {root, parents} = this._model;
+        const owner = (sibling && parents.get(node.id)) || node;
+        const newId = this.addNode(owner.id, {
+            text: this._translate(owner === root ? 'branch' : 'node'),
+            side: sibling && owner === root ? node.side : undefined,
+        }, owner === node ? undefined : owner.children!.indexOf(node) + 1);
+        if (newId) {
+            this.editNode(newId);
+        }
+        return !!newId;
+    }
+
     private _action = (action: MindmapAction) => {
         if (action === 'undo' || action === 'redo') {
             return this[action]();
@@ -367,19 +380,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const {id} = item.node;
         const parent = parents.get(id);
         if (action === 'addChild' || action === 'addBrother') {
-            const owner = action === 'addBrother' && parent ? parent : item.node;
-            if (!selected || this.props.readonly || owner.readonly) {
-                return false;
-            }
-            const sibling = owner === parent;
-            const newId = this.addNode(owner.id, {
-                text: this._translate(owner === root ? 'branch' : 'node'),
-                side: sibling && owner === root ? item.side : undefined,
-            }, sibling ? owner.children!.indexOf(item.node) + 1 : undefined);
-            if (newId) {
-                this.editNode(newId);
-            }
-            return !!newId;
+            return !!selected && this._add(item.node, action === 'addBrother');
         }
         if (action === 'deleteNode' || action === 'toggleNode') {
             if (selected) {
@@ -418,6 +419,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const element = event.target as Element;
         const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
+        if (id && element.closest('.mindmap-add')) {
+            const node = this._model.nodes.get(id);
+            if (node) {
+                this._add(node);
+            }
+            return;
+        }
         if (id && element.closest('.mindmap-toggle')) {
             this.toggleNode(id);
             this._host.current?.focus({preventScroll: true});

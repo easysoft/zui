@@ -1,19 +1,19 @@
 const zh_cn = {
     map: '脑图', readonlyMap: '只读脑图', root: '中心主题', branch: '分支主题', node: '子主题', title: '节点标题',
     expand: '展开', collapse: '折叠', zoom: '缩放', zoomIn: '放大', zoomOut: '缩小', reset: '恢复 100%', center: '居中',
-    removed: '已删除 {0} 个节点', undo: '撤销',
+    removed: '已删除 {0} 个节点', undo: '撤销', addChild: '添加子节点',
 };
 
 const zh_tw: typeof zh_cn = {
     map: '心智圖', readonlyMap: '唯讀心智圖', root: '中心主題', branch: '分支主題', node: '子主題', title: '節點標題',
     expand: '展開', collapse: '收合', zoom: '縮放', zoomIn: '放大', zoomOut: '縮小', reset: '恢復 100%', center: '置中',
-    removed: '已刪除 {0} 個節點', undo: '復原',
+    removed: '已刪除 {0} 個節點', undo: '復原', addChild: '新增子節點',
 };
 
 const en: typeof zh_cn = {
     map: 'Mind map', readonlyMap: 'Read-only mind map', root: 'Central topic', branch: 'Main topic', node: 'Subtopic', title: 'Node title',
     expand: 'Expand', collapse: 'Collapse', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset zoom to 100%', center: 'Center',
-    removed: '{0} deleted', undo: 'Undo',
+    removed: '{0} deleted', undo: 'Undo', addChild: 'Add child',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

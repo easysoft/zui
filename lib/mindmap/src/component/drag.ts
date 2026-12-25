@@ -92,7 +92,10 @@ export class MindmapDrag {
         if (!drag.moved && Math.hypot(dx, dy) < 4) {
             return;
         }
-        drag.moved = true;
+        if (!drag.moved) {
+            drag.moved = true;
+            this._host.classList.add('is-moving');
+        }
         this.suppressClick = true;
         const {id, origin} = drag;
         if (!id) {
@@ -160,7 +163,7 @@ export class MindmapDrag {
         this._settling = undefined;
         const drag = this._drag;
         drag?.unbind();
-        this._host.classList.remove('is-panning');
+        this._host.classList.remove('is-panning', 'is-moving');
         drag?.target?.classList.remove('is-target');
         drag?.preview?.clear();
         this._drag = undefined;

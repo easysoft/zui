@@ -67,6 +67,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     toolbar?: boolean;
     minimap?: boolean;
     showToggleButton?: boolean;
+    showAddButton?: boolean;
     zoom?: number;
     zoomMin?: number;
     zoomMax?: number;

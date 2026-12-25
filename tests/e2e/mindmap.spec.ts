@@ -87,6 +87,42 @@ test('keeps the demo history buttons in sync across edits, readonly mode and rel
     await expect(redo).toBeDisabled();
 });
 
+test('reaches quick add on hover on both sides without moving the nodes or toggling the branch', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    await page.locator('#mindmapCompact').check();
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const before = await data(page);
+    for (const name of ['任务详情页', '后续迭代', '任务看板', '新项目开发']) {
+        const target = node(page, name);
+        const add = target.locator('.mindmap-add');
+        await page.mouse.move(5, 5);
+        await expect(add).toBeHidden();
+        const origin = await center(target);
+        await target.hover();
+        await expect(add).toBeVisible();
+        expect(await center(target)).toEqual(origin);
+        const point = await center(add);
+        expect(point.x < origin.x).toBe(name !== '后续迭代');
+        await page.mouse.move(point.x, point.y, {steps: 32});
+        await expect(add).toBeVisible();
+        await page.mouse.click(point.x, point.y);
+        const editor = host.getByRole('textbox');
+        await expect(editor).toBeFocused();
+        await expect(editor).toHaveValue(name === '新项目开发' ? '分支主题' : '子主题');
+        await checkConnection(target, host.locator('.mindmap-node.is-editing'));
+        await editor.press('Escape');
+        await page.keyboard.press('Control+z');
+        expect(await data(page)).toEqual(before);
+    }
+    const leaf = node(page, '小范围试用');
+    await leaf.click();
+    await page.mouse.move(5, 5);
+    await expect(leaf.locator('.mindmap-add')).toBeVisible();
+    await page.locator('#mindmapReadonly').check();
+    await expect(host.locator('.mindmap-add')).toHaveCount(0);
+});
+
 /** Measure the painted endpoints, including any CSS translation on the SVG path. */
 async function checkConnection(parent: Locator, child: Locator, directlyAbove = false) {
     const parentId = await parent.getAttribute('data-id');

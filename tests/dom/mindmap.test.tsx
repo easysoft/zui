@@ -421,6 +421,43 @@ describe('Mindmap history', () => {
 });
 
 describe('Mindmap keyboard and editing', () => {
+    it('adds a child through the same guarded edit as Tab, without handling it as a node click', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onNodeClick = vi.fn();
+        const onChange = vi.fn();
+        const {map, host, item, input} = await mount({beforeChange, onNodeClick, onChange, hotkeys: false, lang: 'en'});
+        const initial = map.getData();
+        const add = () => item('backlog').querySelector<HTMLButtonElement>('.mindmap-add')!;
+        expect(add()).toHaveAccessibleName('Add child · 后续迭代');
+        fireEvent.click(add());
+        expect(input()).toBeNull();
+        expect(map.getData()).toEqual(initial);
+        fireEvent.click(add());
+        expect(input()).toHaveFocus();
+        expect(input()).toHaveValue('Subtopic');
+        expect(input().closest('.mindmap-node')!.querySelector('.mindmap-add')).toBeNull();
+        expect(onNodeClick).not.toHaveBeenCalled();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'backlog', index: 2}));
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(initial);
+        act(() => {
+            map.updateNode('backlog', {readonly: true});
+        });
+        expect(add()).toBeNull();
+        expect(item('backlog').querySelector('.mindmap-toggle')).not.toBeNull();
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(host.querySelector('.mindmap-add')).toBeNull();
+        act(() => {
+            map.render({readonly: false, showAddButton: false});
+        });
+        expect(host.querySelector('.mindmap-add')).toBeNull();
+    });
+
     it('keeps custom actions separate and only edits the title, respecting IME and blur', async () => {
         const changed = vi.fn();
         const action = vi.fn();

@@ -26,7 +26,7 @@ function colorValue(color: MindmapNodeInput['color'], path: string): string | un
     fail(path, 'invalid color');
 }
 
-function nextSide(children: MindmapNode[]): MindmapSide {
+export function nextSide(children: MindmapNode[]): MindmapSide {
     const left = children.filter(child => child.side === 'left').length;
     return left * 2 < children.length ? 'left' : 'right';
 }
