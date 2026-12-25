@@ -21,7 +21,7 @@
   cursor: grab;
 }
 
-.mindmap-viewport:focus-visible {
+.mindmap-viewport:focus-visible:not(.is-pointer-focus) {
   box-shadow: inset 0 0 0 2px var(--mindmap-accent);
 }
 

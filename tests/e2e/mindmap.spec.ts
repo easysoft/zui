@@ -460,7 +460,7 @@ test('measures mixed heights again after a hidden host is revealed and content c
     await expect.poll(async () => {
         const firstBox = (await first.boundingBox())!;
         return Math.round((await second.boundingBox())!.y - firstBox.y - firstBox.height);
-    }).toBeGreaterThanOrEqual(11);
+    }).toBe(8);
     const root = await center(node(page, 'root'));
     expect(Math.abs(root.x - (await center(host)).x)).toBeLessThan(1);
     await expect(host.locator('.mindmap-edge')).toHaveCount(2);
@@ -584,6 +584,30 @@ test('disabling node dragging keeps title editing and background panning availab
     await root.click();
     await root.click();
     await expect(host.getByRole('textbox')).toHaveValue('新项目开发');
+});
+
+test('shows the canvas focus ring for keyboard entry and clears it on pointer interaction', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    await page.locator('#mindmapSave').press('Tab');
+    await expect(tree).toBeFocused();
+    await expect(tree).not.toHaveCSS('box-shadow', 'none');
+
+    const board = node(page, '任务看板');
+    await board.click();
+    await expect(board).toHaveAttribute('aria-selected', 'true');
+    await expect(tree).toHaveCSS('box-shadow', 'none');
+    await board.click();
+    await expect(host.getByRole('textbox')).toBeFocused();
+    await tree.click({position: {x: 40, y: 40}});
+    await expect(tree).toBeFocused();
+    await expect(tree).toHaveCSS('box-shadow', 'none');
+    await expect(board).toHaveAttribute('aria-selected', 'false');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(tree).toBeFocused();
+    await expect(tree).not.toHaveCSS('box-shadow', 'none');
 });
 
 test('keeps the title editor in view on narrow maps and moves keyboard focus out with Escape and Tab', async ({page}) => {

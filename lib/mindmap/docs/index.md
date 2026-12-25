@@ -202,7 +202,7 @@ zoom?: number = 1; // 初始缩放倍率。
 zoomMin?: number = 0.2; // 最小倍率。
 zoomMax?: number = 4; // 最大倍率。
 hSpace?: number = 60; // 父子节点水平间距，单位为像素。
-vSpace?: number = 12; // 相邻子树垂直间距，单位为像素。
+vSpace?: number = 8; // 相邻子树垂直间距，单位为像素。
 </Props>
 
 支持 `zh_cn`、`zh_tw` 和 `en`。可在 `.mindmap` 上覆盖 `--mindmap-bg`、`--mindmap-fg`、`--mindmap-accent`、`--mindmap-radius`、`--mindmap-node-padding`、`--mindmap-line-width` 与 `--mindmap-branch-width` 调整外观。

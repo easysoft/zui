@@ -513,6 +513,12 @@ export class Mindmap extends HElement<MindmapOptions> {
                     ref={this._host}
                     role="tree"
                     tabIndex={0}
+                    onPointerDown={event => event.currentTarget.classList.add('is-pointer-focus')}
+                    onBlurCapture={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                            event.currentTarget.classList.remove('is-pointer-focus');
+                        }
+                    }}
                     onClick={this._click}
                     aria-label={this._translate(props.readonly ? 'readonlyMap' : 'map')}
                     aria-activedescendant={selected ? domId(items.findIndex(item => item.node.id === selected)) : undefined}

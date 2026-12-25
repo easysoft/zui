@@ -161,7 +161,7 @@ console.log(ref.current?.getData());
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
-| `hSpace`、`vSpace` | `number` | `60`、`12` | 父子水平间距及相邻子树垂直间距，单位 px |
+| `hSpace`、`vSpace` | `number` | `60`、`8` | 父子水平间距及相邻子树垂直间距，单位 px |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
 | `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |
 | `beforeChange` | `(change: MindmapChange) => boolean \| void` | 无 | 同步返回 `false` 拒绝整次写入 |

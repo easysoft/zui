@@ -96,7 +96,7 @@ export function previewOrder(parent: LayoutNode, source: LayoutNode, index: numb
 }
 
 export function layoutMindmap(
-    root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>, hSpace = 60, vSpace = 12, branchColor = createBranchPalette(),
+    root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>, hSpace = 60, vSpace = 8, branchColor = createBranchPalette(),
 ): Layout {
     const items = new Map<string, LayoutNode>();
     const gap = Math.max(vSpace, 0);
