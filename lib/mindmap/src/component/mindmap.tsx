@@ -10,6 +10,7 @@ import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard} from './keyboard';
+import {animateTitleChange} from './title-motion';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -49,6 +50,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _selected = signal<string | null>(null);
     private _editor = signal<{id: string; initialText?: string} | null>(null);
     private _focusEditor = false;
+    private _titleChange?: {id: string; from: Layout};
+    private _finishMotion?: (layout?: Layout) => void;
     private _observer?: ResizeObserver;
     private _observed = new Set<HTMLElement>();
     private _lastLayout?: Layout;
@@ -89,6 +92,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         const model = new MindmapModel(input);
+        this._titleChange = undefined;
         this._drag?.cancel();
         this._model = model;
         this._branchColor = createBranchPalette();
@@ -287,6 +291,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!item || this.props.readonly || item.node.readonly || this._editor.peek()?.id === id) {
             return false;
         }
+        this._finishMotion?.();
         if (!this.selectNode(id)) {
             this._reveal(id);
         }
@@ -302,10 +307,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const host = this._host.current;
-        const input = host?.querySelector<HTMLInputElement>('.mindmap-editor');
+        const input = host?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
         this._editor.value = null;
-        if (commit && input) {
-            this.updateNode(editor.id, {text: input.value});
+        if (commit && input && this.updateNode(editor.id, {text: input.value})) {
+            this._titleChange = {id: editor.id, from: this._layout.peek()};
         }
         if (returnFocus) {
             host?.focus({preventScroll: true});
@@ -486,6 +491,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this._lastLayout === layout) {
             return;
         }
+        this._finishMotion?.(layout);
         this._lastLayout = layout;
         const nodes = new Set(this._host.current!.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node'));
         for (const el of this._observed) {
@@ -499,12 +505,23 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (!this._observed.has(el)) {
                 this._observer?.observe(el);
             }
-            if (!this._sizes.has(el.dataset.id!)) {
+            if (!this._sizes.has(el.dataset.id!) || el.dataset.id === this._titleChange?.id) {
                 added.push(el);
             }
         }
         this._observed = nodes;
         this._measure(added);
+        // A changed title can schedule another layout. Start only once the DOM matches it.
+        const change = this._titleChange;
+        if (change && this._layout.peek() === layout) {
+            this._titleChange = undefined;
+            if (change.id === this._selected.peek()) {
+                this._reveal(change.id);
+            }
+            this._finishMotion = animateTitleChange(this._host.current!, change.from, layout, change.id, this._model.parents, () => {
+                this._finishMotion = undefined;
+            });
+        }
     }
 
     componentDidMount() {
@@ -557,7 +574,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._syncNodes();
         if (this._focusEditor) {
             this._focusEditor = false;
-            const input = this._host.current?.querySelector<HTMLInputElement>('.mindmap-editor');
+            const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
             if (input && this._editor.peek()) {
                 input.focus({preventScroll: true});
                 if (this._editor.peek()?.initialText === undefined) {
@@ -570,6 +587,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillUnmount() {
+        this._finishMotion?.();
         window.clearTimeout(this._noticeTimer);
         this._past.length = this._future.length = 0;
         this._drag?.destroy();
@@ -602,7 +620,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                     ref={this._host}
                     role="tree"
                     tabIndex={0}
-                    onPointerDown={event => event.currentTarget.classList.add('is-pointer-focus')}
+                    onPointerDown={(event) => {
+                        this._finishMotion?.();
+                        event.currentTarget.classList.add('is-pointer-focus');
+                    }}
                     onBlurCapture={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
                             event.currentTarget.classList.remove('is-pointer-focus');
@@ -625,9 +646,9 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 renderNode={this._renderNodes?.get(item.node.id)}
                                 domId={domId(index)}
                                 selected={selected === item.node.id}
-                                editing={editor?.id === item.node.id}
-                                initialText={editor?.initialText}
-                                onFinish={this._finish}
+                                editor={editor?.id === item.node.id ? {
+                                    initialText: editor.initialText, view: this._view, size: this._size, onFinish: this._finish,
+                                } : undefined}
                                 options={props}
                                 translate={this._translate}
                             />

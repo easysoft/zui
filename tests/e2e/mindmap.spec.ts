@@ -318,7 +318,7 @@ test('edits with the keyboard, preserves focus, and isolates custom controls', a
     await page.keyboard.press('Tab');
     const editor = host.getByRole('textbox');
     await expect(editor).toBeFocused();
-    expect(await editor.evaluate((input: HTMLInputElement) => input.value.length === input.selectionEnd && input.selectionStart === 0)).toBe(true);
+    expect(await editor.evaluate((input: HTMLTextAreaElement) => input.value.length === input.selectionEnd && input.selectionStart === 0)).toBe(true);
     await editor.fill('优化看板');
     await editor.press('Enter');
     await expect(tree).toBeFocused();
@@ -584,6 +584,118 @@ test('keeps node and branch geometry stable until an edited title is committed',
     await editor.press('Enter');
     await checkConnection(node(page, '项目任务看板'), node(page, '待办'));
     expect(await geometry()).not.toEqual(compact);
+});
+
+test('grows the title editor outwards, wraps the whole draft and shrinks to the original size', async ({page}) => {
+    await page.setViewportSize({width: 1500, height: 980});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const editor = host.getByRole('textbox');
+    const box = host.locator('.mindmap-edit-box');
+    const before = await data(page);
+    const fits = () => editor.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1);
+    for (const [name, anchor] of [['任务看板', 1], ['功能开发', 0], ['新项目开发', 0.5]] as const) {
+        const target = node(page, name);
+        const origin = (await target.boundingBox())!;
+        const expectOriginalSize = async () => {
+            const current = (await box.boundingBox())!;
+            expect(current.width).toBe(origin.width);
+            expect(current.height).toBe(origin.height);
+            // WebKit rounds transformed coordinates to fractional device pixels.
+            expect(current.x).toBeCloseTo(origin.x, 0);
+            expect(current.y).toBeCloseTo(origin.y, 0);
+        };
+        await target.dblclick();
+        await expect(editor).toBeFocused();
+        await expectOriginalSize();
+        await editor.fill('首版任务看板功能');
+        const wider = (await box.boundingBox())!;
+        expect(wider.width).toBeGreaterThan(origin.width);
+        expect(wider.x + wider.width * anchor).toBeCloseTo(origin.x + origin.width * anchor, 0);
+        expect(wider.height).toBeCloseTo(origin.height, 0);
+        expect(await fits()).toBe(true);
+        await editor.fill('小范围试用与反馈整理，新增功能测试的发布说明，填写文档，并提供后续支持');
+        const wrapped = (await box.boundingBox())!;
+        expect(wrapped.width).toBeLessThanOrEqual(280);
+        expect(wrapped.height).toBeGreaterThan(wider.height);
+        expect(await fits()).toBe(true);
+        await editor.fill('LongTitle'.repeat(18));
+        expect(await fits()).toBe(true);
+        await editor.fill('短');
+        await expectOriginalSize();
+        await editor.press('Escape');
+        expect(await data(page)).toEqual(before);
+    }
+});
+
+test('keeps the draft visible near a zoomed viewport edge and leaves the rest of the graph still', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.locator('#mindmapCompact').check();
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(2));
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.editNode(map.getData()!.children![0].children![0].children![0].id);
+    });
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    const root = node(page, '新项目开发');
+    const original = await root.boundingBox();
+    const frame = (await host.boundingBox())!;
+    const text = '靠近画布边缘的长标题'.repeat(8);
+    await editor.fill(text);
+    const box = (await editor.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(frame.x);
+    expect(box.y).toBeGreaterThanOrEqual(frame.y);
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
+    expect(await root.boundingBox()).toEqual(original);
+    await editor.press('Enter');
+    await expect(node(page, text)).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(async () => (await node(page, text).boundingBox())!.x).toBeGreaterThanOrEqual(frame.x);
+    await page.keyboard.press('Control+z');
+    await expect(node(page, '待办')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('settles the edited branch with attached edges and skips motion when requested', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    const child = node(page, '待办');
+    for (const reduced of [false, true]) {
+        await page.emulateMedia({reducedMotion: reduced ? 'reduce' : 'no-preference'});
+        const parent = node(page, '任务看板');
+        await parent.dblclick();
+        const editor = host.getByRole('textbox');
+        await editor.fill('迭代任务看板');
+        const original = await center(child);
+        const frames = await child.evaluateHandle((element) => {
+            const positions: number[] = [];
+            const edge = element.closest('.mindmap-stage')!.querySelector<SVGPathElement>(`.mindmap-edge[data-id="${element.getAttribute('data-id')}"]`)!;
+            const errors: number[] = [];
+            let frame = 0;
+            const sample = () => {
+                const box = element.getBoundingClientRect();
+                const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(edge.getScreenCTM()!);
+                positions.push(box.x + box.width / 2);
+                errors.push(Math.abs(end.x - box.right));
+                frame = requestAnimationFrame(sample);
+            };
+            sample();
+            return {positions, errors, stop: () => cancelAnimationFrame(frame)};
+        });
+        await editor.press('Enter');
+        await expect.poll(async () => (await center(child)).x).toBeLessThan(original.x - 10);
+        await expect.poll(() => child.evaluate(element => (element as HTMLElement).style.translate)).toBe('');
+        const final = await center(child);
+        const {positions, errors} = await frames.evaluate((sample) => {
+            sample.stop();
+            return {positions: sample.positions, errors: sample.errors};
+        });
+        expect(positions.some(x => x < original.x - 0.5 && x > final.x + 0.5)).toBe(!reduced);
+        expect(Math.max(...errors)).toBeLessThan(1.5);
+        await checkConnection(node(page, '迭代任务看板'), child);
+        await page.keyboard.press('Control+z');
+        await expect.poll(() => center(child)).toEqual(original);
+    }
 });
 
 test('preserves the size of wrapped titles, captions and custom content during editing', async ({page}) => {

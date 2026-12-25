@@ -106,7 +106,8 @@
   background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
 }
 
-.mindmap-node.is-selected,
+.mindmap-node.is-selected:not(.is-editing),
+.mindmap-edit-box,
 .mindmap-node.is-target {
   @apply -z-10;
   outline: 2px solid var(--mindmap-accent);
@@ -119,21 +120,64 @@
 }
 
 /* Keep the original content in flow so editing never changes the branch layout. */
-.mindmap-node.is-editing > .mindmap-content {
+.mindmap-node.is-editing {
+  @apply -z-20;
+}
+
+.mindmap-node.is-editing > .mindmap-content,
+.mindmap-node.is-editing > .mindmap-toggle {
   @apply -invisible;
 }
 
-.mindmap-editor {
-  @apply -absolute -top-0 -left-0 -w-full -min-w-0 -box-border -outline-none -border-0 -bg-transparent -m-0;
-  min-height: inherit;
+.mindmap-edit-box {
+  @apply -absolute -box-border -overflow-hidden;
+  --mindmap-edit-border: 0px;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  min-width: min(calc(100% + 2 * var(--mindmap-edit-border)), var(--mindmap-edit-width));
+  min-height: min(calc(100% + 2 * var(--mindmap-edit-border)), var(--mindmap-edit-height));
+  max-width: min(280px, var(--mindmap-edit-width));
+  max-height: var(--mindmap-edit-height);
+  border: inherit;
+  border-radius: inherit;
+  background: inherit;
   padding: inherit;
-  padding-right: 2px;
+}
+
+.mindmap-node[data-depth="1"] > .mindmap-edit-box {
+  --mindmap-edit-border: 2px;
+}
+
+.mindmap-node[data-side="left"] > .mindmap-edit-box {
+  left: calc(100% + var(--mindmap-edit-border));
+}
+
+.mindmap-node[data-side="right"] > .mindmap-edit-box {
+  left: calc(-1 * var(--mindmap-edit-border));
+}
+
+/* Only the draft mirror grows. A final newline still needs a line for the caret. */
+.mindmap-edit-box[data-text]::after {
+  @apply -block -invisible;
+  content: attr(data-text) '\200b';
+  white-space: pre-wrap;
+}
+
+.mindmap-editor {
+  @apply -absolute -inset-0 -w-full -h-full -min-w-0 -box-border -outline-none -border-0 -bg-transparent -m-0 -resize-none;
+  padding: inherit;
   font: inherit;
   color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  /* A reserved scrollbar would wrap sooner than the mirror. */
+  scrollbar-width: none;
   user-select: text;
 }
 
-.mindmap-node[data-depth="0"] > .mindmap-editor::selection {
+.mindmap-node[data-depth="0"] .mindmap-editor::selection {
   background: var(--mindmap-bg);
   color: var(--mindmap-fg);
 }

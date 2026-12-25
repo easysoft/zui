@@ -1,24 +1,68 @@
 import {CustomContent, classes} from '@zui/core';
 import {nextSide} from '../model';
+import {visibleArea} from '../viewport';
 
+import type {ReadonlySignal} from '@zui/core';
 import type {JSX} from 'preact';
 import type {Translate} from '../i18n';
-import type {LayoutNode} from '../layout';
+import type {LayoutNode, Size} from '../layout';
+import type {Viewport} from '../viewport';
 import type {MindmapNode, MindmapOptions} from '../types';
+
+interface EditorProps {
+    view: ReadonlySignal<Viewport>;
+    size: ReadonlySignal<Size>;
+    initialText?: string;
+    onFinish: (commit: boolean, returnFocus: boolean) => void;
+}
+
+/** Pin the inner edge of a branch, then keep a growing draft inside the viewport. */
+function TitleEditor({item, label, view, size, initialText, onFinish}: EditorProps & {item: LayoutNode; label: string}) {
+    const area = visibleArea(view.value, size.value);
+    const anchor = item.side === 'left' ? 1 : item.side === 'right' ? 0 : 0.5;
+    const x = item.x + (anchor - 0.5) * item.width;
+    const offset = (start: number, length: number, align: number) =>
+        `clamp(${start + 8}px, ${-100 * align}%, calc(${start + length - 8}px - 100%))`;
+    const style: JSX.CSSProperties = {
+        '--mindmap-edit-width': `${Math.max(1, area.width - 16)}px`,
+        '--mindmap-edit-height': `${Math.max(1, area.height - 16)}px`,
+        transform: `translate(${offset(area.x - x, area.width, anchor)}, ${offset(area.y - item.y, area.height, 0.5)})`,
+    };
+    return (
+        <div className="mindmap-edit-box" style={style} data-text={initialText}>
+            <textarea
+                className="mindmap-editor"
+                aria-label={label}
+                rows={1}
+                defaultValue={initialText ?? item.node.text}
+                onInput={({currentTarget}) => {
+                    currentTarget.parentElement!.dataset.text = currentTarget.value;
+                }}
+                onBlur={() => onFinish(true, false)}
+                onKeyDown={(event) => {
+                    if (!event.isComposing && event.keyCode !== 229 && (event.key === 'Enter' || event.key === 'Escape')) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onFinish(event.key === 'Enter', true);
+                    }
+                }}
+            />
+        </div>
+    );
+}
 
 interface NodeProps {
     item: LayoutNode;
     renderNode?: MindmapNode;
     domId: string;
     selected: boolean;
-    editing: boolean;
-    initialText?: string;
+    editor?: EditorProps;
     options: MindmapOptions;
     translate: Translate;
-    onFinish: (commit: boolean, returnFocus: boolean) => void;
 }
 
-export function MindmapItem({item, renderNode, domId, selected, editing, initialText, options, translate, onFinish}: NodeProps) {
+export function MindmapItem({item, renderNode, domId, selected, editor, options, translate}: NodeProps) {
+    const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
     const toggle = expandable && options.showToggleButton && translate(collapsed ? 'expand' : 'collapse');
@@ -47,22 +91,7 @@ export function MindmapItem({item, renderNode, domId, selected, editing, initial
                     </>
                 ) : <CustomContent content={content} />}
             </div>
-            {editing && (
-                <input
-                    className="mindmap-editor"
-                    aria-label={translate('title')}
-                    type="text"
-                    defaultValue={initialText ?? node.text}
-                    onBlur={() => onFinish(true, false)}
-                    onKeyDown={(event) => {
-                        if (!event.isComposing && event.keyCode !== 229 && (event.key === 'Enter' || event.key === 'Escape')) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            onFinish(event.key === 'Enter', true);
-                        }
-                    }}
-                />
-            )}
+            {editor && <TitleEditor {...editor} item={item} label={translate('title')} />}
             {toggle && (
                 <button type="button" className="mindmap-toggle" tabIndex={-1} aria-label={`${toggle} ${node.text}`} title={toggle} aria-expanded={!collapsed}>
                     <svg viewBox="0 0 16 16" aria-hidden="true">

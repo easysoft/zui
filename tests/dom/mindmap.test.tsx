@@ -27,7 +27,7 @@ async function mount(options: MindmapOptions = {}) {
     });
     const tree = host.querySelector<HTMLElement>('[role=tree]')!;
     const item = (id: string) => host.querySelector<HTMLElement>(`.mindmap-node[data-id="${id}"]`)!;
-    const input = () => host.querySelector<HTMLInputElement>('.mindmap-editor')!;
+    const input = () => host.querySelector<HTMLTextAreaElement>('.mindmap-editor')!;
     return {host, map, tree, item, input};
 }
 
@@ -174,6 +174,37 @@ describe('Mindmap lifecycle and data', () => {
             await vi.advanceTimersByTimeAsync(200);
             expect(tree.querySelectorAll('[style*="translate:"], .is-dragging')).toHaveLength(0);
         }
+    });
+
+    it('measures a draft without rendering the graph and releases title motion on replacement', async () => {
+        const nodeRender = vi.fn(() => undefined);
+        const {map, input, item, tree} = await mount({
+            nodeRender, data: {id: 'root', text: 'Root', children: [{id: 'a', text: 'A'}]},
+        });
+        const frames = vi.spyOn(window, 'requestAnimationFrame');
+        const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+        vi.spyOn(item('root'), 'offsetWidth', 'get').mockReturnValue(180);
+        vi.spyOn(item('root'), 'offsetHeight', 'get').mockReturnValue(40);
+        act(() => {
+            map.editNode('root');
+        });
+        nodeRender.mockClear();
+        for (const value of ['a', 'ab', 'abc', 'a much wider root']) {
+            fireEvent.input(input(), {target: {value}});
+            expect(input().parentElement).toHaveAttribute('data-text', value);
+        }
+        expect(nodeRender).not.toHaveBeenCalled();
+        expect(map.getData()?.text).toBe('Root');
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(item('a').style.translate).not.toBe('');
+        const pending = frames.mock.results.at(-1)!.value;
+        act(() => {
+            map.setData(project);
+        });
+        expect(cancel).toHaveBeenCalledWith(pending);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(tree.querySelectorAll('[style*="translate:"]')).toHaveLength(0);
+        expect(map.getData()?.text).toBe(project.text);
     });
 
     it('keeps Preact initial data, isolates two maps, and releases observer resources', async () => {
