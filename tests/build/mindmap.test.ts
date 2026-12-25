@@ -48,6 +48,10 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.toggleNode('backlog')).toBe(true);
                 expect(tree.children![4].collapsed).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(false);
+                expect(map.canUndo() && map.undo()).toBe(true);
+                expect(map.getData()).toEqual(tree);
+                expect(map.canRedo() && map.redo()).toBe(true);
+                expect(map.getData()!.children![4].collapsed).toBe(false);
                 map.destroy();
                 expect(host.childNodes.length).toBe(0);
                 expect(MapClass.get(host)).toBeFalsy();

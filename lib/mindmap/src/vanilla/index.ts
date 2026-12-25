@@ -46,6 +46,22 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.toggleNode(id, collapsed) ?? false;
     }
 
+    canUndo() {
+        return this.$?.canUndo() ?? false;
+    }
+
+    canRedo() {
+        return this.$?.canRedo() ?? false;
+    }
+
+    undo() {
+        return this.$?.undo() ?? false;
+    }
+
+    redo() {
+        return this.$?.redo() ?? false;
+    }
+
     selectNode(id: string | null) {
         return this.$?.selectNode(id) ?? false;
     }

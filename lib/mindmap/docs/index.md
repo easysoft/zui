@@ -90,7 +90,9 @@ document.querySelector('#readonlyMap').onchange = event => {
 | Enter 或失焦 | 提交标题。按 Esc 放弃草稿，保留新增的节点 |
 | ↑ / ↓、← / → | 在同侧同级节点或父子节点间移动选择 |
 | Enter、Tab 或 Insert | 选中时 Enter 新增同级，根上新增一级分支。Tab 或 Insert 新增子项 |
-| Delete 或 Backspace | 删除选中节点及其子树，优先选中相邻同级 |
+| Delete 或 Backspace | 删除选中节点及其子树，优先选中相邻同级。可点击删除提示中的「撤销」恢复分支 |
+| Ctrl / ⌘ + Z | 撤销上一步编辑 |
+| Ctrl / ⌘ + Shift + Z 或 Ctrl + Y | 重做 |
 | + 或 - | 切换非根分支的展开状态 |
 | Esc | 取消拖动、取消编辑或清除选择。清除选择后按 Tab 可离开画布 |
 | 拖动节点 | 拖到空白处时，同级分支会让出位置，虚线框标出松手后的落点。拖到另一节点上可成为它的子项。一级分支跨过中心可以换边 |
@@ -98,6 +100,10 @@ document.querySelector('#readonlyMap').onchange = event => {
 | Ctrl+=、Ctrl+-、Ctrl+0 | 放大、缩小、恢复 100%。浏览器占用快捷键时可使用工具栏 |
 
 快捷键限于当前获得焦点的画布。编辑器、按钮、链接和输入法选词保留原生按键行为。用 `hotkeys: {addChild: 'Insert', deleteNode: false}` 可以释放 Tab 并禁用快捷键删除。
+
+每张脑图保留最近 100 步新增、删除、修改、移动和折叠操作。撤销会还原分支位置、自动展开前的状态和原选择。平移、缩放、选中和临时展开不占用历史。撤销后提交新编辑会清空重做记录。载入整图、将节点设为只读或加入含只读节点的分支会清空历史。全图切换到只读时暂停撤销和重做，恢复可编辑后可以继续使用。
+
+撤销和重做仍经过 `beforeChange`，成功后触发一次 `onChange`。`change.history` 分别为 `'undo'` 和 `'redo'`，`type` 表示这次实际写入的操作。例如撤销删除时收到 `add`。拒绝操作会保留原有历史。
 
 ## 自定义节点
 
@@ -235,6 +241,8 @@ vSpace?: number = 8; // 相邻子树垂直间距，单位为像素。
 | `moveNode(id, {parentId, index, side})` | 按移除原节点后的目标列表计算从 0 开始的索引，默认追加。仅移到根下可指定方向 |
 | `selectNode(id)`、`editNode(id)` | 选中可见节点或编辑其标题。`selectNode(null)` 清除选择 |
 | `toggleNode(id, collapsed?)` | 切换或指定展开状态，`true` 表示折叠 |
+| `canUndo()`、`canRedo()` | 查询当前是否有可用的撤销、重做记录。只读或正在编辑标题时返回 `false` |
+| `undo()`、`redo()` | 撤销或重做一步，返回是否成功 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 调整倍率，`setZoom(1)` 恢复原始比例 |
 | `center()` | 居中并保留倍率 |
 | `render(options)`、`destroy()` | 更新选项、卸载实例 |

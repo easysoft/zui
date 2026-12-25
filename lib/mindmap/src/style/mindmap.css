@@ -170,15 +170,38 @@
   background: var(--mindmap-color);
 }
 
+.mindmap-notice,
 .mindmap-controls {
   @apply -absolute -box-border;
-  left: 14px;
-  bottom: 14px;
   max-width: calc(100% - 28px);
   background: var(--mindmap-bg);
   border: 1px solid var(--mindmap-border);
   border-radius: 8px;
   box-shadow: 0 2px 7px rgb(0 0 0 / 7%);
+}
+
+.mindmap-notice {
+  @apply -flex -items-center;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-left: 12px;
+}
+
+.mindmap-notice button {
+  @apply -cursor-pointer -border-0 -bg-transparent;
+  padding: 8px 12px;
+  color: var(--mindmap-accent);
+  font: inherit;
+}
+
+.mindmap-notice button:hover {
+  text-decoration: underline;
+}
+
+.mindmap-controls {
+  left: 14px;
+  bottom: 14px;
 }
 
 .mindmap-toolbar {

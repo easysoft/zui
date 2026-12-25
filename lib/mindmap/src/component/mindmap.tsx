@@ -1,7 +1,7 @@
 import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
-import {MindmapModel, snapshot} from '../model';
+import {MindmapModel, reverseChange, snapshot} from '../model';
 import {createBranchPalette, layoutMindmap} from '../layout';
 import {clampZoom, reveal} from '../viewport';
 import {MindmapItem} from './node';
@@ -16,7 +16,21 @@ import type {RenderableProps} from 'preact';
 import type {Translate} from '../i18n';
 import type {Layout, Size} from '../layout';
 import type {Mutation} from '../model';
-import type {MindmapAction, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+
+interface HistoryEntry {
+    op: Mutation;
+    selection: string | null;
+}
+
+function RemovalNotice({count, translate, onUndo}: {count: Signal<number>; translate: Translate; onUndo: () => void}) {
+    return count.value ? (
+        <div className="mindmap-notice" role="status">
+            {translate('removed', [count.value])}
+            <button type="button" onClick={onUndo}>{translate('undo')}</button>
+        </div>
+    ) : null;
+}
 
 export class Mindmap extends HElement<MindmapOptions> {
     static NAME = 'Mindmap';
@@ -41,6 +55,10 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _unbindKeys?: () => void;
     private _drag?: MindmapDrag;
     private _checking = false;
+    private _past: HistoryEntry[] = [];
+    private _future: HistoryEntry[] = [];
+    private _removed = signal(0);
+    private _noticeTimer?: number;
 
     constructor(props: MindmapOptions) {
         super(props);
@@ -49,8 +67,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._view.value = this._initialView();
     }
 
-    private _translate: Translate = key => i18n<string>(
-        [this.props.i18n, mindmapI18n], key, undefined, undefined, this.props.lang?.toLowerCase().replace('-', '_'), 'Mindmap',
+    private _translate: Translate = (key, args) => i18n<string>(
+        [this.props.i18n, mindmapI18n], key, args, undefined, this.props.lang?.toLowerCase().replace('-', '_'), 'Mindmap',
     ) ?? key;
 
     private _initialView() {
@@ -77,6 +95,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._renderNodes = undefined;
         this._sizes.clear();
         this._temporary.clear();
+        this._past.length = this._future.length = 0;
+        this._notice();
         batch(() => {
             this._editor.value = null;
             this._layout.value = this._compute();
@@ -86,11 +106,55 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _commit(op?: Mutation): boolean {
+    canUndo() {
+        return !this.props.readonly && !this._editor.peek() && !!this._past.length;
+    }
+
+    canRedo() {
+        return !this.props.readonly && !this._editor.peek() && !!this._future.length;
+    }
+
+    undo() {
+        return this.canUndo() && this._commit(this._past.at(-1)?.op, 'undo');
+    }
+
+    redo() {
+        return this.canRedo() && this._commit(this._future.at(-1)?.op, 'redo');
+    }
+
+    private _notice(count = 0) {
+        window.clearTimeout(this._noticeTimer);
+        this._removed.value = count;
+        if (count) {
+            this._noticeTimer = window.setTimeout(() => this._notice(), 5000);
+        }
+    }
+
+    private _record(op: Mutation, selection: string | null, history?: MindmapChange['history']) {
+        const undo = history === 'undo';
+        const restore = history && (undo ? this._past : this._future).pop();
+        if (!history) {
+            this._future.length = 0;
+        }
+        if (op.revert) {
+            const stack = undo ? this._future : this._past;
+            stack.push({op, selection});
+            if (stack.length > 100) {
+                stack.shift();
+            }
+        } else {
+            this._past.length = 0;
+        }
+        return restore;
+    }
+
+    private _commit(op?: Mutation, history?: MindmapChange['history']): boolean {
         if (!op || this.props.readonly || this._checking) {
             return false;
         }
-        const {change, expand} = op;
+        const {expand} = op;
+        const undo = history === 'undo';
+        const change = history ? {...(undo ? reverseChange(op.change) : op.change), history} : op.change;
         if (this.props.beforeChange) {
             this._checking = true;
             try {
@@ -102,16 +166,31 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         this._drag?.cancel();
-        op.apply();
+        const selection = this._selected.peek();
+        const size = this._model.nodes.size;
+        const restore = this._record(op, selection, history);
+        if (undo) {
+            op.revert!();
+        } else {
+            op.apply();
+        }
         this._renderNodes = undefined;
         if (expand) {
-            expand.collapsed = false;
+            expand.collapsed = undo;
         }
+        this._notice(change.type === 'remove' && !undo ? size - this._model.nodes.size : 0);
         const layout = this._compute();
         batch(() => {
             this._layout.value = layout;
-            const selected = this._selected.peek();
-            if (selected && !layout.items.has(selected)) {
+            if (restore) {
+                let id = restore.selection;
+                while (id && !layout.items.has(id)) {
+                    id = this._model.parents.get(id)?.id ?? null;
+                }
+                if (!this._select(id)) {
+                    this._reveal(id);
+                }
+            } else if (selection && !layout.items.has(selection)) {
                 this._editor.value = null;
                 if (change.type === 'remove') {
                     const siblings = this._model.nodes.get(change.parentId)?.children;
@@ -127,7 +206,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (change.type === 'toggle') {
             this.props.onToggle?.({id: change.id, collapsed: change.collapsed, temporary: false});
         } else if (expand) {
-            this.props.onToggle?.({id: expand.id, collapsed: false, temporary: false});
+            this.props.onToggle?.({id: expand.id, collapsed: undo, temporary: false});
         }
         this.props.onChange?.(structuredClone(change));
         return true;
@@ -175,12 +254,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this.props.onToggle?.({id, collapsed, temporary: true});
             return true;
         }
-        return this._commit({
-            change: {type: 'toggle', id, collapsed},
-            apply: () => {
-                node.collapsed = collapsed;
-            },
-        });
+        return this._commit(this._model.toggle(node, collapsed));
     }
 
     private _reveal(id: string | null | undefined) {
@@ -216,6 +290,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!this.selectNode(id)) {
             this._reveal(id);
         }
+        this._notice();
         this._focusEditor = true;
         this._editor.value = {id, initialText};
         return true;
@@ -269,6 +344,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _action = (action: MindmapAction) => {
+        if (action === 'undo' || action === 'redo') {
+            return this[action]();
+        }
         if (action === 'centerCanvas' || action === 'zoomIn' || action === 'zoomOut' || action === 'zoomReset') {
             if (action === 'centerCanvas') {
                 this.center();
@@ -446,6 +524,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._drag?.cancel();
             if (props.readonly) {
                 this._editor.value = null;
+                this._notice();
             }
         }
         if (previous.readonly && !props.readonly) {
@@ -483,6 +562,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillUnmount() {
+        window.clearTimeout(this._noticeTimer);
+        this._past.length = this._future.length = 0;
         this._drag?.destroy();
         this._observer?.disconnect();
         this._observed.clear();
@@ -546,6 +627,15 @@ export class Mindmap extends HElement<MindmapOptions> {
                         <div className="mindmap-drop" hidden />
                     </Stage>
                 </div>
+                <RemovalNotice
+                    count={this._removed}
+                    translate={this._translate}
+                    onUndo={() => {
+                        if (this.undo()) {
+                            this._host.current?.focus({preventScroll: true});
+                        }
+                    }}
+                />
                 {(props.minimap || showToolbar) && (
                     <div className="mindmap-controls">
                         {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}

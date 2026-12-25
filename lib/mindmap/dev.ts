@@ -33,6 +33,14 @@ function setup() {
     const {signal} = events;
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
+    const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
+    const redo = document.querySelector<HTMLButtonElement>('#mindmapRedo')!;
+    const syncHistory = () => {
+        undo.disabled = !map?.canUndo();
+        redo.disabled = !map?.canRedo();
+    };
+    undo.addEventListener('click', () => map!.undo(), {signal});
+    redo.addEventListener('click', () => map!.redo(), {signal});
     const load = document.querySelector<HTMLButtonElement>('#mindmapLoad')!;
     const details = document.querySelector<HTMLDetailsElement>('#mindmapDetails')!;
     const preview = document.getElementById('mindmapPreview')!;
@@ -41,12 +49,14 @@ function setup() {
     map = new Mindmap(host, {
         data: project, showToggleButton: true, minimap: true,
         onChange() {
+            syncHistory();
             status.textContent = `已编辑 ${++changes} 次`;
         },
     });
     demo.mindmapDemo = map;
     const restore = () => {
         map!.setData(examples.value === 'project' ? project : largeProject(examples.value === 'folded'));
+        syncHistory();
         changes = 0;
         status.textContent = '';
     };
@@ -63,13 +73,17 @@ function setup() {
     load.addEventListener('click', () => {
         if (saved) {
             map!.setData(saved);
+            syncHistory();
             changes = 0;
             status.textContent = '已载入快照';
         }
     }, {signal});
     for (const [selector, option] of [['#mindmapReadonly', 'readonly'], ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar']]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
-        checkbox.addEventListener('change', () => map!.render({[option]: checkbox.checked}), {signal});
+        checkbox.addEventListener('change', () => {
+            map!.render({[option]: checkbox.checked});
+            syncHistory();
+        }, {signal});
     }
     const compact = document.querySelector<HTMLInputElement>('#mindmapCompact')!;
     compact.addEventListener('change', () => {

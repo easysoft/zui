@@ -40,7 +40,7 @@ export interface MindmapPosition {
     side?: MindmapSide;
 }
 
-export type MindmapChange = {id: string} & (
+export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
     | {type: 'add' | 'remove'; parentId: string; index: number; node: MindmapNode}
     | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
     | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
@@ -56,7 +56,7 @@ export interface MindmapNodeRenderContext {
 
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'centerCanvas' | 'toggleNode'
-    | 'zoomIn' | 'zoomOut' | 'zoomReset';
+    | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */

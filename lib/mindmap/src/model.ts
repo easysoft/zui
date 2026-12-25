@@ -118,6 +118,32 @@ export interface Mutation {
     change: MindmapChange;
     expand?: MindmapNode;
     apply: () => void;
+    /** Introducing readonly nodes establishes a new history boundary. */
+    revert?: () => void;
+}
+
+export function reverseChange(change: MindmapChange): MindmapChange {
+    switch (change.type) {
+        case 'add': return {...change, type: 'remove'};
+        case 'remove': return {...change, type: 'add'};
+        case 'update': return {...change, previous: change.patch, patch: change.previous};
+        case 'move': return {...change, from: change.to, to: change.from};
+        case 'toggle': return {...change, collapsed: !change.collapsed};
+    }
+}
+
+function patchNode(node: MindmapNode, fields: MindmapNodePatch) {
+    for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) {
+            delete node[key];
+        } else {
+            node[key] = value;
+        }
+    }
+}
+
+function isProtected(node: MindmapNode): boolean {
+    return !!node.readonly || !!node.children?.some(isProtected);
 }
 
 function walk(node: MindmapNode, visit: (child: MindmapNode, parent?: MindmapNode) => void, parent?: MindmapNode) {
@@ -160,6 +186,19 @@ export class MindmapModel {
         }, parent);
     }
 
+    private _insert(parent: MindmapNode, index: number, node: MindmapNode) {
+        (parent.children ??= []).splice(index, 0, node);
+        this._index(node, parent);
+    }
+
+    private _remove(parent: MindmapNode, index: number, node: MindmapNode) {
+        detach(parent, index);
+        walk(node, (child) => {
+            this.nodes.delete(child.id);
+            this.parents.delete(child.id);
+        });
+    }
+
     contains(id: string, target?: string | null): boolean {
         while (target) {
             if (target === id) {
@@ -192,11 +231,8 @@ export class MindmapModel {
         return {
             change: {type: 'add', id: node.id, parentId, index, node: snapshot(node)},
             expand: parent.collapsed ? parent : undefined,
-            apply: () => {
-                parent.children = siblings;
-                siblings.splice(index, 0, node);
-                this._index(node, parent);
-            },
+            apply: () => this._insert(parent, index, node),
+            revert: isProtected(node) ? undefined : () => this._remove(parent, index, node),
         };
     }
 
@@ -225,15 +261,8 @@ export class MindmapModel {
         if (Object.keys(patch).length) {
             return {
                 change: {type: 'update', id, previous, patch},
-                apply: () => {
-                    for (const [key, value] of Object.entries(patch)) {
-                        if (value === undefined) {
-                            delete node[key];
-                        } else {
-                            node[key] = value;
-                        }
-                    }
-                },
+                apply: () => patchNode(node, patch),
+                revert: patch.readonly ? undefined : () => patchNode(node, previous),
             };
         }
     }
@@ -241,24 +270,27 @@ export class MindmapModel {
     remove(id: string): Mutation | undefined {
         const parent = this.parents.get(id);
         const node = this.nodes.get(id);
-        if (!parent || parent.readonly || !node) {
-            return;
-        }
-        const removed: MindmapNode[] = [];
-        walk(node, child => removed.push(child));
-        if (removed.some(child => child.readonly)) {
+        if (!parent || parent.readonly || !node || isProtected(node)) {
             return;
         }
         const index = parent.children!.indexOf(node);
+        const {collapsed} = parent;
         return {
             change: {type: 'remove', id, parentId: parent.id, index, node: snapshot(node)},
-            apply: () => {
-                detach(parent, index);
-                removed.forEach((child) => {
-                    this.nodes.delete(child.id);
-                    this.parents.delete(child.id);
-                });
+            apply: () => this._remove(parent, index, node),
+            revert: () => {
+                this._insert(parent, index, node);
+                patchNode(parent, {collapsed});
             },
+        };
+    }
+
+    toggle(node: MindmapNode, collapsed: boolean): Mutation {
+        const previous = node.collapsed;
+        return {
+            change: {type: 'toggle', id: node.id, collapsed},
+            apply: () => {node.collapsed = collapsed;},
+            revert: () => patchNode(node, {collapsed: previous}),
         };
     }
 
@@ -282,18 +314,20 @@ export class MindmapModel {
         if (!Number.isInteger(index) || index < 0 || index > length || (parent === target && index === from.index && side === from.side)) {
             return;
         }
+        const {collapsed} = parent;
+        const place = (source: MindmapNode, at: number, dest: MindmapNode, to: number, direction?: MindmapSide) => {
+            detach(source, at);
+            (dest.children ??= []).splice(to, 0, node);
+            this.parents.set(id, dest);
+            patchNode(node, {side: direction});
+        };
         return {
             change: {type: 'move', id, from, to: {parentId: target.id, index, side}},
             expand: target.collapsed ? target : undefined,
-            apply: () => {
-                detach(parent, from.index);
-                (target.children ??= []).splice(index, 0, node);
-                this.parents.set(id, target);
-                if (side) {
-                    node.side = side;
-                } else {
-                    delete node.side;
-                }
+            apply: () => place(parent, from.index, target, index, side),
+            revert: () => {
+                place(target, index, parent, from.index, from.side);
+                patchNode(parent, {collapsed});
             },
         };
     }

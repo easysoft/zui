@@ -289,6 +289,137 @@ describe('Mindmap command contract', () => {
     });
 });
 
+describe('Mindmap history', () => {
+    it('round trips edits, the last child, side changes, ordering and automatic expansion', async () => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, item} = await mount({onChange, onToggle, data: {
+            id: 'root', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'left', collapsed: false, children: [{id: 'x', text: 'X'}]},
+                {id: 'b', text: 'B', side: 'right', collapsed: true, children: [{id: 'y', text: 'Y'}]},
+            ],
+        }});
+        const states = [map.getData()];
+        const record = (run: () => boolean | string) => {
+            act(() => {
+                expect(run()).toBeTruthy();
+            });
+            states.push(map.getData());
+        };
+        act(() => {
+            map.selectNode('x');
+        });
+        record(() => map.moveNode('x', {parentId: 'b', index: 0}));
+        record(() => map.updateNode('x', {text: 'Edited', data: {rank: 1}}));
+        record(() => map.moveNode('x', {parentId: 'root', index: 0, side: 'right'}));
+        record(() => map.moveNode('x', {parentId: 'root', index: 2, side: 'left'}));
+        record(() => map.addNode('a', {id: 'new', text: 'New', children: [{text: 'Detail'}]}));
+        record(() => map.toggleNode('a'));
+        record(() => map.removeNode('new'));
+        record(() => map.removeNode('a'));
+        for (let pass = 0; pass < 2; pass++) {
+            for (const state of states.slice(0, -1).reverse()) {
+                act(() => {
+                    expect(map.undo()).toBe(true);
+                });
+                expect(map.getData()).toStrictEqual(state);
+            }
+            expect(item('x')).toHaveAttribute('aria-selected', 'true');
+            expect(map.canUndo()).toBe(false);
+            expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
+                type: 'move', id: 'x', history: 'undo', from: {parentId: 'b', index: 0}, to: {parentId: 'a', index: 0},
+            }));
+            expect(onToggle).toHaveBeenLastCalledWith({id: 'b', collapsed: true, temporary: false});
+            for (const state of states.slice(1)) {
+                act(() => {
+                    expect(map.redo()).toBe(true);
+                });
+                expect(map.getData()).toStrictEqual(state);
+            }
+            expect(map.canRedo()).toBe(false);
+            expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'remove', history: 'redo'}));
+        }
+        expect(onChange).toHaveBeenCalledTimes(5 * (states.length - 1));
+    });
+
+    it('preserves both stacks on veto, ignores view changes and resets only on committed writes', async () => {
+        let block = false;
+        const {map, input, tree, host} = await mount({beforeChange: () => !block});
+        const before = map.getData();
+        act(() => {
+            map.removeNode('backlog');
+        });
+        expect(host.querySelector('.mindmap-notice')).not.toBeNull();
+        block = true;
+        expect(map.undo()).toBe(false);
+        expect(map.canUndo()).toBe(true);
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(map.undo()).toBe(false);
+        expect(host.querySelector('.mindmap-notice')).toBeNull();
+        act(() => {
+            map.render({readonly: false});
+        });
+        block = false;
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        block = true;
+        expect(map.redo()).toBe(false);
+        expect(map.updateNode('backlog', {text: 'Rejected'})).toBe(false);
+        block = false;
+        act(() => {
+            map.setZoom(2);
+            map.editNode('backlog');
+        });
+        expect(fireEvent.keyDown(input(), {ctrlKey: true, key: 'z'})).toBe(true);
+        expect(map.redo()).toBe(false);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.canRedo()).toBe(true);
+        expect(() => map.setData({id: '', text: 'invalid'})).toThrow();
+        expect(map.canRedo()).toBe(true);
+        act(() => {
+            map.toggleNode('backlog');
+        });
+        expect(map.canRedo()).toBe(false);
+        fireEvent.keyDown(tree, {ctrlKey: true, key: 'z'});
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            map.setData(project);
+        });
+        expect(map.canUndo() || map.canRedo()).toBe(false);
+    });
+
+    it('limits history, respects readonly boundaries and expires only the notice', async () => {
+        const {map, host} = await mount({data: {id: 'root', text: 'Root', children: [{id: 'a', text: 'A'}]}});
+        act(() => {
+            for (let i = 1; i <= 101; i++) {
+                map.updateNode('root', {text: String(i)});
+            }
+            for (let i = 0; i < 100; i++) {
+                expect(map.undo()).toBe(true);
+            }
+        });
+        expect(map.getData()?.text).toBe('1');
+        expect(map.undo()).toBe(false);
+        act(() => {
+            map.removeNode('a');
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(5100);
+        });
+        expect(host.querySelector('.mindmap-notice')).toBeNull();
+        act(() => {
+            expect(map.undo()).toBe(true);
+            map.updateNode('a', {readonly: true});
+        });
+        expect(map.undo() || map.redo()).toBe(false);
+        expect(map.removeNode('a')).toBe(false);
+    });
+});
+
 describe('Mindmap keyboard and editing', () => {
     it('keeps custom actions separate and only edits the title, respecting IME and blur', async () => {
         const changed = vi.fn();

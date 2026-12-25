@@ -5764,7 +5764,7 @@
     }
   },
   "lib/mindmap/ai.md": {
-    "integrity": "sha256-15c896b4b697c6f3b709d64774c6e7ba43754a5c52e9f78ab6b5f6b3bd2f5788",
+    "integrity": "sha256-e273dbda8501e190f72f0dd47245aef3a18d4a6082b7121fb655bf50b6d1a72f",
     "sections": {
       "meta": [
         174,
@@ -5780,73 +5780,73 @@
       ],
       "vanilla": [
         910,
-        3012
+        3125
       ],
       "preact": [
-        3012,
-        4065
+        3125,
+        4178
       ],
       "web-components": [
-        4065,
-        4088
+        4178,
+        4201
       ],
       "css": [
-        4088,
-        4573
+        4201,
+        4686
       ],
       "css-variables": [
-        4573,
-        5328
+        4686,
+        5441
       ],
       "javascript": [
-        5328,
-        5347
+        5441,
+        5460
       ],
       "types": [
-        5347,
-        9195
+        5460,
+        9604
       ],
       "recipes": [
-        9195,
-        10026
+        9604,
+        10435
       ],
       "constraints": [
-        10026,
-        10479
+        10435,
+        10888
       ],
       "references": [
-        10479,
-        11182
+        10888,
+        11591
       ]
     },
     "entries": {
       "vanilla/vanilla-mindmap": [
         922,
-        3012
+        3125
       ],
       "preact/preact-mindmap": [
-        3023,
-        4065
+        3136,
+        4178
       ],
       "css/css-mindmap": [
-        4096,
-        4573
+        4209,
+        4686
       ],
       "types/types-options": [
-        5357,
-        7503
+        5470,
+        7687
       ],
       "types/types-node": [
-        7503,
-        8514
+        7687,
+        8698
       ],
       "types/types-change": [
-        8514,
-        9195
+        8698,
+        9604
       ],
       "recipes/recipes-migrate": [
-        9207,
-        10026
+        9616,
+        10435
       ]
     }
   },

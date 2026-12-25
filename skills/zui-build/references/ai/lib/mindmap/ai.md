@@ -47,6 +47,8 @@
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
+| `canUndo()`、`canRedo()` | 查询是否可撤销或重做。全图只读或标题编辑期间返回 `false` |
+| `undo()`、`redo()` | 撤销或重做一步，恢复对应的选择、分支位置和折叠状态 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
 
@@ -178,6 +180,7 @@ console.log(ref.current?.getData());
 | --- | --- |
 | `selectPrev`、`selectNext`、`selectLeft`、`selectRight` | 方向键 ↑、↓、←、→ |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `undo`、`redo` | Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 或 Ctrl + Y 重做 |
 | `toggleNode` | + 或 - |
 | `centerCanvas` | Space 或 Control+1 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
@@ -210,6 +213,8 @@ console.log(ref.current?.getData());
 | `toggle` | `collapsed: boolean` |
 
 新增和移入折叠分支会同时展开目标，只提交一条结构变更。标题改名为独立的 `update`。可持久化的折叠依次调用 `beforeChange`、`onToggle`、`onChange`。只读展开的 `temporary` 为 `true`，导出不受影响。被拒绝或未改变时没有提交通知。
+
+每个实例记录最近 100 步成功的数据写入。撤销和重做沿用 `beforeChange` 和 `onChange`，通过 `history?: 'undo' | 'redo'` 区分来源。`type` 指实际操作，例如撤销删除为 `add`。拒绝时保留历史，成功的新写入清空重做记录。成功的 `setData`、新增含只读节点的分支或将节点设为只读会清空历史。全图只读期间保留历史，临时折叠、选择和视口变化不记录。删除提示中的撤销按钮仅短暂显示。
 
 ## recipes
 

@@ -17,7 +17,9 @@
   <label><input id="mindmapCompact" type="checkbox"> 紧凑</label>
   <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
-  <button class="btn ml-auto" type="button" id="mindmapRestore">恢复示例</button>
+  <button class="btn ml-auto" type="button" id="mindmapUndo" title="Ctrl / ⌘ + Z" disabled>撤销</button>
+  <button class="btn" type="button" id="mindmapRedo" title="Ctrl / ⌘ + Shift + Z" disabled>重做</button>
+  <button class="btn" type="button" id="mindmapRestore">恢复示例</button>
   <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
   <button class="btn btn-primary" type="button" id="mindmapSave">导出数据</button>
 </div>

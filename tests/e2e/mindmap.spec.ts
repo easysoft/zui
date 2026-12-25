@@ -38,6 +38,55 @@ async function startDrag(page: Page, source: Locator, target: Locator | {x: numb
 
 const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
 
+test('undoes a branch deletion from the notice and replays it using canvas shortcuts', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const branch = node(page, '任务看板');
+    const before = await data(page);
+    const origin = await center(branch);
+    await branch.click();
+    await page.keyboard.press('Delete');
+    await expect(branch).toHaveCount(0);
+    await expect(host.getByRole('status')).toContainText('已删除 4 个节点');
+    await host.getByRole('button', {name: '撤销'}).click();
+    await expect(tree).toBeFocused();
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(host.getByRole('status')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await expect.poll(() => center(branch)).toEqual(origin);
+    await page.keyboard.press('Control+Shift+z');
+    await expect(branch).toHaveCount(0);
+    await page.keyboard.press('Meta+z');
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Meta+Shift+z');
+    await expect(branch).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+    expect(await data(page)).toEqual(before);
+    await expect(host.getByRole('status')).toHaveCount(0);
+});
+
+test('keeps the demo history buttons in sync across edits, readonly mode and reload', async ({page}) => {
+    const undo = page.locator('#mindmapUndo');
+    const redo = page.locator('#mindmapRedo');
+    const readonly = page.locator('#mindmapReadonly');
+    const branch = node(page, '后续迭代');
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
+    await branch.locator('.mindmap-toggle').click();
+    await expect(undo).toBeEnabled();
+    await readonly.check();
+    await expect(undo).toBeDisabled();
+    await readonly.uncheck();
+    await undo.click();
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await expect(undo).toBeDisabled();
+    await redo.click();
+    await expect(branch).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('#mindmapRestore').click();
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
+});
+
 /** Measure the painted endpoints, including any CSS translation on the SVG path. */
 async function checkConnection(parent: Locator, child: Locator, directlyAbove = false) {
     const parentId = await parent.getAttribute('data-id');
