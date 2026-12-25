@@ -1,0 +1,59 @@
+import {execFile} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import Path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {promisify} from 'node:util';
+import {expect, test, vi} from 'vitest';
+import {project} from '../../lib/mindmap/example-data';
+import {withBrowserGlobals} from '../helpers/browser-globals';
+
+import type {Mindmap} from '@zui/mindmap';
+
+const output = Path.resolve(import.meta.dirname, '../../test-results/mindmap-standalone');
+const bundle = Path.join(output, 'zui.mindmap');
+
+test('standalone Mindmap builds include styles and a complete native editor in ESM and UMD', async ({onTestFinished}) => {
+    await promisify(execFile)(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', [
+        'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
+    ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
+    const css = await readFile(`${bundle}.css`, 'utf8');
+    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '--mindmap-accent']) {
+        expect(css).toContain(name);
+    }
+    await withBrowserGlobals(async (dom) => {
+        class Observer {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+        }
+        vi.stubGlobal('ResizeObserver', Observer);
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+        });
+        Object.assign(dom.window, {requestAnimationFrame, cancelAnimationFrame, ResizeObserver: Observer});
+        const esm = await import(pathToFileURL(`${bundle}.esm.js`).href);
+        dom.window.eval(await readFile(`${bundle}.js`, 'utf8'));
+        const umd = (dom.window as unknown as {zui: typeof esm}).zui;
+        for (const api of [esm, umd]) {
+            const MapClass = api.Mindmap as typeof Mindmap;
+            const host = document.createElement('div');
+            document.body.append(host);
+            for (let i = 0; i < 2; i++) {
+                const map = new MapClass(host, {data: project, toolbar: false});
+                map.render();
+                expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+                expect(map.updateNode('backlog', {text: 'Release'})).toBe(true);
+                const tree = map.getData()!;
+                expect(tree.children?.[4]).toMatchObject({id: 'backlog', text: 'Release', collapsed: true});
+                expect(map.toggleNode('backlog')).toBe(true);
+                expect(tree.children![4].collapsed).toBe(true);
+                expect(map.getData()!.children![4].collapsed).toBe(false);
+                map.destroy();
+                expect(host.childNodes.length).toBe(0);
+                expect(MapClass.get(host)).toBeFalsy();
+            }
+            host.remove();
+        }
+        expect(Object.keys(umd).sort()).toEqual(Object.keys(esm).sort());
+    });
+});

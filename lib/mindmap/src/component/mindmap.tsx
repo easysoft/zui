@@ -1,0 +1,559 @@
+import {HElement, batch, dom, i18n, signal} from '@zui/core';
+import {createRef} from 'preact';
+import {mindmapI18n} from '../i18n';
+import {MindmapModel, snapshot} from '../model';
+import {createBranchPalette, layoutMindmap} from '../layout';
+import {clampZoom, reveal} from '../viewport';
+import {MindmapItem} from './node';
+import {Toolbar} from './toolbar';
+import {Minimap} from './minimap';
+import {Stage} from './stage';
+import {interactive, MindmapDrag} from './drag';
+import {bindKeyboard} from './keyboard';
+
+import type {Signal} from '@zui/core';
+import type {RenderableProps} from 'preact';
+import type {Translate} from '../i18n';
+import type {Layout, Size} from '../layout';
+import type {Mutation} from '../model';
+import type {MindmapAction, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+
+export class Mindmap extends HElement<MindmapOptions> {
+    static NAME = 'Mindmap';
+    static i18n = mindmapI18n;
+    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle'];
+
+    private _host = createRef<HTMLDivElement>();
+    private _model: MindmapModel;
+    private _renderNodes?: Map<string, MindmapNode>;
+    private _sizes = new Map<string, Size>();
+    private _temporary = new Map<string, boolean>();
+    private _branchColor = createBranchPalette();
+    private _layout: Signal<Layout>;
+    private _view = signal({x: 0, y: 0, zoom: 1});
+    private _size = signal({width: 0, height: 0});
+    private _selected = signal<string | null>(null);
+    private _editor = signal<{id: string; initialText?: string} | null>(null);
+    private _focusEditor = false;
+    private _observer?: ResizeObserver;
+    private _observed = new Set<HTMLElement>();
+    private _lastLayout?: Layout;
+    private _unbindKeys?: () => void;
+    private _drag?: MindmapDrag;
+    private _checking = false;
+
+    constructor(props: MindmapOptions) {
+        super(props);
+        this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
+        this._layout = signal(this._compute(props));
+        this._view.value = this._initialView();
+    }
+
+    private _translate: Translate = key => i18n<string>(
+        [this.props.i18n, mindmapI18n], key, undefined, undefined, this.props.lang?.toLowerCase().replace('-', '_'), 'Mindmap',
+    ) ?? key;
+
+    private _initialView() {
+        const {zoom, zoomMin, zoomMax} = this.props;
+        return {x: 0, y: 0, zoom: clampZoom(zoom ?? 1, zoomMin, zoomMax)};
+    }
+
+    private _compute(props: MindmapOptions = this.props) {
+        return layoutMindmap(this._model.root, this._sizes, this._temporary, props.hSpace, props.vSpace, this._branchColor);
+    }
+
+    getData(): MindmapNode {
+        return snapshot(this._model.root);
+    }
+
+    setData(input: MindmapNodeInput): boolean {
+        if (this._checking) {
+            return false;
+        }
+        const model = new MindmapModel(input);
+        this._drag?.cancel();
+        this._model = model;
+        this._branchColor = createBranchPalette();
+        this._renderNodes = undefined;
+        this._sizes.clear();
+        this._temporary.clear();
+        batch(() => {
+            this._editor.value = null;
+            this._layout.value = this._compute();
+            this._view.value = this._initialView();
+            this._select(null);
+        });
+        return true;
+    }
+
+    private _commit(op?: Mutation): boolean {
+        if (!op || this.props.readonly || this._checking) {
+            return false;
+        }
+        const {change, expand} = op;
+        if (this.props.beforeChange) {
+            this._checking = true;
+            try {
+                if (this.props.beforeChange(structuredClone(change)) === false) {
+                    return false;
+                }
+            } finally {
+                this._checking = false;
+            }
+        }
+        this._drag?.cancel();
+        op.apply();
+        this._renderNodes = undefined;
+        if (expand) {
+            expand.collapsed = false;
+        }
+        const layout = this._compute();
+        batch(() => {
+            this._layout.value = layout;
+            const selected = this._selected.peek();
+            if (selected && !layout.items.has(selected)) {
+                this._editor.value = null;
+                if (change.type === 'remove') {
+                    const siblings = this._model.nodes.get(change.parentId)?.children;
+                    this._select(siblings?.[change.index]?.id ?? siblings?.[change.index - 1]?.id ?? change.parentId);
+                } else {
+                    this._select(layout.items.has(change.id) ? change.id : null);
+                }
+            }
+            if (this._editor.peek() && this._model.nodes.get(this._editor.peek()!.id)?.readonly) {
+                this._editor.value = null;
+            }
+        });
+        if (change.type === 'toggle') {
+            this.props.onToggle?.({id: change.id, collapsed: change.collapsed, temporary: false});
+        } else if (expand) {
+            this.props.onToggle?.({id: expand.id, collapsed: false, temporary: false});
+        }
+        this.props.onChange?.(structuredClone(change));
+        return true;
+    }
+
+    addNode(parentId: string, node: MindmapNodeInput, index?: number): string | false {
+        const op = this._model.add(parentId, node, index);
+        return op && this._commit(op) ? op.change.id : false;
+    }
+
+    updateNode(id: string, patch: MindmapNodePatch) {
+        return this._commit(this._model.update(id, patch));
+    }
+
+    removeNode(id: string) {
+        return this._commit(this._model.remove(id));
+    }
+
+    moveNode(id: string, position: MindmapPosition) {
+        return this._commit(this._model.move(id, position));
+    }
+
+    toggleNode(id: string, collapsed?: boolean) {
+        const node = this._model.nodes.get(id);
+        if (!node?.children?.length || node === this._model.root || this._checking) {
+            return false;
+        }
+        const current = this._temporary.get(id) ?? !!node.collapsed;
+        if (current === collapsed) {
+            return false;
+        }
+        collapsed = !current;
+        if (this.props.readonly || node.readonly) {
+            this._drag?.cancel();
+            if (collapsed === !!node.collapsed) {
+                this._temporary.delete(id);
+            } else {
+                this._temporary.set(id, collapsed);
+            }
+            this._layout.value = this._compute();
+            if (collapsed && this._model.contains(id, this._selected.peek())) {
+                this._editor.value = null;
+                this._select(id);
+            }
+            this.props.onToggle?.({id, collapsed, temporary: true});
+            return true;
+        }
+        return this._commit({
+            change: {type: 'toggle', id, collapsed},
+            apply: () => {
+                node.collapsed = collapsed;
+            },
+        });
+    }
+
+    private _select(id: string | null) {
+        if (this._selected.peek() === id) {
+            return false;
+        }
+        this._selected.value = id;
+        if (id) {
+            const item = this._layout.peek().items.get(id);
+            if (item) {
+                this._view.value = reveal(item, this._view.peek(), this._size.peek());
+            }
+        }
+        this.props.onSelect?.(id);
+        return true;
+    }
+
+    selectNode(id: string | null) {
+        if (id !== null && !this._layout.peek().items.has(id)) {
+            return false;
+        }
+        this._host.current?.focus({preventScroll: true});
+        return this._select(id);
+    }
+
+    editNode(id: string, initialText?: string) {
+        const item = this._layout.peek().items.get(id);
+        if (!item || this.props.readonly || item.node.readonly || this._editor.peek()?.id === id) {
+            return false;
+        }
+        this.selectNode(id);
+        this._focusEditor = true;
+        this._editor.value = {id, initialText};
+        return true;
+    }
+
+    private _finish = (commit: boolean, returnFocus: boolean) => {
+        const editor = this._editor.peek();
+        if (!editor) {
+            return;
+        }
+        const host = this._host.current;
+        const input = host?.querySelector<HTMLInputElement>('.mindmap-editor');
+        this._editor.value = null;
+        if (commit && input) {
+            this.updateNode(editor.id, {text: input.value});
+        }
+        if (returnFocus) {
+            host?.focus({preventScroll: true});
+        }
+    };
+
+    setZoom(value: number) {
+        const view = this._view.peek();
+        const zoom = clampZoom(value, this.props.zoomMin, this.props.zoomMax);
+        if (!Number.isFinite(value) || zoom === view.zoom) {
+            return false;
+        }
+        this._drag?.cancel();
+        this._view.value = {...view, zoom};
+        return true;
+    }
+
+    zoomIn() {
+        const {zoom} = this._view.peek();
+        return this.setZoom(Math.round((zoom + (zoom <= 1 ? 0.2 : 0.5)) * 100) / 100);
+    }
+
+    zoomOut() {
+        const {zoom} = this._view.peek();
+        return this.setZoom(Math.round((zoom - (zoom <= 1 ? 0.2 : 0.5)) * 100) / 100);
+    }
+
+    center() {
+        const {x, y, zoom} = this._view.peek();
+        if (!x && !y) {
+            return false;
+        }
+        this._drag?.cancel();
+        this._view.value = {x: 0, y: 0, zoom};
+        return true;
+    }
+
+    private _action = (action: MindmapAction) => {
+        if (action === 'centerCanvas' || action === 'zoomIn' || action === 'zoomOut' || action === 'zoomReset') {
+            if (action === 'centerCanvas') {
+                this.center();
+            } else if (action === 'zoomReset') {
+                this.setZoom(1);
+            } else {
+                this[action]();
+            }
+            return true;
+        }
+        const selected = this._selected.peek();
+        const {root, parents} = this._model;
+        const {items} = this._layout.peek();
+        const item = items.get(selected ?? root.id);
+        if (!item) {
+            return false;
+        }
+        const {id} = item.node;
+        const parent = parents.get(id);
+        if (action === 'addChild' || action === 'addBrother') {
+            const owner = action === 'addBrother' && parent ? parent : item.node;
+            if (!selected || this.props.readonly || owner.readonly) {
+                return false;
+            }
+            const sibling = owner === parent;
+            const newId = this.addNode(owner.id, {
+                text: this._translate(owner === root ? 'branch' : 'node'),
+                side: sibling && owner === root ? item.side : undefined,
+            }, sibling ? owner.children!.indexOf(item.node) + 1 : undefined);
+            if (newId) {
+                this.editNode(newId);
+            }
+            return !!newId;
+        }
+        if (action === 'deleteNode' || action === 'toggleNode') {
+            if (selected) {
+                if (action === 'deleteNode') {
+                    this.removeNode(id);
+                } else {
+                    this.toggleNode(id);
+                }
+            }
+            return !!selected;
+        }
+
+        let target: string | undefined;
+        if (action === 'selectPrev' || action === 'selectNext') {
+            const siblings = parent?.children?.filter(node => items.get(node.id)?.side === item.side);
+            if (siblings) {
+                target = siblings[siblings.indexOf(item.node) + (action === 'selectNext' ? 1 : -1)]?.id;
+            } else {
+                target = item.children[0]?.node.id;
+            }
+        } else {
+            const side = action === 'selectLeft' ? 'left' : 'right';
+            if (parent && item.side !== side) {
+                target = parent.id;
+            } else {
+                target = (item.children.find(child => child.side === side) ?? item.children[0])?.node.id;
+            }
+        }
+        this.selectNode(target ?? id);
+        return true;
+    };
+
+    private _click = (event: MouseEvent) => {
+        if (this._drag?.suppressClick && event.detail) {
+            return;
+        }
+        const element = event.target as Element;
+        const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
+        if (id && element.closest('.mindmap-toggle')) {
+            this.toggleNode(id);
+            this._host.current?.focus({preventScroll: true});
+            return;
+        }
+        if (element.closest(interactive)) {
+            return;
+        }
+        if (!id) {
+            this.selectNode(null);
+            return;
+        }
+        if (id === this._selected.peek()) {
+            this.editNode(id);
+        } else {
+            this.selectNode(id);
+        }
+        this.props.onNodeClick?.(id, event);
+    };
+
+    private _bindKeys() {
+        this._unbindKeys?.();
+        this._unbindKeys = bindKeyboard(this._host.current!, this.props.hotkeys, this._action, (char) => {
+            const id = this._selected.peek();
+            return !!id && this.editNode(id, char);
+        }, () => this.selectNode(null));
+    }
+
+    private _measure = (elements: Iterable<Element>) => {
+        const host = this._host.current;
+        let changed = false;
+        for (const element of elements) {
+            const el = element as HTMLElement;
+            if (host && el === host) {
+                this._size.value = {width: host.clientWidth, height: host.clientHeight};
+                continue;
+            }
+            const id = el.dataset.id;
+            if (!id || !this._observed.has(el)) {
+                continue;
+            }
+            const {offsetWidth: width, offsetHeight: height} = el;
+            const old = this._sizes.get(id);
+            if (width && height && (old?.width !== width || old.height !== height)) {
+                this._sizes.set(id, {width, height});
+                changed = true;
+            }
+        }
+        if (changed) {
+            this._drag?.cancel();
+            const layout = this._compute();
+            this._layout.value = layout;
+            const editor = this._editor.peek();
+            const item = editor && layout.items.get(editor.id);
+            if (item) {
+                this._view.value = reveal(item, this._view.peek(), this._size.peek());
+            }
+        }
+    };
+
+    private _syncNodes() {
+        const layout = this._layout.peek();
+        if (this._lastLayout === layout) {
+            return;
+        }
+        this._lastLayout = layout;
+        const nodes = new Set(this._host.current!.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node'));
+        for (const el of this._observed) {
+            if (!nodes.has(el)) {
+                this._observer?.unobserve(el);
+                this._sizes.delete(el.dataset.id!);
+            }
+        }
+        const added: HTMLElement[] = [];
+        for (const el of nodes) {
+            if (!this._observed.has(el)) {
+                this._observer?.observe(el);
+            }
+            if (!this._sizes.has(el.dataset.id!)) {
+                added.push(el);
+            }
+        }
+        this._observed = nodes;
+        this._measure(added);
+    }
+
+    componentDidMount() {
+        const host = this._host.current!;
+        this._observer = dom.listenResize(host, entries => this._measure(entries.map(entry => entry.target)));
+        this._measure([host]);
+        this._syncNodes();
+        this._bindKeys();
+        this._drag = new MindmapDrag(host, {
+            view: this._view,
+            layout: () => this._layout.peek(),
+            model: () => this._model,
+            enabled: () => !this.props.readonly && this.props.draggable !== false,
+            move: (id, position) => this.moveNode(id, position),
+        });
+        super.componentDidMount();
+    }
+
+    componentDidUpdate(previous: MindmapOptions) {
+        const props = this.props;
+        if (previous.hotkeys !== props.hotkeys) {
+            this._bindKeys();
+        }
+        if (previous.readonly !== props.readonly || previous.draggable !== props.draggable) {
+            this._drag?.cancel();
+            if (props.readonly) {
+                this._editor.value = null;
+            }
+        }
+        if (previous.readonly && !props.readonly) {
+            for (const id of this._temporary.keys()) {
+                if (!this._model.nodes.get(id)?.readonly) {
+                    this._temporary.delete(id);
+                }
+            }
+            this._layout.value = this._compute();
+            let selected = this._selected.peek();
+            while (selected && !this._layout.peek().items.has(selected)) {
+                selected = this._model.parents.get(selected)?.id ?? null;
+            }
+            this._select(selected);
+        } else if (previous.hSpace !== props.hSpace || previous.vSpace !== props.vSpace) {
+            this._drag?.cancel();
+            this._layout.value = this._compute();
+        }
+        if (previous.zoom !== props.zoom || previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax) {
+            this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
+        }
+        this._syncNodes();
+        if (this._focusEditor) {
+            this._focusEditor = false;
+            const input = this._host.current?.querySelector<HTMLInputElement>('.mindmap-editor');
+            if (input && this._editor.peek()) {
+                input.focus({preventScroll: true});
+                if (this._editor.peek()?.initialText === undefined) {
+                    dom.selectText(input);
+                } else {
+                    input.setSelectionRange(input.value.length, input.value.length);
+                }
+            }
+        }
+    }
+
+    componentWillUnmount() {
+        this._drag?.destroy();
+        this._observer?.disconnect();
+        this._observed.clear();
+        this._unbindKeys?.();
+        super.componentWillUnmount();
+    }
+
+    protected _getClassName(props: RenderableProps<MindmapOptions>) {
+        return ['mindmap', props.className];
+    }
+
+    protected _getChildren(props: RenderableProps<MindmapOptions>) {
+        const layout = this._layout.value;
+        const items = [...layout.items.values()];
+        const selected = this._selected.value;
+        const editor = this._editor.value;
+        if (props.nodeRender) {
+            this._renderNodes ??= this._model.snapshotNodes();
+        } else {
+            this._renderNodes = undefined;
+        }
+        const domId = (index: number) => `mindmap-${this.gid}-${index}`;
+        return (
+            <>
+                <div
+                    className="mindmap-viewport"
+                    ref={this._host}
+                    role="tree"
+                    tabIndex={0}
+                    onClick={this._click}
+                    aria-label={this._translate(props.readonly ? 'readonlyMap' : 'map')}
+                    aria-activedescendant={selected ? domId(items.findIndex(item => item.node.id === selected)) : undefined}
+                >
+                    <Stage view={this._view}>
+                        <svg className="mindmap-lines" aria-hidden="true">
+                            {items.map(({node, path, depth, color}) => path && (
+                                <path key={node.id} className="mindmap-edge" data-id={node.id} data-depth={depth} d={path} stroke={color} />
+                            ))}
+                        </svg>
+                        {items.map((item, index) => (
+                            <MindmapItem
+                                key={item.node.id}
+                                item={item}
+                                renderNode={this._renderNodes?.get(item.node.id)}
+                                domId={domId(index)}
+                                selected={selected === item.node.id}
+                                editing={editor?.id === item.node.id}
+                                initialText={editor?.initialText}
+                                onFinish={this._finish}
+                                options={props}
+                                translate={this._translate}
+                            />
+                        ))}
+                        <div className="mindmap-drop" hidden />
+                    </Stage>
+                </div>
+                {props.toolbar !== false && (
+                    <Toolbar
+                        view={this._view}
+                        min={props.zoomMin ?? 0.2}
+                        max={props.zoomMax ?? 4}
+                        translate={this._translate}
+                        onZoom={value => this.setZoom(value)}
+                        onZoomIn={() => this.zoomIn()}
+                        onZoomOut={() => this.zoomOut()}
+                        onCenter={() => this.center()}
+                    />
+                )}
+                {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}
+            </>
+        );
+    }
+}

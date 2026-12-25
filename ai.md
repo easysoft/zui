@@ -15,7 +15,7 @@
 
 ## 文档覆盖
 
-已发现 65 个内置库，65 个具有结构有效的使用参考，0 个缺少参考。仅收录内置库，不包含本机 exts。
+已发现 66 个内置库，66 个具有结构有效的使用参考，0 个缺少参考。仅收录内置库，不包含本机 exts。
 
 状态按清单分别标记：`wip` 表示默认全量构建排除；`separately` 表示独立使用、默认全量构建排除；`notReady` 表示使用 `--exclude-not-ready` 时排除。未标记不等于已完成所有运行验收。
 
@@ -1126,6 +1126,22 @@
 - [DTableLayout / DTableColsLayout 及布局类型](lib/dtable/ai.md#types-layout)（types）：计算后的表格几何结构。
 - [DTableState / DTablePointerInfo / DTableEventListener](lib/dtable/ai.md#types-state-events)（types）：滚动状态与事件参数。
 - [DTablePlugin / DTablePluginTypes / DTableWithPlugin 及泛型辅助类型](lib/dtable/ai.md#types-plugins)（types）：插件选项、方法、生命周期和依赖的类型组合。
+
+### mindmap
+
+包：`@zui/mindmap`；状态：无额外构建标记。
+
+[使用参考](lib/mindmap/ai.md) — 以双侧树形布局展示和编辑脑图，支持旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。
+
+关键词：脑图、思维导图、分支、Mindmap、mind map、ZUI 1。
+
+- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法导出或载入数据。 关键词：Mindmap.get、getData、setData、moveNode、toggleNode。
+- [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。
+- [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
+- [MindmapOptions / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、交互、布局、展示和回调选项。
+- [MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch](lib/mindmap/ai.md#types-node)（types）：旧树兼容输入、可保存的新树和可编辑字段。
+- [MindmapChange / MindmapPosition](lib/mindmap/ai.md#types-change)（types）：可拦截的新增、更新、移除、移动和折叠变更。
+- [迁移旧版树并保存](lib/mindmap/ai.md#recipes-migrate)（recipes）：在标准 npm 构建中导入 ZUI 1 的树，读取规范化快照，再切换只读浏览。
 
 ### tabs
 

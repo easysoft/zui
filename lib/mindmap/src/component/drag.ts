@@ -1,0 +1,182 @@
+import {Moveable} from '@zui/dnd';
+import {dropIndex} from '../layout';
+import {toWorld} from '../viewport';
+import {ReorderPreview} from './reorder';
+
+import type {Signal} from '@zui/core';
+import type {Layout, Point} from '../layout';
+import type {MindmapModel} from '../model';
+import type {MindmapPosition} from '../types';
+import type {Viewport} from '../viewport';
+
+export const interactive = 'a, button, input, select, textarea, [contenteditable], [role="button"], [data-mindmap-control]';
+
+/** Only the current drag owns Escape. The normal selection stays intact. */
+export function listenForDragCancel(cancel: () => void) {
+    const escape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
+        }
+    };
+    window.addEventListener('blur', cancel);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+        window.removeEventListener('blur', cancel);
+        document.removeEventListener('keydown', escape, true);
+    };
+}
+
+interface DragOptions {
+    view: Signal<Viewport>;
+    layout: () => Layout;
+    model: () => MindmapModel;
+    enabled: () => boolean;
+    move: (id: string, position: MindmapPosition) => boolean;
+}
+
+interface Drag extends Point {
+    id?: string;
+    origin: Viewport;
+    moved: boolean;
+    unbind: () => void;
+    preview?: ReorderPreview;
+    target?: Element;
+    position?: MindmapPosition;
+}
+
+/** One mouse binding per viewport. The model is touched only on a valid release. */
+export class MindmapDrag {
+    private _binding: Moveable;
+    private _drag?: Drag;
+    private _settling?: ReorderPreview;
+    suppressClick = false;
+
+    constructor(private _host: HTMLElement, private _options: DragOptions) {
+        this._binding = this._bind();
+    }
+
+    private _bind() {
+        return new Moveable(this._host, {
+            selector: 'self', move: false, movingClass: '', hasMovingClass: '',
+            onMoveStart: this._start, onMove: this._move, onMoveEnd: this._end,
+        });
+    }
+
+    private _start = (event: MouseEvent) => {
+        this.suppressClick = false;
+        const element = event.target as Element;
+        if (event.button !== 0 || element.closest(interactive)) {
+            return false;
+        }
+        const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
+        const model = this._options.model();
+        if (id && (!this._options.enabled() || !model.parents.has(id) || model.nodes.get(id)?.readonly || model.parents.get(id)?.readonly)) {
+            return false;
+        }
+        this._host.focus({preventScroll: true});
+        if (this._drag || this._settling) {
+            this._clear();
+        }
+        this._drag = {id, origin: this._options.view.peek(), x: event.clientX, y: event.clientY, moved: false, unbind: listenForDragCancel(this.cancel)};
+    };
+
+    private _move = (event: MouseEvent) => {
+        const drag = this._drag;
+        if (!drag) {
+            return;
+        }
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 4) {
+            return;
+        }
+        drag.moved = true;
+        this.suppressClick = true;
+        const {id, origin} = drag;
+        if (!id) {
+            this._host.classList.add('is-panning');
+            this._options.view.value = {...origin, x: origin.x + dx, y: origin.y + dy};
+            return;
+        }
+        const model = this._options.model();
+        const {items, gap} = this._options.layout();
+        const parent = model.parents.get(id);
+        const source = items.get(id);
+        const parentItem = parent && items.get(parent.id);
+        if (!parentItem || !source) {
+            return;
+        }
+        const frame = this._host.getBoundingClientRect();
+        const preview = drag.preview ??= new ReorderPreview(this._host, parentItem, source, gap);
+        if (!preview.move(dx / origin.zoom, dy / origin.zoom)) {
+            return;
+        }
+        drag.target?.classList.remove('is-target');
+        drag.target = undefined;
+        drag.position = undefined;
+        if (event.clientX < frame.left || event.clientX > frame.right || event.clientY < frame.top || event.clientY > frame.bottom) {
+            preview.hide();
+            return;
+        }
+        const point = toWorld({x: event.clientX, y: event.clientY}, origin, frame);
+        for (const item of items.values()) {
+            if (item !== source && Math.abs(point.x - item.x) <= item.width / 2 && Math.abs(point.y - item.y - preview.offset(item.node.id)) <= item.height / 2) {
+                const target = item.node;
+                preview.hide(target.id);
+                if (target !== parent && !target.readonly && !model.contains(id, target.id)) {
+                    drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
+                    drag.target?.classList.add('is-target');
+                    drag.position = {parentId: target.id};
+                }
+                return;
+            }
+        }
+
+        const side = parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!;
+        const index = dropIndex(items, parent.children!, id, side, point.y, preview.positions);
+        drag.position = {parentId: parent.id, index, side: parent === model.root ? side : undefined};
+        preview.show(index, side);
+    };
+
+    private _end = () => {
+        const drag = this._drag;
+        this._clear();
+        if (!drag?.id || !drag.position || !this._options.enabled()) {
+            return;
+        }
+        const moved = this._options.move(drag.id, drag.position);
+        if (moved && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
+            this._settling = drag.preview;
+            this._settling.settle(this._options.layout(), () => {
+                this._settling = undefined;
+            });
+        }
+    };
+
+    private _clear() {
+        this._settling?.clear();
+        this._settling = undefined;
+        const drag = this._drag;
+        drag?.unbind();
+        this._host.classList.remove('is-panning');
+        drag?.target?.classList.remove('is-target');
+        drag?.preview?.clear();
+        this._drag = undefined;
+    }
+
+    cancel = () => {
+        if (this._drag) {
+            this.destroy();
+            this._binding = this._bind();
+        } else if (this._settling) {
+            this._clear();
+        }
+    };
+
+    destroy() {
+        this._clear();
+        this._binding.destroy();
+    }
+}

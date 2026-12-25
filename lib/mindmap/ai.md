@@ -1,0 +1,261 @@
+# 脑图
+
+## meta
+
+```json
+{
+  "schemaVersion": 1,
+  "library": "mindmap",
+  "summary": "以双侧树形布局展示和编辑脑图，支持旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
+  "keywords": ["脑图", "思维导图", "分支", "Mindmap", "mind map", "ZUI 1"]
+}
+```
+
+## overview
+
+适合围绕一个中心主题拆分任务、梳理需求和演示层级。HTML 节点和 SVG 曲线共享布局，支持鼠标平移、缩放和自定义内容。纵向树形导航可以使用 [Tree](../tree/ai.md)。脑图只接受一棵有序树，每个非根节点有一个父级。
+
+## setup
+
+- workspace 中，`@zui/mindmap` 导出原生类 `Mindmap` 和公开类型，注册原生与 Preact 组件。`@zui/mindmap/react` 导出 Preact 类组件和相同类型。两个入口都带样式，另有仅加载样式的 `@zui/mindmap/css`。推荐加载 `@zui/base` 提供主题，桌面拖动依赖 `@zui/dnd`。
+- browser 中，先加载含 mindmap 的 ZUI CSS 和 JS，再用 `new zui.Mindmap(host, options)`。声明式创建可用 `zui-create="Mindmap"`。给宿主明确的高度。
+- npm 中，包含本库的标准构建从 `zui` 导出原生类和类型，从 `zui/css` 加载样式。按目标版本核对导出。工作区的 `/react` 子路径供 Preact 使用。
+
+## vanilla
+
+### vanilla-mindmap
+
+```json
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法导出或载入数据。","keywords":["Mindmap.get","getData","setData","moveNode","toggleNode"]}
+```
+
+`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
+
+`data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
+
+| 方法 | 参数与结果 |
+| --- | --- |
+| `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
+| `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
+| `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
+| `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
+| `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
+| `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
+| `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
+| `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
+| `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
+| `center()` | 重置平移量，保留当前缩放倍率 |
+
+browser 示例需要包含本库的 ZUI JS 与 CSS。用 `onChange` 接收提交后的差异，按需取完整快照。页面卸载时销毁实例。
+
+```html
+<div id="releaseMap" style="height: 400px"></div>
+<script>
+const map = new zui.Mindmap('#releaseMap', {
+    data: {id: 'release', text: '发布计划', children: [
+        {id: 'design', text: '设计', side: 'left'},
+        {id: 'test', text: '测试', side: 'right'},
+    ]},
+    minimap: true,
+    showToggleButton: true,
+    beforeChange(change) {
+        return change.type !== 'remove' || change.id !== 'design';
+    },
+    onChange(change) {
+        console.log(change.type, change.id, map.getData());
+    },
+    $onInited() {
+        map.addNode('test', {text: '回归测试'});
+    },
+});
+// 页面卸载时执行 map.destroy()。
+</script>
+```
+
+## preact
+
+### preact-mindmap
+
+```json
+{"name":"Mindmap","summary":"通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。"}
+```
+
+Props 与 [MindmapOptions](#types-options) 一致。继承 [HElement](../core/ai.md#preact-helement)，内部生成子树，内容来自 `data`、`nodeRender`，无需 JSX children。非受控，重新传入 `data` 不会覆盖当前编辑。挂载后的类组件 ref 直接提供[数据、选择、编辑与视口方法](#vanilla-mindmap)，`getData()` 返回 `MindmapNode`。按 Preact 的生命周期更新和卸载。
+
+workspace TSX 示例使用 Preact。自定义展示时仍由内置输入框编辑 `text`。
+
+```tsx
+import '@zui/base';
+import {createRef, render} from 'preact';
+import {Mindmap} from '@zui/mindmap/react';
+
+const host = document.createElement('div');
+document.body.append(host);
+const ref = createRef<Mindmap>();
+render(
+    <Mindmap
+        ref={ref}
+        style={{height: 360}}
+        data={{text: '任务', children: [{text: '联调', data: {owner: '李云'}}]}}
+        nodeRender={node => node.data?.owner
+            ? <span>{node.text} <small>{String(node.data.owner)}</small></span>
+            : undefined}
+    />,
+    host,
+);
+console.log(ref.current?.getData());
+// 页面卸载时执行 render(null, host) 和 host.remove()。
+```
+
+## web-components
+
+无。
+
+## css
+
+### css-mindmap
+
+```json
+{"name":".mindmap","summary":"脑图视口、分支节点、连线、工具栏和缩略图的组件样式。","role":"js-component"}
+```
+
+`.mindmap` 占满宿主，子元素由 Mindmap 创建并管理。`.mindmap-viewport` 内的 `.mindmap-stage` 同步变换 `.mindmap-node` 和 `.mindmap-lines` 内的 `.mindmap-edge`。通过节点 `className` 追加类。默认 `.mindmap-content` 内有 `.mindmap-title` 及可选的 `.mindmap-caption`，编辑期间改用 `.mindmap-editor`。`.mindmap-toggle`、`.mindmap-toolbar`、`.mindmap-minimap` 由选项开启。选择、拖动、候选目标、折叠、视口框和放置标记由实例维护。
+
+## css-variables
+
+| 变量 | 默认表达式 | 含义及取值 | 声明位置 | 推荐覆盖节点 |
+| --- | --- | --- | --- | --- |
+| `--mindmap-bg` | `var(--color-canvas, #fff)` | 画布和普通节点背景色 | `.mindmap` | `.mindmap` |
+| `--mindmap-fg` | `var(--color-fore, #202938)` | 正文色 | `.mindmap` | `.mindmap` |
+| `--mindmap-border` | `var(--color-border, #dce1e9)` | 工具栏及缩略图边框色 | `.mindmap` | `.mindmap` |
+| `--mindmap-accent` | `var(--color-primary-600, #2764d8)` | 中心节点默认背景和选中强调色 | `.mindmap` | `.mindmap` |
+| `--mindmap-radius` | `6px` | 节点圆角长度 | `.mindmap` | `.mindmap` |
+| `--mindmap-node-padding` | `5px 9px` | 普通子节点内边距 | `.mindmap` | `.mindmap` |
+| `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
+| `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
+
+## javascript
+
+无。
+
+## types
+
+### types-options
+
+```json
+{"name":"MindmapOptions / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局、展示和回调选项。"}
+```
+
+继承 [HElementProps](../core/ai.md#types-helement-props)，重新定义 `data`、`onChange`、`onSelect` 和 `onToggle`。支持 `lang` 和 `i18n`，内置 `zh_cn`、`zh_tw`、`en`。下表均为可选项。
+
+| 字段 | 类型 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
+| `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
+| `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
+| `toolbar` | `boolean` | `true` | 缩放、复位和居中工具栏 |
+| `minimap` | `boolean` | `false` | 可拖动的缩略图 |
+| `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
+| `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
+| `hSpace`、`vSpace` | `number` | `60`、`12` | 父子水平间距及相邻子树垂直间距，单位 px |
+| `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
+| `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |
+| `beforeChange` | `(change: MindmapChange) => boolean \| void` | 无 | 同步返回 `false` 拒绝整次写入 |
+| `onChange` | `(change: MindmapChange) => void` | 无 | 成功写入后通知一次 |
+| `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
+| `onSelect` | `(id: string \| null) => void` | 无 | 选择改变，清空传 `null` |
+| `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
+
+`MindmapNodeRenderContext` 含 `depth: number`（根为 0）、`side?: MindmapSide`、`selected: boolean`、`collapsed: boolean`。自定义展示只读，标题仍编辑 `text`。按钮、链接、输入控件、可编辑内容和 `[data-mindmap-control]` 独立接收输入。
+
+`MindmapAction` 可配置动作及默认键如下。快捷键语法参照 [core 热键](../core/ai.md#javascript-hotkeys)。
+
+| 动作 | 默认键 |
+| --- | --- |
+| `selectPrev`、`selectNext`、`selectLeft`、`selectRight` | 方向键 ↑、↓、←、→ |
+| `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `toggleNode` | + 或 - |
+| `centerCanvas` | Space 或 Control+1 |
+| `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
+
+### types-node
+
+```json
+{"name":"MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch","summary":"旧树兼容输入、可保存的新树和可编辑字段。"}
+```
+
+- 输入要求 `text: string`。`id?: string | number` 缺失时自动补，数字转字符串后校验全树唯一。`children?: readonly MindmapNodeInput[]` 按数组排序。`side?: MindmapSide` 仅一级分支生效，`MindmapSide` 为 `'left' | 'right'`，省略时优先数量较少的一侧，相等时从右侧开始。
+- 可选 `caption: string`、`className: string`、`readonly: boolean`、`collapsed: boolean`、`color: string`、`data: Record<string, unknown>` 和可序列化业务字段。只读与折叠默认关闭。显式颜色优先，子级默认继承分支颜色。一级分支的默认颜色在排序时保持不变，重新载入时按输入顺序分配。需要持久保留颜色时设置 `color`。
+- 兼容旧 `subSide`、`collapesed`、`index` 和 `{h, s, l, a?}`、`{r, g, b, a?}` 数字颜色对象。旧树同级索引完整有效时稳定排序。两种拼写共存时优先 `collapesed`。忽略 `type`、`parent`、`count`、`ui`、`changed`、`deletions` 等旧运行字段。
+- 导出 `MindmapNode` 要求字符串 `id` 和 `text`，可选 `children: MindmapNode[]`，方向统一用 `side`，折叠统一用 `collapsed`，颜色仅存 CSS 字符串。旧树中与父级相同的后代颜色视为继承。
+- `MindmapNodePatch` 支持 `text`、`caption`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
+
+### types-change
+
+```json
+{"name":"MindmapChange / MindmapPosition","summary":"可拦截的新增、更新、移除、移动和折叠变更。"}
+```
+
+`MindmapPosition` 包含 `parentId: string`、`index?: number`（移除源节点后的目标列表零基索引，默认末尾）、`side?: MindmapSide`（仅根下）。每种 `MindmapChange` 均有 `id: string` 和 `type` 判别字段。
+
+| type | 其余字段 |
+| --- | --- |
+| `add`、`remove` | `parentId: string`、`index: number`、`node: MindmapNode` |
+| `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
+| `move` | `from: MindmapPosition`、`to: MindmapPosition` |
+| `toggle` | `collapsed: boolean` |
+
+新增和移入折叠分支会同时展开目标，只提交一条结构变更。标题改名为独立的 `update`。可持久化的折叠依次调用 `beforeChange`、`onToggle`、`onChange`。只读展开的 `temporary` 为 `true`，导出不受影响。被拒绝或未改变时没有提交通知。
+
+## recipes
+
+### recipes-migrate
+
+```json
+{"name":"迁移旧版树并保存","summary":"在标准 npm 构建中导入 ZUI 1 的树，读取规范化快照，再切换只读浏览。"}
+```
+
+npm 示例使用已导出 `Mindmap` 的 `zui` 和 `zui/css`，由支持 CSS 导入的打包器处理。
+
+```ts
+import 'zui/css';
+import {Mindmap, type MindmapNode} from 'zui';
+
+const host = document.createElement('div');
+host.style.height = '400px';
+document.body.append(host);
+const map = new Mindmap(host, {
+    data: {text: '计划', children: [{
+        id: 7, text: '后续迭代', subSide: 'right', collapesed: true,
+        children: [{text: '日历视图'}],
+    }]},
+    showToggleButton: true,
+    $onInited() {
+        const saved: MindmapNode = map.getData()!;
+        console.log(JSON.stringify(saved));
+        map.render({readonly: true});
+        map.toggleNode('7', false);
+        map.setData(saved);
+    },
+});
+// 页面离开时执行 map.destroy() 和 host.remove()。
+```
+
+## constraints
+
+- 传入 JSON 兼容的单根树。旧 `exportJSON()` 字符串需先解析，`exportArray()` 丢失方向，需自行重建树。重复 ID、环、共享节点和非法结构会抛出含路径的异常，载入失败保留原图。
+- 仅渲染展开路径，未做视口虚拟化。宿主高度要可测量，业务内容高度变化由 ResizeObserver 处理。全量导出会拷贝整棵树，避免在每帧调用。
+- 单击选择，再次单击编辑标题。Enter 或失焦提交，Esc 取消编辑或拖动。新增后取消标题编辑会保留新增节点。清除选择后用 Tab 离开画布。快捷键限于焦点所在的脑图，输入法合成期间保留原生行为。
+- 拖到同级空白处可预览排序，一级分支可以跨中心换边。其他分支随连线一起让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。拖动到合法节点上追加子项。
+- 平移、缩放和选择均不触发 `onChange`。移除宿主前销毁实例或卸载 Preact 子树。
+
+## references
+
+- [官网用法与迁移示例](docs/index.md)
+- [元数据和公开入口](package.json)
+- [原生类](src/vanilla/index.ts)
+- [Preact 组件](src/component/mindmap.tsx)
+- [公开类型](src/types.ts)
+- [导入和命令](src/model.ts)
+- [键盘动作](src/component/keyboard.ts)
+- [样式](src/style/mindmap.css)

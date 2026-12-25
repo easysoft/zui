@@ -1,0 +1,400 @@
+import {act, fireEvent, render} from '@testing-library/preact';
+import {createRef} from 'preact';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {getReactComponent} from '@zui/core';
+import {Mindmap, type MindmapOptions} from '@zui/mindmap';
+import {Mindmap as MindmapView} from '@zui/mindmap/react';
+import {project} from '../../lib/mindmap/example-data';
+import {flushAnimationFrame} from '../setup/dom';
+
+const disconnect = vi.fn();
+beforeEach(() => {
+    disconnect.mockClear();
+    vi.stubGlobal('ResizeObserver', class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = disconnect;
+    });
+});
+
+async function mount(options: MindmapOptions = {}) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const map = new Mindmap(host, {data: project, showToggleButton: true, ...options});
+    await act(async () => {
+        await flushAnimationFrame();
+        await vi.advanceTimersByTimeAsync(2);
+    });
+    const tree = host.querySelector<HTMLElement>('[role=tree]')!;
+    const item = (id: string) => host.querySelector<HTMLElement>(`.mindmap-node[data-id="${id}"]`)!;
+    const input = () => host.querySelector<HTMLInputElement>('.mindmap-editor')!;
+    return {host, map, tree, item, input};
+}
+
+describe('Mindmap lifecycle and data', () => {
+    it('registers both entries, validates before registration, and can destroy before the first frame', async () => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const invalid = {id: 1, text: 'a', children: [{id: '1', text: 'duplicate'}]};
+        expect(() => new Mindmap(host, {data: invalid})).toThrow('data.children[0]');
+        expect(Mindmap.get(host)).toBeFalsy();
+        expect(getReactComponent('mindmap')).toBe(MindmapView);
+        const map = new Mindmap(host);
+        expect(map.getData()).toBeNull();
+        expect(map.setData(project)).toBe(false);
+        map.destroy();
+        await flushAnimationFrame();
+        expect(host).toBeEmptyDOMElement();
+        const next = new Mindmap(host, {lang: 'zh-CN'});
+        await flushAnimationFrame();
+        expect(next.getData()?.text).toBe('中心主题');
+        expect(Mindmap.get(host)).toBe(next);
+        next.destroy();
+        expect(next.getData()).toBeNull();
+        expect(next.addNode('none', {text: 'text'})).toBe(false);
+        expect(host).toBeEmptyDOMElement();
+        expect(Mindmap.get(host)).toBeFalsy();
+    });
+
+    it('owns independent snapshots and does not lose edits when options are replaced', async () => {
+        const data = structuredClone(project);
+        const {map, host} = await mount({data, minimap: true});
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+        expect(host.querySelectorAll('.mindmap-edge')).toHaveLength(20);
+        data.text = 'outside';
+        const snapshot = map.getData()!;
+        expect(snapshot.text).toBe('新项目开发');
+        snapshot.children![4].text = 'outside';
+        act(() => {
+            expect(map.updateNode('backlog', {text: '改名'})).toBe(true);
+            map.render({toolbar: false, data: {text: 'ignored'}}, true);
+        });
+        expect(host.querySelector('.mindmap-toolbar')).toBeNull();
+        expect(map.getData()?.children![4].text).toBe('改名');
+        expect(() => map.setData({text: 'root', id: 'a', children: [{id: 'a', text: 'child'}]})).toThrow('duplicate');
+        expect(map.getData()!.text).toBe('新项目开发');
+        act(() => {
+            expect(map.setZoom(8)).toBe(true);
+            expect(map.toggleNode('backlog')).toBe(true);
+        });
+        expect(host.querySelector('.mindmap-stage')).toHaveStyle({transform: 'translate(0px, 0px) scale(4)'});
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(23);
+        act(() => {
+            map.setData(snapshot);
+        });
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+        expect(host.querySelector('.mindmap-stage')).toHaveStyle({transform: 'translate(0px, 0px) scale(1)'});
+    });
+
+    it('cleans up document listeners, observers and pending frames when destroyed mid-drag', async () => {
+        const add = vi.spyOn(document, 'addEventListener');
+        const remove = vi.spyOn(document, 'removeEventListener');
+        const frame = vi.spyOn(window, 'requestAnimationFrame');
+        const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+        const timers = vi.getTimerCount();
+        for (let i = 0; i < 3; i++) {
+            const {map, host, item} = await mount();
+            fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 4, clientY: 5});
+            // Focusing the viewport schedules a jsdom selectionchange task.
+            await vi.advanceTimersByTimeAsync(2);
+            expect(vi.getTimerCount()).toBe(timers);
+            fireEvent.mouseMove(document, {buttons: 1, clientX: 35, clientY: 50});
+            expect(vi.getTimerCount()).toBeGreaterThan(timers);
+            const pending = frame.mock.results.at(-1)!.value;
+            map.destroy();
+            expect(cancel).toHaveBeenCalledWith(pending);
+            expect(vi.getTimerCount()).toBe(timers);
+            expect(Mindmap.get(host)).toBeFalsy();
+            expect(host).toBeEmptyDOMElement();
+            // Let core's batched detached-component check finish after DOM removals.
+            await vi.advanceTimersByTimeAsync(110);
+            expect(vi.getTimerCount()).toBe(timers);
+        }
+        expect(disconnect).toHaveBeenCalledTimes(3);
+        const listeners = add.mock.calls.filter(([name]) => ['mousemove', 'mouseup', 'keydown'].includes(name));
+        expect(listeners.length).toBeGreaterThanOrEqual(9);
+        for (const [event, callback] of listeners) {
+            expect(remove.mock.calls.some(([type, listener]) => type === event && listener === callback)).toBe(true);
+        }
+    });
+
+    it('retargets a moving branch from its current frame and finishes a fast drop without jumping', async () => {
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({
+            onChange, data: {text: 'Root', children: ['a', 'b', 'c'].map(id => ({id, text: id, side: 'right'}))},
+        });
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const top = (id: string) => parseFloat(item(id).style.top) + (parseFloat(item(id).style.translate.split(' ')[1]) || 0);
+        const move = async (y: number, time: number) => {
+            fireEvent.mouseMove(document, {buttons: 1, clientX: 600, clientY: y});
+            await vi.advanceTimersByTimeAsync(time);
+        };
+        const first = top('a');
+        const middle = top('b');
+        const last = top('c');
+        fireEvent.mouseDown(item('a'), {buttons: 1, clientX: 540, clientY: 300 + first});
+        await move(365, 40);
+        const down = top('b');
+        expect(down).toBeGreaterThan(first);
+        expect(down).toBeLessThan(middle);
+        await move(225, 0);
+        expect(top('b')).toBeCloseTo(down);
+        await vi.advanceTimersByTimeAsync(40);
+        expect(top('b')).toBeGreaterThan(down);
+        await move(365, 20);
+        expect(onChange).not.toHaveBeenCalled();
+        const beforeRelease = top('b');
+        fireEvent.mouseUp(document, {clientX: 600, clientY: 365});
+        await flushAnimationFrame();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()!.children!.map(node => node.id)).toEqual(['b', 'c', 'a']);
+        expect(top('b')).toBeCloseTo(beforeRelease);
+        await vi.advanceTimersByTimeAsync(160);
+        expect([top('b'), top('c'), top('a')]).toEqual([first, middle, last]);
+        expect(tree.querySelectorAll('[style*="translate:"]')).toHaveLength(0);
+    });
+
+    it('cancels active sibling animations when the tree is replaced or destroyed', async () => {
+        const {map, tree, item} = await mount();
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+        const frames = vi.spyOn(window, 'requestAnimationFrame');
+        for (const replace of [true, false]) {
+            fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 540, clientY: 454});
+            fireEvent.mouseMove(document, {buttons: 1, clientX: 600, clientY: 80});
+            await vi.advanceTimersByTimeAsync(30);
+            expect(tree.querySelectorAll('.mindmap-node:not(.is-dragging)[style*="translate:"]').length).toBeGreaterThan(0);
+            const pending = frames.mock.results.at(-1)!.value;
+            if (replace) {
+                map.setData(project);
+            } else {
+                map.destroy();
+            }
+            expect(cancel).toHaveBeenCalledWith(pending);
+            await vi.advanceTimersByTimeAsync(200);
+            expect(tree.querySelectorAll('[style*="translate:"], .is-dragging')).toHaveLength(0);
+        }
+    });
+
+    it('keeps Preact initial data, isolates two maps, and releases observer resources', async () => {
+        const ref = createRef<MindmapView>();
+        const view = render(<MindmapView ref={ref} data={project} lang="zh-TW" />);
+        expect(view.getByRole('button', {name: '放大'})).toBeInTheDocument();
+        act(() => {
+            ref.current!.updateNode('backlog', {text: '保留'});
+        });
+        view.rerender(<MindmapView ref={ref} data={{text: 'ignore'}} lang="en" i18n={{en: {zoomIn: 'Larger'}}} />);
+        expect(view.getByText('保留')).toBeInTheDocument();
+        expect(view.getByRole('button', {name: 'Larger'})).toBeInTheDocument();
+        expect(view.getByRole('button', {name: 'Zoom out'})).toBeInTheDocument();
+        const second = await mount();
+        expect(second.item('backlog')).toHaveTextContent('后续迭代');
+        view.unmount();
+        expect(disconnect).toHaveBeenCalled();
+        expect(view.container).toBeEmptyDOMElement();
+        expect(second.map.getData()?.text).toBe('新项目开发');
+    });
+});
+
+describe('Mindmap command contract', () => {
+    it('detaches rendering and event data from the model and reports cleared fields', async () => {
+        const onChange = vi.fn();
+        const {map, item} = await mount({
+            data: {id: 'root', text: 'Project', children: [{id: 'a', text: 'Task', caption: 'old', data: {status: 'ready'}}]},
+            nodeRender(node) {
+                if (node.children) {
+                    node.children[0].data!.status = 'outside';
+                }
+                return undefined;
+            },
+            beforeChange(change) {
+                if (change.type === 'update') {
+                    change.patch.text = 'outside';
+                }
+            },
+            onChange,
+        });
+        act(() => {
+            map.updateNode('a', {text: 'Next', caption: undefined});
+        });
+        expect(onChange.mock.calls[0][0].patch).toStrictEqual({text: 'Next', caption: undefined});
+        expect(item('a')).toHaveTextContent('Next');
+        expect(map.getData()!.children![0]).toStrictEqual({id: 'a', text: 'Next', side: 'right', data: {status: 'ready'}});
+    });
+
+    it('persists editable toggles once and returns focus to a collapsed ancestor', async () => {
+        const sequence: string[] = [];
+        const {map, item, host} = await mount({
+            beforeChange: () => {sequence.push('before');},
+            onToggle: event => sequence.push(`toggle:${event.temporary}`),
+            onChange: event => sequence.push(`changed:${event.type}:${map.getData()?.children![4].collapsed}`),
+        });
+        fireEvent.click(item('backlog').querySelector('button')!);
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(23);
+        expect(sequence).toEqual(['before', 'toggle:false', 'changed:toggle:false']);
+        expect(map.toggleNode('backlog', false)).toBe(false);
+        const expanded = map.getData()!;
+        act(() => {
+            map.selectNode('calendar');
+            map.toggleNode('backlog', true);
+        });
+        expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
+        expect(item('calendar')).toBeNull();
+        act(() => {
+            map.setData(expanded);
+        });
+        expect(item('calendar')).not.toBeNull();
+        expect(sequence).toHaveLength(6);
+    });
+
+    it.each([true, false])('keeps readonly expansion temporary (global %s)', async (global) => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const data = structuredClone(project);
+        data.children![4].readonly = !global;
+        const {map, host, item} = await mount({data, readonly: global, onChange, onToggle});
+        fireEvent.click(item('backlog').querySelector('button')!);
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(23);
+        expect(onToggle).toHaveBeenCalledWith({id: 'backlog', collapsed: false, temporary: true});
+        expect(map.editNode('backlog')).toBe(false);
+        expect(map.addNode('backlog', {text: 'blocked'})).toBe(false);
+        expect(map.updateNode('backlog', {text: 'blocked'})).toBe(false);
+        expect(map.removeNode('backlog')).toBe(false);
+        expect(map.moveNode('backlog', {parentId: map.getData()!.children![0].id})).toBe(false);
+        const saved = map.getData()!;
+        expect(saved.children![4].collapsed).toBe(true);
+        act(() => {
+            map.setData(saved);
+        });
+        expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('vetoes an entire move, then expands and moves with one notification', async () => {
+        const beforeChange = vi.fn(() => false);
+        const onChange = vi.fn();
+        const {map, item} = await mount({beforeChange, onChange});
+        const original = map.getData()!;
+        const id = original.children![0].children![0].id;
+        expect(map.moveNode(id, {parentId: 'backlog'})).toBe(false);
+        expect(map.getData()).toEqual(original);
+        expect(onChange).not.toHaveBeenCalled();
+        beforeChange.mockReturnValue(true);
+        act(() => {
+            expect(map.moveNode(id, {parentId: 'backlog'})).toBe(true);
+        });
+        expect(item(id)).toHaveAttribute('data-side', 'right');
+        expect(map.getData()!.children![4]).toMatchObject({collapsed: false});
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'move', id, to: {parentId: 'backlog', index: 2}}));
+    });
+});
+
+describe('Mindmap keyboard and editing', () => {
+    it('keeps custom actions separate and only edits the title, respecting IME and blur', async () => {
+        const changed = vi.fn();
+        const action = vi.fn();
+        const {host, input, tree, map} = await mount({
+            data: {id: 'root', text: '项目', data: {label: '待办'}},
+            nodeRender: node => [node.text, {tag: 'button', onClick: action, children: String(node.data?.label)}],
+            onChange: changed,
+        });
+        const button = host.querySelector('.mindmap-content button')!;
+        fireEvent.click(button);
+        fireEvent.keyDown(button, {key: 'Enter'});
+        expect(action).toHaveBeenCalledOnce();
+        expect(host.querySelector('.is-selected')).toBeNull();
+        const content = host.querySelector('.mindmap-content')!;
+        fireEvent.click(content);
+        fireEvent.click(content);
+        expect(input()).toHaveFocus();
+        expect(input().value).toBe('项目');
+        expect(input().selectionEnd).toBe(2);
+        fireEvent.input(input(), {target: {value: '新标题'}});
+        fireEvent.keyDown(input(), {key: 'Enter', isComposing: true});
+        expect(changed).not.toHaveBeenCalled();
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(changed).toHaveBeenCalledExactlyOnceWith({type: 'update', id: 'root', previous: {text: '项目'}, patch: {text: '新标题'}});
+        expect(tree).toHaveFocus();
+        expect(map.getData()).toMatchObject({text: '新标题', data: {label: '待办'}});
+        expect(fireEvent.keyDown(tree, {key: 'a'})).toBe(false);
+        expect(input().value).toBe('a');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(changed).toHaveBeenCalledOnce();
+        fireEvent.click(host.querySelector('.mindmap-content')!);
+        fireEvent.input(input(), {target: {value: '修改'}});
+        fireEvent.blur(input());
+        expect(changed).toHaveBeenCalledTimes(2);
+        expect(map.getData()!.text).toBe('修改');
+    });
+
+    it('adds, renames and deletes using the focused tree, without trapping Tab', async () => {
+        const first = await mount();
+        const other = await mount();
+        const {map, tree, input, item} = first;
+        fireEvent.click(item('backlog').querySelector('.mindmap-title')!);
+        expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(false);
+        expect(input()).toHaveFocus();
+        expect(input().selectionStart).toBe(0);
+        expect(input().selectionEnd).toBe(input().value.length);
+        expect(item('backlog')).toHaveAttribute('aria-expanded', 'true');
+        expect(map.getData()!.children![4].children).toHaveLength(3);
+        expect(other.map.getData()!.children![4].children).toHaveLength(2);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.keyDown(tree, {key: 'Backspace'});
+        expect(map.getData()!.children![4].children).toHaveLength(2);
+        expect(item('batch-assign')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'ArrowLeft'});
+        expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: '-'});
+        expect(item('calendar')).toBeNull();
+        expect(fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true})).toBe(true);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(true);
+    });
+
+    it('keeps edited data across hotkey changes, cancels pending input on readonly and does not rebind twice', async () => {
+        const onChange = vi.fn();
+        const {map, input, tree, item} = await mount({onChange});
+        act(() => {
+            map.editNode('backlog');
+        });
+        fireEvent.input(input(), {target: {value: '未提交'}});
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(input()).toBeNull();
+        expect(map.getData()!.children![4].text).toBe('后续迭代');
+        expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(true);
+        fireEvent.click(item('backlog').querySelector('button')!);
+        expect(item('calendar')).not.toBeNull();
+        act(() => {
+            map.render({readonly: false, hotkeys: {addChild: 'F4'}});
+            map.render({hotkeys: {addChild: 'F4'}});
+        });
+        expect(item('calendar')).toBeNull();
+        expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(true);
+        fireEvent.keyDown(tree, {key: 'F4'});
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(input()).toHaveFocus();
+    });
+
+    it('does not emit a change for cancelled edits, invalid moves or unchanged titles', async () => {
+        const beforeChange = vi.fn(() => false);
+        const onChange = vi.fn();
+        const {map, input, item, tree} = await mount({beforeChange, onChange});
+        expect(map.updateNode('backlog', {text: '后续迭代'})).toBe(false);
+        expect(map.moveNode('backlog', {parentId: 'calendar'})).toBe(false);
+        expect(beforeChange).not.toHaveBeenCalled();
+        act(() => {
+            map.editNode('backlog');
+        });
+        fireEvent.input(input(), {target: {value: '驳回'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(item('backlog')).toHaveTextContent('后续迭代');
+        expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(true);
+        expect(input()).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+});

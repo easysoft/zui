@@ -1,0 +1,300 @@
+import type {MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide} from './types';
+
+const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
+
+export function snapshot<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value));
+}
+
+function fail(path: string, reason: string): never {
+    throw new TypeError(`Mindmap: ${reason} at ${path}`);
+}
+
+function colorValue(color: MindmapNodeInput['color'], path: string): string | undefined {
+    if (!color || typeof color === 'string') {
+        return color || undefined;
+    }
+    if (typeof color !== 'object' || (color.a !== undefined && !Number.isFinite(color.a))) {
+        fail(path, 'invalid color');
+    }
+    if ('h' in color && [color.h, color.s, color.l].every(Number.isFinite)) {
+        return `hsla(${color.h}, ${color.s * 100}%, ${color.l * 100}%, ${color.a ?? 1})`;
+    }
+    if ('r' in color && [color.r, color.g, color.b].every(Number.isFinite)) {
+        return `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a ?? 1})`;
+    }
+    fail(path, 'invalid color');
+}
+
+function nextSide(children: MindmapNode[]): MindmapSide {
+    const left = children.filter(child => child.side === 'left').length;
+    return left * 2 < children.length ? 'left' : 'right';
+}
+
+let serial = 0;
+
+/** Never traverse a ZUI 1 ui object. Its references may point back into the live DOM. */
+export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<string, MindmapNode>, level = 0): MindmapNode {
+    const seen = new Set<MindmapNodeInput>();
+    const ids = new Set<string>();
+    let legacy = false;
+    function validate(node: MindmapNodeInput, path: string) {
+        if (!node || typeof node !== 'object' || Array.isArray(node) || typeof node.text !== 'string') {
+            fail(path, 'expected a node with a text string');
+        }
+        if (seen.has(node)) {
+            fail(path, 'cycle or shared node');
+        }
+        seen.add(node);
+        if (node.id !== undefined) {
+            const id = String(node.id);
+            if (!id || (typeof node.id !== 'string' && !Number.isFinite(node.id)) || existing?.has(id) || ids.has(id)) {
+                fail(path, `invalid or duplicate id "${id}"`);
+            }
+            ids.add(id);
+        }
+        legacy ||= node.type === 'root' || node.type === 'sub' || 'subSide' in node || 'collapesed' in node;
+        if (node.children !== undefined) {
+            if (!Array.isArray(node.children)) {
+                fail(path, 'expected children array');
+            }
+            node.children.forEach((child, index) => validate(child, `${path}.children[${index}]`));
+        }
+    }
+    validate(input, 'data');
+
+    function convert(source: MindmapNodeInput, depth: number, path: string, parentColor?: string): MindmapNode {
+        let id = source.id?.toString();
+        if (!id) {
+            do {
+                id = `mm-${++serial}`;
+            } while (ids.has(id) || existing?.has(id));
+        }
+        const node: MindmapNode = {id, text: source.text};
+        for (const [key, value] of Object.entries(source)) {
+            if (reserved.has(key) || key === 'color' || key === 'text' || value === undefined || typeof value === 'function') {
+                continue;
+            }
+            try {
+                node[key] = typeof value === 'string' || typeof value === 'boolean' ? value : snapshot(value);
+            } catch {
+                fail(`${path}.${key}`, 'expected serializable data');
+            }
+        }
+        const color = colorValue(source.color, `${path}.color`);
+        if (color && !(legacy && depth > 1 && color === parentColor)) {
+            node.color = color;
+        }
+        const side = source.side ?? source.subSide;
+        if (depth === 1 && (side === 'left' || side === 'right')) {
+            node.side = side;
+        }
+        if (source.children?.length) {
+            const children = [...source.children];
+            if (legacy && children.every(child => Number.isInteger(child.index) && child.index! >= 0)) {
+                children.sort((a, b) => a.index! - b.index!);
+            }
+            const collapsed = source.collapesed ?? source.collapsed;
+            if (depth && collapsed !== undefined) {
+                node.collapsed = !!collapsed;
+            }
+            node.children = [];
+            let balance = 0;
+            for (const [i, child] of children.entries()) {
+                const result = convert(child, depth + 1, `${path}.children[${i}]`, color ?? parentColor);
+                if (!depth) {
+                    result.side ??= balance > 0 ? 'left' : 'right';
+                    balance += result.side === 'right' ? 1 : -1;
+                }
+                node.children.push(result);
+            }
+        }
+        return node;
+    }
+    return convert(input, level, 'data');
+}
+
+export interface Mutation {
+    change: MindmapChange;
+    expand?: MindmapNode;
+    apply: () => void;
+}
+
+function walk(node: MindmapNode, visit: (child: MindmapNode, parent?: MindmapNode) => void, parent?: MindmapNode) {
+    visit(node, parent);
+    node.children?.forEach(child => walk(child, visit, node));
+}
+
+function detach(parent: MindmapNode, index: number) {
+    parent.children!.splice(index, 1);
+    if (!parent.children!.length) {
+        delete parent.children;
+        delete parent.collapsed;
+    }
+}
+
+/** Commands prepare one mutation. No node or index changes until its guard has passed. */
+export class MindmapModel {
+    readonly root: MindmapNode;
+    readonly nodes = new Map<string, MindmapNode>();
+    readonly parents = new Map<string, MindmapNode>();
+
+    constructor(input: MindmapNodeInput) {
+        this.root = normalizeTree(input);
+        this._index(this.root);
+    }
+
+    /** One detached tree for all custom renderers, including shared child references. */
+    snapshotNodes() {
+        const nodes = new Map<string, MindmapNode>();
+        walk(snapshot(this.root), node => nodes.set(node.id, node));
+        return nodes;
+    }
+
+    private _index(node: MindmapNode, parent?: MindmapNode) {
+        walk(node, (child, owner) => {
+            this.nodes.set(child.id, child);
+            if (owner) {
+                this.parents.set(child.id, owner);
+            }
+        }, parent);
+    }
+
+    contains(id: string, target?: string | null): boolean {
+        while (target) {
+            if (target === id) {
+                return true;
+            }
+            target = this.parents.get(target)?.id;
+        }
+        return false;
+    }
+
+    add(parentId: string, input: MindmapNodeInput, index?: number): Mutation | undefined {
+        const parent = this.nodes.get(parentId);
+        if (!parent || parent.readonly) {
+            return;
+        }
+        const siblings = parent.children ?? [];
+        index ??= siblings.length;
+        if (!Number.isInteger(index) || index < 0 || index > siblings.length) {
+            return;
+        }
+        let node: MindmapNode;
+        try {
+            node = normalizeTree(input, this.nodes, parent === this.root ? 1 : 2);
+        } catch {
+            return;
+        }
+        if (parent === this.root) {
+            node.side ??= nextSide(siblings);
+        }
+        return {
+            change: {type: 'add', id: node.id, parentId, index, node: snapshot(node)},
+            expand: parent.collapsed ? parent : undefined,
+            apply: () => {
+                parent.children = siblings;
+                siblings.splice(index, 0, node);
+                this._index(node, parent);
+            },
+        };
+    }
+
+    update(id: string, fields: MindmapNodePatch): Mutation | undefined {
+        const node = this.nodes.get(id);
+        if (!node || node.readonly || !fields || (fields.text !== undefined && typeof fields.text !== 'string')) {
+            return;
+        }
+        const previous: MindmapNodePatch = {};
+        const patch: MindmapNodePatch = {};
+        for (const [key, value] of Object.entries(fields)) {
+            if (reserved.has(key) || (key === 'text' && value === undefined)
+                || (value !== undefined && ['caption', 'className', 'color'].includes(key) && typeof value !== 'string')
+                || (key === 'readonly' && value !== undefined && typeof value !== 'boolean')) {
+                return;
+            }
+            try {
+                if (node[key] !== value && JSON.stringify(node[key]) !== JSON.stringify(value)) {
+                    previous[key] = node[key];
+                    patch[key] = value === undefined ? undefined : snapshot(value);
+                }
+            } catch {
+                return;
+            }
+        }
+        if (Object.keys(patch).length) {
+            return {
+                change: {type: 'update', id, previous, patch},
+                apply: () => {
+                    for (const [key, value] of Object.entries(patch)) {
+                        if (value === undefined) {
+                            delete node[key];
+                        } else {
+                            node[key] = value;
+                        }
+                    }
+                },
+            };
+        }
+    }
+
+    remove(id: string): Mutation | undefined {
+        const parent = this.parents.get(id);
+        const node = this.nodes.get(id);
+        if (!parent || parent.readonly || !node) {
+            return;
+        }
+        const removed: MindmapNode[] = [];
+        walk(node, child => removed.push(child));
+        if (removed.some(child => child.readonly)) {
+            return;
+        }
+        const index = parent.children!.indexOf(node);
+        return {
+            change: {type: 'remove', id, parentId: parent.id, index, node: snapshot(node)},
+            apply: () => {
+                detach(parent, index);
+                removed.forEach((child) => {
+                    this.nodes.delete(child.id);
+                    this.parents.delete(child.id);
+                });
+            },
+        };
+    }
+
+    move(id: string, position: MindmapPosition): Mutation | undefined {
+        const node = this.nodes.get(id);
+        const parent = this.parents.get(id);
+        const target = this.nodes.get(position?.parentId);
+        if (!node || node.readonly || !parent || parent.readonly || !target || target.readonly || this.contains(id, target.id)) {
+            return;
+        }
+        const from = {parentId: parent.id, index: parent.children!.indexOf(node), side: node.side};
+        const length = (target.children?.length ?? 0) - Number(parent === target);
+        const index = position.index ?? length;
+        let side = position.side;
+        if (side && (target !== this.root || (side !== 'left' && side !== 'right'))) {
+            return;
+        }
+        if (target === this.root) {
+            side ??= node.side ?? nextSide(target.children ?? []);
+        }
+        if (!Number.isInteger(index) || index < 0 || index > length || (parent === target && index === from.index && side === from.side)) {
+            return;
+        }
+        return {
+            change: {type: 'move', id, from, to: {parentId: target.id, index, side}},
+            expand: target.collapsed ? target : undefined,
+            apply: () => {
+                detach(parent, from.index);
+                (target.children ??= []).splice(index, 0, node);
+                this.parents.set(id, target);
+                if (side) {
+                    node.side = side;
+                } else {
+                    delete node.side;
+                }
+            },
+        };
+    }
+}

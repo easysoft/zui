@@ -1,0 +1,316 @@
+---
+category: lib/data
+---
+
+# 脑图
+
+Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、拖动整条分支，并将编辑结果保存为一棵树。
+
+## 基础用法
+
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的加号展开子项。导出后可以继续编辑，点「载入快照」回到导出时的状态。
+
+::: tabs
+
+== 示例
+
+<Example>
+  <div class="flex items-center flex-wrap gap-2 mb-2">
+    <button type="button" class="btn primary" @click="saveMap">导出数据</button>
+    <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
+    <label class="flex items-center gap-1"><input type="checkbox" :checked="readonly" @change="setReadonly">只读</label>
+  </div>
+  <ZUI id="projectMap" use="mindmap" className="border rounded" :style="{height: '420px'}" :options="mapOptions" :beforeCreate="resetDemo" />
+  <details v-if="saved" class="mt-2">
+    <summary>查看导出数据</summary>
+    <pre id="projectSnapshot" style="max-height: 240px; overflow: auto">{{ JSON.stringify(saved, null, 4) }}</pre>
+  </details>
+</Example>
+
+== HTML
+
+```html
+<button type="button" id="saveMap">导出数据</button>
+<button type="button" id="loadMap" disabled>载入快照</button>
+<label><input type="checkbox" id="readonlyMap">只读</label>
+<div id="projectMap" style="height: 420px"></div>
+<details id="mapDetails" hidden>
+    <summary>查看导出数据</summary>
+    <pre id="projectSnapshot" style="max-height: 240px; overflow: auto"></pre>
+</details>
+```
+
+== JS
+
+```js
+const data = {
+    id: 'project', text: '新项目开发',
+    children: [
+        {id: 'design', text: '产品设计', side: 'left', children: [
+            {id: 'board', text: '任务看板'},
+            {id: 'detail', text: '任务详情页'},
+        ]},
+        {id: 'build', text: '功能开发', side: 'right', children: [
+            {id: 'filter', text: '负责人筛选'},
+            {id: 'alert', text: '消息提醒'},
+        ]},
+        {id: 'backlog', text: '后续迭代', side: 'right', collapsed: true, children: [
+            {id: 'calendar', text: '日历视图'},
+        ]},
+    ],
+}
+const map = new zui.Mindmap('#projectMap', {
+    data, showToggleButton: true, minimap: true, hSpace: 36,
+});
+let saved;
+const load = document.querySelector('#loadMap');
+document.querySelector('#saveMap').onclick = () => {
+    saved = map.getData();
+    if (saved) {
+        load.disabled = false;
+        document.querySelector('#mapDetails').hidden = false;
+        document.querySelector('#projectSnapshot').textContent = JSON.stringify(saved, null, 4);
+    }
+};
+load.onclick = () => map.setData(saved);
+document.querySelector('#readonlyMap').onchange = event => {
+    map.render({readonly: event.target.checked});
+};
+```
+
+:::
+
+组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 编辑和浏览
+
+| 操作 | 结果 |
+| --- | --- |
+| 单击节点，再次单击 | 选中后进入编辑，原有标题全选。选中后直接打字会从首个字符开始输入 |
+| Enter 或失焦 | 提交标题。按 Esc 放弃草稿，保留新增的节点 |
+| ↑ / ↓、← / → | 在同侧同级节点或父子节点间移动选择 |
+| Enter、Tab 或 Insert | 选中时 Enter 新增同级，根上新增一级分支。Tab 或 Insert 新增子项 |
+| Delete 或 Backspace | 删除选中节点及其子树，优先选中相邻同级 |
+| + 或 - | 切换非根分支的展开状态 |
+| Esc | 取消拖动、取消编辑或清除选择。清除选择后按 Tab 可离开画布 |
+| 拖动节点 | 拖到空白处时，同级分支会让出位置，虚线框标出松手后的落点。拖到另一节点上可成为它的子项。一级分支跨过中心可以换边 |
+| 拖动空白处或缩略图 | 平移画布。按空格或 Ctrl+1 居中 |
+| Ctrl+=、Ctrl+-、Ctrl+0 | 放大、缩小、恢复 100%。浏览器占用快捷键时可使用工具栏 |
+
+快捷键限于当前获得焦点的画布。编辑器、按钮、链接和输入法选词保留原生按键行为。用 `hotkeys: {addChild: 'Insert', deleteNode: false}` 可以释放 Tab 并禁用快捷键删除。
+
+## 自定义节点
+
+通过 `nodeRender` 返回文本、元素描述或 Preact 节点。返回 `undefined` 时显示默认标题与说明。下例额外使用 Label 样式。编辑时输入框只显示标题，提交后状态标签会重新显示。
+
+::: tabs
+
+== 示例
+
+<Example>
+  <ZUI id="statusMap" use="mindmap" :options="statusOptions" :style="{height: '180px'}" />
+</Example>
+
+== HTML
+
+```html
+<div id="statusMap" style="height: 180px"></div>
+```
+
+== JS
+
+```js
+const statusMap = new zui.Mindmap('#statusMap', {
+    data: {text: '发布计划', children: [
+        {text: '功能开发', side: 'left', data: {status: '已完成'}},
+        {text: '回归测试', side: 'right', data: {status: '进行中'}},
+    ]},
+    toolbar: false,
+    hSpace: 36,
+    nodeRender(node) {
+        const status = node.data?.status;
+        if (typeof status === 'string') {
+            return [node.text, {tag: 'span', className: 'label ml-1', children: status}];
+        }
+    },
+});
+```
+
+:::
+
+组件负责外层节点、折叠按钮和行内编辑器。自定义按钮、链接、表单控件以及带 `data-mindmap-control` 的区域可独立操作。更新业务字段时调用 `updateNode(id, {data: ...})`，传入完整的新 `data` 对象。
+
+## 从 ZUI 1 迁移
+
+可以直接传入旧版单根树或 `exportData()` 的结果。旧版 `exportJSON()` 的字符串先用 `JSON.parse` 解析。旧版 `exportArray()` 缺少分支方向，需由业务方先还原为树。
+
+```js
+const legacy = {
+    text: '发布计划',
+    children: [{
+        id: 7, text: '后续迭代', subSide: 'right', collapesed: true,
+        children: [{text: '日历视图'}],
+    }],
+};
+map.setData(legacy);
+const tree = map.getData();
+// tree.children[0] 的 id 为 '7'，side 为 'right'，collapsed 为 true。
+```
+
+| ZUI 1 用法 | ZUI 3 用法 |
+| --- | --- |
+| `$(host).mindmap(options)` | `new zui.Mindmap(host, options)`，用 `zui.Mindmap.get(host)` 查询实例 |
+| `exportData()`、`exportJSON()` | `getData()` 获取独立的新格式快照，需要字符串时用 `JSON.stringify` |
+| `subSide`、`collapesed` | 读入后统一写为 `side`、`collapsed`。两种折叠拼写并存时按旧版实际使用的 `collapesed` 读取 |
+| `type`、`parent`、`index`、`count` | 用 `children` 表达层级和顺序。旧树同级都有有效 `index` 时按它稳定排序，包括折叠的子项 |
+| `beforeAdd`、`beforeDelete`、`beforeMove`、`beforeSort` | 在 `beforeChange` 中根据 `change.type` 决定是否允许写入 |
+| `afterAdd`、`afterDelete`、`afterMove`、`afterSort`、`onTextChanged` | 在 `onChange` 中读取差异。重排、换边和换父统一为 `move` |
+| `onNodeActive`、`nodeTeamplate`、`hotkeyEnable` | 分别使用 `onSelect`、`nodeRender`、`hotkeys` |
+
+导入保留业务字段，过滤 `ui`、`changed`、`deletions` 等运行状态。旧版 HSL、RGB 颜色对象转换为 CSS 颜色字符串。旧后代与父级相同的颜色按继承处理，移动后跟随新分支。旧数据无法区分手工设置的同色和自动继承色。
+
+## 节点数据
+
+`MindmapNodeInput` 接收新旧节点。`getData()` 返回的 `MindmapNode` 包含所有后代，连同当前折叠的内容。节点说明与标题默认按纯文本显示。
+
+<Props>
+id?: string | number; // 输入可省略，自动补齐。导出时始终为唯一字符串。
+text: string; // 标题。
+children?: MindmapNodeInput[]; // 按顺序排列的子节点。
+side?: 'left' | 'right'; // 仅一级分支有效。省略时分到数量较少的一侧，相等时先右。
+collapsed?: boolean = false; // 非根分支是否折叠。
+caption?: string; // 标题下方的说明。
+color?: string; // CSS 颜色。后代默认继承分支颜色。
+className?: string; // 添加在节点外层的类名。
+readonly?: boolean = false; // 保护本节点及其直接子项列表。
+data?: Record&lt;string, unknown&gt;; // 可序列化的业务数据。
+</Props>
+
+数字 ID 会转成字符串，因此 `1` 与 `'1'` 重复。初始化或载入时遇到重复 ID、循环引用、共享节点或非法结构会抛出带路径的异常。载入失败时保留原图。
+
+## 选项
+
+<Props>
+data?: MindmapNodeInput; // 创建时的单根树，省略时生成本地化的中心主题。
+readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和缩放。
+draggable?: boolean = true; // 允许鼠标拖动节点，不影响画布平移。
+toolbar?: boolean = true; // 显示缩放和居中工具栏。
+minimap?: boolean = false; // 显示可拖动的缩略图。
+showToggleButton?: boolean = false; // 显示分支的展开和折叠按钮。
+hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
+zoom?: number = 1; // 初始缩放倍率。
+zoomMin?: number = 0.2; // 最小倍率。
+zoomMax?: number = 4; // 最大倍率。
+hSpace?: number = 60; // 父子节点水平间距，单位为像素。
+vSpace?: number = 12; // 相邻子树垂直间距，单位为像素。
+</Props>
+
+支持 `zh_cn`、`zh_tw` 和 `en`。可在 `.mindmap` 上覆盖 `--mindmap-bg`、`--mindmap-fg`、`--mindmap-accent`、`--mindmap-radius`、`--mindmap-node-padding`、`--mindmap-line-width` 与 `--mindmap-branch-width` 调整外观。
+
+## 回调
+
+| 回调 | 触发时机 |
+| --- | --- |
+| `nodeRender(node, context)` | 自定义节点内容，接收只读节点信息及 `depth`、`side`、`selected`、`collapsed` |
+| `beforeChange(change)` | 提交前同步返回 `false` 可拒绝整个操作 |
+| `onChange(change)` | 每次成功写入后通知一次，可以立即调用 `getData()` |
+| `onToggle({id, collapsed, temporary})` | 折叠或展开后通知，`temporary` 表示仅当前视图改变 |
+| `onSelect(id)` | 选中项变化，清除时为 `null` |
+| `onNodeClick(id, event)` | 点击节点内容时收到节点 ID 和鼠标事件 |
+
+`change` 含 `id` 和 `type`。`add`、`remove` 提供 `parentId`、`index` 和节点快照 `node`，`update` 提供 `previous` 和 `patch`，`move` 提供 `from` 和 `to`，`toggle` 提供 `collapsed`。新增后改名会分别触发一次 `add` 和一次 `update`。移动或新增到折叠分支时同时展开目标，仅提交一次结构变更。
+
+可编辑分支的折叠状态随树保存。全图或该节点只读时，展开和折叠仅触发 `onToggle`，导出仍保留原状态。解除全图只读时恢复可编辑分支的状态。选择、拖动画布和缩放均不触发 `onChange`。
+
+## 实例方法
+
+挂载前和销毁后，原生实例的 `getData()` 返回 `null`，写入返回 `false`。除读取、创建和基类方法外，命令用布尔值表示是否执行。无效目标、相同值和被拒绝的操作不产生变更通知。
+
+| 方法 | 用途 |
+| --- | --- |
+| `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
+| `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
+| `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
+| `removeNode(id)` | 删除子树。不能删除根或包含只读节点的子树 |
+| `moveNode(id, {parentId, index, side})` | 按移除原节点后的目标列表计算从 0 开始的索引，默认追加。仅移到根下可指定方向 |
+| `selectNode(id)`、`editNode(id)` | 选中可见节点或编辑其标题。`selectNode(null)` 清除选择 |
+| `toggleNode(id, collapsed?)` | 切换或指定展开状态，`true` 表示折叠 |
+| `setZoom(value)`、`zoomIn()`、`zoomOut()` | 调整倍率，`setZoom(1)` 恢复原始比例 |
+| `center()` | 居中并保留倍率 |
+| `render(options)`、`destroy()` | 更新选项、卸载实例 |
+
+## 模块接入
+
+在 ZUI 源码工作区，`@zui/mindmap` 导出原生类与公开类型，`@zui/mindmap/react` 导出 Preact 类组件，两者都加载样式。单独加载样式可用 `@zui/mindmap/css`。Preact 的 `ref` 提供同一组数据和视口方法，卸载由 Preact 负责。
+
+```tsx
+import '@zui/base';
+import {createRef, render} from 'preact';
+import {Mindmap} from '@zui/mindmap/react';
+
+const host = document.createElement('div');
+document.body.append(host);
+const ref = createRef<Mindmap>();
+render(<Mindmap ref={ref} style={{height: 360}} data={{text: '项目计划'}} />, host);
+// 页面卸载时执行 render(null, host) 和 host.remove()。
+```
+
+使用已包含脑图的标准 npm 构建时，从 `zui` 导入 `Mindmap`，从 `zui/css` 加载样式。接入前请核对目标版本的实际导出。
+
+<script setup>
+import {ref, shallowRef} from 'vue';
+
+const data = {
+    id: 'project', text: '新项目开发',
+    children: [
+        {id: 'design', text: '产品设计', side: 'left', children: [
+            {id: 'board', text: '任务看板'},
+            {id: 'detail', text: '任务详情页'},
+        ]},
+        {id: 'build', text: '功能开发', side: 'right', children: [
+            {id: 'filter', text: '负责人筛选'},
+            {id: 'alert', text: '消息提醒'},
+        ]},
+        {id: 'backlog', text: '后续迭代', side: 'right', collapsed: true, children: [
+            {id: 'calendar', text: '日历视图'},
+        ]},
+    ],
+}
+const mapOptions = {data, showToggleButton: true, minimap: true, hSpace: 36};
+const statusOptions = {
+    data: {text: '发布计划', children: [
+        {text: '功能开发', side: 'left', data: {status: '已完成'}},
+        {text: '回归测试', side: 'right', data: {status: '进行中'}},
+    ]},
+    toolbar: false,
+    hSpace: 36,
+    nodeRender(node) {
+        const status = node.data?.status;
+        if (typeof status === 'string') {
+            return [node.text, {tag: 'span', className: 'label ml-1', children: status}];
+        }
+    },
+};
+const saved = shallowRef(null);
+const readonly = ref(false);
+
+function resetDemo() {
+    readonly.value = false;
+    saved.value = null;
+}
+
+function saveMap() {
+    saved.value = zui.Mindmap.get('#projectMap')?.getData() ?? null;
+}
+
+function loadMap() {
+    if (saved.value) {
+        zui.Mindmap.get('#projectMap')?.setData(saved.value);
+    }
+}
+
+function setReadonly(event) {
+    readonly.value = event.target.checked;
+    zui.Mindmap.get('#projectMap')?.render({readonly: readonly.value});
+}
+</script>

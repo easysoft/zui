@@ -1,0 +1,104 @@
+import '@zui/button';
+import '@zui/label';
+import '@zui/utilities';
+import 'zui-dev';
+import {createRef, h, render} from 'preact';
+import {Mindmap, type MindmapNode} from './src/main';
+import {Mindmap as MindmapView} from './src/main-react';
+import {largeProject, project} from './example-data';
+
+let map: Mindmap | undefined;
+let custom: HTMLElement | null;
+let events: AbortController | undefined;
+const demo = window as Window & {mindmapDemo?: Mindmap};
+
+function dispose() {
+    events?.abort();
+    map?.destroy();
+    delete demo.mindmapDemo;
+    if (custom) {
+        render(null, custom);
+    }
+    map = undefined;
+    custom = null;
+}
+
+function setup() {
+    dispose();
+    const host = document.getElementById('mindmapHost');
+    if (!host) {
+        return;
+    }
+    events = new AbortController();
+    const {signal} = events;
+    const status = document.getElementById('mindmapStatus')!;
+    const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
+    const load = document.querySelector<HTMLButtonElement>('#mindmapLoad')!;
+    const details = document.querySelector<HTMLDetailsElement>('#mindmapDetails')!;
+    const preview = document.getElementById('mindmapPreview')!;
+    let saved: MindmapNode | null = null;
+    let changes = 0;
+    map = new Mindmap(host, {
+        data: project, showToggleButton: true, minimap: true,
+        onChange() {
+            status.textContent = `已编辑 ${++changes} 次`;
+        },
+    });
+    demo.mindmapDemo = map;
+    const restore = () => {
+        map!.setData(examples.value === 'project' ? project : largeProject(examples.value === 'folded'));
+        changes = 0;
+        status.textContent = '';
+    };
+    examples.addEventListener('change', restore, {signal});
+    document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
+    document.getElementById('mindmapSave')!.addEventListener('click', () => {
+        saved = map!.getData();
+        preview.textContent = JSON.stringify(saved, null, 4);
+        load.disabled = !saved;
+        details.hidden = !saved;
+        details.open = true;
+        status.textContent = '已导出当前快照';
+    }, {signal});
+    load.addEventListener('click', () => {
+        if (saved) {
+            map!.setData(saved);
+            changes = 0;
+            status.textContent = '已载入快照';
+        }
+    }, {signal});
+    for (const [selector, option] of [['#mindmapReadonly', 'readonly'], ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar']]) {
+        const checkbox = document.querySelector<HTMLInputElement>(selector)!;
+        checkbox.addEventListener('change', () => map!.render({[option]: checkbox.checked}), {signal});
+    }
+    custom = document.getElementById('mindmapCustom');
+    if (custom) {
+        const ref = createRef<MindmapView>();
+        render(h(MindmapView, {
+            ref, toolbar: false,
+            data: {text: '版本发布', children: [
+                {text: '功能开发', side: 'left', data: {done: true}},
+                {text: '回归测试', side: 'right', data: {done: false}},
+            ]},
+            nodeRender(node) {
+                if (node.data) {
+                    const done = !!node.data.done;
+                    return [node.text, h('button', {
+                        type: 'button', className: `label ml-1 ${done ? 'success-pale' : 'primary-pale'}`,
+                        onClick: () => ref.current?.updateNode(node.id, {data: {done: !done}}),
+                    }, done ? '已完成' : '进行中')];
+                }
+            },
+        }), custom);
+    }
+}
+
+onPageUpdate(setup);
+
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        dispose();
+        document.removeEventListener('dev-page-load', setup);
+        document.removeEventListener('dev-page-update', setup);
+    });
+}

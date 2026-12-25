@@ -340,6 +340,14 @@ aside: false
         </div>
     </figure>
     <figure class="rounded-lg border border-strong bg-surface-light p-1">
+        <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./data/mindmap/">脑图</a></figcaption>
+        <div class="component-cover-stage center bg-surface-light border border-light rounded">
+            <div class="component-cover-frame vp-raw">
+<!--@include: @/public/assets/mindmap/preview.html-->
+</div>
+        </div>
+    </figure>
+    <figure class="rounded-lg border border-strong bg-surface-light p-1">
         <figcaption class="px-2 py-2 text-fore text-sm font-bold"><a href="./data/virtualize/">虚拟渲染</a></figcaption>
         <div class="component-cover-stage center bg-surface-light border border-light rounded">
             <div class="component-cover-frame vp-raw">

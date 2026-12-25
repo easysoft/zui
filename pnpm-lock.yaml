@@ -1475,6 +1475,31 @@ importers:
         specifier: workspace:*
         version: link:../../dev
 
+  lib/mindmap:
+    dependencies:
+      '@zui/core':
+        specifier: workspace:*
+        version: link:../core
+      '@zui/dnd':
+        specifier: workspace:*
+        version: link:../dnd
+      preact:
+        specifier: ^10.27.2
+        version: 10.28.2
+    devDependencies:
+      '@zui/button':
+        specifier: workspace:*
+        version: link:../button
+      '@zui/label':
+        specifier: workspace:*
+        version: link:../label
+      '@zui/utilities':
+        specifier: workspace:*
+        version: link:../utilities
+      zui-dev:
+        specifier: workspace:*
+        version: link:../../dev
+
   lib/modal:
     dependencies:
       '@zui/base':

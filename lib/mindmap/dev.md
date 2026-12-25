@@ -1,0 +1,37 @@
+# 脑图 Mindmap
+
+单击选中节点，再次单击编辑标题。Enter 新增同级，Tab 新增子级，拖到其他节点上可移动分支。按 Esc 退出编辑或取消选择。
+
+```html:example
+<style>
+  #mindmapHost {height: clamp(520px, 68vh, 860px);}
+  #mindmapPreview {max-height: 240px; overflow: auto;}
+</style>
+<div class="flex flex-wrap items-center gap-2 mb-3">
+  <select id="mindmapExample" aria-label="选择示例">
+    <option value="project">新项目开发</option>
+    <option value="large">1,000 个节点</option>
+    <option value="folded">1,000 个节点 · 折叠</option>
+  </select>
+  <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
+  <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
+  <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
+  <button class="btn ml-auto" type="button" id="mindmapRestore">恢复示例</button>
+  <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
+  <button class="btn btn-primary" type="button" id="mindmapSave">导出数据</button>
+</div>
+<div id="mindmapHost" class="border rounded"></div>
+<output id="mindmapStatus" aria-live="polite"></output>
+<details id="mindmapDetails" hidden>
+  <summary>导出快照</summary>
+  <pre id="mindmapPreview"></pre>
+</details>
+```
+
+## 自定义节点
+
+下方脑图使用 Preact 直接挂载。点击状态标签切换任务状态，编辑标题时保留其他字段。
+
+```html:example
+<div id="mindmapCustom" class="border rounded h-64"></div>
+```

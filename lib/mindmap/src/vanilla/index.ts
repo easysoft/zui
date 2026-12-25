@@ -1,0 +1,74 @@
+import {ComponentFromReact} from '@zui/core';
+import {Mindmap as MindmapView} from '../component';
+import {normalizeTree} from '../model';
+
+import type {ComponentOptions} from '@zui/core';
+import type {MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+
+export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
+    static NAME = 'Mindmap';
+    static Component = MindmapView;
+
+    resetOptions(options?: Partial<ComponentOptions<MindmapOptions>>) {
+        const result = super.resetOptions(options);
+        // The base constructor registers the instance immediately after this hook.
+        if (!this.inited && result.data !== undefined) {
+            result.data = normalizeTree(result.data);
+        }
+        return result;
+    }
+
+    getData() {
+        return this.$?.getData() ?? null;
+    }
+
+    setData(data: MindmapNodeInput) {
+        return this.$?.setData(data) ?? false;
+    }
+
+    addNode(parentId: string, node: MindmapNodeInput, index?: number) {
+        return this.$?.addNode(parentId, node, index) ?? false;
+    }
+
+    updateNode(id: string, patch: MindmapNodePatch) {
+        return this.$?.updateNode(id, patch) ?? false;
+    }
+
+    removeNode(id: string) {
+        return this.$?.removeNode(id) ?? false;
+    }
+
+    moveNode(id: string, position: MindmapPosition) {
+        return this.$?.moveNode(id, position) ?? false;
+    }
+
+    toggleNode(id: string, collapsed?: boolean) {
+        return this.$?.toggleNode(id, collapsed) ?? false;
+    }
+
+    selectNode(id: string | null) {
+        return this.$?.selectNode(id) ?? false;
+    }
+
+    editNode(id: string) {
+        return this.$?.editNode(id) ?? false;
+    }
+
+    setZoom(value: number) {
+        return this.$?.setZoom(value) ?? false;
+    }
+
+    zoomIn() {
+        return this.$?.zoomIn() ?? false;
+    }
+
+    zoomOut() {
+        return this.$?.zoomOut() ?? false;
+    }
+
+    center() {
+        return this.$?.center() ?? false;
+    }
+}
+
+Mindmap.register();

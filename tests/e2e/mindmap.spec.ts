@@ -1,0 +1,550 @@
+import AxeBuilder from '@axe-core/playwright';
+import {expect, test} from '@playwright/test';
+
+import type {Locator, Page} from '@playwright/test';
+import type {Mindmap} from '@zui/mindmap';
+
+type Demo = typeof window & {mindmapDemo: Mindmap};
+const errors = new WeakMap<Page, string[]>();
+
+test.beforeEach(async ({page}) => {
+    errors.set(page, []);
+    page.on('pageerror', error => errors.get(page)!.push(error.message));
+    await page.goto('/mindmap/');
+    await expect(page.locator('#mindmapHost .mindmap-node')).toHaveCount(21, {timeout: 60000});
+    await page.locator('#mindmapHost').scrollIntoViewIfNeeded();
+});
+
+test.afterEach(({page}) => {
+    expect(errors.get(page)).toEqual([]);
+});
+
+function node(page: Page, name: string) {
+    return page.locator('#mindmapHost .mindmap-node').filter({has: page.getByText(name, {exact: true})});
+}
+
+async function center(locator: Locator) {
+    const box = (await locator.boundingBox())!;
+    return {x: box.x + box.width / 2, y: box.y + box.height / 2};
+}
+
+async function startDrag(page: Page, source: Locator, target: Locator | {x: number; y: number}) {
+    const start = await center(source);
+    const end = 'x' in target ? target : await center(target);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, {steps: 6});
+}
+
+const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
+
+/** Measure the painted endpoints, including any CSS translation on the SVG path. */
+async function checkConnection(parent: Locator, child: Locator, directlyAbove = false) {
+    const parentId = await parent.getAttribute('data-id');
+    await expect.poll(() => child.evaluate((element, {id, above}) => {
+        const stage = element.closest('.mindmap-stage')!;
+        const owner = stage.querySelector(`.mindmap-node[data-id="${id}"]`)!.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const edge = stage.querySelector<SVGPathElement>(`.mindmap-edge[data-id="${element.getAttribute('data-id')}"]`)!;
+        const matrix = edge.getScreenCTM()!;
+        const start = edge.getPointAtLength(0).matrixTransform(matrix);
+        const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(matrix);
+        if (above) {
+            return Math.max(
+                Math.abs(start.x - (owner.left + owner.width / 2)), Math.abs(start.y - owner.top),
+                Math.abs(end.x - (box.left + box.width / 2)), Math.abs(end.y - box.bottom),
+            );
+        }
+        const left = box.right < owner.left;
+        return Math.max(
+            Math.abs(start.x - (left ? owner.left : owner.right)),
+            Math.abs(start.y - (owner.top + owner.height / 2)),
+            Math.abs(end.x - (left ? box.right : box.left)),
+            Math.abs(end.y - (box.top + box.height / 2)),
+        );
+    }, {id: parentId, above: directlyAbove})).toBeLessThan(1.5);
+}
+
+test('slides a sibling subtree into its final position before committing the order once', async ({page, browserName}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const source = node(page, '测试发布');
+    const sibling = node(page, '功能开发');
+    const child = node(page, '拖拽排序');
+    const other = node(page, '后续迭代');
+    const start = await center(source);
+    const original = await center(sibling);
+    const originalChild = await center(child);
+    const fixed = await center(other);
+    const branchColor = (locator: Locator) => locator.evaluate(el => getComputedStyle(el).getPropertyValue('--mindmap-color'));
+    const colors = await Promise.all([source, sibling, child].map(branchColor));
+    const before = await data(page);
+    const shift = 3 * ((await center(node(page, '小范围试用'))).y - (await center(node(page, '回归测试'))).y);
+    const frames = await sibling.evaluateHandle((element) => {
+        const positions: number[] = [];
+        let frame = 0;
+        const sample = () => {
+            positions.push(element.getBoundingClientRect().top);
+            frame = requestAnimationFrame(sample);
+        };
+        sample();
+        document.addEventListener('mouseup', () => cancelAnimationFrame(frame), {once: true});
+        return positions;
+    });
+    await startDrag(page, source, {x: start.x + 44, y: original.y - 140});
+    await expect(host.locator('.mindmap-drop')).toBeVisible();
+    await expect.poll(async () => (await center(sibling)).y).toBeCloseTo(original.y + shift, 0);
+    const sample = await frames.jsonValue();
+    expect(sample.some(top => top > sample[0] + 1 && top < sample[0] + shift - 1)).toBe(true);
+    const preview = await center(sibling);
+    const slot = await center(host.locator('.mindmap-drop'));
+    expect((await center(child)).y).toBeCloseTo(originalChild.y + shift, 0);
+    expect(await center(other)).toEqual(fixed);
+    await checkConnection(node(page, '新项目开发'), sibling);
+    await checkConnection(sibling, child);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/reorder.png'});
+    }
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await expect.poll(async () => (await center(source)).y).toBeCloseTo(slot.y, 0);
+    expect((await center(source)).x).toBeCloseTo(slot.x, 0);
+    await checkConnection(node(page, '新项目开发'), source);
+    expect((await center(sibling)).y).toBeCloseTo(preview.y, 0);
+    expect(await Promise.all([source, sibling, child].map(branchColor))).toEqual(colors);
+    expect((await data(page)).children!.slice(2).map(item => item.text)).toEqual(['测试发布', '功能开发', '后续迭代']);
+});
+
+test('keeps the parent edge attached while reordering a branch and restores it on cancellation', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const root = node(page, '新项目开发');
+    const branch = node(page, '测试发布');
+    const child = node(page, '回归测试');
+    const start = await center(branch);
+    const above = await center(node(page, '功能开发'));
+    const before = await data(page);
+    await startDrag(page, branch, {x: start.x + 44, y: above.y - 140});
+    await expect(branch).toHaveClass(/is-dragging/);
+    await expect.poll(async () => (await center(node(page, '功能开发'))).y).toBeGreaterThan(above.y + 100);
+    await checkConnection(root, branch);
+    await checkConnection(branch, child);
+    const origin = await center(root);
+    await page.mouse.move(origin.x, origin.y - 160, {steps: 5});
+    await checkConnection(root, branch, true);
+    await checkConnection(branch, child);
+    await page.mouse.move(start.x + 88, start.y + 36, {steps: 5});
+    await checkConnection(root, branch);
+    await checkConnection(branch, child);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(branch).not.toHaveClass(/is-dragging/);
+    expect(await center(branch)).toEqual(start);
+    expect(await center(node(page, '功能开发'))).toEqual(above);
+    await checkConnection(root, branch);
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({beforeChange: () => false});
+    });
+    await startDrag(page, branch, {x: start.x, y: above.y - 140});
+    await expect(branch).toHaveClass(/is-dragging/);
+    await checkConnection(root, branch);
+    await page.mouse.up();
+    await expect(branch).not.toHaveClass(/is-dragging/);
+    expect(await center(branch)).toEqual(start);
+    expect(await center(node(page, '功能开发'))).toEqual(above);
+    await checkConnection(root, branch);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+for (const zoom of [0.2, 1, 4]) {
+    test(`moves the same four nodes across branches exactly once at ${zoom * 100}%`, async ({page}) => {
+        if (zoom === 4) {
+            await page.setViewportSize({width: 2800, height: 1200});
+            await page.locator('#mindmapHost').evaluate((element) => {
+                Object.assign(element.style, {position: 'fixed', inset: '80px 30px 30px', height: 'auto', zIndex: '100'});
+            });
+        }
+        const map = page.locator('#mindmapHost');
+        await page.evaluate(value => (window as Demo).mindmapDemo.setZoom(value), zoom);
+        await expect(map.locator('.mindmap-percent')).toHaveText(`${zoom * 100}%`);
+        const before = await data(page);
+        const board = before.children![0].children![0];
+        const source = node(page, '任务看板');
+        const target = node(page, '功能开发');
+        await startDrag(page, source, target);
+        await expect(target).toHaveClass(/is-target/);
+        await checkConnection(node(page, '产品设计'), source);
+        await checkConnection(source, node(page, '待办'));
+        expect(await data(page)).toEqual(before);
+        await page.mouse.up();
+        await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+        await expect(source).toHaveAttribute('data-side', 'right');
+        await checkConnection(target, source);
+        const after = await data(page);
+        expect(after.children![0].children).toHaveLength(1);
+        expect(after.children![2].children).toHaveLength(4);
+        expect(after.children![2].children![3]).toEqual(board);
+        await expect(map.locator('.mindmap-edge')).toHaveCount(20);
+        await expect(map.locator('.is-dragging, .is-target, .mindmap-editor')).toHaveCount(0);
+        if (zoom === 1) {
+            const overview = (await map.locator('.mindmap-minimap').boundingBox())!;
+            for (const item of await map.locator('.mindmap-node').all()) {
+                const box = (await item.boundingBox())!;
+                expect(box.y + box.height <= overview.y || box.x >= overview.x + overview.width || box.x + box.width <= overview.x).toBe(true);
+            }
+        }
+    });
+}
+
+test('round trips persisted expansion but does not save readonly browsing', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const expand = page.getByRole('button', {name: '展开 后续迭代'});
+    const save = page.getByRole('button', {name: '导出数据'});
+    const load = page.getByRole('button', {name: '载入快照'});
+    await page.getByLabel('只读', {exact: true}).check();
+    await expand.click();
+    await expect(host.locator('.mindmap-node')).toHaveCount(23);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    await save.click();
+    await load.click();
+    await expect(host.locator('.mindmap-node')).toHaveCount(21);
+    await page.getByLabel('只读', {exact: true}).uncheck();
+    await expand.click();
+    await save.click();
+    await page.getByRole('button', {name: '折叠 后续迭代'}).click();
+    await expect(host.locator('.mindmap-node')).toHaveCount(21);
+    await load.click();
+    await expect(host.locator('.mindmap-node')).toHaveCount(23);
+    await expect(node(page, '日历视图')).toBeVisible();
+});
+
+test('edits with the keyboard, preserves focus, and isolates custom controls', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    await node(page, '新项目开发').click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(node(page, '产品设计')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Tab');
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    expect(await editor.evaluate((input: HTMLInputElement) => input.value.length === input.selectionEnd && input.selectionStart === 0)).toBe(true);
+    await editor.fill('优化看板');
+    await editor.press('Enter');
+    await expect(tree).toBeFocused();
+    await expect(node(page, '优化看板')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 2 次');
+    await page.keyboard.press('Delete');
+    await expect(node(page, '优化看板')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(tree).not.toBeFocused();
+    const custom = page.locator('#mindmapCustom');
+    await custom.getByRole('button', {name: '进行中'}).click();
+    await expect(custom.getByRole('button', {name: '已完成'})).toHaveCount(2);
+    await expect(custom.locator('.is-selected')).toHaveCount(0);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 3 次');
+});
+
+test('cancels protected drops, subtrees, Escape and blur; recovers before destroying in a drag', async ({page}) => {
+    const source = node(page, '任务看板');
+    const target = node(page, '功能开发');
+    const before = await data(page);
+    for (const invalid of ['进行中', '产品设计', '任务看板']) {
+        await startDrag(page, source, node(page, invalid));
+        await page.mouse.up();
+        expect(await data(page)).toEqual(before);
+    }
+    await startDrag(page, source, target);
+    await expect(target).toHaveClass(/is-target/);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await data(page)).toEqual(before);
+    await startDrag(page, source, target);
+    await expect(target).toHaveClass(/is-target/);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await page.mouse.up();
+    expect(await data(page)).toEqual(before);
+    await startDrag(page, source, target);
+    await expect(target).toHaveClass(/is-target/);
+    await page.evaluate(() => (window as Demo).mindmapDemo.destroy());
+    await page.mouse.up();
+    await expect(page.locator('#mindmapHost')).toBeEmpty();
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('sorts siblings on the background, switches sides and expands a drop target', async ({page}) => {
+    const first = node(page, '待办');
+    const original = await center(first);
+    const next = node(page, '进行中');
+    const last = await center(node(page, '已完成'));
+    await startDrag(page, first, {x: last.x + 30, y: last.y + 26});
+    await expect(first).toHaveClass(/is-dragging/);
+    await checkConnection(node(page, '任务看板'), first);
+    expect((await center(next)).y).toBeCloseTo(original.y, 0);
+    expect((await center(page.locator('#mindmapHost .mindmap-drop'))).y).toBeCloseTo(last.y, 0);
+    await checkConnection(node(page, '任务看板'), next);
+    await page.mouse.move(original.x, original.y);
+    await expect(next).toHaveClass(/is-target/);
+    await page.mouse.move(last.x, last.y);
+    await expect(page.locator('#mindmapHost .mindmap-drop')).toBeVisible();
+    await expect(page.locator('#mindmapHost .is-target')).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect((await data(page)).children![0].children![0].children?.map(child => child.text)).toEqual(['进行中', '已完成', '待办']);
+    const right = await center(node(page, '功能开发'));
+    const left = await center(node(page, '产品设计'));
+    await startDrag(page, node(page, '需求分析'), {x: right.x - 25, y: right.y - 74});
+    await expect(node(page, '需求分析')).toHaveClass(/is-dragging/);
+    await checkConnection(node(page, '新项目开发'), node(page, '需求分析'));
+    const leftPreview = await center(node(page, '产品设计'));
+    const rightPreview = await center(node(page, '功能开发'));
+    expect(leftPreview.y).toBeGreaterThan(left.y);
+    expect(rightPreview.y).toBeGreaterThan(right.y);
+    const slot = await center(page.locator('#mindmapHost .mindmap-drop'));
+    await page.mouse.up();
+    await expect(node(page, '需求分析')).toHaveAttribute('data-side', 'right');
+    expect((await center(node(page, '需求分析'))).y).toBeCloseTo(slot.y, 0);
+    expect((await center(node(page, '需求分析'))).x).toBeCloseTo(slot.x, 0);
+    expect((await center(node(page, '产品设计'))).y).toBeCloseTo(leftPreview.y, 0);
+    expect((await center(node(page, '功能开发'))).y).toBeCloseTo(rightPreview.y, 0);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 2 次');
+    await startDrag(page, node(page, '任务详情页'), node(page, '后续迭代'));
+    await page.mouse.up();
+    await expect(node(page, '后续迭代')).toHaveAttribute('aria-expanded', 'true');
+    await expect(node(page, '任务详情页')).toHaveAttribute('data-side', 'right');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 3 次');
+});
+
+test('commits the visible slot when a displaced descendant slides under a stationary pointer', async ({page}) => {
+    const source = node(page, '后续迭代');
+    const start = await center(source);
+    const sibling = await center(node(page, '功能开发'));
+    const child = node(page, '拖拽排序');
+    const point = {x: (await center(child)).x, y: sibling.y - 3};
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(point.x, point.y);
+    const marker = page.locator('#mindmapHost .mindmap-drop');
+    await expect(marker).toBeVisible();
+    const slot = await center(marker);
+    const shifted = (await child.boundingBox())!;
+    expect(point.y).toBeGreaterThan(shifted.y);
+    expect(point.y).toBeLessThan(shifted.y + shifted.height);
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect((await data(page)).children![2].id).toBe('backlog');
+    expect((await center(source)).y).toBeCloseTo(slot.y, 0);
+});
+
+test('pans at screen speed and reverses the minimap transform without changing data', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '新项目开发');
+    const frame = (await host.boundingBox())!;
+    const before = await center(root);
+    await host.getByRole('button', {name: '放大'}).click();
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
+    await page.mouse.move(frame.x + 40, frame.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 80, frame.y + 60, {steps: 6});
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await center(root)).x - before.x)).toBe(40);
+    const mini = host.locator('.mindmap-frame');
+    const miniCenter = await center(mini);
+    await startDrag(page, mini, {x: miniCenter.x + 18, y: miniCenter.y});
+    await page.mouse.up();
+    await expect.poll(async () => (await center(root)).x).toBeLessThan(before.x);
+    await host.getByRole('button', {name: '居中'}).click();
+    await expect.poll(async () => Math.round((await center(root)).x)).toEqual(Math.round(before.x));
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
+    await host.getByRole('button', {name: '恢复 100%'}).click();
+    await expect(host.locator('.mindmap-percent')).toHaveText('100%');
+    await page.getByLabel('工具栏', {exact: true}).uncheck();
+    await page.evaluate(() => (window as Demo).mindmapDemo.zoomOut());
+    await expect(host.locator('.mindmap-stage')).toHaveAttribute('style', /scale\(0\.8\)/);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('measures mixed heights again after a hidden host is revealed and content changes size', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((element) => {
+        element.style.display = 'none';
+        (window as Demo).mindmapDemo.setData({text: 'root', children: [
+            {id: 'a', text: 'first', side: 'right', caption: 'caption'},
+            {id: 'b', text: 'second', side: 'right'},
+        ]});
+    });
+    await expect(host.locator('.mindmap-node')).toHaveCount(3);
+    await host.evaluate((element) => {
+        element.style.display = '';
+        element.style.width = '75%';
+    });
+    const first = node(page, 'first');
+    const second = node(page, 'second');
+    await first.locator('.mindmap-caption').evaluate((el) => {
+        el.style.height = '135px';
+    });
+    await expect.poll(async () => {
+        const firstBox = (await first.boundingBox())!;
+        return Math.round((await second.boundingBox())!.y - firstBox.y - firstBox.height);
+    }).toBeGreaterThanOrEqual(11);
+    const root = await center(node(page, 'root'));
+    expect(Math.abs(root.x - (await center(host)).x)).toBeLessThan(1);
+    await expect(host.locator('.mindmap-edge')).toHaveCount(2);
+});
+
+test('keeps keyboard editing and custom rendering aligned with real input focus', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await node(page, '任务看板').click();
+    await page.keyboard.type('Board');
+    const editor = host.getByRole('textbox');
+    await expect(editor).toHaveValue('Board');
+    await editor.press('Escape');
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-selected', 'true');
+    await node(page, '任务看板').click();
+    await editor.fill('事项看板');
+    await editor.press('Enter');
+    await expect(node(page, '事项看板')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+});
+
+test('disabling node dragging keeps title editing and background panning available', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({draggable: false});
+    });
+    const before = await data(page);
+    await startDrag(page, node(page, '任务看板'), node(page, '功能开发'));
+    await page.mouse.up();
+    expect(await data(page)).toEqual(before);
+    await expect(host.locator('.is-dragging')).toHaveCount(0);
+    const viewport = host.getByRole('tree');
+    await viewport.press('Escape');
+    const root = node(page, '新项目开发');
+    const initial = await center(root);
+    const frame = (await viewport.boundingBox())!;
+    await page.mouse.move(frame.x + 10, frame.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 31, frame.y + 32, {steps: 4});
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await center(root)).x - initial.x)).toBe(21);
+    await root.click();
+    await root.click();
+    await expect(host.getByRole('textbox')).toHaveValue('新项目开发');
+});
+
+test('keeps the title editor in view on narrow maps and moves keyboard focus out with Escape and Tab', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((element) => {
+        element.style.width = '340px';
+        const map = (window as Demo).mindmapDemo;
+        map.editNode('backlog');
+    });
+    const input = host.getByRole('textbox');
+    await expect(input).toBeFocused();
+    const frame = (await host.boundingBox())!;
+    await expect.poll(async () => {
+        const box = (await input.boundingBox())!;
+        return box.x >= frame.x && box.x + box.width <= frame.x + frame.width;
+    }).toBe(true);
+    await input.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(host.getByRole('tree')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(host.locator('.mindmap-toolbar button').first()).toBeFocused();
+});
+
+test('exposes an accessible tree, named controls and readable titles in both themes', async ({page, browserName}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    const root = host.getByRole('treeitem', {name: '新项目开发', exact: true});
+    const branch = host.getByRole('treeitem', {name: '后续迭代', exact: true});
+    await expect(root).toHaveAttribute('aria-level', '1');
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await expect(host.getByRole('button', {name: '展开 后续迭代'})).toBeVisible();
+    const issues = [];
+    for (const theme of ['light', 'dark']) {
+        if (theme === 'dark') {
+            await page.locator('#themeToggle').click();
+            await expect(page.locator('html')).toHaveClass(/dark/);
+        }
+        await host.scrollIntoViewIfNeeded();
+        if (browserName === 'chromium') {
+            await host.screenshot({path: `test-results/mindmap-evidence/${theme}.png`, animations: 'disabled'});
+        }
+        const result = await new AxeBuilder({page}).include('#mindmapHost').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        issues.push(...result.violations.map(({id, nodes}) => ({theme, id, details: nodes[0].failureSummary, target: nodes[0].target})));
+    }
+    expect(issues).toEqual([]);
+});
+
+test('uses scoped toggle and zoom shortcuts without opening a title draft', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const backlog = node(page, '后续迭代');
+    await backlog.click();
+    await page.keyboard.press('Shift+Equal');
+    await expect(backlog).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('-');
+    await expect(backlog).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Control+=');
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
+    await page.keyboard.press('Control+0');
+    await expect(host.locator('.mindmap-percent')).toHaveText('100%');
+    await expect(host.getByRole('textbox')).toHaveCount(0);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 2 次');
+});
+
+test('keeps Chinese composition in the editor until the final Enter commits the title', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    await node(page, '任务看板').dblclick();
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    if (browserName === 'chromium') {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Input.imeSetComposition', {text: 'shixiang', selectionStart: 8, selectionEnd: 8});
+        await editor.dispatchEvent('keydown', {key: 'Enter', code: 'Enter', isComposing: true});
+        await expect(editor).toHaveValue('shixiang');
+        await session.send('Input.insertText', {text: '事项看板'});
+        await session.detach();
+    } else {
+        await editor.dispatchEvent('compositionstart');
+        await editor.fill('shixiang');
+        await editor.dispatchEvent('keydown', {key: 'Enter', code: 'Enter', isComposing: true});
+        await expect(editor).toBeFocused();
+        await editor.dispatchEvent('compositionend', {data: '事项看板'});
+        await editor.fill('事项看板');
+    }
+    await expect(editor).toHaveValue('事项看板');
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    await editor.press('Enter');
+    await expect(node(page, '事项看板')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+});
+
+test('does not let an obsolete drag change a replacement document or its viewport', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const before = await data(page);
+    await startDrag(page, node(page, '任务看板'), node(page, '功能开发'));
+    await expect(host.locator('.is-target')).toHaveCount(1);
+    await page.evaluate(value => (window as Demo).mindmapDemo.setData(value), before);
+    await page.mouse.up();
+    await expect(host.locator('.is-dragging, .is-target')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    const frame = host.locator('.mindmap-frame');
+    const point = await center(frame);
+    await startDrag(page, frame, {x: point.x + 15, y: point.y});
+    const stage = host.locator('.mindmap-stage');
+    const offset = () => stage.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).e);
+    await expect.poll(offset).not.toBe(0);
+    await page.evaluate(value => (window as Demo).mindmapDemo.setData(value), before);
+    await expect.poll(offset).toBe(0);
+    await page.mouse.move(point.x + 30, point.y + 10);
+    await page.mouse.up();
+    await expect.poll(offset).toBe(0);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});

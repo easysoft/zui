@@ -93,7 +93,23 @@ import {
     type FileListFileInfo, type FileSelectorFileInfo,
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
+    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange,
 } from 'zui';
+
+const mapOptions: MindmapOptions = {
+    data: {id: 1, text: 'Release', children: [{text: 'Design', subSide: 'left'}]},
+    nodeRender: (node, context) => context.selected ? node.text : undefined,
+    beforeChange: change => change.type !== 'remove',
+    onChange(change: MindmapChange) {
+        if (change.type === 'move') change.to.parentId.toUpperCase();
+    },
+};
+const map = new Mindmap(document.createElement('div'), mapOptions);
+const tree: MindmapNode | null = map.getData();
+if (tree) map.setData(tree);
+// @ts-expect-error Saved nodes have string IDs.
+const badNode: MindmapNode = {id: 1, text: 'Title'};
+map.destroy();
 
 const options: PickerOptions = {
     items: [{value: 'apple', text: 'Apple'}],
@@ -204,7 +220,7 @@ const pickerFromRequire: import('zui', {with: {'resolution-mode': 'import'}}).Pi
         const distribution = await import(pathToFileURL(entryPath).href) as Record<string, unknown>;
         const commonJs = packageRequire(name) as Record<string, unknown>;
         for (const api of [distribution, commonJs]) {
-            for (const member of ['DTable', 'Segmented', 'Messager']) {
+            for (const member of ['DTable', 'Segmented', 'Messager', 'Mindmap']) {
                 expect(api[member], member).toBeTypeOf('function');
             }
             for (const member of ['Kanban', 'KanbanList', 'VTable', 'vtableSortingPlugin', 'vtableRowSelectionPlugin', 'vtableColumnResizePlugin', 'createVTableSelectionColumn']) {
@@ -223,6 +239,7 @@ const pickerFromRequire: import('zui', {with: {'resolution-mode': 'import'}}).Pi
 
     const cssPath = packageRequire.resolve(`${name}/css`);
     const css = await fileContents(cssPath);
+    expect(css).toContain('.mindmap-node');
     const fontFiles = (await fs.readdir(Path.join(installedPackage, 'dist'), {recursive: true})).filter(file => /\.(?:eot|ttf|woff2?)$/.test(file));
     expect(fontFiles.length).toBeGreaterThan(0);
     for (const file of fontFiles) {

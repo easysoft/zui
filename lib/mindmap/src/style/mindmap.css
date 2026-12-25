@@ -1,0 +1,264 @@
+.mindmap {
+  @apply -relative -isolate -w-full -h-full -overflow-hidden -box-border;
+  --mindmap-bg: var(--color-canvas, #fff);
+  --mindmap-fg: var(--color-fore, #202938);
+  --mindmap-border: var(--color-border, #dce1e9);
+  --mindmap-accent: var(--color-primary-600, #2764d8);
+  --mindmap-radius: 6px;
+  --mindmap-node-padding: 5px 9px;
+  --mindmap-line-width: 2px;
+  --mindmap-branch-width: 4px;
+  background: var(--mindmap-bg);
+  color: var(--mindmap-fg);
+  font-size: 13px;
+  line-height: 1.5;
+  direction: ltr;
+  container-type: inline-size;
+}
+
+.mindmap-viewport {
+  @apply -absolute -inset-0 -overflow-hidden -select-none -outline-none;
+  cursor: grab;
+}
+
+.mindmap-viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mindmap-accent);
+}
+
+.mindmap-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.mindmap-stage {
+  @apply -absolute -w-0 -h-0;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0 0;
+}
+
+.mindmap-lines {
+  @apply -absolute -left-0 -top-0 -overflow-visible -pointer-events-none;
+  width: 1px;
+  height: 1px;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.mindmap-edge {
+  stroke-width: var(--mindmap-line-width);
+}
+
+.mindmap-edge[data-depth="1"] {
+  stroke-width: var(--mindmap-branch-width);
+}
+
+.mindmap-node {
+  @apply -absolute -flex -items-center -box-border -cursor-default;
+  width: max-content;
+  max-width: 280px;
+  min-width: 24px;
+  min-height: 28px;
+  padding: var(--mindmap-node-padding);
+  border-radius: var(--mindmap-radius);
+  background: var(--mindmap-bg);
+  transform: translate(-50%, -50%);
+  overflow-wrap: anywhere;
+}
+
+.mindmap-content {
+  @apply -min-w-0;
+}
+
+.mindmap-title,
+.mindmap-caption {
+  @apply -block;
+  white-space: pre-wrap;
+}
+
+.mindmap-caption {
+  @apply -font-normal;
+  font-size: 12px;
+  opacity: .72;
+}
+
+.mindmap-node[data-depth="0"] {
+  @apply -font-bold;
+  padding: 11px 19px;
+  font-size: 16px;
+  border-radius: calc(var(--mindmap-radius) + 4px);
+  background: var(--mindmap-color, var(--mindmap-accent));
+  color: var(--mindmap-bg);
+}
+
+.mindmap-node[data-depth="1"] {
+  @apply -font-semibold;
+  padding: 7px 12px;
+  border: 2px solid var(--mindmap-color);
+  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
+  font-size: 14px;
+}
+
+.mindmap-node:not([data-depth="0"]):not([data-depth="1"]):hover {
+  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
+}
+
+.mindmap-node.is-selected,
+.mindmap-node.is-target {
+  @apply -z-10;
+  outline: 2px solid var(--mindmap-accent);
+  outline-offset: 2px;
+}
+
+.mindmap-node.is-target {
+  outline-width: 3px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--mindmap-accent) 16%, transparent);
+}
+
+.mindmap-node.is-editing {
+  background: var(--mindmap-bg);
+  color: var(--mindmap-fg);
+}
+
+.mindmap-editor {
+  @apply -block -box-border -outline-none -border-0 -bg-transparent -p-0 -m-0;
+  width: 12em;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  user-select: text;
+}
+
+.mindmap-toggle,
+.mindmap-toolbar button {
+  @apply -inline-flex -items-center -justify-center -cursor-pointer -p-0 -m-0 -box-border;
+  color: inherit;
+  border: 0;
+  background: transparent;
+}
+
+.mindmap-toggle {
+  @apply -absolute;
+  top: 50%;
+  right: -20px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  border: 1px solid var(--mindmap-color);
+  background: var(--mindmap-bg);
+  color: var(--mindmap-color);
+}
+
+.mindmap-node[data-side="left"] > .mindmap-toggle {
+  left: -20px;
+  right: auto;
+}
+
+.mindmap-toggle:hover,
+.mindmap-toggle[aria-expanded="false"] {
+  color: #fff;
+  background: var(--mindmap-color);
+}
+
+.mindmap-toolbar,
+.mindmap-minimap {
+  @apply -absolute -box-border;
+  bottom: 14px;
+  background: var(--mindmap-bg);
+  border: 1px solid var(--mindmap-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 7px rgb(0 0 0 / 7%);
+}
+
+.mindmap-toolbar {
+  @apply -flex -items-center;
+  left: 14px;
+  gap: 2px;
+  padding: 3px;
+  max-width: calc(100% - 28px);
+}
+
+.mindmap-toolbar button {
+  @apply -flex-none;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.mindmap-toolbar .mindmap-percent {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mindmap-toolbar button:not(:disabled):hover {
+  background: var(--color-surface, #f0f3f7);
+  color: var(--mindmap-accent);
+}
+
+.mindmap-toolbar button:disabled {
+  @apply -cursor-default;
+  opacity: .38;
+}
+
+.mindmap-toolbar input {
+  @apply -min-w-0 -cursor-pointer;
+  width: 76px;
+  accent-color: var(--mindmap-accent);
+}
+
+.mindmap-toolbar svg,
+.mindmap-toggle svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.mindmap-minimap {
+  left: 14px;
+  width: 160px;
+  height: 104px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mindmap-toolbar + .mindmap-minimap {
+  left: 240px;
+}
+
+.mindmap-minimap:active {
+  cursor: grabbing;
+}
+
+.mindmap-frame {
+  fill: var(--mindmap-accent);
+  fill-opacity: .07;
+  stroke: var(--mindmap-accent);
+  stroke-width: 1.4;
+}
+
+.mindmap-node.is-dragging,
+.mindmap-edge.is-dragging {
+  @apply -pointer-events-none -z-20;
+  opacity: .64;
+}
+
+.mindmap-drop {
+  @apply -absolute -pointer-events-none -box-border;
+  border: 1px dashed var(--mindmap-accent);
+  border-radius: var(--mindmap-radius);
+  background: color-mix(in srgb, var(--mindmap-accent) 8%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+@container (max-width: 430px) {
+  .mindmap-toolbar + .mindmap-minimap {
+    left: 14px;
+    bottom: 64px;
+    width: 112px;
+    height: 72px;
+  }
+}

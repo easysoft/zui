@@ -5763,6 +5763,93 @@
       ]
     }
   },
+  "lib/mindmap/ai.md": {
+    "integrity": "sha256-42fb08f0e0099842d80270e2944df2e87a667408a0d7bf2804c3c2c2040ff100",
+    "sections": {
+      "meta": [
+        191,
+        391
+      ],
+      "overview": [
+        391,
+        523
+      ],
+      "setup": [
+        523,
+        927
+      ],
+      "vanilla": [
+        927,
+        3029
+      ],
+      "preact": [
+        3029,
+        4082
+      ],
+      "web-components": [
+        4082,
+        4105
+      ],
+      "css": [
+        4105,
+        4562
+      ],
+      "css-variables": [
+        4562,
+        5309
+      ],
+      "javascript": [
+        5309,
+        5328
+      ],
+      "types": [
+        5328,
+        9139
+      ],
+      "recipes": [
+        9139,
+        9970
+      ],
+      "constraints": [
+        9970,
+        10423
+      ],
+      "references": [
+        10423,
+        11126
+      ]
+    },
+    "entries": {
+      "vanilla/vanilla-mindmap": [
+        939,
+        3029
+      ],
+      "preact/preact-mindmap": [
+        3040,
+        4082
+      ],
+      "css/css-mindmap": [
+        4113,
+        4562
+      ],
+      "types/types-options": [
+        5338,
+        7447
+      ],
+      "types/types-node": [
+        7447,
+        8458
+      ],
+      "types/types-change": [
+        8458,
+        9139
+      ],
+      "recipes/recipes-migrate": [
+        9151,
+        9970
+      ]
+    }
+  },
   "lib/tabs/ai.md": {
     "integrity": "sha256-a55fb8e9208c45eb69fe224102fcbf9f7e286805ab5f966c7a3cb3282b9e3114",
     "sections": {
@@ -6479,7 +6566,7 @@
     }
   },
   "ai.md": {
-    "integrity": "sha256-aaf287b43c04e977261cfef55e676f61018e8377a07fec020227c4e9ee7dd419",
+    "integrity": "sha256-da83fdac88cc89c6608f9a8e83778780853f0a8b6eb8535cb9ed917c104a0dc3",
     "sections": {},
     "entries": {}
   }

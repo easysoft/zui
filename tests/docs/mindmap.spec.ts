@@ -1,0 +1,110 @@
+import {readFileSync} from 'node:fs';
+import Path from 'node:path';
+import {expect, test} from '@playwright/test';
+
+import type {Mindmap, MindmapNode} from '@zui/mindmap';
+
+const source = readFileSync(Path.resolve(import.meta.dirname, '../../lib/mindmap/docs/index.md'), 'utf8');
+const examples = [...source.matchAll(/== HTML\n\n```html\n([\s\S]*?)\n```\n\n== JS\n\n```js\n([\s\S]*?)\n```/g)];
+type DocsWindow = typeof window & {zui: {Mindmap: typeof Mindmap}};
+
+for (const mode of ['preview', 'copied']) {
+    test(`Mindmap ${mode} supports editing, readonly expansion and reloading a saved tree`, async ({page, baseURL}) => {
+        const errors: string[] = [];
+        page.on('pageerror', error => errors.push(error.message));
+        expect(examples).toHaveLength(2);
+        if (mode === 'preview') {
+            await page.goto('lib/data/mindmap/');
+            await expect(page.locator('h1')).toHaveText('脑图');
+            await expect(page.locator('.plugin-tabs')).toHaveCount(2);
+        } else {
+            const url = new URL('__mindmap_examples__.html', baseURL).href;
+            await page.route(url, route => route.fulfill({
+                contentType: 'text/html; charset=utf-8',
+                body: `<!doctype html><html lang="zh-CN"><head><link rel="stylesheet" href="zui/zui.css"><script src="zui/zui.js"></script></head>
+                    <body>${examples.map(([, html, js]) => `${html}<script>${js}</script>`).join('')}</body></html>`,
+            }));
+            await page.goto(url);
+        }
+        const host = page.locator('#projectMap');
+        const board = host.locator('[data-id="board"].mindmap-node');
+        await expect(host.getByRole('treeitem')).toHaveCount(8);
+        await expect(host.locator('.mindmap-edge')).toHaveCount(7);
+        await board.click();
+        await board.click();
+        const editor = host.getByRole('textbox');
+        await editor.fill('事项看板');
+        await editor.press('Enter');
+        await expect(board).toHaveText('事项看板');
+        const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
+        await readonly.check();
+        await host.locator('[data-id="backlog"] .mindmap-toggle').click();
+        await expect(host.getByText('日历视图')).toBeVisible();
+        await page.getByRole('button', {name: '导出数据', exact: true}).click();
+        const saved = JSON.parse((await page.locator('#projectSnapshot').textContent())!) as MindmapNode;
+        expect(saved.children?.[2]).toMatchObject({id: 'backlog', collapsed: true, children: [{id: 'calendar', text: '日历视图'}]});
+        expect(saved.children?.[0].children?.[0].text).toBe('事项看板');
+        await readonly.uncheck();
+        await expect(host.getByText('日历视图')).toHaveCount(0);
+        await host.getByRole('tree').press('Escape');
+        await board.click();
+        await expect(board).toHaveAttribute('aria-selected', 'true');
+        await page.keyboard.press('Delete');
+        await expect(board).toHaveCount(0);
+        await page.getByRole('button', {name: '载入快照', exact: true}).click();
+        await expect(board).toHaveText('事项看板');
+        const custom = page.locator('#statusMap');
+        await expect(custom.locator('.label')).toHaveText(['已完成', '进行中']);
+        const feature = custom.getByRole('treeitem', {name: /功能开发/});
+        await feature.click();
+        await feature.click();
+        await expect(custom.getByRole('textbox')).toHaveValue('功能开发');
+        await page.keyboard.press('Escape');
+        await expect(custom.locator('.label')).toHaveCount(2);
+
+        if (mode === 'preview') {
+            const previous = await page.evaluateHandle(() => (window as DocsWindow).zui.Mindmap.get('#projectMap')!);
+            await page.locator('.plugin-tabs').first().getByRole('tab', {name: 'HTML', exact: true}).click();
+            await expect.poll(() => previous.evaluate(map => map.destroyed && !map.element.isConnected)).toBe(true);
+            await previous.dispose();
+            await page.locator('.plugin-tabs').first().getByRole('tab', {name: '示例', exact: true}).click();
+            await expect(board).toHaveText('任务看板');
+            await expect(page.getByRole('button', {name: '载入快照', exact: true})).toBeDisabled();
+            const current = await page.evaluateHandle(() => (window as DocsWindow).zui.Mindmap.get('#statusMap')!);
+            await page.locator('.VPSidebar a[href*="/virtualize/"]').first().click();
+            await expect.poll(() => current.evaluate(map => map.destroyed && !map.element.isConnected)).toBe(true);
+            await current.dispose();
+        }
+        expect(errors).toEqual([]);
+    });
+}
+
+test('Mindmap preview uses the published styles at 120px with JavaScript disabled', async ({browser, baseURL, request}) => {
+    const markup = await request.get(new URL('assets/mindmap/preview.html', baseURL).href);
+    expect(markup.ok()).toBe(true);
+    const html = await markup.text();
+    const colors: string[] = [];
+    for (const theme of ['light', 'dark'] as const) {
+        const page = await browser.newPage({javaScriptEnabled: false, colorScheme: theme, viewport: {width: 120, height: 120}});
+        try {
+            const url = new URL('__mindmap_preview__.html', baseURL).href;
+            await page.route(url, route => route.fulfill({
+                contentType: 'text/html; charset=utf-8',
+                body: `<!doctype html><html class="${theme}"><head><link rel="stylesheet" href="zui/zui.css"></head><body>${html}</body></html>`,
+            }));
+            await page.goto(url);
+            const image = page.getByRole('img', {name: /脑图/});
+            await expect(image).toBeVisible();
+            expect(await image.boundingBox()).toEqual({x: 0, y: 0, width: 120, height: 120});
+            colors.push(await image.evaluate(el => getComputedStyle(el).color));
+            await expect(image.locator('.col span')).toHaveCount(5);
+            for (const box of await image.locator('.col span').all()) {
+                await expect(box).toBeVisible();
+            }
+            await image.screenshot({path: `test-results/mindmap-evidence/preview-${theme}.png`});
+        } finally {
+            await page.close();
+        }
+    }
+    expect(colors[0]).not.toEqual(colors[1]);
+});
