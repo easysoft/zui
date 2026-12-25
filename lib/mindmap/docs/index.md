@@ -99,6 +99,7 @@ document.querySelector('#readonlyMap').onchange = event => {
 | 拖动节点 | 拖到空白处时，同级分支会让出位置，虚线框标出松手后的落点。拖到另一节点上可成为它的子项。一级分支跨过中心可以换边 |
 | 拖动空白处或缩略图 | 平移画布。按空格或 Ctrl+1 居中 |
 | Ctrl+=、Ctrl+-、Ctrl+0 | 放大、缩小、恢复 100%。浏览器占用快捷键时可使用工具栏 |
+| Ctrl 或 ⌘ + 鼠标滚轮 | 以指针所在位置为中心缩放，普通滚轮仍可滚动页面 |
 
 标题编辑框初始大小与节点一致。输入较长的标题时，编辑框向分支外侧延伸，中心主题向两侧延伸。达到宽度上限后自动换行，靠近画布边缘时会调整位置。输入过程中其他节点和连线保持原位，提交后分支平滑移到新位置。系统开启「减少动态效果」时直接显示最终布局。
 
@@ -211,6 +212,7 @@ hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | fals
 zoom?: number = 1; // 初始缩放倍率。
 zoomMin?: number = 0.2; // 最小倍率。
 zoomMax?: number = 4; // 最大倍率。
+wheelZoom?: boolean = true; // 按住 Ctrl 或 ⌘ 滚动滚轮时，固定指针下的画布位置。只读或隐藏工具栏时仍可使用。
 hSpace?: number = 60; // 父子节点水平间距，单位为像素。
 vSpace?: number = 8; // 相邻子树垂直间距，单位为像素。
 </Props>

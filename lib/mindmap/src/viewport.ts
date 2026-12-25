@@ -23,6 +23,20 @@ export function toWorld(point: Point, view: Viewport, frame: Rect): Point {
     };
 }
 
+/** One wheel notch is typically 100 pixels, three lines or one page. Keep fractional trackpad input. */
+export function wheelZoom(zoom: number, deltaY: number, deltaMode: number) {
+    const unit = deltaMode === 1 ? 3 : deltaMode === 2 ? 1 : 100;
+    const steps = Math.max(-1, Math.min(1, -deltaY / unit));
+    return zoom * 1.2 ** steps;
+}
+
+/** Translate by the change in the anchor's scaled coordinates to keep its screen position fixed. */
+export function zoomAt(view: Viewport, zoom: number, point: Point, frame: Rect): Viewport {
+    const anchor = toWorld(point, view, frame);
+    const delta = view.zoom - zoom;
+    return {x: view.x + anchor.x * delta, y: view.y + anchor.y * delta, zoom};
+}
+
 export function reveal(box: Rect, view: Viewport, size: Size): Viewport {
     if (!size.width || !size.height) {
         return view;

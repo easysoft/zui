@@ -71,6 +71,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     zoom?: number;
     zoomMin?: number;
     zoomMax?: number;
+    wheelZoom?: boolean;
     hSpace?: number;
     vSpace?: number;
     nodeRender?: (node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content'] | undefined;

@@ -3,7 +3,7 @@ import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {MindmapModel, reverseChange, snapshot} from '../model';
 import {createBranchPalette, layoutMindmap} from '../layout';
-import {clampZoom, reveal} from '../viewport';
+import {clampZoom, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {Toolbar} from './toolbar';
 import {Minimap} from './minimap';
@@ -15,7 +15,7 @@ import {animateTitleChange} from './title-motion';
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
 import type {Translate} from '../i18n';
-import type {Layout, Size} from '../layout';
+import type {Layout, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
 
@@ -318,14 +318,37 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     setZoom(value: number) {
+        return this._setZoom(value);
+    }
+
+    private _setZoom(value: number, pointer?: Point) {
         const view = this._view.peek();
         const zoom = clampZoom(value, this.props.zoomMin, this.props.zoomMax);
         if (!Number.isFinite(value) || zoom === view.zoom) {
             return false;
         }
         this._drag?.cancel();
-        this._view.value = {...view, zoom};
+        this._view.value = pointer ? zoomAt(view, zoom, pointer, this._host.current!.getBoundingClientRect()) : {...view, zoom};
         return true;
+    }
+
+    private _wheel = (event: WheelEvent) => {
+        if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || !event.deltaY || (event.target as Element).closest(interactive)) {
+            return;
+        }
+        // At the zoom limits keep the gesture in this canvas instead of zooming the page.
+        event.preventDefault();
+        const zoom = wheelZoom(this._view.peek().zoom, event.deltaY, event.deltaMode);
+        this._setZoom(zoom, {x: event.clientX, y: event.clientY});
+    };
+
+    private _bindWheel() {
+        const host = this._host.current!;
+        if (this.props.wheelZoom === false) {
+            host.removeEventListener('wheel', this._wheel);
+        } else {
+            host.addEventListener('wheel', this._wheel, {passive: false});
+        }
     }
 
     zoomIn() {
@@ -530,6 +553,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._measure([host]);
         this._syncNodes();
         this._bindKeys();
+        this._bindWheel();
         this._drag = new MindmapDrag(host, {
             view: this._view,
             layout: () => this._layout.peek(),
@@ -544,6 +568,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const props = this.props;
         if (previous.hotkeys !== props.hotkeys) {
             this._bindKeys();
+        }
+        if (previous.wheelZoom !== props.wheelZoom) {
+            this._bindWheel();
         }
         if (previous.readonly !== props.readonly || previous.draggable !== props.draggable) {
             this._drag?.cancel();
@@ -594,6 +621,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._observer?.disconnect();
         this._observed.clear();
         this._unbindKeys?.();
+        this._host.current?.removeEventListener('wheel', this._wheel);
         super.componentWillUnmount();
     }
 

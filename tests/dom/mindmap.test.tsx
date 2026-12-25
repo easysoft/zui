@@ -451,6 +451,44 @@ describe('Mindmap history', () => {
     });
 });
 
+describe('Mindmap wheel zoom', () => {
+    it('handles only modified wheel events on the canvas, including readonly maps and zoom limits', async () => {
+        const onChange = vi.fn();
+        const {map, item, input, tree, host} = await mount({onChange, zoomMin: 0.9, zoomMax: 1.1, hotkeys: false});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 1000, 600));
+        const percent = host.querySelector('.mindmap-percent')!;
+        const wheel = {clientX: 800, clientY: 250, deltaY: -100, cancelable: true};
+        const modified = {...wheel, ctrlKey: true};
+        expect(fireEvent.wheel(tree, wheel)).toBe(true);
+        expect(fireEvent.wheel(tree, {...modified, deltaX: 100, deltaY: 0})).toBe(true);
+        expect(fireEvent.wheel(item('backlog').querySelector('.mindmap-toggle')!, modified)).toBe(true);
+        act(() => {
+            map.editNode('backlog');
+        });
+        expect(fireEvent.wheel(input(), modified)).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(percent).toHaveTextContent('100%');
+        expect(fireEvent.wheel(item('backlog'), modified)).toBe(false);
+        expect(percent).toHaveTextContent('110%');
+        expect(fireEvent.wheel(tree, modified)).toBe(false);
+        act(() => {
+            map.render({wheelZoom: false});
+        });
+        expect(fireEvent.wheel(tree, {...wheel, metaKey: true, deltaY: 100})).toBe(true);
+        expect(percent).toHaveTextContent('110%');
+        act(() => {
+            map.render({wheelZoom: true, readonly: true});
+        });
+        expect(fireEvent.wheel(tree, {...wheel, metaKey: true, deltaY: 100})).toBe(false);
+        expect(fireEvent.wheel(tree, {...wheel, metaKey: true, deltaY: 100})).toBe(false);
+        expect(percent).toHaveTextContent('90%');
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+        expect(fireEvent.wheel(tree, modified)).toBe(true);
+    });
+});
+
 describe('Mindmap keyboard and editing', () => {
     it('adds a child through the same guarded edit as Tab, without handling it as a node click', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);

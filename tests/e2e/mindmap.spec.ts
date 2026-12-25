@@ -495,6 +495,69 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await expect(slider).toHaveAttribute('aria-valuetext', '120%');
 });
 
+test('anchors modified wheel zoom on a panned branch and keeps ordinary page scrolling available', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const frame = (await host.boundingBox())!;
+    const branch = node(page, '测试发布');
+    const before = await data(page);
+    await page.mouse.move(frame.x + 60, frame.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 115, frame.y + 90, {steps: 6});
+    await page.mouse.up();
+    await branch.click();
+    const rect = (await branch.boundingBox())!;
+    const point = {x: Math.round(rect.x + 17), y: Math.round(rect.y + 12)};
+    const originalFrame = await host.locator('.mindmap-frame').boundingBox();
+    const wheel = (deltaY: number, key: 'ctrlKey' | 'metaKey') => branch.evaluate((el, arg) => {
+        const event = new WheelEvent('wheel', {
+            clientX: arg.point.x, clientY: arg.point.y, [arg.key]: true, deltaY: arg.deltaY, bubbles: true, cancelable: true,
+        });
+        el.dispatchEvent(event);
+        return event.defaultPrevented;
+    }, {point, key, deltaY});
+    const percent = host.locator('.mindmap-percent');
+    expect(await wheel(-100, 'ctrlKey')).toBe(true);
+    await expect(percent).toHaveText('120%');
+    const enlarged = (await branch.boundingBox())!;
+    expect(enlarged.width).toBeCloseTo(rect.width * 1.2, 0);
+    expect(enlarged.x + (point.x - rect.x) * 1.2).toBeCloseTo(point.x, 0);
+    expect(enlarged.y + (point.y - rect.y) * 1.2).toBeCloseTo(point.y, 0);
+    expect(await host.locator('.mindmap-frame').boundingBox()).not.toEqual(originalFrame);
+    expect(await wheel(100, 'metaKey')).toBe(true);
+    await expect(percent).toHaveText('100%');
+    await expect.poll(() => branch.boundingBox()).toEqual(rect);
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(host.getByRole('tree')).toBeFocused();
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    expect(await data(page)).toEqual(before);
+    const scroll = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scroll);
+    await expect(percent).toHaveText('100%');
+});
+
+test('zooms a readonly canvas under the mouse with the toolbar hidden', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.locator('#mindmapReadonly').check();
+    await page.locator('#mindmapToolbar').uncheck();
+    const title = node(page, '功能开发');
+    const origin = await center(title);
+    const start = (await title.boundingBox())!;
+    await page.mouse.move(origin.x, origin.y);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up('Control');
+    await expect.poll(async () => (await title.boundingBox())!.width).toBeGreaterThan(start.width);
+    const after = await center(title);
+    expect(Math.abs(after.x - origin.x)).toBeLessThan(1);
+    expect(Math.abs(after.y - origin.y)).toBeLessThan(1);
+    await expect(host.locator('.mindmap-toolbar')).toHaveCount(0);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
 test('pans at screen speed and reverses the minimap transform without changing data', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const root = node(page, '新项目开发');
