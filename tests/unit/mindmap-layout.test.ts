@@ -67,6 +67,28 @@ it('matches a group drop across the center with uneven, interleaved branches', (
     }
 });
 
+it('projects both ancestor paths when inserting existing branches under a different parent', () => {
+    const model = new MindmapModel(project);
+    const sizes = new Map([...model.nodes.values()].map((n, i) => [n.id, {width: 76 + i * 4, height: 29 + i % 3 * 10}]));
+    const measure = () => layoutMindmap(model.root, sizes, new Map(), 30, 6);
+    const {center, items, gap} = measure();
+    const [design, research, development] = center.children;
+    const moving = new Set([design.children[0], research.children[1]]);
+    const positions = previewOrder(development, moving, 1, 'right', gap, center);
+    expect(positions.get(development.children[0])).not.toBe(development.children[0].y);
+    expect(positions.get(design)).not.toBe(design.y);
+    expect(model.nodes.size).toBe(23);
+    const ids = [...moving].map(item => item.node.id);
+    const change = model.moveNodes(ids, {parentId: development.node.id, index: 1})!;
+    change.apply();
+    const committed = measure();
+    for (const [item, y] of positions) {
+        expect(committed.items.get(item.node.id)!.y).toBe(y);
+    }
+    change.revert!();
+    expect(measure().items).toEqual(items);
+});
+
 it('lays out each side independently and excludes hidden descendants', () => {
     const root = normalizeTree(project);
     const {items} = layoutMindmap(root, new Map(), new Map());

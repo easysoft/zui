@@ -1,25 +1,25 @@
 import {connectionPath, previewOrder} from '../layout';
 
-import type {Layout, LayoutNode} from '../layout';
+import type {Layout, LayoutNode, Point, Rect} from '../layout';
 import type {MindmapSide} from '../types';
 
-interface Branch {
+interface Pose extends Rect {
     item: LayoutNode;
-    parent: LayoutNode;
-    dragged: boolean;
-    elements: (HTMLElement | SVGPathElement)[];
+    element: HTMLElement;
+    parent?: Pose;
     edge?: SVGPathElement;
-    x: number;
-    y: number;
+    dragged: boolean;
 }
 
-/** A drag owns these temporary transforms. The layout and data stay unchanged until release. */
+/** World positions during a drag. The layout and data stay unchanged until release. */
 export class ReorderPreview {
-    private _branches: Branch[] = [];
-    private _byId = new Map<string, Branch>();
-    private _dragged: Branch[];
-    private _sources: Set<LayoutNode>;
+    private _nodes = new Map<string, Pose>();
+    private _dragged: Pose[] = [];
+    private _sources = new Set<LayoutNode>();
     private _marker: HTMLElement;
+    private _guide: SVGPathElement;
+    private _slot?: Rect;
+    private _destination?: LayoutNode;
     private _index?: number;
     private _side?: MindmapSide;
     private _frame?: number;
@@ -27,89 +27,121 @@ export class ReorderPreview {
     positions?: Map<LayoutNode, number>;
     readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, sources: {item: LayoutNode; parent: LayoutNode}[], private _gap: number) {
-        const collect = (item: LayoutNode, branch: Branch) => {
-            this._byId.set(item.node.id, branch);
-            item.children.forEach(child => collect(child, branch));
+    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>) {
+        const elements = new Map<string, HTMLElement>();
+        for (const el of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
+            elements.set(el.dataset.id!, el);
+        }
+        const collect = (item: LayoutNode, parent?: Pose) => {
+            const {node, x, y, width, height} = item;
+            const source = ids.has(node.id);
+            const dragged = source || !!parent?.dragged;
+            const element = elements.get(node.id)!;
+            const pose = {item, parent, element, dragged, x, y, width, height};
+            this._nodes.set(node.id, pose);
+            if (source) {
+                this._sources.add(item);
+            }
+            if (dragged) {
+                this._dragged.push(pose);
+                element.classList.add('is-dragging');
+            }
+            item.children.forEach(child => collect(child, pose));
         };
-        this._sources = new Set(sources.map(source => source.item));
-        const owner = sources[0].parent;
-        // A mixed selection can be dropped onto a node but has no common sibling list.
-        this.parent = sources.every(source => source.parent === owner) ? owner : undefined;
-        const branches = this.parent ? owner.children.map(item => ({item, parent: owner})) : sources;
-        for (const {item, parent} of branches) {
-            const branch = {item, parent, dragged: this._sources.has(item), elements: [], x: 0, y: 0};
-            this._branches.push(branch);
-            collect(item, branch);
+        collect(_layout.center);
+        for (const edge of host.querySelectorAll<SVGPathElement>('.mindmap-lines > .mindmap-edge')) {
+            const pose = this._nodes.get(edge.dataset.id!)!;
+            pose.edge = edge;
+            if (pose.dragged) {
+                edge.classList.add('is-dragging');
+            }
         }
-        this._dragged = this._branches.filter(branch => branch.dragged);
+        const owner = this._dragged[0].parent!.item;
+        this.parent = [...this._sources].every(item => this._nodes.get(item.node.id)!.parent?.item === owner) ? owner : undefined;
         this._marker = host.querySelector<HTMLElement>('.mindmap-drop')!;
-        for (const el of host.querySelectorAll<HTMLElement | SVGPathElement>('.mindmap-node, .mindmap-edge')) {
-            const branch = this._byId.get(el.dataset.id!);
-            if (!branch) {
-                continue;
-            }
-            if (el.dataset.id === branch.item.node.id && el instanceof SVGElement) {
-                branch.edge = el;
-            } else {
-                branch.elements.push(el);
-            }
-            if (branch.dragged) {
-                el.classList.add('is-dragging');
-            }
-        }
+        this._guide = host.querySelector<SVGPathElement>('.mindmap-drop-edge')!;
     }
 
-    private _draw(branch: Branch, dx: number, dy: number) {
-        const translate = dx || dy ? `${dx}px ${dy}px` : '';
-        for (const el of branch.elements) {
-            el.style.translate = translate;
+    private _draw(pose: Pose) {
+        const dx = pose.x - pose.item.x;
+        const dy = pose.y - pose.item.y;
+        pose.element.style.translate = dx || dy ? `${dx}px ${dy}px` : '';
+    }
+
+    private _connect(pose: Pose) {
+        if (pose.parent && pose.edge) {
+            pose.edge.setAttribute('d', connectionPath(pose.parent, pose));
         }
-        const {item, edge} = branch;
-        edge?.setAttribute('d', translate ? connectionPath(branch.parent, item, dx, dy) : item.path!);
     }
 
     move(dx: number, dy: number) {
-        // Moveable repeats the last position on mouseup. Keep the visible slot even if a node slid under it.
-        if (dx === this._dragged[0].x && dy === this._dragged[0].y) {
+        // Moveable repeats the last position on mouseup. Keep a stationary pointer's visible slot.
+        const first = this._dragged[0];
+        if (first.item.x + dx === first.x && first.item.y + dy === first.y) {
             return false;
         }
-        for (const branch of this._dragged) {
-            branch.x = dx;
-            branch.y = dy;
-            this._draw(branch, dx, dy);
+        for (const pose of this._dragged) {
+            pose.x = pose.item.x + dx;
+            pose.y = pose.item.y + dy;
+            this._draw(pose);
+            this._connect(pose);
         }
         return true;
     }
 
     offset(id: string) {
-        const branch = this._byId.get(id);
-        return branch?.dragged ? 0 : branch?.y ?? 0;
+        const pose = this._nodes.get(id);
+        return pose && !pose.dragged ? pose.y - pose.item.y : 0;
     }
 
-    show(index: number, side: MindmapSide) {
+    /** The target makes room under the pointer. Small movements inside that gap keep the slot. */
+    holds(point: Point) {
+        const slot = this._slot;
+        return slot && Math.abs(point.x - slot.x) <= slot.width / 2 && Math.abs(point.y - slot.y) <= slot.height / 2;
+    }
+
+    show(parent: LayoutNode, index: number, side: MindmapSide, precise = false) {
         const marker = this._marker;
-        marker.hidden = false;
-        if (index === this._index && side === this._side) {
+        const changed = parent !== this._destination || index !== this._index || side !== this._side;
+        if (!changed && !marker.hidden && !!this._slot === precise) {
             return;
         }
-        this._index = index;
-        this._side = side;
-        this.positions = previewOrder(this.parent!, this._sources, index, side, this._gap);
-        const first = this._dragged[0].item;
-        const last = this._dragged.at(-1)!.item;
-        const top = this.positions.get(first)! - first.height / 2;
-        const bottom = this.positions.get(last)! + last.height / 2;
-        const widest = this._dragged.reduce((a, b) => a.item.width >= b.item.width ? a : b).item;
-        marker.style.width = `${widest.width}px`;
-        marker.style.height = `${bottom - top}px`;
-        marker.style.left = `${side === widest.side ? widest.x : -widest.x}px`;
-        marker.style.top = `${(top + bottom) / 2}px`;
-        this._animate();
+        marker.hidden = false;
+        if (changed) {
+            this._destination = parent;
+            this._index = index;
+            this._side = side;
+            const {gap, center} = this._layout;
+            this.positions = previewOrder(parent, this._sources, index, side, gap, parent === this.parent ? parent : center);
+        }
+        const positions = this.positions!;
+        const sources = [...this._sources];
+        const first = sources[0];
+        const last = sources.at(-1)!;
+        const top = positions.get(first)! - first.height / 2;
+        const bottom = positions.get(last)! + last.height / 2;
+        const width = sources.reduce((max, item) => Math.max(max, item.width), 0);
+        const x = parent.x + (side === 'right' ? 1 : -1) * ((parent.width + width) / 2 + this._layout.hSpace);
+        const slot = {x, y: (top + bottom) / 2, width, height: bottom - top};
+        marker.style.width = `${width}px`;
+        marker.style.height = `${slot.height}px`;
+        marker.style.left = `${x}px`;
+        marker.style.top = `${slot.y}px`;
+        this._slot = precise ? slot : undefined;
+        if (precise) {
+            this._guide.setAttribute('d', connectionPath({...parent, y: positions.get(parent) ?? parent.y}, slot));
+        } else {
+            this._guide.removeAttribute('d');
+        }
+        if (changed) {
+            this._animate();
+        }
     }
 
     hide(targetId?: string) {
         this._marker.hidden = true;
+        this._slot = undefined;
+        this._guide.removeAttribute('d');
         // A shifted drop target must not slide away from the pointer on hover.
         if (!this.positions || (targetId && this.offset(targetId))) {
             return;
@@ -119,19 +151,22 @@ export class ReorderPreview {
         this._animate();
     }
 
-    /** The new layout is now the base. Keep the last painted positions and ease the remaining distance. */
+    /** Keep the last painted positions and ease the remaining distance to the committed tree. */
     settle(layout: Layout, done: () => void) {
-        if (this._reducedMotion || this._branches.some(({item}) => layout.items.get(item.node.id)?.node !== item.node)) {
+        if (this._reducedMotion || [...this._nodes].some(([id, pose]) => layout.items.get(id)?.node !== pose.item.node)) {
             done();
             return;
         }
         this.positions = undefined;
-        for (const branch of this._branches) {
-            const next = layout.items.get(branch.item.node.id)!;
-            branch.x += branch.item.x - next.x;
-            branch.y += branch.item.y - next.y;
-            branch.item = next;
-        }
+        const sync = (item: LayoutNode, parent?: Pose) => {
+            const pose = this._nodes.get(item.node.id);
+            if (pose) {
+                pose.parent = parent;
+                pose.item = item;
+                item.children.forEach(child => sync(child, pose));
+            }
+        };
+        sync(layout.center);
         this._animate(done);
     }
 
@@ -140,22 +175,36 @@ export class ReorderPreview {
             cancelAnimationFrame(this._frame);
             this._frame = undefined;
         }
-        const moves = this._branches.map(branch => ({
-            branch, x: branch.x, y: branch.y, to: (this.positions?.get(branch.item) ?? branch.item.y) - branch.item.y,
-        })).filter(({branch, x, y, to}) => (done || !branch.dragged) && (x || y !== to));
+        const moving = new Set<Pose>();
+        const moves: {pose: Pose; x: number; y: number; dx: number; dy: number}[] = [];
+        for (const pose of this._nodes.values()) {
+            if (pose.dragged && !done) {
+                continue;
+            }
+            const x = pose.item.x;
+            const y = this.positions?.get(pose.item) ?? pose.item.y;
+            if (pose.x !== x || pose.y !== y) {
+                moves.push({pose, x, y, dx: pose.x - x, dy: pose.y - y});
+                moving.add(pose);
+            }
+        }
         if (!moves.length) {
             done?.();
             return;
         }
+        const edges = [...this._nodes.values()].filter(pose => pose.parent && (moving.has(pose) || moving.has(pose.parent)));
         const start = performance.now();
         const duration = done ? 120 : 160;
         const tick = (time: number) => {
             const progress = this._reducedMotion ? 1 : Math.min(1, Math.max(0, (time - start) / duration));
             const remaining = (1 - progress) ** 3;
-            for (const {branch, x, y, to} of moves) {
-                branch.x = x * remaining;
-                branch.y = to + (y - to) * remaining;
-                this._draw(branch, branch.x, branch.y);
+            for (const {pose, x, y, dx, dy} of moves) {
+                pose.x = x + dx * remaining;
+                pose.y = y + dy * remaining;
+                this._draw(pose);
+            }
+            for (const edge of edges) {
+                this._connect(edge);
             }
             if (progress < 1) {
                 this._frame = requestAnimationFrame(tick);
@@ -173,13 +222,19 @@ export class ReorderPreview {
             this._frame = undefined;
         }
         this._marker.hidden = true;
-        for (const branch of this._dragged) {
-            branch.elements.forEach(el => el.classList.remove('is-dragging'));
-            branch.edge?.classList.remove('is-dragging');
-        }
-        for (const branch of this._branches) {
-            if (branch.x || branch.y) {
-                this._draw(branch, 0, 0);
+        this._guide.removeAttribute('d');
+        for (const pose of this._nodes.values()) {
+            if (pose.dragged) {
+                pose.element.classList.remove('is-dragging');
+                pose.edge?.classList.remove('is-dragging');
+            }
+            const moved = pose.x !== pose.item.x || pose.y !== pose.item.y;
+            if (moved) {
+                pose.element.style.translate = '';
+            }
+            const parent = pose.parent;
+            if (pose.edge && (moved || (parent && (parent.x !== parent.item.x || parent.y !== parent.item.y)))) {
+                pose.edge.setAttribute('d', pose.item.path!);
             }
         }
     }

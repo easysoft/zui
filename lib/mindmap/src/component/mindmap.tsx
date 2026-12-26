@@ -1273,6 +1273,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                             {items.map(({node, path, depth, color}) => path && (
                                 <path key={node.id} className="mindmap-edge" data-id={node.id} data-depth={depth} d={path} stroke={color} />
                             ))}
+                            <path className="mindmap-drop-edge" />
                         </svg>
                         {items.map((item, index) => (
                             <MindmapItem

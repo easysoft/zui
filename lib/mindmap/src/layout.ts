@@ -25,6 +25,8 @@ export interface LayoutNode extends Rect {
 }
 
 export interface Layout {
+    center: LayoutNode;
+    hSpace: number;
     items: Map<string, LayoutNode>;
     bounds: Rect;
     gap: number;
@@ -66,11 +68,11 @@ export function connectionPath(parent: Rect, child: Rect, dx = 0, dy = 0) {
     return `M${start},${parent.y} C${middle},${parent.y} ${middle},${y} ${end},${y}`;
 }
 
-function span(children: LayoutNode[], gap: number) {
+function span(children: {span: number}[], gap: number) {
     return children.reduce((height, child) => height + child.span, 0) + Math.max(0, children.length - 1) * gap;
 }
 
-function stack(parent: LayoutNode, children: LayoutNode[], gap: number, place: (child: LayoutNode, y: number) => void) {
+function stack<T extends {span: number}>(parent: Point, children: T[], gap: number, place: (child: T, y: number) => void) {
     let top = parent.y - span(children, gap) / 2;
     for (const child of children) {
         place(child, top + child.span / 2);
@@ -78,19 +80,32 @@ function stack(parent: LayoutNode, children: LayoutNode[], gap: number, place: (
     }
 }
 
-/** Reordering preserves every subtree's span. Only its center moves. */
-export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode>, index: number, side: MindmapSide, gap: number) {
-    const order = parent.children.filter(child => !sources.has(child));
-    order.splice(index, 0, ...sources);
+/** Project visible nodes without mutating the tree. A new parent changes both ancestor paths. */
+export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode>, index: number, side: MindmapSide, gap: number, center = parent) {
+    interface Projection {
+        item: LayoutNode;
+        span: number;
+        children: Projection[];
+    }
+    const project = (item: LayoutNode): Projection => {
+        const children = item.children.filter(child => !sources.has(child)).map(project);
+        if (item === parent) {
+            children.splice(index, 0, ...[...sources].map(source => ({item: source, span: source.span, children: []})));
+        }
+        return {item, children, span: Math.max(item.height, span(children, gap))};
+    };
     const positions = new Map<LayoutNode, number>();
-    const place = (child: LayoutNode, y: number) => positions.set(child, y);
-    if (parent.depth) {
-        stack(parent, order, gap, place);
+    const place = (child: Projection, y: number) => {
+        positions.set(child.item, y);
+        stack({x: child.item.x, y}, child.children, gap, place);
+    };
+    const {children} = project(center);
+    if (center.depth) {
+        stack(center, children, gap, place);
     } else {
-        const left = order.filter(child => (sources.has(child) ? side : child.side) === 'left');
-        const right = order.filter(child => (sources.has(child) ? side : child.side) === 'right');
-        stack(parent, left, gap, place);
-        stack(parent, right, gap, place);
+        const direction = ({item}: Projection) => sources.has(item) ? side : item.side;
+        stack(center, children.filter(child => direction(child) === 'left'), gap, place);
+        stack(center, children.filter(child => direction(child) === 'right'), gap, place);
     }
     return positions;
 }
@@ -137,7 +152,7 @@ export function layoutMindmap(
 
     place(center, center.children.filter(item => item.side === 'left'), -1);
     place(center, center.children.filter(item => item.side === 'right'), 1);
-    return {items, gap, bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
+    return {items, center, gap, hSpace: Math.max(0, hSpace), bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
 }
 
 /** Insertion is relative to the next (or last) visible sibling on the chosen side. */

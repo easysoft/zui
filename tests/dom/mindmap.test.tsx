@@ -970,6 +970,35 @@ describe('Mindmap lifecycle and data', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('guards edge insertions using the destination parent and leaves previews out of history', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {map, tree, item} = await mount({beforeChange, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'left'},
+            {id: 'b', text: 'B', side: 'right', readonly: true, children: [{id: 'c', text: 'C'}]},
+        ]}});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData();
+        const drop = async (id: string, allowed: boolean) => {
+            const point = {clientX: 400 + parseFloat(item(id).style.left), clientY: 300 + parseFloat(item(id).style.top) + 13};
+            fireEvent.mouseDown(item('a'), {buttons: 1, clientX: 260, clientY: 300});
+            fireEvent.mouseMove(document, {buttons: 1, ...point});
+            await flushAnimationFrame();
+            expect(tree.querySelector('.mindmap-drop-edge')!.hasAttribute('d')).toBe(allowed);
+            fireEvent.mouseUp(document, point);
+            expect(tree.querySelector('.mindmap-drop-edge')).not.toHaveAttribute('d');
+        };
+        await drop('c', false);
+        expect(beforeChange).not.toHaveBeenCalled();
+        await drop('b', true);
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'move', to: {parentId: 'r', index: 1, side: 'right'}}));
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(tree.querySelectorAll('[style*="translate:"], .is-dragging')).toHaveLength(0);
+        await drop('b', true);
+        expect(map.getData()!.children!.map(child => child.id)).toEqual(['b', 'a']);
+        expect(map.canUndo()).toBe(true);
+    });
+
     it('retargets a moving branch from its current frame and finishes a fast drop without jumping', async () => {
         const onChange = vi.fn();
         const {map, tree, item} = await mount({

@@ -168,7 +168,8 @@ export class MindmapDrag {
 
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {
         const model = this._options.model();
-        const {items, gap} = this._options.layout();
+        const layout = this._options.layout();
+        const {items} = layout;
         const parent = model.parents.get(id);
         const source = items.get(id);
         const parentItem = parent && items.get(parent.id);
@@ -178,14 +179,13 @@ export class MindmapDrag {
         const view = this._options.view.peek();
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, [...drag.ids].map(key => ({
-            item: items.get(key)!, parent: items.get(model.parents.get(key)!.id)!,
-        })), gap);
+        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids);
         if (!preview.move(dx / view.zoom, dy / view.zoom)) {
             return;
         }
         drag.target?.classList.remove('is-target');
         drag.target = undefined;
+        const previous = drag.position;
         drag.position = undefined;
         if (pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom) {
             preview.hide();
@@ -193,16 +193,41 @@ export class MindmapDrag {
         }
         const point = toWorld(pointer, view, frame);
         for (const item of items.values()) {
-            if (!drag.ids.has(item.node.id) && Math.abs(point.x - item.x) <= item.width / 2 && Math.abs(point.y - item.y - preview.offset(item.node.id)) <= item.height / 2) {
-                const target = item.node;
-                preview.hide(target.id);
-                if (item !== preview.parent && !target.readonly && !model.contains(drag.ids, target.id)) {
-                    drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
-                    drag.target?.classList.add('is-target');
-                    drag.position = {parentId: target.id};
-                }
+            const target = item.node;
+            if (drag.ids.has(target.id) || Math.abs(point.x - item.x) > item.width / 2) {
+                continue;
+            }
+            const offset = point.y - item.y - preview.offset(target.id);
+            if (Math.abs(offset) > item.height / 2) {
+                continue;
+            }
+            if (model.contains(drag.ids, target.id)) {
+                preview.hide();
                 return;
             }
+            if (item.side && Math.abs(offset) >= item.height / 4) {
+                const owner = model.parents.get(target.id)!;
+                if (owner.readonly) {
+                    preview.hide();
+                    return;
+                }
+                const siblings = owner.children!.filter(node => !drag.ids.has(node.id));
+                const index = siblings.indexOf(target) + Number(offset > 0);
+                drag.position = {parentId: owner.id, index, side: owner === model.root ? item.side : undefined};
+                preview.show(items.get(owner.id)!, index, item.side, true);
+                return;
+            }
+            preview.hide(target.id);
+            if (item !== preview.parent && !target.readonly) {
+                drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
+                drag.target?.classList.add('is-target');
+                drag.position = {parentId: target.id};
+            }
+            return;
+        }
+        if (previous && preview.holds(point)) {
+            drag.position = previous;
+            return;
         }
 
         if (!preview.parent) {
@@ -212,7 +237,7 @@ export class MindmapDrag {
         const side = parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!;
         const index = dropIndex(items, parent.children!, id, side, point.y, preview.positions, drag.ids);
         drag.position = {parentId: parent.id, index, side: parent === model.root ? side : undefined};
-        preview.show(index, side);
+        preview.show(parentItem, index, side);
     }
 
     private _end = () => {

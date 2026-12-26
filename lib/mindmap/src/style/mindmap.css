@@ -524,3 +524,9 @@
   background: color-mix(in srgb, var(--mindmap-accent) 8%, transparent);
   transform: translate(-50%, -50%);
 }
+
+.mindmap-drop-edge {
+  stroke: var(--mindmap-accent);
+  stroke-width: 2px;
+  stroke-dasharray: 3 4;
+}

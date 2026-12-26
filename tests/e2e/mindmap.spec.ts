@@ -48,6 +48,11 @@ async function startDrag(page: Page, source: Locator, target: Locator | {x: numb
     await page.mouse.move(end.x, end.y, {steps: 6});
 }
 
+async function rim(target: Locator, edge: 'top' | 'bottom') {
+    const box = (await target.boundingBox())!;
+    return {x: box.x + box.width / 2, y: box.y + box.height * (edge === 'top' ? 0.12 : 0.88)};
+}
+
 const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
 
 /** Exercise native keyboard dispatch and browser-specific event targets using an isolated clipboard. */
@@ -1037,6 +1042,80 @@ test('cancels protected drops, subtrees, Escape and blur; recovers before destro
     await page.mouse.up();
     await expect(page.locator('#mindmapHost')).toBeEmpty();
     await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('inserts at the top or bottom of a node across branches with a live, stable preview', async ({page, browserName}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const from = node(page, '产品设计');
+    const source = node(page, '任务详情页');
+    const parent = node(page, '功能开发');
+    const target = node(page, '按负责人筛选');
+    const marker = host.locator('.mindmap-drop');
+    const guide = host.locator('.mindmap-drop-edge');
+    const original = await data(page);
+    for (const edge of ['top', 'bottom'] as const) {
+        const point = await rim(target, edge);
+        await startDrag(page, source, point);
+        await expect(marker).toBeVisible();
+        await expect(guide).toHaveAttribute('d', /^M/);
+        await expect(host.locator('.is-target')).toHaveCount(0);
+        const slot = await center(marker);
+        await expect.poll(async () => ((await center(target)).y - slot.y) * (edge === 'top' ? 1 : -1)).toBeGreaterThan(30);
+        await checkConnection(from, source);
+        await checkConnection(parent, target);
+        await checkConnection(node(page, '新项目开发'), parent);
+        await page.mouse.move(slot.x + 1, slot.y);
+        await expect(marker).toBeVisible();
+        expect(await center(marker)).toEqual(slot);
+        expect(await data(page)).toEqual(original);
+        if (browserName === 'chromium' && edge === 'top') {
+            await host.screenshot({path: 'test-results/mindmap-evidence/insert.png'});
+        }
+        await page.mouse.up();
+        await expect(guide).not.toHaveAttribute('d');
+        const children = (await data(page)).children![2].children!.map(n => n.text);
+        expect(children.indexOf('任务详情页')).toBe(edge === 'top' ? 1 : 2);
+        await expect.poll(async () => (await center(source)).y).toBeCloseTo(slot.y, 0);
+        expect((await center(source)).x).toBeCloseTo(slot.x, 0);
+        await checkConnection(parent, source);
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await data(page)).toEqual(original);
+    }
+});
+
+test('inserts a mixed selection before a left-side sibling in one guarded edit', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const one = node(page, '回归测试');
+    const two = node(page, '拖拽排序');
+    const target = node(page, '确定首版范围');
+    const parent = node(page, '需求分析');
+    const before = await data(page);
+    await one.click();
+    await two.click({modifiers: ['ControlOrMeta']});
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    for (const cancel of [true, false]) {
+        await startDrag(page, two, await rim(target, 'top'));
+        await expect(host.locator('.mindmap-drop-edge')).toHaveAttribute('d', /^M/);
+        await expect(host.locator('.mindmap-node.is-dragging')).toHaveCount(2);
+        if (cancel) {
+            await page.keyboard.press('Escape');
+        }
+        await page.mouse.up();
+        await expect(host.locator('.mindmap-drop')).toBeHidden();
+        if (cancel) {
+            expect(await data(page)).toEqual(before);
+            await expect(page.locator('#mindmapStatus')).toBeEmpty();
+        }
+    }
+    expect((await data(page)).children![1].children!.map(n => n.text)).toEqual(['访谈团队成员', '拖拽排序', '回归测试', '确定首版范围']);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await checkConnection(parent, one);
+    await checkConnection(parent, two);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
 });
 
 test('sorts siblings on the background, switches sides and expands a drop target', async ({page}) => {
