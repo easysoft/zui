@@ -152,10 +152,13 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 
 `await map.exportPng()` 返回 MIME 类型为 `image/png` 的 `Blob`，可用于下载、预览或上传。示例中的下载按钮使用 ZUI 核心模块的 `downloadFile`。
 
-导出范围包括当前展开的全部节点，即使它们在画布视口外。聚焦时只导出当前分支。图片保留主题、连线、标题和副标题，不包含缩略图、工具栏、选中框或编辑器。调用方法不会调整视角或结束编辑，正在编辑的标题使用上次确认的内容。
+默认导出当前展开的全部节点，包括画布视口外的节点。聚焦时默认只导出当前分支。图片保留主题、连线、标题和副标题，不包含缩略图、工具栏、选中框或编辑器。调用方法不会调整视角或结束编辑，正在编辑的标题使用上次确认的内容。
+
+右击「产品设计」，选择「导出 PNG」就能单独下载这条分支。也可以传入 `rootId` 指定图片的中心主题。效果与聚焦这个节点后导出一致，节点本身会展开，后代保留各自的折叠状态。隐藏的节点也可以通过 ID 导出，无效 ID 会导致 Promise 以 `RangeError` 拒绝。
 
 ```js
 const image = await map.exportPng({
+    rootId: 'design',
     scale: 2,
     padding: 24,
     background: 'transparent',
@@ -164,6 +167,7 @@ const image = await map.exportPng({
 
 | 选项 | 默认值 | 说明 |
 | --- | --- | --- |
+| `rootId` | 当前视图的中心主题 | 要导出的节点 ID，传入字符串 |
 | `scale` | `2` | 正数，指定每个布局像素对应的图片像素数，独立于画布缩放。超大脑图会自动降低倍率以保留完整布局 |
 | `padding` | `24` | 缩放前四周的留白，单位为像素，可设为 `0` |
 | `background` | 当前主题背景色 | 传入具体的 CSS 颜色值，如 `'#f5f7fa'` 或 `'transparent'`。使用 CSS 变量时请先读取实际颜色 |
@@ -172,7 +176,7 @@ const image = await map.exportPng({
 
 ### 复制为图片
 
-右击中心主题，选择「复制为图片」，即可在支持图片的应用中粘贴。只读时也能复制。Ctrl / ⌘ + C 仍然复制可编辑的分支和文本大纲。
+右击任意节点，选择「复制为图片」，即可在支持图片的应用中粘贴该分支。只读时也能复制。Ctrl / ⌘ + C 仍然复制可编辑的分支和文本大纲。
 
 在按钮点击等用户操作中直接调用 `await map.copyAsImage({background: 'transparent'})`，参数与 `exportPng` 相同。使用 HTTPS 或本机调试地址，并保持页面有焦点。浏览器不支持图片剪贴板或拒绝写入时，Promise 会被拒绝，可改用「导出 PNG」。
 

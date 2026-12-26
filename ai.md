@@ -1140,7 +1140,7 @@
 - [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
 - [MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、布局方向和密度、持续适应画布、交互和回调选项。 关键词：layout、density、紧凑、hSpace、vSpace、autoFit。
 - [MindmapTheme / MindmapThemeName / MindmapNodeTheme](lib/mindmap/ai.md#types-theme)（types）：切换内置主题，按层级自定义脑图配色、连线和节点样式。 关键词：theme、branchColors、midnight、主题。
-- [MindmapPngOptions](lib/mindmap/ai.md#types-png-options)（types）：用 exportPng 导出脑图图片，设置倍率、留白和背景色。 关键词：exportPng、PNG、Blob、透明背景。
+- [MindmapPngOptions](lib/mindmap/ai.md#types-png-options)（types）：导出或复制整图与指定分支，设置倍率、留白和背景色。 关键词：exportPng、copyAsImage、rootId、PNG、Blob、透明背景。
 - [MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch](lib/mindmap/ai.md#types-node)（types）：旧树兼容输入、可保存的新树和可编辑字段。
 - [MindmapChange / MindmapPosition](lib/mindmap/ai.md#types-change)（types）：可拦截的新增、更新、移除、移动和折叠变更。
 - [迁移旧版树并保存](lib/mindmap/ai.md#recipes-migrate)（recipes）：在标准 npm 构建中导入 ZUI 1 的树，读取规范化快照，再切换只读浏览。

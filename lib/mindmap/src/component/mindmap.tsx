@@ -1,5 +1,5 @@
-import {HElement, batch, dom, i18n, signal} from '@zui/core';
-import {createRef} from 'preact';
+import {HElement, batch, dom, downloadFile, i18n, signal} from '@zui/core';
+import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
@@ -50,7 +50,8 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced' | 'imageCopied' | 'copyImageFailed' | null;
+type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
+    | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -137,24 +138,24 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._focus?.node ?? this._model.root;
     }
 
-    private _compute(props: MindmapOptions = this.props) {
+    private _compute(props: MindmapOptions = this.props, root = this._viewRoot, sizes = this._sizes) {
         const opened = this._drag?.opened;
         const temporary = this._searchPath.length || opened?.length ? new Map(this._temporary) : this._temporary;
         for (const id of this._searchPath) {
             temporary.set(id, false);
         }
         opened?.forEach(id => temporary.set(id, false));
-        const palette = this._focus?.branchColor ?? this._branchColor;
+        const palette = root === this._model.root ? this._branchColor : root === this._focus?.node ? this._focus.branchColor : createBranchPalette();
         const {branchColors, rootColor} = this._theme;
         const {hSpace, vSpace} = resolveDensity(props.density);
         // A focused subtree inherits the original branch even after switching back to both sides.
-        let branch = this._focus?.node;
+        let branch = root === this._model.root ? undefined : root;
         while (branch && !branch.side) {
             branch = this._model.parents.get(branch.id);
         }
         const side = props.layout === 'left' || props.layout === 'right' ? props.layout : branch?.side;
         return layoutMindmap(
-            this._viewRoot, this._sizes, temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
+            root, sizes, temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
             node => palette(node, branchColors), side, rootColor,
         );
     }
@@ -174,7 +175,35 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!host?.isConnected || !host.clientWidth || !host.clientHeight || layout !== this._lastLayout) {
             throw new Error('Mindmap must be mounted and visible to export a PNG.');
         }
-        return renderPng(host, layout, options);
+        const root = options?.rootId === undefined ? this._viewRoot : this._model.nodes.get(options.rootId);
+        if (!root) {
+            throw new RangeError('Unknown mind map export root.');
+        }
+        if (root === this._viewRoot) {
+            return renderPng(host, layout, options);
+        }
+
+        // A new root changes node depths and sizes. Measure it in isolation, with the same styles as the live map.
+        const layer = document.createElement('div');
+        layer.className = 'mindmap-viewport';
+        layer.style.visibility = 'hidden';
+        layer.inert = true;
+        const sizes = new Map<string, Size>();
+        const compute = () => this._compute(this.props, root, sizes);
+        const items = [...compute().items.values()];
+        const props = {...this.props, showAddButton: false, showToggleButton: false};
+        try {
+            render(<div className="mindmap-stage">{this._diagram(items, props, true)}</div>, layer);
+            host.parentElement!.append(layer);
+            for (const node of layer.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
+                sizes.set(node.dataset.id!, {width: node.offsetWidth, height: node.offsetHeight});
+            }
+            // renderPng snapshots the DOM before its first await.
+            return renderPng(layer, compute(), options);
+        } finally {
+            render(null, layer);
+            layer.remove();
+        }
     }
 
     copyAsImage(options?: MindmapPngOptions): Promise<void> {
@@ -1328,8 +1357,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const view: MenuCommand[] = [];
         const clip: MenuCommand[] = [{text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)}];
         const remove: MenuCommand[] = [];
-        if (single && !depth) {
-            clip.push({text: label('copyImage'), run: () => this._copyImage()});
+        if (single) {
+            clip.push({text: label('copyImage'), run: () => this._shareImage(id, 'copy')});
+            clip.push({text: label('exportImage'), run: () => this._shareImage(id, 'download')});
         }
         if (editable) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
@@ -1381,12 +1411,28 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     };
 
-    private async _copyImage() {
+    private async _shareImage(rootId: string, action: 'copy' | 'download') {
         const model = this._model;
         const notice = this._noticeTimer;
-        const copied = await this.copyAsImage().then(() => true, () => false);
-        if (this._host.current && this._model === model && this._noticeTimer === notice) {
-            this._notice(copied ? 'imageCopied' : 'copyImageFailed');
+        const current = () => this._host.current && this._model === model;
+        let message: Notice;
+        try {
+            if (action === 'copy') {
+                await this.copyAsImage({rootId});
+                message = 'imageCopied';
+            } else {
+                const image = await this.exportPng({rootId});
+                if (!current()) {
+                    return;
+                }
+                await downloadFile(image, 'mindmap.png');
+                message = 'imageSaved';
+            }
+        } catch {
+            message = action === 'copy' ? 'copyImageFailed' : 'exportFailed';
+        }
+        if (current() && this._noticeTimer === notice) {
+            this._notice(message);
         }
     }
 
@@ -1790,15 +1836,52 @@ export class Mindmap extends HElement<MindmapOptions> {
         };
     }
 
+    private _nodeId(index: number, image = false) {
+        return `mindmap-${this.gid}-${image ? 'export-' : ''}${index}`;
+    }
+
+    private _diagram(items: LayoutNode[], props: MindmapOptions, image = false) {
+        const branchSide = image ? undefined : this._layout.peek().branchSide;
+        const selection = image ? null : new Set(this._selection.value);
+        const cut = image ? null : this._cut.value;
+        const editor = image ? null : this._editor.value;
+        return (
+            <>
+                <svg className="mindmap-lines" aria-hidden="true">
+                    {items.map(({node, path, depth, color}) => path && (
+                        <path key={node.id} className="mindmap-edge" data-id={node.id} data-depth={depth} d={path} stroke={color} />
+                    ))}
+                    <path className="mindmap-drop-edge" />
+                </svg>
+                {items.map((item, index) => (
+                    <MindmapItem
+                        key={item.node.id}
+                        item={item}
+                        themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
+                        hiddenCount={item.collapsed && props.showToggleButton ? this._model.countDescendants(item.node) : 0}
+                        branchSide={branchSide}
+                        renderNode={this._renderNodes?.get(item.node.id)}
+                        domId={this._nodeId(index, image)}
+                        selected={!!selection?.has(item.node.id)}
+                        cut={!!cut && this._model.contains(cut, item.node.id)}
+                        editor={editor?.id === item.node.id ? {
+                            initialText: editor.initialText, view: this._view, size: this._size, onFinish: this._finish,
+                        } : undefined}
+                        options={props}
+                        translate={this._translate}
+                    />
+                ))}
+            </>
+        );
+    }
+
     protected _getChildren(props: RenderableProps<MindmapOptions>) {
         const layout = this._layout.value;
         const showToolbar = props.toolbar !== false;
         const items = [...layout.items.values()];
         const ids = this._selection.value;
         const selected = ids.at(-1) ?? null;
-        const selection = new Set(ids);
         const multiple = ids.length > 1;
-        const cut = this._cut.value;
         const editor = this._editor.value;
         const canAdd = !props.readonly && props.showAddButton !== false && !multiple;
         const canInsert = canAdd && !editor;
@@ -1808,7 +1891,6 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else {
             this._renderNodes = undefined;
         }
-        const domId = (index: number) => `mindmap-${this.gid}-${index}`;
         return (
             <>
                 <div
@@ -1836,33 +1918,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                     onClick={this._click}
                     onContextMenu={this._showNodeMenu}
                     aria-label={this._translate(props.readonly ? 'readonlyMap' : 'map')}
-                    aria-activedescendant={selected ? domId(items.findIndex(item => item.node.id === selected)) : undefined}
+                    aria-activedescendant={selected ? this._nodeId(items.findIndex(item => item.node.id === selected)) : undefined}
                 >
                     <Stage view={this._view}>
-                        <svg className="mindmap-lines" aria-hidden="true">
-                            {items.map(({node, path, depth, color}) => path && (
-                                <path key={node.id} className="mindmap-edge" data-id={node.id} data-depth={depth} d={path} stroke={color} />
-                            ))}
-                            <path className="mindmap-drop-edge" />
-                        </svg>
-                        {items.map((item, index) => (
-                            <MindmapItem
-                                key={item.node.id}
-                                item={item}
-                                themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
-                                hiddenCount={item.collapsed && props.showToggleButton ? this._model.countDescendants(item.node) : 0}
-                                branchSide={layout.branchSide}
-                                renderNode={this._renderNodes?.get(item.node.id)}
-                                domId={domId(index)}
-                                selected={selection.has(item.node.id)}
-                                cut={!!cut && this._model.contains(cut, item.node.id)}
-                                editor={editor?.id === item.node.id ? {
-                                    initialText: editor.initialText, view: this._view, size: this._size, onFinish: this._finish,
-                                } : undefined}
-                                options={props}
-                                translate={this._translate}
-                            />
-                        ))}
+                        {this._diagram(items, props)}
                         {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
                         {canAdd && props.draggable !== false && (
                             <>

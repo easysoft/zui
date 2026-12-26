@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
 import {contrastRatio} from '../helpers/solid-skin';
@@ -119,6 +120,77 @@ test('copies a PNG from the readonly map menu and reports denied clipboard acces
     await expect(page.locator('#mindmapHost [role=tree]')).toBeFocused();
     expect(await data(page)).toEqual(before);
     await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('exports a branch PNG identical to focusing it without changing the live view', async ({page}) => {
+    await page.locator('#mindmapTheme').selectOption('forest');
+    await node(page, '测试发布').click();
+    const before = await data(page);
+    const result = await page.evaluate(async () => {
+        const map = (window as Demo).mindmapDemo;
+        const stage = document.querySelector<HTMLElement>('#mindmapHost .mindmap-stage')!;
+        const view = stage.style.transform;
+        const ids = map.getSelectedIds();
+        const rootId = map.getData()!.children![0].id;
+        const branch = await map.exportPng({rootId});
+        const preserved = view === stage.style.transform && ids.join() === map.getSelectedIds().join()
+            && document.querySelectorAll('#mindmapHost .mindmap-node').length === 21;
+        map.focusBranch(rootId);
+        await new Promise(requestAnimationFrame);
+        const focused = await map.exportPng();
+        const a = new Uint8Array(await branch.arrayBuffer());
+        const b = new Uint8Array(await focused.arrayBuffer());
+        const identical = a.length === b.length && a.every((v, i) => v === b[i]);
+        const hidden = map.getData()!.children!.at(-1)!.children![0].id;
+        const leaf = await createImageBitmap(await map.exportPng({rootId: hidden, scale: 1}));
+        const width = leaf.width;
+        leaf.close();
+        const invalid = await map.exportPng({rootId: 'missing'}).then(() => false, e => e instanceof RangeError);
+        return {preserved, identical, invalid, width};
+    });
+    expect(result.preserved).toBe(true);
+    expect(result.identical).toBe(true);
+    expect(result.invalid).toBe(true);
+    expect(result.width).toBeLessThan(250);
+    await expect(node(page, '产品设计')).toHaveAttribute('aria-level', '1');
+    await expect(page.locator('#mindmapHost .mindmap-stage')).toHaveCount(1);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('copies and downloads the same branch PNG from a readonly node menu', async ({page}) => {
+    await page.locator('#mindmapReadonly').check();
+    const capture = await page.evaluateHandle(() => {
+        const blobs: Blob[] = [];
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            async write([item]: ClipboardItem[]) {
+                blobs.push(await item.getType('image/png'));
+            },
+        }});
+        return blobs;
+    });
+    const parent = node(page, '后续迭代');
+    await parent.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '复制为图片'}).click();
+    await expect(page.locator('.mindmap-notice')).toHaveText('图片已复制');
+    const copied = await capture.evaluate(async ([blob]) => {
+        const image = await createImageBitmap(blob);
+        const {width, height} = image;
+        image.close();
+        return {width, height};
+    });
+    expect(copied.width).toBeLessThan(1100);
+    expect(copied.height).toBeGreaterThan(200);
+    await parent.click({button: 'right'});
+    const pending = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: '导出 PNG'}).click();
+    const file = await pending;
+    const bytes = await readFile(await file.path());
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([copied.width, copied.height]);
+    await expect(parent).toHaveAttribute('aria-expanded', 'false');
+    await expect(parent).toHaveAttribute('aria-selected', 'true');
+    await expect(node(page, '新项目开发')).toHaveCount(1);
+    await expect(page.locator('#mindmapHost .mindmap-stage')).toHaveCount(1);
 });
 
 test('exports the full layout to PNG independently of the zoom, selection and viewport', async ({page}) => {
@@ -775,7 +847,7 @@ test('opens the node menu by pointer and keyboard, preserves native controls and
     expect(await data(page)).toEqual(before);
     await page.locator('#mindmapReadonly').check();
     await target.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await expect(menu.getByRole('menuitem')).toHaveCount(5);
     await expect(action('复制')).toBeVisible();
     await action('聚焦分支').click();
     await expect(target).toHaveAttribute('aria-level', '1');
