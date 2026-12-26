@@ -2,6 +2,29 @@ import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
 
+interface SelectionButtonProps {
+    count: number;
+    preview: ReadonlySignal<number | null>;
+    translate: Translate;
+    onOpen: (button: HTMLButtonElement) => void;
+}
+
+export function SelectionButton({count, preview, translate, onOpen}: SelectionButtonProps) {
+    const selected = preview.value ?? count;
+    return selected > 1 ? (
+        <button
+            type="button"
+            className="mindmap-selection"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            onClick={event => onOpen(event.currentTarget)}
+        >
+            {translate('selectedCount', [selected])}
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+        </button>
+    ) : null;
+}
+
 interface ToolbarProps {
     view: ReadonlySignal<Viewport>;
     min: number;

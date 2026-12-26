@@ -35,8 +35,37 @@ interface DragOptions {
     enabled: () => boolean;
     autoPan: () => boolean;
     selection: () => readonly string[];
+    boxCount: Signal<number | null>;
+    select: (ids: readonly string[]) => void;
     relayout: () => void;
     move: (ids: string[], position: MindmapPosition, opened: readonly string[]) => boolean;
+}
+
+interface SelectionBox {
+    element: HTMLElement;
+    nodes: Map<string, HTMLElement>;
+    base: Set<string>;
+    selected: Set<string>;
+}
+
+/** Update only changed highlights. Rendering a thousand custom nodes on every frame stalls the pointer. */
+function highlightBox(box: SelectionBox, ids: Set<string>) {
+    const mark = (id: string, selected: boolean) => {
+        const el = box.nodes.get(id);
+        el?.classList.toggle('is-selected', selected);
+        el?.setAttribute('aria-selected', String(selected));
+    };
+    for (const id of box.selected) {
+        if (!ids.has(id)) {
+            mark(id, false);
+        }
+    }
+    for (const id of ids) {
+        if (!box.selected.has(id)) {
+            mark(id, true);
+        }
+    }
+    box.selected = ids;
 }
 
 interface Drag extends Point {
@@ -46,6 +75,7 @@ interface Drag extends Point {
     initial: Layout;
     moved: boolean;
     unbind: () => void;
+    box?: SelectionBox;
     preview?: ReorderPreview;
     target?: Element;
     position?: MindmapPosition;
@@ -138,6 +168,15 @@ export class MindmapDrag {
             this.cancel();
         });
         this._drag = {id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false, unbind, opened: [], regions: []};
+        if (!pressed && event.shiftKey) {
+            const selected = new Set(this._options.selection());
+            this._drag.box = {
+                element: this._host.querySelector<HTMLElement>('.mindmap-selection-box')!,
+                nodes: new Map(),
+                base: event.ctrlKey || event.metaKey ? selected : new Set(),
+                selected,
+            };
+        }
     };
 
     private _move = (event: MouseEvent) => {
@@ -153,9 +192,20 @@ export class MindmapDrag {
         if (!drag.moved) {
             drag.moved = true;
             this._host.classList.add('is-moving');
+            if (drag.box) {
+                this._host.classList.add('is-selecting');
+                drag.box.element.hidden = false;
+                for (const node of this._host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
+                    drag.box.nodes.set(node.dataset.id!, node);
+                }
+            }
         }
         this.suppressClick = true;
         const {id, origin} = drag;
+        if (drag.box) {
+            this._selectBox(drag, drag.box, event);
+            return;
+        }
         if (!id) {
             this._host.classList.add('is-panning');
             this._options.view.value = {...origin, x: origin.x + dx, y: origin.y + dy};
@@ -173,6 +223,31 @@ export class MindmapDrag {
             }
         }
     };
+
+    /** The box is in viewport pixels. Hit-test the visible tree in unscaled map coordinates. */
+    private _selectBox(drag: Drag, box: SelectionBox, event: MouseEvent) {
+        const frame = this._host.getBoundingClientRect();
+        const x = Math.max(frame.left, Math.min(frame.right, event.clientX));
+        const y = Math.max(frame.top, Math.min(frame.bottom, event.clientY));
+        const left = Math.min(x, drag.x);
+        const top = Math.min(y, drag.y);
+        const width = Math.abs(x - drag.x);
+        const height = Math.abs(y - drag.y);
+        Object.assign(box.element.style, {
+            left: `${left - frame.left}px`, top: `${top - frame.top}px`, width: `${width}px`, height: `${height}px`,
+        });
+        const start = toWorld({x: left, y: top}, drag.origin, frame);
+        const end = toWorld({x: left + width, y: top + height}, drag.origin, frame);
+        const ids = new Set(box.base);
+        for (const item of drag.initial.items.values()) {
+            if (item.x + item.width / 2 >= start.x && item.x - item.width / 2 <= end.x
+                && item.y + item.height / 2 >= start.y && item.y - item.height / 2 <= end.y) {
+                ids.add(item.node.id);
+            }
+        }
+        highlightBox(box, ids);
+        this._options.boxCount.value = ids.size;
+    }
 
     private _pan = (time: number) => {
         const drag = this._drag;
@@ -340,7 +415,12 @@ export class MindmapDrag {
 
     private _end = () => {
         const drag = this._drag;
+        const selection = drag?.box && drag.moved ? [...drag.box.selected] : null;
         this._clear();
+        if (selection) {
+            this._options.select(selection);
+            return;
+        }
         if (!drag?.id || !drag.position || !this._options.enabled()) {
             return;
         }
@@ -358,6 +438,12 @@ export class MindmapDrag {
         this._settling = undefined;
         const drag = this._drag;
         window.clearTimeout(drag?.hover?.timer);
+        if (drag?.box) {
+            drag.box.element.hidden = true;
+            this._host.classList.remove('is-selecting');
+            highlightBox(drag.box, new Set(this._options.selection()));
+            this._options.boxCount.value = null;
+        }
         if (drag?.pan) {
             cancelAnimationFrame(drag.pan.frame);
         }

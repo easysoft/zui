@@ -31,6 +31,18 @@
   cursor: grabbing;
 }
 
+.mindmap-viewport.is-selecting,
+.mindmap-viewport.is-selecting * {
+  cursor: crosshair;
+}
+
+.mindmap-selection-box {
+  @apply -absolute -pointer-events-none -box-border -z-20;
+  border: 1px solid var(--mindmap-accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mindmap-accent) 10%, transparent);
+}
+
 .mindmap-stage {
   @apply -absolute -w-0 -h-0;
   top: 50%;

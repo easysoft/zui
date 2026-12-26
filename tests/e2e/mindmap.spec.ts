@@ -145,6 +145,92 @@ test('cuts, pastes and undoes from the node menu without changing the real clipb
     expect(await data(page)).toEqual(before);
 });
 
+test('box-selects across a zoomed and panned viewport, previews live and restores the batch on undo', async ({page, browserName}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const tree = host.getByRole('tree');
+    const box = host.locator('.mindmap-selection-box');
+    const selected = tree.locator('[aria-selected="true"]');
+    const stage = tree.locator('.mindmap-stage');
+    const before = await data(page);
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    const frame = (await tree.boundingBox())!;
+    await page.mouse.move(frame.x + 40, frame.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 105, frame.y + 85, {steps: 4});
+    await page.mouse.up();
+    const view = await stage.getAttribute('style');
+    const first = (await node(page, '待办').boundingBox())!;
+    const last = (await node(page, '已完成').boundingBox())!;
+    await page.keyboard.down('Shift');
+    await page.mouse.move(last.x - 9, first.y - 6);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width + 4, last.y + last.height + 4, {steps: 6});
+    await expect(box).toBeVisible();
+    await expect(selected).toHaveCount(3);
+    await expect(host.locator('.mindmap-selection')).toContainText('3');
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-selected', 'false');
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds())).toEqual([]);
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/box.png'});
+    }
+    await page.mouse.move(last.x + last.width + 4, last.y - 2);
+    await expect(selected).toHaveCount(2);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await expect(box).toBeHidden();
+    expect(await stage.getAttribute('style')).toBe(view);
+    await expect(node(page, '待办')).toHaveAttribute('aria-selected', 'true');
+    await expect(node(page, '进行中')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    await page.keyboard.press('Delete');
+    await expect(node(page, '待办')).toHaveCount(0);
+    await expect(node(page, '进行中')).toHaveCount(0);
+    await expect(node(page, '已完成')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(selected).toHaveCount(2);
+});
+
+test('cancels a reverse box and appends it to a readonly selection without panning', async ({page}) => {
+    await page.locator('#mindmapReadonly').check();
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const selected = host.locator('[aria-selected="true"]');
+    const old = node(page, '回归测试');
+    await old.click();
+    const before = await data(page);
+    const view = await host.locator('.mindmap-stage').getAttribute('style');
+    const first = (await node(page, '待办').boundingBox())!;
+    const last = (await node(page, '已完成').boundingBox())!;
+    for (const append of [false, true]) {
+        if (append) {
+            await page.keyboard.down('ControlOrMeta');
+        }
+        await page.keyboard.down('Shift');
+        await page.mouse.move(last.x + last.width + 5, last.y + last.height + 6);
+        await page.mouse.down();
+        await page.mouse.move(last.x - 5, first.y - 4, {steps: 6});
+        await expect(selected).toHaveCount(append ? 4 : 3);
+        if (!append) {
+            await page.keyboard.press('Escape');
+        }
+        await page.mouse.up();
+        await page.keyboard.up('Shift');
+        if (append) {
+            await page.keyboard.up('ControlOrMeta');
+        }
+        await expect(host.locator('.mindmap-selection-box')).toBeHidden();
+        await expect(selected).toHaveCount(append ? 4 : 1);
+        await expect(old).toHaveAttribute('aria-selected', 'true');
+        expect(await host.locator('.mindmap-stage').getAttribute('style')).toBe(view);
+    }
+    await page.keyboard.press('Delete');
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
 test('offers batch actions for pointer and keyboard selections, with one undo and readonly copy', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

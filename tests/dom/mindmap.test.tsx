@@ -49,6 +49,95 @@ describe('Mindmap multiple selection', () => {
         {id: 'e', text: 'E', side: 'left', readonly: true},
     ]};
 
+    it('previews intersecting nodes in a box without changing the selection or history until release', async () => {
+        const onSelect = vi.fn();
+        const onChange = vi.fn();
+        const nodeRender = vi.fn(() => undefined);
+        const {map, tree, item, host} = await mount({data, onSelect, onChange, nodeRender, lang: 'en'});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const box = tree.querySelector<HTMLElement>('.mindmap-selection-box')!;
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const transform = stage.style.transform;
+        const original = map.getData();
+        fireEvent.click(item('b'));
+        onSelect.mockClear();
+        nodeRender.mockClear();
+        const move = async (clientX: number, clientY: number) => {
+            fireEvent.mouseMove(document, {buttons: 1, clientX, clientY, shiftKey: true});
+            await act(flushAnimationFrame);
+        };
+        const start = () => fireEvent.mouseDown(tree, {buttons: 1, clientX: 490, clientY: 230, shiftKey: true});
+        start();
+        await move(492, 231);
+        expect(box).not.toBeVisible();
+        await move(590, 360);
+        expect(box).toBeVisible();
+        expect(box).toHaveStyle({left: '490px', top: '230px', width: '100px', height: '130px'});
+        expect(host.querySelector('.mindmap-selection')).toHaveTextContent('3');
+        expect(item('b')).toHaveAttribute('aria-selected', 'false');
+        expect(item('a1')).toHaveAttribute('aria-selected', 'false');
+        expect(item('d')).toHaveAttribute('aria-selected', 'true');
+        await move(590, 319);
+        expect(item('d')).toHaveAttribute('aria-selected', 'false');
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(nodeRender).not.toHaveBeenCalled();
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        fireEvent.mouseUp(document);
+        expect(box).not.toBeVisible();
+        expect(tree.querySelectorAll('.is-selected')).toHaveLength(1);
+        expect(item('b')).toHaveAttribute('aria-selected', 'true');
+        expect(onSelect).not.toHaveBeenCalled();
+        // Moveable rebinds mousedown on the first frame after cancellation.
+        await flushAnimationFrame();
+        start();
+        await move(590, 319);
+        fireEvent.mouseUp(document, {clientX: 590, clientY: 319});
+        fireEvent.click(tree, {detail: 1});
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith('c', ['a', 'c']);
+        expect(nodeRender).toHaveBeenCalled();
+        expect(map.getSelectedIds()).toEqual(['a', 'c']);
+        expect(tree).toHaveAttribute('aria-activedescendant', item('c').id);
+        expect(stage.style.transform).toBe(transform);
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('adds partially enclosed nodes in reverse and cancels a readonly box on blur or document replacement', async () => {
+        const onSelect = vi.fn();
+        const {map, tree, item} = await mount({data, readonly: true, draggable: false, onSelect});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 50, 800, 600));
+        const box = tree.querySelector<HTMLElement>('.mindmap-selection-box')!;
+        fireEvent.click(item('b'));
+        onSelect.mockClear();
+        const draw = async (add: boolean) => {
+            fireEvent.mouseDown(tree, {buttons: 1, clientX: 650, clientY: 415, shiftKey: true, metaKey: add});
+            fireEvent.mouseMove(document, {buttons: 1, clientX: 616, clientY: 350});
+            await act(flushAnimationFrame);
+        };
+        await draw(true);
+        expect(box).toHaveStyle({left: '576px', top: '300px', width: '34px', height: '65px'});
+        expect(tree.querySelectorAll('.is-selected')).toHaveLength(3);
+        fireEvent.mouseUp(document, {clientX: 616, clientY: 350});
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith('d', ['b', 'c', 'd']);
+        await draw(false);
+        fireEvent.blur(window);
+        expect(box).not.toBeVisible();
+        expect(map.getSelectedIds()).toEqual(['b', 'c', 'd']);
+        expect(onSelect).toHaveBeenCalledOnce();
+        await flushAnimationFrame();
+        await draw(false);
+        expect(box).toBeVisible();
+        act(() => {
+            map.setData({id: 'new', text: 'New'});
+        });
+        fireEvent.mouseUp(document);
+        expect(box).not.toBeVisible();
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(item('new')).toHaveAttribute('aria-selected', 'false');
+    });
+
     it('extends, shrinks and toggles the selection while retaining a single active item', async () => {
         const onSelect = vi.fn();
         const {map, item, tree, input} = await mount({data, onSelect});

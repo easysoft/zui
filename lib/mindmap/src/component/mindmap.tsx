@@ -5,7 +5,7 @@ import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
 import {createBranchPalette, layoutMindmap} from '../layout';
 import {clampZoom, fitViewport, isTrackpadPan, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
-import {Toolbar} from './toolbar';
+import {SelectionButton, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
@@ -68,6 +68,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _view = signal({x: 0, y: 0, zoom: 1});
     private _size = signal({width: 0, height: 0});
     private _selection = signal<readonly string[]>([]);
+    private _boxCount = signal<number | null>(null);
     private _anchor?: string;
     private _cut = signal<ReadonlySet<string> | null>(null);
     private _clipboard?: ReturnType<typeof copyBranches>;
@@ -422,7 +423,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return [...this._selection.peek()];
     }
 
-    private _selectMany(ids: readonly string[], anchor = ids.at(-1)) {
+    private _selectMany(ids: readonly string[], anchor = ids.at(-1), revealSelection = true) {
         const previous = this._selection.peek();
         this._anchor = anchor;
         if (previous.length === ids.length && ids.every((id, i) => previous[i] === id)) {
@@ -430,7 +431,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this._selection.value = ids;
-        this._reveal(this._selected);
+        if (revealSelection) {
+            this._reveal(this._selected);
+        }
         this.props.onSelect?.(this._selected, [...ids]);
         return true;
     }
@@ -1165,6 +1168,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             enabled: () => !this.props.readonly && this.props.draggable !== false,
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
+            boxCount: this._boxCount,
+            select: ids => this._selectMany(ids, ids.at(-1), false),
             relayout: () => {this._layout.value = this._compute();},
             move: this._drop,
         });
@@ -1312,6 +1317,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         ))}
                         <div className="mindmap-drop" hidden />
                     </Stage>
+                    <div className="mindmap-selection-box" hidden aria-hidden="true" />
                 </div>
                 <SearchBar
                     results={this._search}
@@ -1332,17 +1338,13 @@ export class Mindmap extends HElement<MindmapOptions> {
                 />
                 {(props.minimap || showToolbar || showFocus) && (
                     <div className="mindmap-controls" ref={this._controls}>
-                        {multiple && showToolbar && props.contextmenu !== false && (
-                            <button
-                                type="button"
-                                className="mindmap-selection"
-                                aria-haspopup="menu"
-                                aria-expanded="false"
-                                onClick={event => this._showNodeMenu(undefined, event.currentTarget)}
-                            >
-                                {this._translate('selectedCount', [ids.length])}
-                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
-                            </button>
+                        {showToolbar && props.contextmenu !== false && (
+                            <SelectionButton
+                                count={ids.length}
+                                preview={this._boxCount}
+                                translate={this._translate}
+                                onOpen={button => this._showNodeMenu(undefined, button)}
+                            />
                         )}
                         {showFocus && (
                             <button type="button" className="mindmap-focus" onClick={() => this._focus ? this.exitFocus() : this.focusBranch()}>
