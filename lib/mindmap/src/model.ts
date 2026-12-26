@@ -26,9 +26,36 @@ function colorValue(color: MindmapNodeInput['color'], path: string): string | un
     fail(path, 'invalid color');
 }
 
+function branchBalance(children: MindmapNode[]) {
+    return children.reduce((balance, child) => balance + (child.side === 'left' ? -1 : 1), 0);
+}
+
 export function nextSide(children: MindmapNode[]): MindmapSide {
-    const left = children.filter(child => child.side === 'left').length;
-    return left * 2 < children.length ? 'left' : 'right';
+    return branchBalance(children) > 0 ? 'left' : 'right';
+}
+
+/** Attach each non-empty line to the nearest preceding line with less indentation. */
+function parseOutline(text: string) {
+    type Topic = {text: string; children: Topic[]};
+    const roots: Topic[] = [];
+    const stack = [{indent: -1, children: roots}];
+    for (const line of text.split(/\r\n?|\n/)) {
+        const start = line.search(/\S/);
+        if (start < 0) {
+            continue;
+        }
+        let indent = 0;
+        for (let i = 0; i < start; i++) {
+            indent += line[i] === '\t' ? 4 - indent % 4 : 1;
+        }
+        while (stack.at(-1)!.indent >= indent) {
+            stack.pop();
+        }
+        const children: Topic[] = [];
+        stack.at(-1)!.children.push({text: line.trim(), children});
+        stack.push({indent, children});
+    }
+    return roots;
 }
 
 let serial = 0;
@@ -126,6 +153,8 @@ export function reverseChange(change: MindmapChange): MindmapChange {
     switch (change.type) {
         case 'add': return {...change, type: 'remove'};
         case 'remove': return {...change, type: 'add'};
+        case 'addMany': return {...change, type: 'removeMany'};
+        case 'removeMany': return {...change, type: 'addMany'};
         case 'update': return {...change, previous: change.patch, patch: change.previous};
         case 'move': return {...change, from: change.to, to: change.from};
         case 'toggle': return {...change, collapsed: !change.collapsed};
@@ -247,6 +276,43 @@ export class MindmapModel {
             expand: parent.collapsed ? parent : undefined,
             apply: () => this._insert(parent, index, node),
             revert: isProtected(node) ? undefined : () => this._remove(parent, index, node),
+        };
+    }
+
+    pasteText(parentId: string, text: string): Mutation | undefined {
+        const parent = this.nodes.get(parentId);
+        if (!parent || parent.readonly) {
+            return;
+        }
+        const input = parseOutline(text);
+        if (input.length < 2) {
+            return input.length ? this.add(parentId, input[0]) : undefined;
+        }
+        let nodes: MindmapNode[];
+        try {
+            // Normalize the whole forest together, without assigning sides before the destination is known.
+            nodes = normalizeTree({text: '', children: input}, this.nodes, 1).children!;
+        } catch {
+            return;
+        }
+        const siblings = parent.children ?? [];
+        const index = siblings.length;
+        if (parent === this.root) {
+            let balance = branchBalance(siblings);
+            for (const node of nodes) {
+                node.side = balance > 0 ? 'left' : 'right';
+                balance += node.side === 'left' ? -1 : 1;
+            }
+        }
+        return {
+            change: {type: 'addMany', id: nodes[0].id, parentId, index, nodes: snapshot(nodes)},
+            expand: parent.collapsed ? parent : undefined,
+            apply: () => nodes.forEach((node, i) => this._insert(parent, index + i, node)),
+            revert: () => {
+                for (let i = nodes.length - 1; i >= 0; i--) {
+                    this._remove(parent, index + i, nodes[i]);
+                }
+            },
         };
     }
 

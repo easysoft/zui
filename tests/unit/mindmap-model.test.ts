@@ -1,9 +1,50 @@
 import {describe, expect, it} from 'vitest';
-import {MindmapModel, normalizeTree, snapshot} from '../../lib/mindmap/src/model';
+import {MindmapModel, normalizeTree, reverseChange, snapshot} from '../../lib/mindmap/src/model';
 import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap data', () => {
+    it('pastes mixed indentation as one ordered forest and balances new branches against the existing tree', () => {
+        const model = new MindmapModel({id: 'root', text: 'Root', children: [
+            {text: 'A', side: 'right'}, {text: 'B', side: 'right'}, {text: 'C', side: 'right'},
+        ]});
+        const before = snapshot(model.root);
+        const op = model.pasteText('root', '  产品设计  \r\n\t原型设计\r\n        页面\n    交互设计\n\n  技术开发\r      前端开发\r    后端开发\n  交付\n')!;
+        expect(model.root).toEqual(before);
+        expect(op.change.type).toBe('addMany');
+        expect(reverseChange(op.change).type).toBe('removeMany');
+        op.apply();
+        const nodes = model.root.children!.slice(3);
+        expect(nodes).toMatchObject([
+            {text: '产品设计', side: 'left', children: [{text: '原型设计', children: [{text: '页面'}]}, {text: '交互设计'}]},
+            {text: '技术开发', side: 'left', children: [{text: '前端开发'}, {text: '后端开发'}]},
+            {text: '交付', side: 'left'},
+        ]);
+        expect(op.change).toMatchObject({parentId: 'root', index: 3, id: nodes[0].id, nodes});
+        expect(model.nodes.size).toBe(12);
+        expect(model.parents.get(nodes[0].children![1].id)).toBe(nodes[0]);
+        op.revert!();
+        expect(model.root).toEqual(before);
+        expect(model.nodes.size).toBe(4);
+        expect(model.parents.size).toBe(3);
+        op.apply();
+        expect(model.root.children!.slice(3)).toEqual(nodes);
+    });
+
+    it('handles one root, blank text, protected destinations and a thousand-line outline', () => {
+        const model = new MindmapModel({text: 'Root', id: 'root', children: [{id: 'locked', text: 'Locked', readonly: true}]});
+        expect(model.pasteText('root', ' \n \t\r\n')).toBeUndefined();
+        expect(model.pasteText('locked', 'first\nsecond')).toBeUndefined();
+        expect(model.pasteText('root', 'single\n  child')!.change).toMatchObject({type: 'add', node: {text: 'single', children: [{text: 'child'}]}});
+        const op = model.pasteText('root', Array.from({length: 1000}, (_, i) => `${i % 10 ? '\t' : ''}Task ${i}`).join('\n'))!;
+        op.apply();
+        expect(model.root.children).toHaveLength(101);
+        expect(model.nodes.size).toBe(1002);
+        expect(model.root.children!.at(-1)!.children!.at(-1)!.text).toBe('Task 999');
+        op.revert!();
+        expect(model.nodes.size).toBe(2);
+    });
+
     it('finds literal title substrings in the current tree order including hidden nodes', () => {
         const model = new MindmapModel({
             id: 'root', text: 'A.[1]', children: [

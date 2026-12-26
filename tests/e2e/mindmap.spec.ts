@@ -96,6 +96,40 @@ test('copies, cancels and cuts complete branches with native clipboard shortcuts
     await transfer.dispose();
 });
 
+test('pastes an external outline into a folded branch and undoes the whole insertion in one step', async ({page}) => {
+    const transfer = await clipboard(page);
+    await transfer.evaluate((clip) => {
+        clip.setData('text/plain', '设计阶段\r\n    原型设计\n    交互设计\n\n技术开发\n\t前端开发\n\t后端开发');
+    });
+    const before = await data(page);
+    const target = node(page, '后续迭代');
+    const first = node(page, '设计阶段');
+    const second = node(page, '技术开发');
+    await target.click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(target).toHaveAttribute('aria-expanded', 'true');
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toBeInViewport({ratio: 1});
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await checkConnection(target, first);
+    await checkConnection(first, node(page, '交互设计'));
+    await checkConnection(second, node(page, '后端开发'));
+    const after = await data(page);
+    expect(after.children![4].children!.slice(2)).toMatchObject([
+        {text: '设计阶段', children: [{text: '原型设计'}, {text: '交互设计'}]},
+        {text: '技术开发', children: [{text: '前端开发'}, {text: '后端开发'}]},
+    ]);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(first).toHaveCount(0);
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    expect(await data(page)).toEqual(after);
+    await transfer.dispose();
+});
+
 test('finds titles from the focused canvas, wraps results and returns to the previous view', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

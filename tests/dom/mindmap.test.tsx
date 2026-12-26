@@ -41,6 +41,42 @@ function clipboard() {
 }
 
 describe('Mindmap clipboard', () => {
+    it('guards an entire outline, expands once and restores the previous selection and folds on undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, item, tree} = await mount({onChange, onToggle, beforeChange});
+        const before = map.getData();
+        const clip = clipboard();
+        clip.clipboardData.setData('text/plain', 'First\n    <em>child</em>\nSecond');
+        expect(fireEvent.paste(tree, clip)).toBe(true);
+        fireEvent.click(item('backlog'));
+        expect(fireEvent.paste(tree, clip)).toBe(false);
+        expect(beforeChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onToggle).not.toHaveBeenCalled();
+        expect(fireEvent.paste(tree, clip)).toBe(false);
+        const after = map.getData()!;
+        const nodes = after.children![4].children!.slice(2);
+        expect(nodes).toMatchObject([{text: 'First', children: [{text: '<em>child</em>'}]}, {text: 'Second'}]);
+        expect(nodes[0].side).toBeUndefined();
+        expect(tree.querySelector('em')).toBeNull();
+        expect(item(nodes[0].id)).toHaveAttribute('aria-selected', 'true');
+        expect(onToggle).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({type: 'addMany', parentId: 'backlog', index: 2, id: nodes[0].id, nodes});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'removeMany', history: 'undo', nodes}));
+        expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(after);
+        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'addMany', history: 'redo', nodes}));
+        expect(item(nodes[0].id)).toHaveAttribute('aria-selected', 'true');
+    });
+
     it('routes body clipboard events only to the focused tree and unbinds on blur or destroy', async () => {
         const first = await mount();
         const second = await mount();

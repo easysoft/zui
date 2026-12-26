@@ -217,6 +217,7 @@ console.log(ref.current?.getData());
 | type | 其余字段 |
 | --- | --- |
 | `add`、`remove` | `parentId: string`、`index: number`、`node: MindmapNode` |
+| `addMany`、`removeMany` | `parentId: string`、起始位置 `index: number`、有序分支快照 `nodes: MindmapNode[]`，`id` 为首个顶层节点 ID |
 | `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
 | `move` | `from: MindmapPosition`、`to: MindmapPosition` |
 | `toggle` | `collapsed: boolean` |
@@ -265,6 +266,7 @@ const map = new Mindmap(host, {
 - 仅渲染展开路径，未做视口虚拟化。宿主高度要可测量，业务内容高度变化由 ResizeObserver 处理。全量导出会拷贝整棵树，避免在每帧调用。
 - 单击选择，再次单击编辑标题。Enter 或失焦提交，Esc 取消编辑或拖动。新增后取消标题编辑会保留新增节点。清除选择后用 Tab 离开画布。快捷键限于焦点所在的脑图，输入法合成期间保留原生行为。
 - 画布获得焦点并有选中项时，Ctrl / ⌘ + C、X、V 通过原生剪贴事件复制、剪切、粘贴分支。目标为当前选中节点，追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID，触发 `add`。剪切只标记分支，Esc 取消，粘贴成功后保留 ID 并触发 `move`。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴操作，输入控件始终使用原生剪贴行为。
+- 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 拖到同级空白处可预览排序，一级分支可以跨中心换边。其他分支随连线一起让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。拖动到合法节点上追加子项。
 - 平移、缩放和选择均不触发 `onChange`。移除宿主前销毁实例或卸载 Preact 子树。

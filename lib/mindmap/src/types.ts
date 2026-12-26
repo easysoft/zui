@@ -42,6 +42,7 @@ export interface MindmapPosition {
 
 export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
     | {type: 'add' | 'remove'; parentId: string; index: number; node: MindmapNode}
+    | {type: 'addMany' | 'removeMany'; parentId: string; index: number; nodes: MindmapNode[]}
     | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
     | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
     | {type: 'toggle'; collapsed: boolean}

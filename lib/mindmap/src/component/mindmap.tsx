@@ -691,12 +691,17 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _paste(parentId: string, data: DataTransfer) {
         const copy = this._clipboard;
-        if (!copy || !matchesBranch(data, copy)) {
+        let op: Mutation | undefined;
+        if (copy && matchesBranch(data, copy)) {
+            const cut = this._cut.peek();
+            op = cut ? this._model.move(cut, {parentId}) : this._model.add(parentId, copy.branch);
+        } else {
             this._cut.value = null;
-            return false;
+            op = this._model.pasteText(parentId, data.getData('text/plain'));
+            if (!op) {
+                return false;
+            }
         }
-        const cut = this._cut.peek();
-        const op = cut ? this._model.move(cut, {parentId}) : this._model.add(parentId, copy.branch);
         if (op && this._commit(op)) {
             this.selectNode(op.change.id);
             this._pendingView = 'reveal';
