@@ -5764,7 +5764,7 @@
     }
   },
   "lib/mindmap/ai.md": {
-    "integrity": "sha256-0ac8865562a76dd424f10c7c795aa0f6a373b5b08e0774c0e920ab291e94a7a1",
+    "integrity": "sha256-1e671a2e8c9ab50339c78e35552b1a6653c8489ce153956d494ba57cad5cbd36",
     "sections": {
       "meta": [
         174,
@@ -5812,11 +5812,11 @@
       ],
       "constraints": [
         11279,
-        11918
+        12143
       ],
       "references": [
-        11918,
-        12621
+        12143,
+        12846
       ]
     },
     "entries": {

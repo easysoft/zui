@@ -38,6 +38,64 @@ async function startDrag(page: Page, source: Locator, target: Locator | {x: numb
 
 const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
 
+/** Exercise native keyboard dispatch and browser-specific event targets using an isolated clipboard. */
+function clipboard(page: Page) {
+    return page.evaluateHandle(() => {
+        const transfer = new DataTransfer();
+        for (const type of ['copy', 'cut', 'paste']) {
+            window.addEventListener(type, (event) => {
+                Object.defineProperty(event, 'clipboardData', {value: transfer});
+            }, true);
+        }
+        return transfer;
+    });
+}
+
+test('copies, cancels and cuts complete branches with native clipboard shortcuts', async ({page}) => {
+    const transfer = await clipboard(page);
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const branch = node(page, '任务看板');
+    const target = node(page, '后续迭代');
+    const before = await data(page);
+    const original = await branch.getAttribute('data-id');
+    await branch.click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await expect.poll(() => transfer.evaluate(clip => clip.getData('text/plain'))).toBe('任务看板\n\t待办\n\t进行中\n\t已完成');
+    await target.click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(branch).toHaveCount(2);
+    const pasted = host.locator('.mindmap-node.is-selected');
+    await expect(pasted).toHaveText('任务看板');
+    await expect(pasted).not.toHaveAttribute('data-id', original!);
+    await expect(pasted).toHaveAttribute('data-side', 'right');
+    await expect(target).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(branch).toHaveCount(1);
+    expect(await data(page)).toEqual(before);
+
+    await branch.click();
+    await page.keyboard.press('ControlOrMeta+x');
+    await expect(tree.locator('.is-cut')).toHaveCount(4);
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(tree.locator('.is-cut')).toHaveCount(0);
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+x');
+    await target.click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(branch).toHaveAttribute('data-id', original!);
+    await expect(branch).toHaveAttribute('data-side', 'right');
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(tree.locator('.is-cut')).toHaveCount(0);
+    await expect(tree).toBeFocused();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 3 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await transfer.dispose();
+});
+
 test('finds titles from the focused canvas, wraps results and returns to the previous view', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

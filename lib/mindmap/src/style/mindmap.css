@@ -427,6 +427,14 @@
   stroke-width: 1.4;
 }
 
+.mindmap-node.is-cut:not(.is-editing) {
+  opacity: .55;
+  outline-style: dashed;
+  outline-width: 1px;
+  outline-offset: 2px;
+  outline-color: var(--mindmap-color);
+}
+
 .mindmap-node.is-dragging,
 .mindmap-edge.is-dragging {
   @apply -pointer-events-none -z-20;

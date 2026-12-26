@@ -11,6 +11,7 @@ import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard} from './keyboard';
+import {bindClipboard, copyBranch, matchesBranch} from './clipboard';
 import {animateTitleChange} from './title-motion';
 
 import type {Signal} from '@zui/core';
@@ -42,7 +43,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
-    private _pendingView?: 'fit' | 'search';
+    private _pendingView?: 'fit' | 'search' | 'reveal';
     private _search = signal<SearchResults | null>(null);
     private _searchInput?: HTMLInputElement;
     private _searchOrigin?: Viewport;
@@ -56,6 +57,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _view = signal({x: 0, y: 0, zoom: 1});
     private _size = signal({width: 0, height: 0});
     private _selected = signal<string | null>(null);
+    private _cut = signal<string | null>(null);
+    private _clipboard?: ReturnType<typeof copyBranch>;
     private _editor = signal<{id: string; initialText?: string} | null>(null);
     private _focusEditor = false;
     private _titleChange?: {id: string; from: Layout};
@@ -64,6 +67,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _observed = new Set<HTMLElement>();
     private _lastLayout?: Layout;
     private _unbindKeys?: () => void;
+    private _unbindClipboard?: () => void;
     private _drag?: MindmapDrag;
     private _lastWheelPan = -Infinity;
     private _checking = false;
@@ -107,6 +111,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const model = new MindmapModel(input);
         this._lastWheelPan = -Infinity;
         this._pendingView = undefined;
+        this._cut.value = null;
+        this._clipboard = undefined;
         this._searchOrigin = undefined;
         this._searchPath = [];
         if (this._search.peek()) {
@@ -202,6 +208,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._renderNodes = undefined;
         if (expand) {
             expand.collapsed = undo;
+        }
+        if (change.type !== 'toggle') {
+            this._cut.value = null;
         }
         this._notice(change.type === 'remove' && !undo ? size - this._model.nodes.size : 0);
         const search = this._search.peek();
@@ -657,12 +666,58 @@ export class Mindmap extends HElement<MindmapOptions> {
         this.props.onNodeClick?.(id, event);
     };
 
+    private _onClipboard = (event: ClipboardEvent) => {
+        const id = this._selected.peek();
+        const data = event.clipboardData;
+        if (this.props.hotkeys === false || !id || !data || this._drag?.active) {
+            return;
+        }
+        const node = this._model.nodes.get(id)!;
+        if (event.type === 'paste') {
+            if (!this.props.readonly && !node.readonly && this._paste(id, data)) {
+                event.preventDefault();
+            }
+            return;
+        }
+        const parent = this._model.parents.get(id);
+        const cut = event.type === 'cut';
+        if (cut && (this.props.readonly || node.readonly || !parent || parent.readonly)) {
+            return;
+        }
+        this._clipboard = copyBranch(node, data);
+        this._cut.value = cut ? id : null;
+        event.preventDefault();
+    };
+
+    private _paste(parentId: string, data: DataTransfer) {
+        const copy = this._clipboard;
+        if (!copy || !matchesBranch(data, copy)) {
+            this._cut.value = null;
+            return false;
+        }
+        const cut = this._cut.peek();
+        const op = cut ? this._model.move(cut, {parentId}) : this._model.add(parentId, copy.branch);
+        if (op && this._commit(op)) {
+            this.selectNode(op.change.id);
+            this._pendingView = 'reveal';
+        }
+        return true;
+    }
+
+    private _escape = () => {
+        if (this._cut.peek()) {
+            this._cut.value = null;
+        } else if (!this.closeSearch()) {
+            this.selectNode(null);
+        }
+    };
+
     private _bindKeys() {
         this._unbindKeys?.();
         this._unbindKeys = bindKeyboard(this._host.current!, this.props.hotkeys, this._action, (char) => {
             const id = this._selected.peek();
             return !!id && this.editNode(id, char);
-        }, () => this.closeSearch() || this.selectNode(null));
+        }, this._escape);
     }
 
     private _measure = (elements: Iterable<Element>) => {
@@ -737,6 +792,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = undefined;
             if (action === 'fit') {
                 this.fit();
+            } else if (action === 'reveal') {
+                this._reveal(this._selected.peek());
             } else {
                 this._locate();
             }
@@ -749,6 +806,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._measure([host]);
         this._syncNodes();
         this._bindKeys();
+        this._unbindClipboard = bindClipboard(host, this._onClipboard);
         this._bindWheel();
         this._drag = new MindmapDrag(host, {
             view: this._view,
@@ -765,6 +823,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const props = this.props;
         if (previous.hotkeys !== props.hotkeys) {
             this._bindKeys();
+            if (props.hotkeys === false) {
+                this._cut.value = null;
+            }
         }
         if (previous.wheelZoom !== props.wheelZoom || previous.trackpadPan !== props.trackpadPan) {
             this._bindWheel();
@@ -772,6 +833,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.readonly !== props.readonly || previous.draggable !== props.draggable) {
             this._drag?.cancel();
             if (props.readonly) {
+                this._cut.value = null;
                 this._editor.value = null;
                 this._notice();
             }
@@ -818,6 +880,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._observer?.disconnect();
         this._observed.clear();
         this._unbindKeys?.();
+        this._unbindClipboard?.();
+        this._clipboard = undefined;
         this._host.current?.removeEventListener('wheel', this._wheel);
         super.componentWillUnmount();
     }
@@ -831,6 +895,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const showToolbar = props.toolbar !== false;
         const items = [...layout.items.values()];
         const selected = this._selected.value;
+        const cut = this._cut.value;
         const editor = this._editor.value;
         if (props.nodeRender) {
             this._renderNodes ??= this._model.snapshotNodes();
@@ -871,6 +936,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 renderNode={this._renderNodes?.get(item.node.id)}
                                 domId={domId(index)}
                                 selected={selected === item.node.id}
+                                cut={!!cut && this._model.contains(cut, item.node.id)}
                                 editor={editor?.id === item.node.id ? {
                                     initialText: editor.initialText, view: this._view, size: this._size, onFinish: this._finish,
                                 } : undefined}

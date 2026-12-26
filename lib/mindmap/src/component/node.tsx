@@ -56,12 +56,13 @@ interface NodeProps {
     renderNode?: MindmapNode;
     domId: string;
     selected: boolean;
+    cut: boolean;
     editor?: EditorProps;
     options: MindmapOptions;
     translate: Translate;
 }
 
-export function MindmapItem({item, renderNode, domId, selected, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
@@ -71,7 +72,7 @@ export function MindmapItem({item, renderNode, domId, selected, editor, options,
     const style: JSX.CSSProperties = {left: x, top: y, '--mindmap-color': color};
     return (
         <div
-            className={classes('mindmap-node', node.className, {'is-selected': selected, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}
+            className={classes('mindmap-node', node.className, {'is-selected': selected, 'is-cut': cut, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}
             data-id={node.id}
             data-depth={depth}
             data-side={side}

@@ -31,6 +31,148 @@ async function mount(options: MindmapOptions = {}) {
     return {host, map, tree, item, input};
 }
 
+function clipboard() {
+    const entries = new Map<string, string>();
+    const clipboardData = {
+        getData: (type: string) => entries.get(type) ?? '',
+        setData: (type: string, value: string) => entries.set(type, value),
+    };
+    return {clipboardData, cancelable: true};
+}
+
+describe('Mindmap clipboard', () => {
+    it('routes body clipboard events only to the focused tree and unbinds on blur or destroy', async () => {
+        const first = await mount();
+        const second = await mount();
+        const clip = clipboard();
+        fireEvent.click(first.item('backlog'));
+        fireEvent.click(second.item('backlog'));
+        expect(fireEvent.cut(document.body, clip)).toBe(false);
+        expect(second.item('backlog')).toHaveClass('is-cut');
+        expect(first.item('backlog')).not.toHaveClass('is-cut');
+        second.tree.blur();
+        expect(fireEvent.copy(document.body, clip)).toBe(true);
+        first.tree.focus();
+        expect(fireEvent.copy(document.body, clip)).toBe(false);
+        const remove = vi.spyOn(document, 'removeEventListener');
+        first.map.destroy();
+        expect(remove.mock.calls.map(([name]) => name)).toEqual(expect.arrayContaining(['copy', 'cut', 'paste']));
+        expect(fireEvent.paste(document.body, clip)).toBe(true);
+    });
+
+    it('copies a detached branch including hidden fields with fresh IDs on every paste', async () => {
+        const onChange = vi.fn();
+        const {tree, map, item} = await mount({onChange, data: {text: 'root', children: [
+            {id: 'a', text: 'A', collapsed: true, data: {owner: 'private'}, caption: 'note', color: 'red', children: [{id: 'aa', text: 'AA'}]},
+            {id: 'b', text: 'B', collapsed: true, children: [{id: 'bb', text: 'BB'}]},
+        ]}});
+        const clip = clipboard();
+        fireEvent.click(item('a'));
+        expect(fireEvent.copy(tree, clip)).toBe(false);
+        expect(clip.clipboardData.getData('text/plain')).toBe('A\n\tAA');
+        expect(clip.clipboardData.getData('application/x-zui-mindmap')).not.toContain('private');
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            map.updateNode('a', {text: 'Updated'});
+        });
+        onChange.mockClear();
+        fireEvent.click(item('b'));
+        const before = map.getData();
+        expect(fireEvent.paste(tree, clip)).toBe(false);
+        const target = map.getData()!.children![1];
+        expect(target.collapsed).toBe(false);
+        const branch = target.children![1];
+        expect(branch).toMatchObject({text: 'A', color: 'red', collapsed: true, caption: 'note', data: {owner: 'private'}, children: [{text: 'AA'}]});
+        expect(branch.side).toBeUndefined();
+        expect(branch.id).not.toBe('a');
+        expect(branch.children![0].id).not.toBe('aa');
+        expect(item(branch.id)).toHaveAttribute('aria-selected', 'true');
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'b', index: 1}));
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(item('b')).toHaveAttribute('aria-selected', 'true');
+        act(() => {
+            map.redo();
+        });
+        expect(item(branch.id)).toHaveAttribute('aria-selected', 'true');
+        fireEvent.click(item('b'));
+        fireEvent.paste(tree, clip);
+        const second = map.getData()!.children![1].children![2];
+        expect(second.id).not.toBe(branch.id);
+        expect(second.children![0].id).not.toBe(branch.children![0].id);
+    });
+
+    it('delays cut until a legal move succeeds and allows Escape, retries and one-step undo', async () => {
+        const onChange = vi.fn();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {tree, map, item} = await mount({onChange, beforeChange, data: {id: 'r', text: 'R', children: [
+            {id: 'a', text: 'A', children: [{id: 'child', text: 'Child'}]},
+            {id: 'b', text: 'B'}, {id: 'c', text: 'C', readonly: true},
+        ]}});
+        const before = map.getData();
+        const clip = clipboard();
+        fireEvent.click(item('r'));
+        expect(fireEvent.cut(tree, clip)).toBe(true);
+        fireEvent.click(item('a'));
+        expect(fireEvent.cut(tree, clip)).toBe(false);
+        expect(item('child')).toHaveClass('is-cut');
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(item('a')).not.toHaveClass('is-cut');
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.cut(tree, clip);
+        fireEvent.paste(tree, clip);
+        for (const id of ['child', 'c', 'b']) {
+            fireEvent.click(item(id));
+            fireEvent.paste(tree, clip);
+        }
+        expect(beforeChange).toHaveBeenCalledTimes(1);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+        expect(map.getData()).toEqual(before);
+        expect(item('a')).toHaveClass('is-cut');
+        fireEvent.paste(tree, clip);
+        expect(map.getData()!.children![0].children![0]).toMatchObject({id: 'a', children: [{id: 'child'}]});
+        expect(item('a')).not.toHaveClass('is-cut');
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'move', id: 'a'}));
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('leaves editors alone and never cuts across readonly or replacement documents', async () => {
+        const {tree, map, item, input} = await mount({readonly: true});
+        const clip = clipboard();
+        fireEvent.click(item('backlog'));
+        expect(fireEvent.copy(tree, clip)).toBe(false);
+        expect(fireEvent.cut(tree, clip)).toBe(true);
+        expect(fireEvent.paste(tree, clip)).toBe(true);
+        act(() => {
+            map.render({readonly: false});
+        });
+        fireEvent.click(item('backlog'));
+        expect(fireEvent.copy(input(), clip)).toBe(true);
+        expect(fireEvent.cut(input(), clip)).toBe(true);
+        expect(fireEvent.paste(input(), clip)).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.cut(tree, clip);
+        expect(item('backlog')).toHaveClass('is-cut');
+        act(() => {
+            map.setData(project);
+            map.render({hotkeys: false});
+        });
+        expect(tree.querySelector('.is-cut')).toBeNull();
+        fireEvent.click(item('backlog'));
+        expect(fireEvent.copy(tree, clip)).toBe(true);
+        expect(fireEvent.paste(tree, clip)).toBe(true);
+        expect(map.canUndo()).toBe(false);
+    });
+});
+
 describe('Mindmap lifecycle and data', () => {
     it('registers both entries, validates before registration, and can destroy before the first frame', async () => {
         const host = document.createElement('div');
