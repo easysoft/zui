@@ -40,7 +40,7 @@
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
-| `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
+| `removeNode(id, options?)` | 默认删除子树，保护根、只读子树和只读父级。传 `{keepChildren: true}` 将直接子节点按树序提升到原位置，继承一级分支方向。要求自身、父节点和直接子节点可编辑，且不能删除聚焦根 |
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
@@ -237,6 +237,8 @@ console.log(ref.current?.getData());
 批量移动、删除和剪切移入只触发一次 `batch`，一次拦截、提交和撤销。只剩一个独立分支时使用对应单节点事件。批量复制后粘贴使用 `addMany`，自动选中全部副本。
 
 插入父节点触发一次 `batch`，首项 `add` 只含新父节点自身，随后按树序记录原选区各项的 `move`。保留原分支 ID 和折叠状态。菜单和快捷键会选中新父节点并编辑标题，提交改名单独记录。
+
+单选有子项的分支时，菜单的「删除并保留子节点」触发一次 `batch`。首项 `remove` 只含父节点自身，随后逐项 `move`。默认选中第一个提升的子节点。对叶节点调用 `removeNode(id, {keepChildren: true})` 仍为单次 `remove`。Delete、Backspace 和 `removeNodes` 始终删除整条分支。
 
 调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 

@@ -10,6 +10,7 @@ const zh_cn = {
     hiddenCount: '已隐藏 {0} 个节点',
     selectedCount: '已选 {0} 项',
     insertParent: '插入父节点', parentTopic: '父主题',
+    keepChildren: '删除并保留子节点',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -24,6 +25,7 @@ const zh_tw: typeof zh_cn = {
     hiddenCount: '已隱藏 {0} 個節點',
     selectedCount: '已選 {0} 項',
     insertParent: '插入父節點', parentTopic: '父主題',
+    keepChildren: '刪除並保留子節點',
 };
 
 const en: typeof zh_cn = {
@@ -38,6 +40,7 @@ const en: typeof zh_cn = {
     hiddenCount: 'Hidden nodes: {0}',
     selectedCount: '{0} selected',
     insertParent: 'Insert parent', parentTopic: 'Parent topic',
+    keepChildren: 'Delete and keep children',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

@@ -127,6 +127,62 @@ test('inserts a parent from the context menu on a folded first-level branch and 
     await expect(target).toHaveAttribute('aria-selected', 'true');
 });
 
+test('deletes only a folded parent, promotes its children on the same side and restores it from the notice', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const target = node(page, '后续迭代');
+    const before = await data(page);
+    await target.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '删除并保留子节点'}).click();
+    await expect(tree).toBeFocused();
+    await expect(target).toHaveCount(0);
+    const first = node(page, '日历视图');
+    const second = node(page, '批量修改负责人');
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-level', '2');
+    await expect(host.locator('.mindmap-notice')).toContainText('已删除 1 个节点');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    const after = await data(page);
+    expect(after.children!.slice(4)).toEqual(before.children![4].children!.map(child => ({...child, side: 'right'})));
+    await checkConnection(node(page, '新项目开发'), first);
+    await checkConnection(node(page, '新项目开发'), second);
+    await host.locator('.mindmap-notice').getByRole('button', {name: '撤销'}).click();
+    expect(await data(page)).toEqual(before);
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveCount(0);
+});
+
+test('promotes nested children in place with one keyboard undo and redo', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const before = await data(page);
+    await node(page, '任务看板').click();
+    await page.keyboard.press('Shift+F10');
+    await expect(page.getByRole('menuitem', {name: '编辑标题'})).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitem', {name: '删除', exact: true})).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('menuitem', {name: '删除并保留子节点'})).toBeFocused();
+    await page.keyboard.press('Enter');
+    const parent = node(page, '产品设计');
+    const after = await data(page);
+    expect(after.children![0].children).toEqual([...before.children![0].children![0].children!, before.children![0].children![1]]);
+    for (const name of ['待办', '进行中', '已完成', '任务详情页']) {
+        const child = node(page, name);
+        await expect(child).toHaveAttribute('aria-level', '3');
+        await checkConnection(parent, child);
+    }
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/promote.png'});
+    }
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(after);
+    await expect(node(page, '待办')).toHaveAttribute('aria-selected', 'true');
+});
+
 test('opens the node menu by pointer and keyboard, preserves native controls and respects readonly mode', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

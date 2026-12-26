@@ -513,6 +513,79 @@ describe('Mindmap node menu', () => {
         expect(fireEvent.keyDown(tree, {key: 'F8'})).toBe(true);
     });
 
+    it('deletes just the selected node, focuses its first child and restores the fold and selection in one undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, item, tree, host} = await mount({lang: 'en', beforeChange, onChange});
+        const original = map.getData();
+        const remove = () => command('Delete and keep children');
+        await open(item('backlog'));
+        fireEvent.click(remove());
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        await open(item('backlog'));
+        fireEvent.click(remove());
+        expect(tree).toHaveFocus();
+        expect(item('backlog')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['calendar']);
+        expect(item('calendar')).toHaveAttribute('aria-level', '2');
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('1 deleted');
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'backlog'}));
+        const after = map.getData();
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(original);
+        expect(map.getSelectedIds()).toEqual(['backlog']);
+        expect(item('calendar')).toBeNull();
+        expect(map.canUndo()).toBe(false);
+        expect(onChange.mock.calls[1][0].changes[0]).toMatchObject({type: 'add', node: {id: 'backlog', collapsed: true}});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(after);
+        expect(map.getSelectedIds()).toEqual(['calendar']);
+        await open(item('calendar'));
+        expect(remove()).toBeNull();
+    });
+
+    it('hides promotion for invalid selections and keeps ordinary delete recursive', async () => {
+        const {map, item, tree} = await mount({lang: 'zh_tw', data: {id: 'r', text: 'Root', children: [
+            {id: 'p', text: 'P', children: [{id: 'a', text: 'A'}]},
+            {id: 'q', text: 'Q', children: [{id: 'b', text: 'B', readonly: true}]},
+        ]}});
+        const remove = () => command('刪除並保留子節點');
+        await open(item('r'));
+        expect(remove()).toBeNull();
+        await open(item('q'));
+        expect(remove()).toBeNull();
+        expect(map.removeNode('q', {keepChildren: true})).toBe(false);
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        fireEvent.click(item('p'), {ctrlKey: true});
+        await open(item('p'));
+        expect(remove()).toBeNull();
+        act(() => {
+            map.focusBranch('p');
+        });
+        expect(map.removeNode('p', {keepChildren: true})).toBe(false);
+        await open(item('p'));
+        expect(remove()).toBeNull();
+        act(() => {
+            map.exitFocus();
+            map.render({readonly: true});
+        });
+        expect(map.removeNode('p', {keepChildren: true})).toBe(false);
+        await open(item('p'));
+        expect(remove()).toBeNull();
+        act(() => {
+            map.render({readonly: false});
+            map.selectNode('p');
+        });
+        await open(item('p'));
+        expect(remove()).toBeVisible();
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(item('p')).toBeNull();
+        expect(item('a')).toBeNull();
+    });
+
     it('uses configured shortcuts and guards, and releases the popup when disabled or unmounted', async () => {
         const beforeChange = vi.fn(() => false);
         const {map, item, tree} = await mount({lang: 'en', hotkeys: {addChild: 'F8', deleteNode: false}, beforeChange, data: {

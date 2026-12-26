@@ -326,8 +326,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit(this._model.update(id, patch));
     }
 
-    removeNode(id: string) {
-        return this._commit(this._model.remove(id));
+    removeNode(id: string, options?: {keepChildren?: boolean}) {
+        if (options?.keepChildren && id === this._viewRoot.id) {
+            return false;
+        }
+        return this._commit(this._model.remove(id, options?.keepChildren));
     }
 
     moveNode(id: string, position: MindmapPosition) {
@@ -1008,6 +1011,9 @@ export class Mindmap extends HElement<MindmapOptions> {
                 edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
             }
             clip.splice(1, 0, {text: label('cut'), shortcut: shortcut('cut'), run: () => this._copy(nodes, true)});
+            if (single && node.children && this._model.canMove(node.children)) {
+                remove.push({text: label('keepChildren'), run: () => this.removeNode(id, {keepChildren: true})});
+            }
             if (!nodes.some(isProtected)) {
                 remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
             }

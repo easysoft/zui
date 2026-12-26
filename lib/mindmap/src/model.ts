@@ -364,12 +364,19 @@ export class MindmapModel {
         if (side) {
             wrapper.side = side;
         }
+        wrapper.children = members.map(member => member.node);
+        return this._wrap(parent, wrapper, members);
+    }
+
+    /** Promoting children is the inverse of wrapping them. Keep their subtrees indexed in both directions. */
+    private _wrap(parent: MindmapNode, wrapper: MindmapNode, members: {node: MindmapNode; index: number}[]) {
+        const {children: _children, ...fields} = wrapper;
+        const {side} = fields;
         const index = members[0].index;
-        const changes: MindmapBranchChange[] = [{type: 'add', id: wrapper.id, parentId: parent.id, index, node: snapshot(wrapper)}];
+        const changes: MindmapBranchChange[] = [{type: 'add', id: wrapper.id, parentId: parent.id, index, node: snapshot(fields)}];
         members.forEach(({node, index: from}, i) => changes.push({
             type: 'move', id: node.id, from: {parentId: parent.id, index: from, side}, to: {parentId: wrapper.id, index: i},
         }));
-        wrapper.children = members.map(member => member.node);
         return {
             change: groupChanges(changes),
             animate: true,
@@ -519,8 +526,24 @@ export class MindmapModel {
         }
     }
 
-    remove(id: string): Mutation | undefined {
-        return this.removeNodes([id]);
+    remove(id: string, keepChildren = false): Mutation | undefined {
+        const node = this.nodes.get(id);
+        if (!keepChildren || !node?.children?.length) {
+            return this.removeNodes([id]);
+        }
+        if (!this.canMove([node]) || !this.canMove(node.children)) {
+            return;
+        }
+        const parent = this.parents.get(id)!;
+        const index = parent.children!.indexOf(node);
+        const members = node.children.map((child, i) => ({node: child, index: index + i}));
+        const group = this._wrap(parent, node, members);
+        return {
+            change: reverseChange(group.change),
+            animate: true,
+            apply: group.revert,
+            revert: group.apply,
+        };
     }
 
     removeNodes(ids: readonly string[]): Mutation | undefined {

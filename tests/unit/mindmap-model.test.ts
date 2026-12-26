@@ -66,6 +66,65 @@ describe('Mindmap batch edits', () => {
         expect(model.root).toEqual(before);
     });
 
+    it('promotes a folded branch in place without copying or reindexing its descendants', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        const children = model.nodes.get('a')!.children!;
+        expect(model.countDescendants(model.root)).toBe(9);
+        const op = model.remove('a', true)!;
+        expect(model.root).toEqual(before);
+        expect(op.change).toEqual({type: 'batch', id: 'a', changes: [
+            {type: 'remove', id: 'a', parentId: 'r', index: 0, node: {id: 'a', text: 'A', side: 'left'}},
+            ...children.map(({id}, index) => ({
+                type: 'move', id, from: {parentId: 'a', index}, to: {parentId: 'r', index, side: 'left'},
+            })),
+        ]});
+        op.apply();
+        expect(model.root.children!.map(node => node.id)).toEqual(['a1', 'a2', 'a3', 'b', 'c', 'd']);
+        expect(model.nodes.has('a')).toBe(false);
+        expect(model.parents.has('a')).toBe(false);
+        expect(model.countDescendants(model.root)).toBe(8);
+        children.forEach((child, i) => {
+            expect(model.root.children![i]).toBe(child);
+            expect(child.side).toBe('left');
+            expect(model.parents.get(child.id)).toBe(model.root);
+        });
+        op.revert!();
+        expect(model.root).toEqual(before);
+        expect(model.countDescendants(model.root)).toBe(9);
+        const folded = model.remove('b', true)!;
+        folded.apply();
+        expect(model.root.children![1]).toEqual({id: 'b1', text: 'B1', side: 'right'});
+        folded.revert!();
+        expect(model.root).toEqual(before);
+        expect(model.parents.get('b1')).toBe(model.nodes.get('b'));
+    });
+
+    it('preserves nested folds and business fields, guarding only nodes whose immediate relationships change', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [{id: 'p', text: 'P', children: [
+            {id: 'a', text: 'A'},
+            {id: 'b', text: 'B', collapsed: true, children: [
+                {id: 'c', text: 'C', collapsed: true, data: {key: 1}, children: [{id: 'd', text: 'D', readonly: true}]},
+                {id: 'e', text: 'E'},
+            ]},
+            {id: 'locked', text: 'Locked', readonly: true, children: [{id: 'l', text: 'L', children: [{text: 'L1'}]}]},
+        ]}]});
+        const before = snapshot(model.root);
+        for (const id of ['r', 'missing', 'p', 'c', 'd', 'locked', 'l']) {
+            expect(model.remove(id, true)).toBeUndefined();
+        }
+        expect(model.remove('b')).toBeUndefined();
+        const op = model.remove('b', true)!;
+        op.apply();
+        const items = model.nodes.get('p')!.children!;
+        expect(items.map(node => node.id)).toEqual(['a', 'c', 'e', 'locked']);
+        expect(items[1]).toEqual(before.children![0].children![1].children![0]);
+        expect(model.parents.get('d')).toBe(model.nodes.get('c'));
+        expect(model.remove('e', true)!.change.type).toBe('remove');
+        op.revert!();
+        expect(model.root).toEqual(before);
+    });
+
     it('inserts a fresh forest at the requested index without displacing the source or losing the undo position', () => {
         const model = create();
         const before = snapshot(model.root);

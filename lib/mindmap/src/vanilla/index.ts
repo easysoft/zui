@@ -38,8 +38,8 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.updateNode(id, patch) ?? false;
     }
 
-    removeNode(id: string) {
-        return this.$?.removeNode(id) ?? false;
+    removeNode(id: string, options?: {keepChildren?: boolean}) {
+        return this.$?.removeNode(id, options) ?? false;
     }
 
     moveNode(id: string, position: MindmapPosition) {
