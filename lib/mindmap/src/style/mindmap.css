@@ -497,7 +497,7 @@
 }
 
 .mindmap-toolbar {
-  @apply -flex -items-center;
+  @apply -flex -items-center -justify-between;
   padding: 3px;
 }
 
@@ -535,12 +535,6 @@
 .mindmap-toolbar button:disabled {
   @apply -cursor-default;
   opacity: .38;
-}
-
-.mindmap-toolbar input {
-  @apply -min-w-0 -m-0 -cursor-pointer;
-  width: 34px;
-  accent-color: var(--mindmap-accent);
 }
 
 .mindmap-selection svg,

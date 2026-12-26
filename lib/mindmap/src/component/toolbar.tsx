@@ -40,28 +40,17 @@ interface ToolbarProps {
 
 export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit, onLevels}: ToolbarProps) {
     const {zoom} = view.value;
-    const percent = Math.round(zoom * 100);
+    const percent = `${Math.round(zoom * 100)}%`;
     return (
         <div className="mindmap-toolbar" role="group" aria-label={translate('zoom')}>
             <button type="button" aria-label={translate('zoomOut')} title={translate('zoomOut')} disabled={zoom <= min} onClick={onZoomOut}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8h10" /></svg>
             </button>
-            <input
-                type="range"
-                aria-label={translate('zoom')}
-                aria-valuetext={`${percent}%`}
-                min={Math.min(min * 100, percent)}
-                max={max * 100}
-                step="1"
-                value={percent}
-                onInput={event => onZoom(event.currentTarget.valueAsNumber / 100)}
-            />
+            <button className="mindmap-percent" type="button" aria-label={translate('reset')} aria-description={percent} title={translate('reset')} onClick={() => onZoom(1)}>
+                {percent}
+            </button>
             <button type="button" aria-label={translate('zoomIn')} title={translate('zoomIn')} disabled={zoom >= max} onClick={onZoomIn}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" /></svg>
-            </button>
-            <button className="mindmap-percent" type="button" aria-label={translate('reset')} title={translate('reset')} onClick={() => onZoom(1)}>
-                {percent}
-                %
             </button>
             <button type="button" aria-label={translate('center')} title={translate('center')} onClick={onCenter}>
                 <svg aria-hidden="true" viewBox="0 0 16 16">

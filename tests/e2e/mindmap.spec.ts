@@ -2150,15 +2150,23 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     const toolbar = panel.getByRole('group', {name: '缩放'});
     const overviewOption = page.getByLabel('缩略图', {exact: true});
     const toolbarOption = page.getByLabel('工具栏', {exact: true});
-    const slider = toolbar.getByRole('slider');
+    const buttons = toolbar.getByRole('button');
+    const percent = buttons.nth(1);
+    await expect(toolbar.getByRole('slider')).toHaveCount(0);
+    await expect(buttons.first()).toHaveAccessibleName('缩小');
+    await expect(percent).toHaveAccessibleName('恢复 100%');
+    await expect(buttons.nth(2)).toHaveAccessibleName('放大');
     const panelWidth = (await panel.boundingBox())!.width;
-    expect(panelWidth).toBeLessThanOrEqual(180);
-    for (const [key, percent] of [['End', '400%'], ['Home', '20%']]) {
-        await slider.press(key);
-        await expect(slider).toHaveAttribute('aria-valuetext', percent);
+    expect(panelWidth).toBeLessThanOrEqual(160);
+    await buttons.first().click();
+    await expect(percent).toHaveText('80%');
+    for (const zoom of [4, 0.2]) {
+        await page.evaluate(value => (window as Demo).mindmapDemo.setZoom(value), zoom);
+        await expect(percent).toHaveText(`${zoom * 100}%`);
         expect((await panel.boundingBox())!.width).toBe(panelWidth);
     }
-    await toolbar.getByRole('button', {name: '恢复 100%'}).click();
+    await percent.click();
+    await expect(percent).toHaveText('100%');
     for (const width of ['100%', '190px']) {
         await host.evaluate((el, value) => {
             el.style.width = value;
@@ -2177,13 +2185,14 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await overviewOption.uncheck();
     await expect(minimap).toHaveCount(0);
     await expect(toolbar).toHaveCSS('border-top-width', '0px');
+    await expect(percent).toHaveText('120%');
     await toolbarOption.uncheck();
     await expect(panel).toHaveCount(0);
     await overviewOption.check();
     await expect(minimap).toBeVisible();
     await expect(toolbar).toHaveCount(0);
     await toolbarOption.check();
-    await expect(slider).toHaveAttribute('aria-valuetext', '120%');
+    await expect(percent).toHaveText('120%');
 });
 
 test('fits measured visible nodes above or beside the controls, including the full 1000-node example', async ({page}) => {
