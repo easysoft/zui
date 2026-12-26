@@ -236,6 +236,47 @@ export function layoutMindmap(
     return {items, center, branchSide, gap, hSpace: Math.max(0, hSpace), bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
 }
 
+export interface SiblingGap extends Rect {
+    above: MindmapNode;
+    below: MindmapNode;
+}
+
+/** Follow the subtree under the pointer. Opposite-side siblings can be interleaved in the data. */
+export function siblingGap({center}: Layout, point: Point): SiblingGap | undefined {
+    const side = point.x < center.x ? 'left' : 'right';
+    let parent: LayoutNode | undefined = center;
+    while (parent) {
+        let above: LayoutNode | undefined;
+        let below: LayoutNode | undefined;
+        let branch: LayoutNode | undefined;
+        for (const child of parent.children) {
+            if (child.side !== side) {
+                continue;
+            }
+            if (Math.abs(child.y - point.y) <= child.span / 2) {
+                branch = child;
+            }
+            if (child.y > point.y) {
+                below = child;
+                break;
+            }
+            above = child;
+        }
+        if (above && below && !parent.node.readonly) {
+            const top = above.y + above.height / 2;
+            const bottom = below.y - below.height / 2;
+            const height = Math.min(18, bottom - top);
+            const y = (top + bottom) / 2;
+            const x = (above.x + below.x) / 2;
+            const width = (above.width + below.width) / 2;
+            if (Math.abs(point.y - y) < height / 2 && Math.abs(point.x - x) < width / 2) {
+                return {above: above.node, below: below.node, x, y, width, height};
+            }
+        }
+        parent = branch;
+    }
+}
+
 /** Insertion is relative to the next (or last) visible sibling on the chosen side. */
 export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[], id: string | undefined, side: MindmapSide, y: number, positions?: Map<LayoutNode, number>, moving?: ReadonlySet<string>) {
     let index = 0;

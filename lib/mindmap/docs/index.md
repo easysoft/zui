@@ -234,6 +234,7 @@ map.render({
 | Enter、Tab 或 Insert | 单选时 Enter 新增同级，根上新增一级分支。Tab 或 Insert 新增子项 |
 | Shift + Tab | 为一个节点或同侧连续的兄弟节点插入共同父节点，随即编辑新标题 |
 | 悬停或选中节点，点击外侧的加号 | 在末尾添加子节点并编辑标题。折叠分支会自动展开，根节点会向分支较少的一侧添加 |
+| 在同侧相邻的两个同级节点之间悬停 | 点击出现的加号或横线，在两者之间插入节点并编辑标题。可以继续用 Enter 和 Tab 连续录入 |
 | Delete 或 Backspace | 删除选中节点及其子树，优先选中相邻同级。可点击删除提示中的「撤销」恢复分支 |
 | 右击「删除并保留子节点」 | 仅删除当前节点，子节点按原顺序补到它的位置，选中第一个子节点 |
 | Ctrl / ⌘ + Z | 撤销上一步编辑 |
@@ -411,7 +412,7 @@ contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜�
 toolbar?: boolean = true; // 显示缩放和层级工具栏，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
 showToggleButton?: boolean = false; // 显示展开和折叠按钮，折叠时标出隐藏节点总数。
-showAddButton?: boolean = true; // 悬停或选中可编辑节点时显示添加子节点按钮，独立于快捷键。
+showAddButton?: boolean = true; // 显示节点外侧的添加子节点按钮和同级节点之间的插入按钮，独立于快捷键。
 hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
 zoom?: number = 1; // 初始缩放倍率。
 zoomMin?: number = 0.2; // 最小倍率。

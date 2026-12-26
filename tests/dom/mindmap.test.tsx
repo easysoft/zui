@@ -2666,6 +2666,110 @@ describe('Mindmap keyboard and editing', () => {
         expect(host.querySelector('.mindmap-add')).toBeNull();
     });
 
+    it('offers a single guarded sibling insertion without re-rendering the nodes on hover', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const nodeRender = vi.fn(node => node.text);
+        const {map, tree, input} = await mount({beforeChange, onChange, nodeRender, hotkeys: false, lang: 'en', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'right', readonly: true},
+                {id: 'b', text: 'B', side: 'left'},
+                {id: 'c', text: 'C', side: 'right'},
+            ],
+        }});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const initial = map.getData();
+        const button = () => tree.querySelector<HTMLButtonElement>('.mindmap-insert')!;
+        const hover = async () => {
+            fireEvent.mouseMove(tree, {clientX: 540, clientY: 300});
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(200);
+            });
+        };
+        nodeRender.mockClear();
+        await hover();
+        expect(button()).toHaveAccessibleName('Add sibling · A / C');
+        expect(nodeRender).not.toHaveBeenCalled();
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.click(button());
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'r', index: 1}));
+        expect(button()).toBeNull();
+        expect(input()).toBeNull();
+        expect(map.getData()).toEqual(initial);
+        await hover();
+        fireEvent.click(button());
+        expect(input()).toHaveFocus();
+        expect(map.getData()!.children![1]).toMatchObject({side: 'right', text: 'Main topic'});
+        expect(onChange).toHaveBeenCalledOnce();
+        await hover();
+        expect(button()).toBeNull();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo() || map.canRedo()).toBe(false);
+    });
+
+    it('dismisses stale insertion hints and suppresses them during other interactions', async () => {
+        const data: MindmapOptions['data'] = {text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'right'}, {id: 'b', text: 'B', side: 'right'},
+        ]};
+        const {tree, map} = await mount({data});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const button = () => tree.querySelector('.mindmap-insert');
+        const move = (options?: MouseEventInit) => fireEvent.mouseMove(tree, {clientX: 540, clientY: 300, ...options});
+        const wait = () => act(async () => {
+            await vi.advanceTimersByTimeAsync(200);
+        });
+        move();
+        expect(button()).toBeNull();
+        fireEvent.mouseLeave(tree);
+        await wait();
+        expect(button()).toBeNull();
+        move();
+        await wait();
+        expect(button()).toBeVisible();
+        act(() => {
+            map.setZoom(2);
+        });
+        expect(button()).toBeNull();
+        act(() => {
+            map.setZoom(1);
+        });
+        move();
+        act(() => {
+            map.setData(data);
+        });
+        await wait();
+        expect(button()).toBeNull();
+        for (const options of [{buttons: 1}, {shiftKey: true}, {ctrlKey: true}, {metaKey: true}, {altKey: true}]) {
+            move(options);
+            await wait();
+            expect(button()).toBeNull();
+        }
+        act(() => {
+            map.selectNodes(['a', 'b']);
+        });
+        move();
+        await wait();
+        expect(button()).toBeNull();
+        act(() => {
+            map.selectNodes([]);
+        });
+        for (const options of [{readonly: true}, {readonly: false, showAddButton: false}]) {
+            act(() => map.render(options));
+            move();
+            await wait();
+            expect(button()).toBeNull();
+        }
+        act(() => map.render({showAddButton: true}));
+        move();
+        await wait();
+        expect(button()).toBeVisible();
+        move();
+        map.destroy();
+        await wait();
+        expect(button()).toBeNull();
+    });
+
     it('keeps custom actions separate and only edits the title, respecting IME and blur', async () => {
         const changed = vi.fn();
         const action = vi.fn();

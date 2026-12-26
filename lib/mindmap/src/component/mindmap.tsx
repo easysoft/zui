@@ -2,10 +2,10 @@ import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
-import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity} from '../layout';
+import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
 import {resolveTheme} from '../theme';
-import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, visibleArea, wheelZoom, zoomAt} from '../viewport';
-import {MindmapItem} from './node';
+import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
+import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {SelectionButton, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
@@ -92,6 +92,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _cut = signal<ReadonlySet<string> | null>(null);
     private _clipboard?: ReturnType<typeof copyBranches>;
     private _editor = signal<TitleEdit | null>(null);
+    private _insertHint = signal<InsertHint | null>(null);
+    private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
     private _finishMotion?: ReturnType<typeof animateLayoutChange>;
@@ -420,6 +422,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this._drag?.cancel();
+        this._hideInsert();
         this._notice();
         this._destinations.value = moveChoices(this._viewRoot, sources);
         this._closeMenu = () => {
@@ -770,6 +773,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this._drag?.cancel();
+        this._hideInsert();
         this._finish();
         this._notice();
         if (query !== undefined || !this._search.peek()) {
@@ -1151,11 +1155,46 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     };
 
+    private _hideInsert = () => {
+        window.clearTimeout(this._insertTimer);
+        this._insertHint.value = null;
+    };
+
+    private _hoverInsert = (event: MouseEvent) => {
+        if ((event.target as Element).closest('.mindmap-insert')) {
+            return;
+        }
+        this._hideInsert();
+        const host = this._host.current;
+        if (!host || event.target !== host || event.buttons || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        const view = this._view.peek();
+        const point = {x: event.clientX, y: event.clientY};
+        this._insertTimer = window.setTimeout(() => {
+            if (this._drag?.active || this._closeMenu || this._search.peek() || this._finishMotion || view !== this._view.peek()) {
+                return;
+            }
+            const gap = siblingGap(this._layout.peek(), toWorld(point, view, host.getBoundingClientRect()));
+            if (gap) {
+                this._insertHint.value = {...gap, view};
+            }
+        }, 140);
+    };
+
     private _click = (event: MouseEvent) => {
         if (this._drag?.suppressClick && event.detail) {
             return;
         }
         const element = event.target as Element;
+        if (element.closest('.mindmap-insert')) {
+            const hint = this._insertHint.peek();
+            this._hideInsert();
+            if (hint && hint.view === this._view.peek() && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                this._add(hint.above, true);
+            }
+            return;
+        }
         const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
         if (id && element.closest('.mindmap-add')) {
             const node = this._model.nodes.get(id);
@@ -1571,6 +1610,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentDidUpdate(previous: MindmapOptions) {
+        this._hideInsert();
         const props = this.props;
         if (previous.layout !== props.layout || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
             this._closeMenu?.();
@@ -1622,6 +1662,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillUnmount() {
+        this._hideInsert();
         this._closeMenu?.();
         this._finishMotion?.();
         window.clearTimeout(this._noticeTimer);
@@ -1660,6 +1701,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const multiple = ids.length > 1;
         const cut = this._cut.value;
         const editor = this._editor.value;
+        const canInsert = !props.readonly && props.showAddButton !== false && !editor && !multiple;
         const showFocus = !!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected));
         if (props.nodeRender) {
             this._renderNodes ??= this._model.snapshotNodes();
@@ -1677,9 +1719,15 @@ export class Mindmap extends HElement<MindmapOptions> {
                     aria-multiselectable="true"
                     tabIndex={0}
                     onPointerDown={(event) => {
+                        if (!(event.target as Element).closest('.mindmap-insert')) {
+                            this._hideInsert();
+                        }
                         this._finishMotion?.();
                         event.currentTarget.classList.add('is-pointer-focus');
                     }}
+                    onMouseMove={canInsert ? this._hoverInsert : undefined}
+                    onMouseLeave={this._hideInsert}
+                    onKeyDownCapture={this._hideInsert}
                     onBlurCapture={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
                             event.currentTarget.classList.remove('is-pointer-focus');
@@ -1715,6 +1763,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 translate={this._translate}
                             />
                         ))}
+                        {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
                         <div className="mindmap-drop" hidden />
                     </Stage>
                     <div className="mindmap-selection-box" hidden aria-hidden="true" />

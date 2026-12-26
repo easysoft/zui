@@ -1,7 +1,41 @@
 import {expect, it} from 'vitest';
-import {balanceSides, connectionPath, dropIndex, layoutMindmap, previewOrder} from '../../lib/mindmap/src/layout';
+import {balanceSides, connectionPath, dropIndex, layoutMindmap, previewOrder, siblingGap} from '../../lib/mindmap/src/layout';
 import {MindmapModel, normalizeTree} from '../../lib/mindmap/src/model';
 import {largeProject, project} from '../../lib/mindmap/example-data';
+
+it('finds neighboring siblings by displayed side and centers the hint between measured titles', () => {
+    const root = normalizeTree({text: 'Root', children: [
+        {id: 'a', text: 'A\nTitle', side: 'left', readonly: true},
+        {id: 'b', text: 'B', side: 'right'},
+        {id: 'c', text: 'C', side: 'left'},
+        {id: 'd', text: 'D', side: 'right'},
+    ]});
+    const sizes = new Map([['a', {width: 120, height: 64}]]);
+    const layout = layoutMindmap(root, sizes, new Map(), 36, 6);
+    expect(siblingGap(layout, {x: -126, y: 16})).toMatchObject({
+        above: {id: 'a'}, below: {id: 'c'}, x: -126, y: 16, width: 100, height: 6,
+    });
+    expect(siblingGap(layout, {x: 116, y: 0})).toMatchObject({above: {id: 'b'}, below: {id: 'd'}});
+    expect(siblingGap(layout, {x: -126, y: 12})).toBeUndefined();
+    expect(siblingGap(layout, {x: 0, y: 0})).toBeUndefined();
+    const right = layoutMindmap(root, sizes, new Map(), 36, 6, undefined, 'right');
+    expect(siblingGap(right, {x: 116, y: 16})).toMatchObject({above: {id: 'b'}, below: {id: 'c'}});
+});
+
+it('skips gaps across parents, inside folded or locked branches, and between touching nodes', () => {
+    const root = normalizeTree({text: 'Root', children: [
+        {id: 'a', text: 'A', side: 'right', children: [{id: '1', text: '1'}, {id: '2', text: '2'}]},
+        {id: 'b', text: 'B', side: 'right', readonly: true, children: [{text: '3'}, {text: '4'}]},
+    ]});
+    const layout = layoutMindmap(root, new Map(), new Map());
+    expect(siblingGap(layout, {x: 280, y: -40})).toMatchObject({above: {id: '1'}, below: {id: '2'}});
+    expect(siblingGap(layout, {x: 280, y: 0})).toBeUndefined();
+    expect(siblingGap(layout, {x: 280, y: 40})).toBeUndefined();
+    const folded = layoutMindmap(root, new Map(), new Map([['a', true]]));
+    expect(siblingGap(folded, {x: 280, y: folded.items.get('a')!.y})).toBeUndefined();
+    const touching = layoutMindmap(root, new Map(), new Map(), 60, 0);
+    expect(siblingGap(touching, {x: 280, y: touching.items.get('a')!.y})).toBeUndefined();
+});
 
 it('balances visible spans with custom spacing, changing only one side and preserving the original tree order', () => {
     const model = new MindmapModel({id: 'r', text: 'Root', children: [

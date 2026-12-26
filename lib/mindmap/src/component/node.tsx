@@ -5,9 +5,29 @@ import {visibleArea} from '../viewport';
 import type {ReadonlySignal} from '@zui/core';
 import type {JSX} from 'preact';
 import type {Translate} from '../i18n';
-import type {LayoutNode, Size} from '../layout';
+import type {LayoutNode, SiblingGap, Size} from '../layout';
 import type {Viewport} from '../viewport';
 import type {MindmapNode, MindmapOptions, MindmapSide} from '../types';
+
+export type InsertHint = SiblingGap & {view: Viewport};
+
+/** A single hover control for the entire stage, independent of node rendering. */
+export function InsertButton({hint, view, label}: {hint: ReadonlySignal<InsertHint | null>; view: ReadonlySignal<Viewport>; label: string}) {
+    const gap = hint.value;
+    if (!gap || gap.view !== view.value) {
+        return null;
+    }
+    return (
+        <button
+            type="button"
+            className="mindmap-insert"
+            tabIndex={-1}
+            style={{left: gap.x, top: gap.y, width: gap.width, height: gap.height}}
+            aria-label={`${label} · ${gap.above.text} / ${gap.below.text}`}
+            title={label}
+        />
+    );
+}
 
 interface EditorProps {
     view: ReadonlySignal<Viewport>;

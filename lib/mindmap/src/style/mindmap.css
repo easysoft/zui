@@ -334,6 +334,27 @@
   filter: brightness(.9);
 }
 
+.mindmap-insert {
+  @apply -absolute -z-20 -cursor-pointer -p-0 -m-0 -border-0;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(var(--mindmap-accent) 0 0) center / 100% 2px no-repeat;
+}
+
+.mindmap-insert::before {
+  @apply -absolute -rounded-full;
+  content: '';
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(var(--mindmap-bg) 0 0) center / 8px 2px no-repeat,
+    linear-gradient(var(--mindmap-bg) 0 0) center / 2px 8px no-repeat,
+    var(--mindmap-accent);
+  box-shadow: 0 0 0 1px var(--mindmap-bg);
+}
+
 .mindmap-search,
 .mindmap-notice,
 .mindmap-controls {

@@ -1203,6 +1203,88 @@ test('keeps the demo history buttons in sync across edits, readonly mode and rel
     await expect(redo).toBeDisabled();
 });
 
+async function between(above: Locator, below: Locator) {
+    const a = (await above.boundingBox())!;
+    const b = (await below.boundingBox())!;
+    return {x: (a.x + a.width / 2 + b.x + b.width / 2) / 2, y: (a.y + a.height + b.y) / 2};
+}
+
+test('inserts a sibling from the gap on either side, including compact zoomed leaves', async ({page, browserName}, testInfo) => {
+    await page.setViewportSize({width: 1500, height: 1000});
+    const host = page.locator('#mindmapHost');
+    const button = host.locator('.mindmap-insert');
+    const editor = host.getByRole('textbox');
+    const before = await data(page);
+    for (const [a, b, side] of [
+        ['产品设计', '需求分析', 'left'],
+        ['功能开发', '测试发布', 'right'],
+        ['访谈团队成员', '确定首版范围', 'left'],
+        ['回归测试', '小范围试用', 'right'],
+    ]) {
+        if (a === '访谈团队成员') {
+            await page.locator('#mindmapDensity').selectOption('compact');
+            await host.getByRole('button', {name: '放大'}).click();
+        }
+        const above = node(page, a);
+        const below = node(page, b);
+        const point = await between(above, below);
+        await page.mouse.move(point.x - 8, point.y);
+        await expect(button).toHaveAccessibleName(`添加同级节点 · ${a} / ${b}`);
+        await expect(button).toBeVisible();
+        await page.mouse.move(point.x, point.y, {steps: 10});
+        await expect(button).toBeVisible();
+        if (browserName === 'chromium') {
+            await page.screenshot({path: testInfo.outputPath(`gap-${a}.png`), clip: {x: point.x - 180, y: point.y - 115, width: 360, height: 230}});
+        }
+        expect((await center(button)).y).toBeCloseTo(point.y, 0);
+        expect(await between(above, below)).toEqual(point);
+        expect(await data(page)).toEqual(before);
+        // The circle extends above and below a compact gap. Its whole surface should be clickable.
+        await page.mouse.click(point.x, point.y + 5);
+        await expect(editor).toBeFocused();
+        await expect(button).toHaveCount(0);
+        await editor.fill('插入项');
+        await editor.press('Control+Enter');
+        const added = node(page, '插入项');
+        await expect(added).toHaveAttribute('data-side', side);
+        await expect(added).toHaveAttribute('aria-level', (await above.getAttribute('aria-level'))!);
+        expect((await center(added)).y).toBeGreaterThan((await center(above)).y);
+        expect((await center(added)).y).toBeLessThan((await center(below)).y);
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await data(page)).toEqual(before);
+    }
+});
+
+test('continues a multiline insertion from the line in a single-sided layout and cancels only the empty draft', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const before = await data(page);
+    await page.getByRole('combobox', {name: '布局方向'}).selectOption('right');
+    await expect(node(page, '需求分析')).toHaveAttribute('data-side', 'right');
+    await host.scrollIntoViewIfNeeded();
+    const point = await between(node(page, '需求分析'), node(page, '功能开发'));
+    await page.mouse.move(point.x - 20, point.y);
+    await expect(host.locator('.mindmap-insert')).toBeVisible();
+    await page.mouse.click(point.x - 20, point.y);
+    await expect(editor).toBeFocused();
+    await editor.fill('方案');
+    await editor.press('End');
+    await editor.press('Shift+Enter');
+    await page.keyboard.insertText('评审');
+    await editor.press('Enter');
+    await expect(editor).toHaveValue('分支主题');
+    await editor.press('Escape');
+    await expect(editor).toHaveCount(0);
+    const saved = await data(page);
+    expect(saved.children!.map(child => child.text)).toEqual(['产品设计', '需求分析', '方案\n评审', '功能开发', '测试发布', '后续迭代']);
+    expect(saved.children![2].side).toBe('left');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+});
+
 test('reaches quick add on hover on both sides without moving the nodes or toggling the branch', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     await page.locator('#mindmapDensity').selectOption('compact');
