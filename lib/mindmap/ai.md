@@ -29,7 +29,7 @@
 {"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法导出或载入数据。","keywords":["Mindmap.get","getData","setData","moveNode","toggleNode"]}
 ```
 
-`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
+`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
 
 `data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
 
@@ -41,7 +41,9 @@
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
+| `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
+| `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
 | `expandToLevel(level: number)` | 从当前中心向外展开到指定正整数层级并收起这一层。直接子项为第 1 层，更深的折叠状态保留 |
 | `expandAll()`、`collapseAll()` | 全部展开或折叠，包含隐藏分支。聚焦时作用于当前分支，当前中心保持展开 |
@@ -51,7 +53,7 @@
 | `center()` | 重置平移量，保留当前缩放倍率 |
 | `openSearch(query?: string)` | 打开并聚焦搜索框。按树中顺序查找包含关键词的标题，忽略大小写，包含折叠分支。传入关键词可直接定位，例如 `map.openSearch('日历')` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
-| `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前选择。无子项、不可见或已是当前中心时返回 `false` |
+| `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 
@@ -164,7 +166,7 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
+| `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。启用节点菜单时可从多选计数打开批量操作。单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
@@ -177,7 +179,7 @@ console.log(ref.current?.getData());
 | `beforeChange` | `(change: MindmapChange) => boolean \| void` | 无 | 同步返回 `false` 拒绝整次写入 |
 | `onChange` | `(change: MindmapChange) => void` | 无 | 成功写入后通知一次 |
 | `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
-| `onSelect` | `(id: string \| null) => void` | 无 | 选择改变，清空传 `null` |
+| `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
 
 `MindmapNodeRenderContext` 含 `depth: number`（根为 0）、`side?: MindmapSide`、`selected: boolean`、`collapsed: boolean`。自定义展示只读，标题仍编辑 `text`。按钮、链接、输入控件、可编辑内容和 `[data-mindmap-control]` 独立接收输入。
@@ -187,6 +189,7 @@ console.log(ref.current?.getData());
 | 动作 | 默认键 |
 | --- | --- |
 | `selectPrev`、`selectNext`、`selectLeft`、`selectRight` | 方向键 ↑、↓、←、→ |
+| `extendPrev`、`extendNext` | Shift + ↑、↓ 在同侧兄弟节点间扩大或缩小选区 |
 | `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
 | `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
@@ -225,8 +228,11 @@ console.log(ref.current?.getData());
 | `addMany`、`removeMany` | `parentId: string`、起始位置 `index: number`、有序分支快照 `nodes: MindmapNode[]`，`id` 为首个顶层节点 ID |
 | `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
 | `move` | `from: MindmapPosition`、`to: MindmapPosition` |
+| `batch` | `changes: MindmapBranchChange[]` 按树序记录整批的 `move` 或 `remove`，撤销删除为 `add`。各项含 `id` 和相应单节点字段，原索引与目标索引分别基于整批操作前后的树，外层 `id` 为首项 ID |
 | `toggle` | `collapsed: boolean` |
 | `toggleMany` | 层级操作的 `id` 指向当前中心。`toggles: MindmapToggle[]` 按树序记录持久化的 `{id: string, collapsed: boolean}` |
+
+批量移动、删除和剪切移入只触发一次 `batch`，一次拦截、提交和撤销。只剩一个独立分支时使用对应单节点事件。批量复制后粘贴使用 `addMany`，自动选中全部副本。
 
 调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 
@@ -273,7 +279,8 @@ const map = new Mindmap(host, {
 - 传入 JSON 兼容的单根树。旧 `exportJSON()` 字符串需先解析，`exportArray()` 丢失方向，需自行重建树。重复 ID、环、共享节点和非法结构会抛出含路径的异常，载入失败保留原图。
 - 仅渲染展开路径，未做视口虚拟化。宿主高度要可测量，业务内容高度变化由 ResizeObserver 处理。全量导出会拷贝整棵树，避免在每帧调用。
 - 单击选择，再次单击编辑标题。Enter 或失焦提交，Esc 取消编辑或拖动。新增后取消标题编辑会保留新增节点。清除选择后用 Tab 离开画布。快捷键限于焦点所在的脑图，输入法合成期间保留原生行为。
-- 画布获得焦点并有选中项时，Ctrl / ⌘ + C、X、V 通过原生剪贴事件复制、剪切、粘贴分支。目标为当前选中节点，追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID，触发 `add`。剪切只标记分支，Esc 取消，粘贴成功后保留 ID 并触发 `move`。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴操作，输入控件始终使用原生剪贴行为。
+- Ctrl / ⌘ + 单击增减选择，Shift + 单击连选同一父节点下同侧的节点。右击选区或点击工具栏的「已选 N 项」打开批量操作菜单。同级节点能整组拖动排序，同侧兄弟节点能用 Alt + 方向键移动。不同父节点的分支可以一起拖到新父节点上。
+- 画布获得焦点时，Ctrl / ⌘ + C、X 通过原生剪贴事件复制或剪切选区，单选目标后按 Ctrl / ⌘ + V 追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID。剪切只标记分支，Esc 取消，粘贴成功后保留 ID。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴快捷键，输入控件始终使用原生剪贴行为。
 - 菜单的快捷键提示跟随 `hotkeys`。`hotkeys: false` 保留鼠标菜单。点击粘贴时才读取系统剪贴板，若权限不足则尝试使用当前实例保留的分支。更换数据或目标后忽略迟到的读取结果。
 - 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。

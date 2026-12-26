@@ -8,6 +8,7 @@ const zh_cn = {
     pasteHint: '无法读取剪贴板，请按 Ctrl 或 ⌘ + V 粘贴',
     levels: '显示层级', level: '展开到第 {0} 层', expandAll: '全部展开', collapseAll: '全部折叠',
     hiddenCount: '已隐藏 {0} 个节点',
+    selectedCount: '已选 {0} 项',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -20,6 +21,7 @@ const zh_tw: typeof zh_cn = {
     pasteHint: '無法讀取剪貼簿，請按 Ctrl 或 ⌘ + V 貼上',
     levels: '顯示層級', level: '展開至第 {0} 層', expandAll: '全部展開', collapseAll: '全部收合',
     hiddenCount: '已隱藏 {0} 個節點',
+    selectedCount: '已選 {0} 項',
 };
 
 const en: typeof zh_cn = {
@@ -32,6 +34,7 @@ const en: typeof zh_cn = {
     pasteHint: 'Clipboard unavailable. Press Ctrl or ⌘ + V to paste.',
     levels: 'Show levels', level: 'Expand to level {0}', expandAll: 'Expand all', collapseAll: 'Collapse all',
     hiddenCount: 'Hidden nodes: {0}',
+    selectedCount: '{0} selected',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

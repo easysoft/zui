@@ -7,6 +7,7 @@ import type {MindmapAction, MindmapOptions, MindmapPosition} from '../types';
 
 const shortcuts: Record<MindmapAction, string[]> = {
     selectPrev: ['ArrowUp'], selectNext: ['ArrowDown'], selectLeft: ['ArrowLeft'], selectRight: ['ArrowRight'],
+    extendPrev: ['Shift+ArrowUp'], extendNext: ['Shift+ArrowDown'],
     moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
@@ -35,10 +36,11 @@ export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Mindm
 }
 
 /** Work in visual order on one side, but return an index in the complete destination array. */
-export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, item: LayoutNode, layout: Layout, model: MindmapModel): MindmapPosition | undefined {
+export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, items: LayoutNode[], layout: Layout, model: MindmapModel): MindmapPosition | undefined {
+    const item = items[0];
     const {node, side} = item;
     const parent = model.parents.get(node.id);
-    if (!side || !parent) {
+    if (!side || !parent || items.some(child => child.side !== side || model.parents.get(child.node.id) !== parent)) {
         return;
     }
     if ((action === 'moveLeft' && side === 'right') || (action === 'moveRight' && side === 'left')) {
@@ -49,12 +51,15 @@ export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>
         return;
     }
     const siblings = layout.items.get(parent.id)!.children.filter(child => child.side === side);
-    const neighbor = siblings[siblings.indexOf(item) + (action === 'moveDown' ? 1 : -1)];
+    const down = action === 'moveDown';
+    const neighbor = siblings[siblings.indexOf(down ? items.at(-1)! : item) + (down ? 1 : -1)];
     if (!neighbor) {
         return;
     }
     if (action === 'moveUp' || action === 'moveDown') {
-        return {parentId: parent.id, index: parent.children!.indexOf(neighbor.node)};
+        const moving = new Set(items.map(child => child.node));
+        const remaining = parent.children!.filter(child => !moving.has(child));
+        return {parentId: parent.id, index: remaining.indexOf(neighbor.node) + Number(down)};
     }
     return {parentId: neighbor.node.id};
 }

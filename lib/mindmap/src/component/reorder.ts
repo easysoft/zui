@@ -5,6 +5,8 @@ import type {MindmapSide} from '../types';
 
 interface Branch {
     item: LayoutNode;
+    parent: LayoutNode;
+    dragged: boolean;
     elements: (HTMLElement | SVGPathElement)[];
     edge?: SVGPathElement;
     x: number;
@@ -15,25 +17,32 @@ interface Branch {
 export class ReorderPreview {
     private _branches: Branch[] = [];
     private _byId = new Map<string, Branch>();
-    private _dragged: Branch;
+    private _dragged: Branch[];
+    private _sources: Set<LayoutNode>;
     private _marker: HTMLElement;
     private _index?: number;
     private _side?: MindmapSide;
     private _frame?: number;
     private _reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     positions?: Map<LayoutNode, number>;
+    readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, private _parent: LayoutNode, source: LayoutNode, private _gap: number) {
+    constructor(host: HTMLElement, sources: {item: LayoutNode; parent: LayoutNode}[], private _gap: number) {
         const collect = (item: LayoutNode, branch: Branch) => {
             this._byId.set(item.node.id, branch);
             item.children.forEach(child => collect(child, branch));
         };
-        for (const item of _parent.children) {
-            const branch = {item, elements: [], x: 0, y: 0};
+        this._sources = new Set(sources.map(source => source.item));
+        const owner = sources[0].parent;
+        // A mixed selection can be dropped onto a node but has no common sibling list.
+        this.parent = sources.every(source => source.parent === owner) ? owner : undefined;
+        const branches = this.parent ? owner.children.map(item => ({item, parent: owner})) : sources;
+        for (const {item, parent} of branches) {
+            const branch = {item, parent, dragged: this._sources.has(item), elements: [], x: 0, y: 0};
             this._branches.push(branch);
             collect(item, branch);
         }
-        this._dragged = this._byId.get(source.node.id)!;
+        this._dragged = this._branches.filter(branch => branch.dragged);
         this._marker = host.querySelector<HTMLElement>('.mindmap-drop')!;
         for (const el of host.querySelectorAll<HTMLElement | SVGPathElement>('.mindmap-node, .mindmap-edge')) {
             const branch = this._byId.get(el.dataset.id!);
@@ -45,7 +54,7 @@ export class ReorderPreview {
             } else {
                 branch.elements.push(el);
             }
-            if (branch === this._dragged) {
+            if (branch.dragged) {
                 el.classList.add('is-dragging');
             }
         }
@@ -57,23 +66,25 @@ export class ReorderPreview {
             el.style.translate = translate;
         }
         const {item, edge} = branch;
-        edge?.setAttribute('d', translate ? connectionPath(this._parent, item, dx, dy) : item.path!);
+        edge?.setAttribute('d', translate ? connectionPath(branch.parent, item, dx, dy) : item.path!);
     }
 
     move(dx: number, dy: number) {
         // Moveable repeats the last position on mouseup. Keep the visible slot even if a node slid under it.
-        if (dx === this._dragged.x && dy === this._dragged.y) {
+        if (dx === this._dragged[0].x && dy === this._dragged[0].y) {
             return false;
         }
-        this._dragged.x = dx;
-        this._dragged.y = dy;
-        this._draw(this._dragged, dx, dy);
+        for (const branch of this._dragged) {
+            branch.x = dx;
+            branch.y = dy;
+            this._draw(branch, dx, dy);
+        }
         return true;
     }
 
     offset(id: string) {
         const branch = this._byId.get(id);
-        return branch === this._dragged ? 0 : branch?.y ?? 0;
+        return branch?.dragged ? 0 : branch?.y ?? 0;
     }
 
     show(index: number, side: MindmapSide) {
@@ -84,12 +95,16 @@ export class ReorderPreview {
         }
         this._index = index;
         this._side = side;
-        const source = this._dragged.item;
-        this.positions = previewOrder(this._parent, source, index, side, this._gap);
-        marker.style.width = `${source.width}px`;
-        marker.style.height = `${source.height}px`;
-        marker.style.left = `${side === source.side ? source.x : -source.x}px`;
-        marker.style.top = `${this.positions.get(source)}px`;
+        this.positions = previewOrder(this.parent!, this._sources, index, side, this._gap);
+        const first = this._dragged[0].item;
+        const last = this._dragged.at(-1)!.item;
+        const top = this.positions.get(first)! - first.height / 2;
+        const bottom = this.positions.get(last)! + last.height / 2;
+        const widest = this._dragged.reduce((a, b) => a.item.width >= b.item.width ? a : b).item;
+        marker.style.width = `${widest.width}px`;
+        marker.style.height = `${bottom - top}px`;
+        marker.style.left = `${side === widest.side ? widest.x : -widest.x}px`;
+        marker.style.top = `${(top + bottom) / 2}px`;
         this._animate();
     }
 
@@ -127,7 +142,7 @@ export class ReorderPreview {
         }
         const moves = this._branches.map(branch => ({
             branch, x: branch.x, y: branch.y, to: (this.positions?.get(branch.item) ?? branch.item.y) - branch.item.y,
-        })).filter(({branch, x, y, to}) => (done || branch !== this._dragged) && (x || y !== to));
+        })).filter(({branch, x, y, to}) => (done || !branch.dragged) && (x || y !== to));
         if (!moves.length) {
             done?.();
             return;
@@ -158,8 +173,10 @@ export class ReorderPreview {
             this._frame = undefined;
         }
         this._marker.hidden = true;
-        this._dragged.elements.forEach(el => el.classList.remove('is-dragging'));
-        this._dragged.edge?.classList.remove('is-dragging');
+        for (const branch of this._dragged) {
+            branch.elements.forEach(el => el.classList.remove('is-dragging'));
+            branch.edge?.classList.remove('is-dragging');
+        }
         for (const branch of this._branches) {
             if (branch.x || branch.y) {
                 this._draw(branch, 0, 0);

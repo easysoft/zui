@@ -29,15 +29,15 @@ export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardE
 }
 
 /** Keep business fields in the instance. Other apps only receive the indented titles. */
-export function copyBranch(node: MindmapNode, data?: DataTransfer) {
-    const branch: MindmapNodeInput = snapshot(node);
+export function copyBranches(nodes: MindmapNode[], data?: DataTransfer) {
+    const branches: MindmapNodeInput[] = snapshot(nodes);
     const lines: string[] = [];
     const visit = (child: MindmapNodeInput, indent: string) => {
         delete child.id;
         lines.push(indent + child.text.replace(/[\r\n\t]+/g, ' '));
         child.children?.forEach(item => visit(item, indent + '\t'));
     };
-    visit(branch, '');
+    branches.forEach(branch => visit(branch, ''));
     const text = lines.join('\n');
     const token = String(nextGid());
     if (data) {
@@ -48,13 +48,13 @@ export function copyBranch(node: MindmapNode, data?: DataTransfer) {
             // Plain-text-only clipboards can still carry the outline.
         }
     } else {
-        // The in-memory branch remains available if the browser blocks clipboard writes.
+        // The in-memory branches remain available if the browser blocks clipboard writes.
         void copy(text).catch(() => undefined);
     }
-    return {branch, text, token};
+    return {branches, text, token};
 }
 
-export function matchesBranch(data: DataTransfer | string, copy: ReturnType<typeof copyBranch>) {
+export function matchesCopy(data: DataTransfer | string, copy: ReturnType<typeof copyBranches>) {
     const token = typeof data === 'string' ? '' : data.getData(format);
     const text = typeof data === 'string' ? data : data.getData('text/plain');
     // Some clipboard implementations retain only plain text.

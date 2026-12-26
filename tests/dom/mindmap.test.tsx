@@ -40,6 +40,160 @@ function clipboard() {
     return {clipboardData, cancelable: true};
 }
 
+describe('Mindmap multiple selection', () => {
+    const data: MindmapOptions['data'] = {id: 'r', text: 'Root', children: [
+        {id: 'a', text: 'A', side: 'right', data: {owner: 'private'}, children: [{id: 'a1', text: 'A1'}]},
+        {id: 'b', text: 'B', side: 'left', collapsed: true, children: [{id: 'b1', text: 'B1'}]},
+        {id: 'c', text: 'C', side: 'right'},
+        {id: 'd', text: 'D', side: 'right'},
+        {id: 'e', text: 'E', side: 'left', readonly: true},
+    ]};
+
+    it('extends, shrinks and toggles the selection while retaining a single active item', async () => {
+        const onSelect = vi.fn();
+        const {map, item, tree, input} = await mount({data, onSelect});
+        expect(tree).toHaveAttribute('aria-multiselectable', 'true');
+        fireEvent.click(item('d'));
+        fireEvent.click(item('a'), {shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['d', 'c', 'a']);
+        expect(tree).toHaveAttribute('aria-activedescendant', item('a').id);
+        expect(onSelect).toHaveBeenLastCalledWith('a', ['d', 'c', 'a']);
+        expect(item('b')).toHaveAttribute('aria-selected', 'false');
+        expect(item('a1')).toHaveAttribute('aria-selected', 'false');
+        fireEvent.keyDown(tree, {key: 'ArrowDown', shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['d', 'c']);
+        fireEvent.keyDown(tree, {key: 'ArrowUp', shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['d', 'c', 'a']);
+        fireEvent.click(item('b'), {ctrlKey: true});
+        fireEvent.click(item('c'), {metaKey: true});
+        expect(map.getSelectedIds()).toEqual(['d', 'a', 'b']);
+        fireEvent.keyDown(tree, {key: 'x'});
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        expect(input()).toBeNull();
+        fireEvent.click(item('b'));
+        expect(input()).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(map.selectNodes(['a', 'b1'])).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        act(() => {
+            expect(map.selectNodes(['a', 'a', 'd'])).toBe(true);
+        });
+        map.getSelectedIds().pop();
+        onSelect.mock.lastCall![1].pop();
+        expect(map.getSelectedIds()).toEqual(['a', 'd']);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(onSelect).toHaveBeenLastCalledWith(null, []);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('guards a batch once, deletes nested branches once and restores the selection on undo', async () => {
+        const onChange = vi.fn();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {map, item, tree, host} = await mount({data, onChange, beforeChange, lang: 'en'});
+        const before = map.getData();
+        fireEvent.click(item('a'));
+        fireEvent.click(item('a1'), {metaKey: true});
+        fireEvent.click(item('c'), {metaKey: true});
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(beforeChange).toHaveBeenCalledTimes(1);
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(tree, {key: 'Backspace'});
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'a', changes: [
+            expect.objectContaining({id: 'a', type: 'remove'}), expect.objectContaining({id: 'c', type: 'remove'}),
+        ]}));
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('3 deleted');
+        expect(map.getSelectedIds()).toEqual(['b']);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['a', 'a1', 'c']);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange.mock.lastCall![0]).toMatchObject({type: 'batch', history: 'undo', changes: [{type: 'add'}, {type: 'add'}]});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(item('a')).toBeNull();
+        expect(item('c')).toBeNull();
+    });
+
+    it('copies and cuts an ordered forest with hidden descendants and keeps a rejected cut pending', async () => {
+        const beforeChange = vi.fn();
+        const onChange = vi.fn();
+        const {map, item, tree} = await mount({data, beforeChange, onChange});
+        const before = map.getData();
+        const clip = clipboard();
+        const select = () => {
+            fireEvent.click(item('b'));
+            fireEvent.click(item('a1'), {ctrlKey: true});
+            fireEvent.click(item('a'), {ctrlKey: true});
+        };
+        select();
+        expect(fireEvent.copy(tree, clip)).toBe(false);
+        expect(clip.clipboardData.getData('text/plain')).toBe('A\n\tA1\nB\n\tB1');
+        expect(fireEvent.paste(tree, clip)).toBe(true);
+        fireEvent.click(item('d'));
+        expect(fireEvent.paste(tree, clip)).toBe(false);
+        const copies = map.getData()!.children![3].children!;
+        expect(copies).toMatchObject([{text: 'A', data: {owner: 'private'}, children: [{text: 'A1'}]}, {text: 'B', collapsed: true, children: [{text: 'B1'}]}]);
+        expect(copies.every(node => !node.side && !['a', 'b'].includes(node.id))).toBe(true);
+        expect(map.getSelectedIds()).toEqual(copies.map(node => node.id));
+        expect(onChange.mock.lastCall![0].type).toBe('addMany');
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        select();
+        expect(fireEvent.cut(tree, clip)).toBe(false);
+        expect(tree.querySelectorAll('.is-cut')).toHaveLength(3);
+        fireEvent.click(item('a1'));
+        fireEvent.paste(tree, clip);
+        expect(map.getData()).toEqual(before);
+        fireEvent.click(item('d'));
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.paste(tree, clip);
+        expect(tree.querySelectorAll('.is-cut')).toHaveLength(3);
+        fireEvent.paste(tree, clip);
+        expect(map.getSelectedIds()).toEqual(['a', 'b']);
+        expect(tree.querySelectorAll('.is-cut')).toHaveLength(0);
+        expect(map.getData()!.children![1].children!.map(node => node.id)).toEqual(['a', 'b']);
+        expect(onChange.mock.lastCall![0]).toMatchObject({type: 'batch', changes: [{type: 'move'}, {type: 'move'}]});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('preserves visible selection through folds and focus and protects locked nodes and the current root', async () => {
+        const {map, item, tree} = await mount({data});
+        const before = map.getData();
+        act(() => {
+            map.selectNodes(['a1', 'c']);
+            map.collapseAll();
+        });
+        expect(map.getSelectedIds()).toEqual(['a', 'c']);
+        act(() => {
+            map.undo();
+        });
+        expect(map.getSelectedIds()).toEqual(['a1', 'c']);
+        expect(map.focusBranch()).toBe(false);
+        act(() => {
+            map.focusBranch('a');
+        });
+        fireEvent.click(item('a1'), {ctrlKey: true});
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(fireEvent.cut(tree, clipboard())).toBe(true);
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            map.exitFocus();
+        });
+        expect(map.getSelectedIds()).toEqual(['a1', 'c']);
+        fireEvent.click(item('e'), {metaKey: true});
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(fireEvent.cut(tree, clipboard())).toBe(true);
+        expect(fireEvent.copy(tree, clipboard())).toBe(false);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+});
+
 describe('Mindmap node menu', () => {
     const menu = () => document.querySelector<HTMLElement>('.mindmap-menu');
     const command = (text: string) => menu()!.querySelector<HTMLElement>(`[role="menuitem"][aria-label="${text}"]`)!;

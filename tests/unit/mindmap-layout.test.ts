@@ -1,6 +1,6 @@
 import {expect, it} from 'vitest';
 import {connectionPath, dropIndex, layoutMindmap, previewOrder} from '../../lib/mindmap/src/layout';
-import {normalizeTree} from '../../lib/mindmap/src/model';
+import {MindmapModel, normalizeTree} from '../../lib/mindmap/src/model';
 import {largeProject, project} from '../../lib/mindmap/example-data';
 
 it('keeps the moving edge on facing borders when a branch crosses its parent', () => {
@@ -28,7 +28,7 @@ it('reserves whole subtrees and custom gaps at exactly the centers used after a 
         const parent = items.get(parentId)!;
         const source = items.get(id)!;
         const before = structuredClone(root);
-        const positions = previewOrder(parent, source, index, side, gap);
+        const positions = previewOrder(parent, new Set([source]), index, side, gap);
         expect(root).toEqual(before);
         const siblings = parent.node.children!;
         expect(dropIndex(items, siblings, id, side, positions.get(source)!, positions)).toBe(index);
@@ -41,6 +41,29 @@ it('reserves whole subtrees and custom gaps at exactly the centers used after a 
         for (const child of parent.children) {
             expect(positions.get(child)).toBe(committed.items.get(child.node.id)!.y);
         }
+    }
+});
+
+it('matches a group drop across the center with uneven, interleaved branches', () => {
+    const model = new MindmapModel({text: 'Root', id: 'r', children: [
+        {id: 'a', text: 'A', side: 'left', children: [{text: 'X'}, {text: 'Y'}]},
+        {id: 'b', text: 'B', side: 'right'},
+        {id: 'c', text: 'C', side: 'left'},
+        {id: 'd', text: 'D', side: 'right'},
+        {id: 'e', text: 'E', side: 'left'},
+    ]});
+    const measure = () => layoutMindmap(model.root, new Map(), new Map());
+    const {items, gap} = measure();
+    const ids = new Set(['a', 'c']);
+    const sources = new Set([...ids].map(id => items.get(id)!));
+    const index = dropIndex(items, model.root.children!, 'c', 'right', 0, undefined, ids);
+    expect(index).toBe(1);
+    const positions = previewOrder(items.get('r')!, sources, index, 'right', gap);
+    model.moveNodes(['c', 'a'], {parentId: 'r', index, side: 'right'})!.apply();
+    const committed = measure();
+    expect(model.root.children!.map(child => child.id)).toEqual(['b', 'a', 'c', 'd', 'e']);
+    for (const [child, y] of positions) {
+        expect(committed.items.get(child.node.id)!.y).toBe(y);
     }
 });
 

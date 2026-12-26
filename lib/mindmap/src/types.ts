@@ -45,11 +45,17 @@ export interface MindmapToggle {
     collapsed: boolean;
 }
 
-export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
+export type MindmapBranchChange = {id: string} & (
     | {type: 'add' | 'remove'; parentId: string; index: number; node: MindmapNode}
+    | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
+);
+
+export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
+    | MindmapBranchChange
+    /** Each position refers to the tree before or after the whole edit. */
+    | {type: 'batch'; changes: MindmapBranchChange[]}
     | {type: 'addMany' | 'removeMany'; parentId: string; index: number; nodes: MindmapNode[]}
     | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
-    | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
     | {type: 'toggle'; collapsed: boolean}
     | {type: 'toggleMany'; toggles: MindmapToggle[]}
 );
@@ -62,6 +68,7 @@ export interface MindmapNodeRenderContext {
 }
 
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
+    | 'extendPrev' | 'extendNext'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'centerCanvas' | 'toggleNode'
     | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
@@ -89,6 +96,6 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     beforeChange?: (change: MindmapChange) => boolean | void;
     onChange?: (change: MindmapChange) => void;
     onToggle?: (info: MindmapToggle & {temporary: boolean}) => void;
-    onSelect?: (id: string | null) => void;
+    onSelect?: (id: string | null, ids: string[]) => void;
     onNodeClick?: (id: string, event: MouseEvent) => void;
 };

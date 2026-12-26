@@ -42,6 +42,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.moveNode(id, position) ?? false;
     }
 
+    removeNodes(ids: readonly string[]) {
+        return this.$?.removeNodes(ids) ?? false;
+    }
+
+    moveNodes(ids: readonly string[], position: MindmapPosition) {
+        return this.$?.moveNodes(ids, position) ?? false;
+    }
+
     toggleNode(id: string, collapsed?: boolean) {
         return this.$?.toggleNode(id, collapsed) ?? false;
     }
@@ -76,6 +84,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
 
     selectNode(id: string | null) {
         return this.$?.selectNode(id) ?? false;
+    }
+
+    selectNodes(ids: readonly string[]) {
+        return this.$?.selectNodes(ids) ?? false;
+    }
+
+    getSelectedIds() {
+        return this.$?.getSelectedIds() ?? [];
     }
 
     editNode(id: string) {

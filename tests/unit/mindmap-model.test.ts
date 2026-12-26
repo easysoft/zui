@@ -3,6 +3,89 @@ import {MindmapModel, normalizeTree, reverseChange, snapshot} from '../../lib/mi
 import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
+describe('Mindmap batch edits', () => {
+    const create = () => new MindmapModel({id: 'r', text: 'Root', children: [
+        {id: 'a', text: 'A', side: 'left', children: [
+            {id: 'a1', text: 'A1'}, {id: 'a2', text: 'A2'}, {id: 'a3', text: 'A3'},
+        ]},
+        {id: 'b', text: 'B', side: 'right', collapsed: true, children: [{id: 'b1', text: 'B1'}]},
+        {id: 'c', text: 'C', side: 'right'},
+        {id: 'd', text: 'D', side: 'left', children: [{id: 'd1', text: 'D1', readonly: true}]},
+    ]});
+
+    it('removes disjoint branches once in tree order and recovers exact positions and nested folds', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        const op = model.removeNodes(['b', 'a3', 'a1', 'b1', 'a1'])!;
+        expect(op.change).toMatchObject({type: 'batch', id: 'a1', changes: [
+            {type: 'remove', id: 'a1', index: 0}, {type: 'remove', id: 'a3', index: 2}, {type: 'remove', id: 'b', index: 1},
+        ]});
+        expect(reverseChange(op.change)).toMatchObject({type: 'batch', changes: [
+            {type: 'add', id: 'a1'}, {type: 'add', id: 'a3'}, {type: 'add', id: 'b'},
+        ]});
+        expect(model.root).toEqual(before);
+        expect(model.countDescendants(model.root)).toBe(9);
+        op.apply();
+        expect(model.nodes.size).toBe(6);
+        expect(model.parents.has('b1')).toBe(false);
+        expect(model.countDescendants(model.root)).toBe(5);
+        op.revert!();
+        expect(model.parents.get('b1')).toBe(model.nodes.get('b'));
+        expect(model.root).toEqual(before);
+        expect(model.countDescendants(model.root)).toBe(9);
+        expect(model.removeNodes(['b', 'b1'])!.change.type).toBe('remove');
+    });
+
+    it('computes target indexes after all removals, preserving identity, order and side on repeated undo', () => {
+        const model = create();
+        const original = snapshot(model.root);
+        const b1 = model.nodes.get('b1')!;
+        const op = model.moveNodes(['b1', 'a3', 'a1', 'c'], {parentId: 'a', index: 1})!;
+        expect(model.root).toEqual(original);
+        expect(op.change).toMatchObject({type: 'batch', id: 'a1', changes: [
+            {id: 'a1', from: {index: 0}, to: {index: 1}},
+            {id: 'a3', from: {index: 2}, to: {index: 2}},
+            {id: 'b1', from: {parentId: 'b'}, to: {index: 3}},
+            {id: 'c', from: {side: 'right'}, to: {index: 4}},
+        ]});
+        expect(reverseChange(reverseChange(op.change))).toEqual(op.change);
+        for (let i = 0; i < 2; i++) {
+            expect(model.countDescendants(model.nodes.get('a')!)).toBe(3);
+            op.apply();
+            const a = model.nodes.get('a')!;
+            expect(a.children!.map(n => n.id)).toEqual(['a2', 'a1', 'a3', 'b1', 'c']);
+            expect(model.parents.get('b1')).toBe(a);
+            expect(model.nodes.get('b1')).toBe(b1);
+            expect(model.nodes.get('b')).not.toHaveProperty('collapsed');
+            expect(model.nodes.get('c')).not.toHaveProperty('side');
+            expect(model.countDescendants(a)).toBe(5);
+            op.revert!();
+            expect(model.root).toEqual(original);
+            expect(model.parents.get('b1')).toBe(model.nodes.get('b'));
+        }
+        const side = model.moveNodes(['a1', 'a2'], {parentId: 'r', side: 'right', index: 1})!;
+        side.apply();
+        expect(model.root.children!.slice(1, 3)).toMatchObject([{id: 'a1', side: 'right'}, {id: 'a2', side: 'right'}]);
+        side.revert!();
+        expect(model.root).toEqual(original);
+    });
+
+    it('rejects the entire edit for invalid or protected members, cycles and unchanged positions', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        for (const ids of [[], ['c', 'missing'], ['a', 'r'], ['a1', 'd1']]) {
+            expect(model.removeNodes(ids)).toBeUndefined();
+            expect(model.moveNodes(ids, {parentId: 'b'})).toBeUndefined();
+        }
+        expect(model.removeNodes(['a1', 'd'])).toBeUndefined();
+        expect(model.moveNodes(['a', 'b1'], {parentId: 'a1'})).toBeUndefined();
+        expect(model.moveNodes(['a1', 'a2'], {parentId: 'a', index: 0})).toBeUndefined();
+        expect(model.moveNodes(['a1', 'a3'], {parentId: 'a', index: 2})).toBeUndefined();
+        expect(model.moveNodes(['a1', 'a3'], {parentId: 'd1'})).toBeUndefined();
+        expect(model.root).toEqual(before);
+    });
+});
+
 describe('Mindmap data', () => {
     it('counts all descendants across nested folds, edits and their inverses', () => {
         const model = new MindmapModel({id: 'r', text: 'Root', children: [

@@ -1,4 +1,4 @@
-import type {MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapToggle} from './types';
+import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapToggle} from './types';
 
 const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
 
@@ -150,14 +150,25 @@ export interface Mutation {
     revert?: () => void;
 }
 
+function groupChanges(changes: MindmapBranchChange[]): MindmapChange {
+    return changes.length === 1 ? changes[0] : {type: 'batch', id: changes[0].id, changes};
+}
+
+function reverseBranch(change: MindmapBranchChange): MindmapBranchChange {
+    return change.type === 'move'
+        ? {...change, from: change.to, to: change.from}
+        : {...change, type: change.type === 'add' ? 'remove' : 'add'};
+}
+
 export function reverseChange(change: MindmapChange): MindmapChange {
     switch (change.type) {
-        case 'add': return {...change, type: 'remove'};
-        case 'remove': return {...change, type: 'add'};
+        case 'add':
+        case 'remove':
+        case 'move': return reverseBranch(change);
+        case 'batch': return {...change, changes: change.changes.map(reverseBranch)};
         case 'addMany': return {...change, type: 'removeMany'};
         case 'removeMany': return {...change, type: 'addMany'};
         case 'update': return {...change, previous: change.patch, patch: change.previous};
-        case 'move': return {...change, from: change.to, to: change.from};
         case 'toggle': return {...change, collapsed: !change.collapsed};
         case 'toggleMany': return {...change, toggles: change.toggles.map(({id, collapsed}) => ({id, collapsed: !collapsed}))};
     }
@@ -264,14 +275,63 @@ export class MindmapModel {
         });
     }
 
-    contains(id: string, target?: string | null): boolean {
+    contains(id: string | ReadonlySet<string>, target?: string | null): boolean {
         while (target) {
-            if (target === id) {
+            if (typeof id === 'string' ? target === id : id.has(target)) {
                 return true;
             }
             target = this.parents.get(target)?.id;
         }
         return false;
+    }
+
+    /** Preserve tree order and operate on each selected subtree exactly once. */
+    branches(ids: readonly string[]) {
+        if (!Array.isArray(ids) || !ids.length || ids.some(id => !this.nodes.has(id))) {
+            return [];
+        }
+        if (ids.length === 1) {
+            return [this.nodes.get(ids[0])!];
+        }
+        const selected = new Set(ids);
+        const parents = new Set<MindmapNode>();
+        for (const id of selected) {
+            let parent = this.parents.get(id);
+            while (parent && !parents.has(parent)) {
+                parents.add(parent);
+                parent = this.parents.get(parent.id);
+            }
+        }
+        const roots: MindmapNode[] = [];
+        const visit = (node: MindmapNode) => {
+            if (selected.has(node.id)) {
+                roots.push(node);
+            } else if (parents.has(node)) {
+                node.children!.forEach(visit);
+            }
+        };
+        visit(this.root);
+        return roots;
+    }
+
+    canMove(nodes: MindmapNode[]) {
+        return !!nodes.length && nodes.every(node => node !== this.root && !node.readonly && !this.parents.get(node.id)?.readonly);
+    }
+
+    private _sources(ids: readonly string[]) {
+        const roots = this.branches(ids);
+        if (!this.canMove(roots)) {
+            return;
+        }
+        // Roots are in tree order, so each sibling list only needs one forward scan.
+        const cursors = new Map<MindmapNode, number>();
+        return roots.map((node) => {
+            const parent = this.parents.get(node.id)!;
+            const index = parent.children!.indexOf(node, cursors.get(parent));
+            cursors.set(parent, index + 1);
+            const from = {parentId: parent.id, index, side: node.side};
+            return {node, parent, from, collapsed: parent.collapsed};
+        });
     }
 
     add(parentId: string, input: MindmapNodeInput, index?: number): Mutation | undefined {
@@ -302,11 +362,14 @@ export class MindmapModel {
     }
 
     pasteText(parentId: string, text: string): Mutation | undefined {
+        return this.addMany(parentId, parseOutline(text));
+    }
+
+    addMany(parentId: string, input: MindmapNodeInput[]): Mutation | undefined {
         const parent = this.nodes.get(parentId);
         if (!parent || parent.readonly) {
             return;
         }
-        const input = parseOutline(text);
         if (input.length < 2) {
             return input.length ? this.add(parentId, input[0]) : undefined;
         }
@@ -321,8 +384,8 @@ export class MindmapModel {
         const index = siblings.length;
         if (parent === this.root) {
             let balance = branchBalance(siblings);
-            for (const node of nodes) {
-                node.side = balance > 0 ? 'left' : 'right';
+            for (const [i, node] of nodes.entries()) {
+                node.side = input[i].side ?? (balance > 0 ? 'left' : 'right');
                 balance += node.side === 'left' ? -1 : 1;
             }
         }
@@ -330,7 +393,7 @@ export class MindmapModel {
             change: {type: 'addMany', id: nodes[0].id, parentId, index, nodes: snapshot(nodes)},
             expand: parent.collapsed ? parent : undefined,
             apply: () => nodes.forEach((node, i) => this._insert(parent, index + i, node)),
-            revert: () => {
+            revert: nodes.some(isProtected) ? undefined : () => {
                 for (let i = nodes.length - 1; i >= 0; i--) {
                     this._remove(parent, index + i, nodes[i]);
                 }
@@ -370,19 +433,29 @@ export class MindmapModel {
     }
 
     remove(id: string): Mutation | undefined {
-        const parent = this.parents.get(id);
-        const node = this.nodes.get(id);
-        if (!parent || parent.readonly || !node || isProtected(node)) {
+        return this.removeNodes([id]);
+    }
+
+    removeNodes(ids: readonly string[]): Mutation | undefined {
+        const sources = this._sources(ids);
+        if (!sources || sources.some(({node}) => isProtected(node))) {
             return;
         }
-        const index = parent.children!.indexOf(node);
-        const {collapsed} = parent;
         return {
-            change: {type: 'remove', id, parentId: parent.id, index, node: snapshot(node)},
-            apply: () => this._remove(parent, index, node),
+            change: groupChanges(sources.map(({node, from}) => ({
+                type: 'remove', id: node.id, parentId: from.parentId, index: from.index, node: snapshot(node),
+            }))),
+            apply: () => {
+                for (let i = sources.length - 1; i >= 0; i--) {
+                    const {parent, from, node} = sources[i];
+                    this._remove(parent, from.index, node);
+                }
+            },
             revert: () => {
-                this._insert(parent, index, node);
-                patchNode(parent, {collapsed});
+                for (const {parent, from, node, collapsed} of sources) {
+                    this._insert(parent, from.index, node);
+                    patchNode(parent, {collapsed});
+                }
             },
         };
     }
@@ -432,44 +505,57 @@ export class MindmapModel {
     }
 
     move(id: string, position: MindmapPosition): Mutation | undefined {
-        const node = this.nodes.get(id);
-        const parent = this.parents.get(id);
+        return this.moveNodes([id], position);
+    }
+
+    moveNodes(ids: readonly string[], position: MindmapPosition): Mutation | undefined {
         const target = this.nodes.get(position?.parentId);
-        if (!node || node.readonly || !parent || parent.readonly || !target || target.readonly || this.contains(id, target.id)) {
+        const sources = this._sources(ids);
+        if (!target || target.readonly || !sources || sources.some(({node}) => this.contains(node.id, target.id))) {
             return;
         }
-        const from = {parentId: parent.id, index: parent.children!.indexOf(node), side: node.side};
-        const length = (target.children?.length ?? 0) - Number(parent === target);
+        const length = (target.children?.length ?? 0) - sources.filter(({parent}) => parent === target).length;
         const index = position.index ?? length;
-        let side = position.side;
-        if (side && (target !== this.root || (side !== 'left' && side !== 'right'))) {
+        const {side} = position;
+        if (!Number.isInteger(index) || index < 0 || index > length
+            || (side !== undefined && (target !== this.root || (side !== 'left' && side !== 'right')))) {
             return;
         }
-        if (target === this.root) {
-            side ??= node.side ?? nextSide(target.children ?? []);
-        }
-        if (!Number.isInteger(index) || index < 0 || index > length || (parent === target && index === from.index && side === from.side)) {
+        const direction = target === this.root ? side ?? nextSide(target.children ?? []) : undefined;
+        const moves = sources.map(({node, from}, i) => ({
+            type: 'move' as const, id: node.id, from,
+            to: {parentId: target.id, index: index + i, side: target === this.root ? side ?? node.side ?? direction : undefined},
+        }));
+        if (moves.every(({from, to}) => from.parentId === to.parentId && from.index === to.index && from.side === to.side)) {
             return;
         }
-        const {collapsed} = parent;
-        const place = (source: MindmapNode, at: number, dest: MindmapNode, to: number, direction?: MindmapSide) => {
-            if (source !== dest) {
-                this._invalidateCounts(source);
-                this._invalidateCounts(dest);
+        // Remove backwards so every source index still describes the unmodified tree.
+        // Insert forwards so each original position can be restored exactly on undo.
+        const place = (undo: boolean) => {
+            for (let i = sources.length - 1; i >= 0; i--) {
+                const {parent, from} = sources[i];
+                if (parent !== target) {
+                    this._invalidateCounts(parent);
+                    this._invalidateCounts(target);
+                }
+                detach(undo ? target : parent, undo ? index + i : from.index);
             }
-            detach(source, at);
-            (dest.children ??= []).splice(to, 0, node);
-            this.parents.set(id, dest);
-            patchNode(node, {side: direction});
+            sources.forEach(({node, parent, collapsed, from}, i) => {
+                const dest = undo ? parent : target;
+                const pos = undo ? from : moves[i].to;
+                (dest.children ??= []).splice(pos.index, 0, node);
+                this.parents.set(node.id, dest);
+                patchNode(node, {side: pos.side});
+                if (undo) {
+                    patchNode(parent, {collapsed});
+                }
+            });
         };
         return {
-            change: {type: 'move', id, from, to: {parentId: target.id, index, side}},
+            change: groupChanges(moves),
             expand: target.collapsed ? target : undefined,
-            apply: () => place(parent, from.index, target, index, side),
-            revert: () => {
-                place(target, index, parent, from.index, from.side);
-                patchNode(parent, {collapsed});
-            },
+            apply: () => place(false),
+            revert: () => place(true),
         };
     }
 }

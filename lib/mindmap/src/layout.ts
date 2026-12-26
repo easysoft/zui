@@ -79,16 +79,16 @@ function stack(parent: LayoutNode, children: LayoutNode[], gap: number, place: (
 }
 
 /** Reordering preserves every subtree's span. Only its center moves. */
-export function previewOrder(parent: LayoutNode, source: LayoutNode, index: number, side: MindmapSide, gap: number) {
-    const order = parent.children.filter(child => child !== source);
-    order.splice(index, 0, source);
+export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode>, index: number, side: MindmapSide, gap: number) {
+    const order = parent.children.filter(child => !sources.has(child));
+    order.splice(index, 0, ...sources);
     const positions = new Map<LayoutNode, number>();
     const place = (child: LayoutNode, y: number) => positions.set(child, y);
     if (parent.depth) {
         stack(parent, order, gap, place);
     } else {
-        const left = order.filter(child => (child === source ? side : child.side) === 'left');
-        const right = order.filter(child => (child === source ? side : child.side) === 'right');
+        const left = order.filter(child => (sources.has(child) ? side : child.side) === 'left');
+        const right = order.filter(child => (sources.has(child) ? side : child.side) === 'right');
         stack(parent, left, gap, place);
         stack(parent, right, gap, place);
     }
@@ -141,7 +141,7 @@ export function layoutMindmap(
 }
 
 /** Insertion is relative to the next (or last) visible sibling on the chosen side. */
-export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[], id: string, side: MindmapSide, y: number, positions?: Map<LayoutNode, number>) {
+export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[], id: string, side: MindmapSide, y: number, positions?: Map<LayoutNode, number>, moving?: ReadonlySet<string>) {
     let index = 0;
     let after: number | undefined;
     let original: number | undefined;
@@ -150,6 +150,9 @@ export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[
             if (items.get(id)?.side === side) {
                 original = index;
             }
+            continue;
+        }
+        if (moving?.has(sibling.id)) {
             continue;
         }
         const item = items.get(sibling.id);

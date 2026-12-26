@@ -274,7 +274,7 @@
   top: calc(50% - 19px);
 }
 
-.mindmap-viewport:not(.is-moving) .mindmap-node:is(:hover, .is-selected) > .mindmap-add {
+.mindmap-viewport:not(.is-moving, [data-multiple]) .mindmap-node:is(:hover, .is-selected) > .mindmap-add {
   @apply -block;
 }
 
@@ -337,7 +337,11 @@
 }
 
 .mindmap-menu .is-danger:not(:hover) {
-  color: var(--color-danger-600, #c6293d);
+  color: var(--color-danger-700, #c6293d);
+}
+
+.mindmap-menu .is-danger:not(:hover) .mindmap-shortcut {
+  color: var(--color-fore, #202938);
 }
 
 .mindmap-menu [role="menuitem"]:focus-visible {
@@ -399,6 +403,7 @@
   bottom: 14px;
 }
 
+.mindmap-selection,
 .mindmap-focus {
   @apply -flex -w-full -items-center -justify-center -cursor-pointer -box-border -border-0 -bg-transparent;
   gap: 5px;
@@ -408,6 +413,7 @@
   color: var(--mindmap-accent);
 }
 
+.mindmap-selection,
 .mindmap-focus:not(:only-child) {
   border-bottom: 1px solid var(--mindmap-border);
   border-bottom-left-radius: 0;
@@ -461,6 +467,7 @@
   accent-color: var(--mindmap-accent);
 }
 
+.mindmap-selection svg,
 .mindmap-focus svg,
 .mindmap-search svg,
 .mindmap-toolbar svg,

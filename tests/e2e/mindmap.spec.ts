@@ -140,6 +140,194 @@ test('cuts, pastes and undoes from the node menu without changing the real clipb
     expect(await data(page)).toEqual(before);
 });
 
+test('offers batch actions for pointer and keyboard selections, with one undo and readonly copy', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const selected = tree.locator('[aria-selected="true"]');
+    const first = node(page, '待办');
+    const second = node(page, '进行中');
+    const third = node(page, '已完成');
+    const menu = page.getByRole('menu', {name: '节点操作'});
+    const before = await data(page);
+    await first.click();
+    await third.click({modifiers: ['Shift']});
+    await expect(selected).toHaveCount(3);
+    await page.keyboard.press('Shift+ArrowUp');
+    await expect(selected).toHaveCount(2);
+    await expect(third).toHaveAttribute('aria-selected', 'false');
+    await third.click({modifiers: ['ControlOrMeta']});
+    await second.click({modifiers: ['ControlOrMeta']});
+    await expect(selected).toHaveText(['待办', '已完成']);
+    await expect(tree.locator('.mindmap-add:visible')).toHaveCount(0);
+    await first.click({button: 'right'});
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await expect(menu.getByRole('menuitem', {name: '编辑标题'})).toHaveCount(0);
+    await expect(selected).toHaveCount(2);
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/multiple.png', animations: 'disabled'});
+        for (const theme of ['light', 'dark']) {
+            if (theme === 'dark') {
+                await page.locator('#themeToggle').click();
+                await first.click({button: 'right'});
+                await expect(menu).toBeVisible();
+            }
+            const result = await new AxeBuilder({page}).include('#mindmapHost').include('.mindmap-menu')
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+            expect(result.violations.map(({id, nodes}) => ({theme, id, issues: nodes.map(n => n.failureSummary)}))).toEqual([]);
+        }
+    }
+    await page.keyboard.press('Escape');
+    const actions = host.getByRole('button', {name: '已选 2 项'});
+    await actions.click();
+    await expect(actions).toHaveAttribute('aria-expanded', 'true');
+    await menu.getByRole('menuitem', {name: '删除'}).click();
+    await expect(first).toHaveCount(0);
+    await expect(third).toHaveCount(0);
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(host.locator('.mindmap-notice')).toContainText('已删除 2 个节点');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(selected).toHaveText(['待办', '已完成']);
+    expect(await data(page)).toEqual(before);
+    await page.locator('#mindmapReadonly').check();
+    await first.click({button: 'right'});
+    await expect(menu.getByRole('menuitem')).toHaveCount(1);
+    await expect(menu.getByRole('menuitem', {name: '复制'})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Delete');
+    expect(await data(page)).toEqual(before);
+    await first.click();
+    await expect(selected).toHaveCount(1);
+    await expect(actions).toHaveCount(0);
+});
+
+test('selects 900 leaves, deletes once and restores their identities in the thousand-node map', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.locator('#mindmapExample').selectOption('large');
+    await expect(host.locator('.mindmap-node')).toHaveCount(1000);
+    const ids = await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        const leaves = map.getData()!.children!.flatMap(project => project.children!.flatMap(group => group.children!.map(node => node.id)));
+        map.selectNodes(leaves);
+        return leaves;
+    });
+    await expect(host.locator('.mindmap-node.is-selected')).toHaveCount(900);
+    await page.keyboard.press('Delete');
+    await expect(host.locator('.mindmap-node')).toHaveCount(100);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(host.locator('.mindmap-node.is-selected')).toHaveCount(900);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds())).toEqual(ids);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.canUndo())).toBe(false);
+});
+
+test('copies and cuts a multi-selection in map order and pastes it as one undo step', async ({page}) => {
+    const transfer = await clipboard(page);
+    const tree = page.locator('#mindmapHost').getByRole('tree');
+    const first = node(page, '任务看板');
+    const second = node(page, '任务详情页');
+    const destination = node(page, '后续迭代');
+    const before = await data(page);
+    for (const action of ['c', 'x']) {
+        await second.click();
+        await first.click({modifiers: ['ControlOrMeta']});
+        await node(page, '待办').click({modifiers: ['ControlOrMeta']});
+        await page.keyboard.press(`ControlOrMeta+${action}`);
+        await expect.poll(() => transfer.evaluate(clip => clip.getData('text/plain'))).toBe('任务看板\n\t待办\n\t进行中\n\t已完成\n任务详情页');
+        await expect(tree.locator('.is-cut')).toHaveCount(action === 'x' ? 5 : 0);
+        await destination.click();
+        await page.keyboard.press('ControlOrMeta+v');
+        await expect(tree.locator('.is-selected')).toHaveText(['任务看板', '任务详情页']);
+        await expect(tree.locator('.is-cut')).toHaveCount(0);
+        await expect(first).toHaveCount(action === 'x' ? 1 : 2);
+        await expect(second).toHaveCount(action === 'x' ? 1 : 2);
+        const after = await data(page);
+        const pasted = after.children!.at(-1)!.children!.slice(2);
+        expect(pasted.map(child => child.text)).toEqual(['任务看板', '任务详情页']);
+        expect(pasted[0].id === before.children![0].children![0].id).toBe(action === 'x');
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await data(page)).toEqual(before);
+        await expect(destination).toHaveAttribute('aria-selected', 'true');
+    }
+    await transfer.dispose();
+});
+
+test('previews a group reorder with live edges and moves the same selection by keyboard', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const board = node(page, '任务看板');
+    const first = node(page, '待办');
+    const second = node(page, '进行中');
+    const last = node(page, '已完成');
+    const before = await data(page);
+    await first.click();
+    await second.click({modifiers: ['Shift']});
+    const top = await center(first);
+    const bottom = await center(last);
+    await startDrag(page, second, {x: bottom.x - 36, y: bottom.y + 28});
+    await expect(tree.locator('.mindmap-node.is-dragging')).toHaveCount(2);
+    await expect.poll(async () => (await center(last)).y).toBeCloseTo(top.y, 0);
+    await checkConnection(board, first);
+    await checkConnection(board, second);
+    await checkConnection(board, last);
+    const slot = tree.locator('.mindmap-drop');
+    await expect(slot).toBeVisible();
+    expect((await slot.boundingBox())!.height).toBeGreaterThan((await first.boundingBox())!.height * 2);
+    expect(await data(page)).toEqual(before);
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/group-drag.png', animations: 'disabled'});
+    }
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    const titles = async () => (await data(page)).children![0].children![0].children!.map(n => n.text);
+    expect(await titles()).toEqual(['已完成', '待办', '进行中']);
+    await expect(tree.locator('.is-selected')).toHaveCount(2);
+    await expect.poll(async () => (await center(second)).y).toBeCloseTo(bottom.y, 0);
+    await page.keyboard.press('Alt+ArrowUp');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('Alt+ArrowDown');
+    expect(await titles()).toEqual(['已完成', '待办', '进行中']);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(first).toHaveAttribute('data-depth', '4');
+    await checkConnection(last, second);
+    await page.keyboard.press('Alt+ArrowRight');
+    expect(await titles()).toEqual(['已完成', '待办', '进行中']);
+    for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('ControlOrMeta+z');
+    }
+    expect(await data(page)).toEqual(before);
+    await expect(tree.locator('.is-selected')).toHaveCount(2);
+});
+
+test('keeps separate parent edges on a cross-branch drag, cancels safely and moves the group once', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const first = node(page, '任务详情页');
+    const second = node(page, '确定首版范围');
+    const target = node(page, '后续迭代');
+    const before = await data(page);
+    await second.click();
+    await first.click({modifiers: ['ControlOrMeta']});
+    await startDrag(page, first, target);
+    await expect(target).toHaveClass(/is-target/);
+    await checkConnection(node(page, '产品设计'), first);
+    await checkConnection(node(page, '需求分析'), second);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(host.locator('.is-dragging, .is-target')).toHaveCount(0);
+    await expect(host.locator('.is-selected')).toHaveCount(2);
+    expect(await data(page)).toEqual(before);
+    await startDrag(page, first, target);
+    await page.mouse.up();
+    await expect(host.locator('.is-selected')).toHaveCount(2);
+    await checkConnection(target, first);
+    await checkConnection(target, second);
+    expect((await data(page)).children!.at(-1)!.children!.slice(2).map(n => n.text)).toEqual(['任务详情页', '确定首版范围']);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(host.locator('.is-selected')).toHaveCount(2);
+});
+
 test('copies, cancels and cuts complete branches with native clipboard shortcuts', async ({page}) => {
     const transfer = await clipboard(page);
     const host = page.locator('#mindmapHost');

@@ -34,11 +34,13 @@ interface DragOptions {
     model: () => MindmapModel;
     enabled: () => boolean;
     autoPan: () => boolean;
-    move: (id: string, position: MindmapPosition) => boolean;
+    selection: () => readonly string[];
+    move: (ids: string[], position: MindmapPosition) => boolean;
 }
 
 interface Drag extends Point {
     id?: string;
+    ids: Set<string>;
     origin: Viewport;
     moved: boolean;
     unbind: () => void;
@@ -76,10 +78,25 @@ export class MindmapDrag {
         if (event.button !== 0 || element.closest(interactive)) {
             return false;
         }
-        const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
+        const pressed = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
         const model = this._options.model();
-        if (id && (!this._options.enabled() || !this._options.layout().items.get(id)?.depth || model.nodes.get(id)?.readonly || model.parents.get(id)?.readonly)) {
-            return false;
+        const ids = new Set<string>();
+        let id: string | undefined;
+        if (pressed) {
+            if (!this._options.enabled() || event.metaKey || event.ctrlKey || event.shiftKey) {
+                return false;
+            }
+            const selection = this._options.selection();
+            const roots = model.branches(selection.includes(pressed) ? selection : [pressed]);
+            if (!model.canMove(roots) || roots.some(node => !this._options.layout().items.get(node.id)?.depth)) {
+                return false;
+            }
+            for (const node of roots) {
+                ids.add(node.id);
+                if (model.contains(node.id, pressed)) {
+                    id = node.id;
+                }
+            }
         }
         this._host.focus({preventScroll: true});
         if (this._drag || this._settling) {
@@ -92,7 +109,7 @@ export class MindmapDrag {
             }
             this.cancel();
         });
-        this._drag = {id, origin, x: event.clientX, y: event.clientY, moved: false, unbind};
+        this._drag = {id, ids, origin, x: event.clientX, y: event.clientY, moved: false, unbind};
     };
 
     private _move = (event: MouseEvent) => {
@@ -161,7 +178,9 @@ export class MindmapDrag {
         const view = this._options.view.peek();
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, parentItem, source, gap);
+        const preview = drag.preview ??= new ReorderPreview(this._host, [...drag.ids].map(key => ({
+            item: items.get(key)!, parent: items.get(model.parents.get(key)!.id)!,
+        })), gap);
         if (!preview.move(dx / view.zoom, dy / view.zoom)) {
             return;
         }
@@ -174,10 +193,10 @@ export class MindmapDrag {
         }
         const point = toWorld(pointer, view, frame);
         for (const item of items.values()) {
-            if (item !== source && Math.abs(point.x - item.x) <= item.width / 2 && Math.abs(point.y - item.y - preview.offset(item.node.id)) <= item.height / 2) {
+            if (!drag.ids.has(item.node.id) && Math.abs(point.x - item.x) <= item.width / 2 && Math.abs(point.y - item.y - preview.offset(item.node.id)) <= item.height / 2) {
                 const target = item.node;
                 preview.hide(target.id);
-                if (target !== parent && !target.readonly && !model.contains(id, target.id)) {
+                if (item !== preview.parent && !target.readonly && !model.contains(drag.ids, target.id)) {
                     drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
                     drag.target?.classList.add('is-target');
                     drag.position = {parentId: target.id};
@@ -186,8 +205,12 @@ export class MindmapDrag {
             }
         }
 
+        if (!preview.parent) {
+            preview.hide();
+            return;
+        }
         const side = parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!;
-        const index = dropIndex(items, parent.children!, id, side, point.y, preview.positions);
+        const index = dropIndex(items, parent.children!, id, side, point.y, preview.positions, drag.ids);
         drag.position = {parentId: parent.id, index, side: parent === model.root ? side : undefined};
         preview.show(index, side);
     }
@@ -198,7 +221,7 @@ export class MindmapDrag {
         if (!drag?.id || !drag.position || !this._options.enabled()) {
             return;
         }
-        const moved = this._options.move(drag.id, drag.position);
+        const moved = this._options.move([...drag.ids], drag.position);
         if (moved && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
             this._settling = drag.preview;
             this._settling.settle(this._options.layout(), () => {
