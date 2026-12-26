@@ -2703,6 +2703,21 @@ describe('Mindmap keyboard and editing', () => {
         expect(map.getData()!.text).toBe('修改');
     });
 
+    it('leaves Shift+Enter to the textarea even with tree hotkeys disabled', async () => {
+        const onChange = vi.fn();
+        const {map, item, input} = await mount({onChange, hotkeys: false});
+        fireEvent.click(item('backlog'));
+        fireEvent.click(item('backlog'));
+        expect(fireEvent.keyDown(input(), {key: 'Enter', shiftKey: true})).toBe(true);
+        fireEvent.input(input(), {target: {value: '后续\n迭代'}});
+        expect(input().parentElement).toHaveAttribute('data-text', '后续\n迭代');
+        expect(input()).toHaveFocus();
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getData()!.children![4].text).toBe('后续迭代');
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('continues on the same side or one level deeper only during initial title entry', async () => {
         const {map, tree, input, item} = await mount({data: {id: 'r', text: 'R', children: [
             {id: 'a', text: 'A', side: 'left'}, {id: 'b', text: 'B', side: 'right'},

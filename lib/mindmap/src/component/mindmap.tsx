@@ -672,6 +672,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!editor || event?.isComposing || event?.keyCode === 229 || event?.defaultPrevented) {
             return;
         }
+        // Let the textarea insert the break at the selection and keep its native undo stack.
+        if (event?.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            return;
+        }
         const next = editor.creation && event && continuationKey(event, this.props.hotkeys);
         if (event) {
             if (!next && event.key !== 'Enter' && event.key !== 'Escape') {

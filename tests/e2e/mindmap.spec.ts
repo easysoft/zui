@@ -2644,6 +2644,47 @@ test('measures mixed heights again after a hidden host is revealed and content c
     await expect(host.locator('.mindmap-edge')).toHaveCount(2);
 });
 
+test('inserts a line break at the caret and reflows a multiline branch only after commit', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const branch = host.locator('.mindmap-node.is-selected');
+    const child = node(page, '待办');
+    const before = await data(page);
+    await node(page, '任务看板').dblclick();
+    const origin = (await branch.boundingBox())!;
+    await editor.press('ArrowRight');
+    await editor.press('ArrowLeft');
+    await editor.press('ArrowLeft');
+    await editor.press('Shift+Enter');
+    await expect(editor).toHaveValue('任务\n看板');
+    await expect(editor).toBeFocused();
+    expect(await editor.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(3);
+    expect((await editor.boundingBox())!.height).toBeGreaterThan(origin.height);
+    expect(await branch.boundingBox()).toEqual(origin);
+    expect(await data(page)).toEqual(before);
+    await editor.press('Enter');
+    await expect(editor).toHaveCount(0);
+    await expect.poll(async () => (await branch.boundingBox())!.height).toBeGreaterThan(origin.height);
+    await checkConnection(branch, child);
+    const saved = await data(page);
+    expect(saved.children![0].children![0].text).toBe('任务\n看板');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+    await page.keyboard.press('Tab');
+    await editor.fill('第一行');
+    await editor.press('Shift+Enter');
+    await expect(editor).toHaveValue('第一行\n');
+    await page.keyboard.insertText('第二行');
+    await editor.press('Enter');
+    await expect(editor).toHaveValue('子主题');
+    await editor.press('Escape');
+    expect((await data(page)).children![0].children![0].children!.at(-1)!.text).toBe('第一行\n第二行');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(saved);
+});
+
 test('keeps node and branch geometry stable until an edited title is committed', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const editor = host.getByRole('textbox');

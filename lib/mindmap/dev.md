@@ -4,7 +4,7 @@
 
 拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。Alt / Option + 拖动复制分支。双侧布局下右击中心主题可自动平衡左右分支。
 
-Enter 加同级，Tab 加子节点。连续录入时，Esc 取消空占位，Ctrl / ⌘ + Enter 保存并结束。Shift + Tab 插入父节点，Alt + Enter 聚焦分支。双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
+Enter 加同级，Tab 加子节点，Shift + Enter 换行。连续录入时，Esc 取消空占位，Ctrl / ⌘ + Enter 保存并结束。Shift + Tab 插入父节点，Alt + Enter 聚焦分支。双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
 
 ```html:example
 <style>
