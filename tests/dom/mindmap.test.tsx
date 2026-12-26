@@ -296,6 +296,35 @@ describe('Mindmap clipboard', () => {
 });
 
 describe('Mindmap levels', () => {
+    it('describes hidden descendants without changing node titles or persisted readonly folds', async () => {
+        const {map, item} = await mount({lang: 'en', readonly: true, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'Parent', collapsed: true, children: [
+                    {id: 'b', text: 'Child', collapsed: true, children: [{id: 'c', text: 'Leaf'}]},
+                ]},
+            ],
+        }});
+        const before = map.getData();
+        const toggle = (id: string) => item(id).querySelector('.mindmap-toggle')!;
+        expect(item('a')).toHaveAccessibleName('Parent');
+        expect(item('a')).toHaveAttribute('aria-description', 'Hidden nodes: 2');
+        expect(toggle('a')).toHaveAccessibleName('Expand Parent');
+        expect(toggle('a')).toHaveTextContent('+2');
+        expect(toggle('a')).toHaveAttribute('title', 'Expand · Hidden nodes: 2');
+        fireEvent.click(toggle('a'));
+        expect(item('a')).not.toHaveAttribute('aria-description');
+        expect(toggle('a')).toHaveTextContent(/^$/);
+        expect(toggle('b')).toHaveTextContent('+1');
+        fireEvent.click(toggle('b'));
+        expect(toggle('c')).toBeNull();
+        act(() => {
+            map.render({showToggleButton: false});
+            map.collapseAll();
+        });
+        expect(toggle('a')).toBeNull();
+        expect(map.getData()).toEqual(before);
+    });
+
     it('sets an exact depth in one guarded edit and restores folds and selection on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

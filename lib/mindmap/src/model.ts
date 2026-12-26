@@ -195,6 +195,7 @@ export class MindmapModel {
     readonly root: MindmapNode;
     readonly nodes = new Map<string, MindmapNode>();
     readonly parents = new Map<string, MindmapNode>();
+    private _counts = new WeakMap<MindmapNode, number>();
 
     constructor(input: MindmapNodeInput) {
         this.root = normalizeTree(input);
@@ -231,12 +232,31 @@ export class MindmapModel {
         }, parent);
     }
 
+    /** Count the entire hidden branch once, independent of its nested folds. */
+    countDescendants(node: MindmapNode): number {
+        let count = this._counts.get(node);
+        if (count === undefined) {
+            count = node.children?.reduce((total, child) => total + 1 + this.countDescendants(child), 0) ?? 0;
+            this._counts.set(node, count);
+        }
+        return count;
+    }
+
+    private _invalidateCounts(node: MindmapNode | undefined) {
+        while (node) {
+            this._counts.delete(node);
+            node = this.parents.get(node.id);
+        }
+    }
+
     private _insert(parent: MindmapNode, index: number, node: MindmapNode) {
+        this._invalidateCounts(parent);
         (parent.children ??= []).splice(index, 0, node);
         this._index(node, parent);
     }
 
     private _remove(parent: MindmapNode, index: number, node: MindmapNode) {
+        this._invalidateCounts(parent);
         detach(parent, index);
         walk(node, (child) => {
             this.nodes.delete(child.id);
@@ -433,6 +453,10 @@ export class MindmapModel {
         }
         const {collapsed} = parent;
         const place = (source: MindmapNode, at: number, dest: MindmapNode, to: number, direction?: MindmapSide) => {
+            if (source !== dest) {
+                this._invalidateCounts(source);
+                this._invalidateCounts(dest);
+            }
             detach(source, at);
             (dest.children ??= []).splice(to, 0, node);
             this.parents.set(id, dest);

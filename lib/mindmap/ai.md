@@ -166,7 +166,7 @@ console.log(ref.current?.getData());
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
 | `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
-| `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
+| `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |

@@ -53,6 +53,7 @@ function TitleEditor({item, label, view, size, initialText, onFinish}: EditorPro
 
 interface NodeProps {
     item: LayoutNode;
+    hiddenCount: number;
     branchSide?: MindmapSide;
     renderNode?: MindmapNode;
     domId: string;
@@ -63,11 +64,12 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
     const toggle = expandable && options.showToggleButton && translate(collapsed ? 'expand' : 'collapse');
+    const description = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = {left: x, top: y, '--mindmap-color': color};
@@ -84,6 +86,7 @@ export function MindmapItem({item, branchSide, renderNode, domId, selected, cut,
             aria-level={depth + 1}
             aria-selected={selected}
             aria-expanded={expandable ? !collapsed : undefined}
+            aria-description={description}
         >
             <div className="mindmap-content" id={`${domId}-label`} inert={editing || undefined}>
                 {content === undefined ? (
@@ -95,10 +98,16 @@ export function MindmapItem({item, branchSide, renderNode, domId, selected, cut,
             </div>
             {editor && <TitleEditor {...editor} item={item} label={translate('title')} />}
             {toggle && (
-                <button type="button" className="mindmap-toggle" tabIndex={-1} aria-label={`${toggle} ${node.text}`} title={toggle} aria-expanded={!collapsed}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                        <path d={collapsed ? (side === 'left' ? 'M10 4L6 8l4 4' : 'M6 4l4 4-4 4') : 'M4 8h8'} />
-                    </svg>
+                <button
+                    type="button"
+                    className="mindmap-toggle"
+                    tabIndex={-1}
+                    aria-label={`${toggle} ${node.text}`}
+                    aria-description={description}
+                    title={description ? `${toggle} · ${description}` : toggle}
+                    aria-expanded={!collapsed}
+                >
+                    {collapsed ? `+${hiddenCount}` : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>}
                 </button>
             )}
             {add && (

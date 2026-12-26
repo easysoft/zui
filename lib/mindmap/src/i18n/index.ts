@@ -7,6 +7,7 @@ const zh_cn = {
     nodeMenu: '节点操作', edit: '编辑标题', addBrother: '添加同级节点', copy: '复制', cut: '剪切', paste: '粘贴', remove: '删除',
     pasteHint: '无法读取剪贴板，请按 Ctrl 或 ⌘ + V 粘贴',
     levels: '显示层级', level: '展开到第 {0} 层', expandAll: '全部展开', collapseAll: '全部折叠',
+    hiddenCount: '已隐藏 {0} 个节点',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -18,6 +19,7 @@ const zh_tw: typeof zh_cn = {
     nodeMenu: '節點操作', edit: '編輯標題', addBrother: '新增同層節點', copy: '複製', cut: '剪下', paste: '貼上', remove: '刪除',
     pasteHint: '無法讀取剪貼簿，請按 Ctrl 或 ⌘ + V 貼上',
     levels: '顯示層級', level: '展開至第 {0} 層', expandAll: '全部展開', collapseAll: '全部收合',
+    hiddenCount: '已隱藏 {0} 個節點',
 };
 
 const en: typeof zh_cn = {
@@ -29,6 +31,7 @@ const en: typeof zh_cn = {
     nodeMenu: 'Node actions', edit: 'Edit title', addBrother: 'Add sibling', copy: 'Copy', cut: 'Cut', paste: 'Paste', remove: 'Delete',
     pasteHint: 'Clipboard unavailable. Press Ctrl or ⌘ + V to paste.',
     levels: 'Show levels', level: 'Expand to level {0}', expandAll: 'Expand all', collapseAll: 'Collapse all',
+    hiddenCount: 'Hidden nodes: {0}',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

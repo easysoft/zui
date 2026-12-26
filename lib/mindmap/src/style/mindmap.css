@@ -219,10 +219,35 @@
   right: auto;
 }
 
-.mindmap-toggle:hover,
-.mindmap-toggle[aria-expanded="false"] {
+.mindmap-toggle:hover {
   color: #fff;
   background: var(--mindmap-color);
+}
+
+.mindmap-toggle[aria-expanded="false"] {
+  left: calc(100% + 5px);
+  right: auto;
+  width: auto;
+  min-width: 23px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  color: var(--mindmap-fg);
+  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mindmap-node[data-side="left"] > .mindmap-toggle[aria-expanded="false"] {
+  left: auto;
+  right: calc(100% + 5px);
+}
+
+.mindmap-toggle[aria-expanded="false"]:hover {
+  background: color-mix(in srgb, var(--mindmap-color) 20%, var(--mindmap-bg));
 }
 
 .mindmap-add {

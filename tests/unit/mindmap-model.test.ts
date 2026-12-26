@@ -4,6 +4,35 @@ import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap data', () => {
+    it('counts all descendants across nested folds, edits and their inverses', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', collapsed: true, children: [
+                {id: 'b', text: 'B', collapsed: true, children: [{id: 'c', text: 'C'}]},
+                {id: 'd', text: 'D'},
+            ]},
+            {id: 'e', text: 'E'},
+        ]});
+        const counts = () => ['r', 'a', 'b', 'e'].map(id => model.countDescendants(model.nodes.get(id)!));
+        const before = snapshot(model.root);
+        expect(counts()).toEqual([5, 3, 1, 0]);
+        const add = model.pasteText('b', 'Foo\n    Bar\nBaz')!;
+        add.apply();
+        expect(counts()).toEqual([8, 6, 4, 0]);
+        const move = model.move('b', {parentId: 'e'})!;
+        move.apply();
+        expect(counts()).toEqual([8, 1, 4, 5]);
+        const remove = model.remove('c')!;
+        remove.apply();
+        expect(counts()).toEqual([7, 1, 3, 4]);
+        remove.revert!();
+        expect(counts()).toEqual([8, 1, 4, 5]);
+        move.revert!();
+        expect(counts()).toEqual([8, 6, 4, 0]);
+        add.revert!();
+        expect(counts()).toEqual([5, 3, 1, 0]);
+        expect(model.root).toEqual(before);
+    });
+
     it('pastes mixed indentation as one ordered forest and balances new branches against the existing tree', () => {
         const model = new MindmapModel({id: 'root', text: 'Root', children: [
             {text: 'A', side: 'right'}, {text: 'B', side: 'right'}, {text: 'C', side: 'right'},

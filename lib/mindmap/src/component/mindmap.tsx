@@ -684,7 +684,20 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = 'fit';
             return true;
         }
-        const next = fitViewport(layout.bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax);
+        // Count badges extend beyond the node box. Measure only on an explicit fit.
+        const bounds = {...layout.bounds};
+        if (this.props.showToggleButton) {
+            let right = bounds.x + bounds.width;
+            for (const button of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node > .mindmap-toggle[aria-expanded="false"]')) {
+                const parent = button.parentElement!;
+                const item = layout.items.get(parent.dataset.id!)!;
+                const x = item.x - item.width / 2 + parent.clientLeft + button.offsetLeft;
+                bounds.x = Math.min(bounds.x, x);
+                right = Math.max(right, x + button.offsetWidth);
+            }
+            bounds.width = right - bounds.x;
+        }
+        const next = fitViewport(bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax);
         const current = this._view.peek();
         if (next.x === current.x && next.y === current.y && next.zoom === current.zoom) {
             return false;
@@ -1176,6 +1189,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                             <MindmapItem
                                 key={item.node.id}
                                 item={item}
+                                hiddenCount={item.collapsed && props.showToggleButton ? this._model.countDescendants(item.node) : 0}
                                 branchSide={this._focus?.side}
                                 renderNode={this._renderNodes?.get(item.node.id)}
                                 domId={domId(index)}

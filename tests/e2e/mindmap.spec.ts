@@ -32,7 +32,7 @@ function fitsCanvas(host: Locator) {
     return host.evaluate((el) => {
         const frame = el.getBoundingClientRect();
         const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
-        return [...el.querySelectorAll('.mindmap-node')].every((item) => {
+        return [...el.querySelectorAll('.mindmap-node, .mindmap-toggle[aria-expanded="false"]')].every((item) => {
             const box = item.getBoundingClientRect();
             return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
                 && (!panel || box.left > panel.right || box.bottom < panel.top);
@@ -985,6 +985,36 @@ test('switches visible levels from the compact toolbar, including focused and re
     await select('全部折叠', 10);
     await expect(page.locator('#mindmapStatus')).toBeEmpty();
     expect(await data(page)).toEqual(folded);
+});
+
+test('fits hidden descendant counts on both sides and updates them when a branch changes', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const badge = host.getByRole('button', {name: '展开 后续迭代'});
+    await expect(badge).toHaveText('+2');
+    await expect(badge).toHaveAccessibleDescription('已隐藏 2 个节点');
+    await page.evaluate(() => (window as Demo).mindmapDemo.removeNode('calendar'));
+    await expect(badge).toHaveText('+1');
+    await page.evaluate(() => (window as Demo).mindmapDemo.undo());
+    await expect(badge).toHaveText('+2');
+    await page.locator('#mindmapExample').selectOption('folded');
+    await host.evaluate((el) => {
+        el.style.width = '432px';
+        el.style.height = '410px';
+    });
+    await host.getByRole('button', {name: '适应画布'}).click();
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    await expect(host.locator('.mindmap-toggle')).toHaveText(Array(9).fill('+110'));
+    for (const side of ['left', 'right']) {
+        const branch = host.locator(`.mindmap-node[data-side="${side}"]`).first();
+        const box = (await branch.boundingBox())!;
+        const pill = (await branch.locator('.mindmap-toggle').boundingBox())!;
+        expect(side === 'left' ? pill.x + pill.width < box.x : pill.x > box.x + box.width).toBe(true);
+    }
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/counts.png', animations: 'disabled'});
+    }
+    await host.getByRole('button', {name: '展开 项目 1', exact: true}).click();
+    await expect(host.locator('.mindmap-node')).toHaveCount(120);
 });
 
 test('stacks the minimap above the zoom toolbar and supports either control on its own', async ({page}) => {
