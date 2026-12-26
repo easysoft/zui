@@ -170,6 +170,12 @@ const image = await map.exportPng({
 
 请在组件已挂载、画布有尺寸时调用。参数无效或浏览器无法生成图片时，Promise 会被拒绝。自定义节点保留文字和常用标签样式，外部图片使用替代文字。
 
+### 复制为图片
+
+右击中心主题，选择「复制为图片」，即可在支持图片的应用中粘贴。只读时也能复制。Ctrl / ⌘ + C 仍然复制可编辑的分支和文本大纲。
+
+在按钮点击等用户操作中直接调用 `await map.copyAsImage({background: 'transparent'})`，参数与 `exportPng` 相同。使用 HTTPS 或本机调试地址，并保持页面有焦点。浏览器不支持图片剪贴板或拒绝写入时，Promise 会被拒绝，可改用「导出 PNG」。
+
 ## 布局方向
 
 默认的 `layout: 'both'` 按一级分支的 `side` 分列左右。调用 `map.render({layout: 'right'})` 让所有分支从根节点向右展开，改成 `'left'` 则向左展开。Preact 直接更新 `layout` 属性。
@@ -502,6 +508,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | --- | --- |
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
+| `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |

@@ -123,6 +123,7 @@ map.render({density: 'dense'});
 const tree: MindmapNode | null = map.getData();
 const pngOptions: MindmapPngOptions = {scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
+const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
 if (tree) map.setData(tree);
 // @ts-expect-error Saved nodes have string IDs.
 const badNode: MindmapNode = {id: 1, text: 'Title'};

@@ -6,6 +6,17 @@ import type {MindmapNode, MindmapNodeInput} from '../types';
 
 const format = 'application/x-zui-mindmap';
 
+/** Start writing during the user gesture. The PNG can finish encoding asynchronously. */
+export async function copyPng(render: () => Promise<Blob>) {
+    // The core text fallback cannot represent a PNG and would replace the clipboard with empty text.
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined' || !document.hasFocus()) {
+        throw new Error('Writing images to the clipboard is unavailable.');
+    }
+    const image = render();
+    const item = new ClipboardItem({'image/png': image});
+    await Promise.all([copy([item]), image]);
+}
+
 /** Firefox can target the body or the last edited node even while the viewport has focus. */
 export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardEvent) => void) {
     const doc = host.ownerDocument;

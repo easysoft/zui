@@ -29,6 +29,13 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$.exportPng(options);
     }
 
+    async copyAsImage(options?: MindmapPngOptions): Promise<void> {
+        if (!this.$) {
+            throw new Error('Mindmap is not mounted.');
+        }
+        return this.$.copyAsImage(options);
+    }
+
     setData(data: MindmapNodeInput) {
         return this.$?.setData(data) ?? false;
     }

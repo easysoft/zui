@@ -14,7 +14,7 @@ import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
-import {bindClipboard, cloneBranches, copyBranches, matchesCopy} from './clipboard';
+import {bindClipboard, cloneBranches, copyBranches, copyPng, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 import {renderPng} from './png';
 
@@ -50,7 +50,7 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced' | null;
+type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced' | 'imageCopied' | 'copyImageFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -175,6 +175,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             throw new Error('Mindmap must be mounted and visible to export a PNG.');
         }
         return renderPng(host, layout, options);
+    }
+
+    copyAsImage(options?: MindmapPngOptions): Promise<void> {
+        return copyPng(() => this.exportPng(options));
     }
 
     setData(input: MindmapNodeInput): boolean {
@@ -1324,6 +1328,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const view: MenuCommand[] = [];
         const clip: MenuCommand[] = [{text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)}];
         const remove: MenuCommand[] = [];
+        if (single && !depth) {
+            clip.push({text: label('copyImage'), run: () => this._copyImage()});
+        }
         if (editable) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
             edit.push({text: label('addChild'), shortcut: shortcut('addChild'), run: () => this._add(node)});
@@ -1373,6 +1380,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         });
         return true;
     };
+
+    private async _copyImage() {
+        const model = this._model;
+        const notice = this._noticeTimer;
+        const copied = await this.copyAsImage().then(() => true, () => false);
+        if (this._host.current && this._model === model && this._noticeTimer === notice) {
+            this._notice(copied ? 'imageCopied' : 'copyImageFailed');
+        }
+    }
 
     private _copy(nodes: MindmapNode[], cut: boolean, data?: DataTransfer) {
         this._clipboard = copyBranches(nodes, data);

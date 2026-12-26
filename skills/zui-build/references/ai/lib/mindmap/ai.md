@@ -30,7 +30,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据或导出 PNG。","keywords":["Mindmap.get","getData","setData","exportPng","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、导出 PNG 或复制图片。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -41,6 +41,7 @@
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
+| `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
@@ -290,6 +291,8 @@ export function applyTheme(map: Mindmap) {
 
 原生实例和 Preact 组件 ref 的 `exportPng()` 都返回 `image/png` 的 Blob。方法不触发下载、不结束编辑、不改变视口或历史。导出已确认的标题和当前展开的分支，忽略工具、选区和编辑框。自定义节点保留文字及常用标签样式，外部图片使用替代文字。组件尚未挂载、已销毁、画布没有尺寸、选项无效或图片生成失败时 Promise 被拒绝。
 
+右击中心主题选择「复制为图片」，或在点击回调中直接调用 `await map.copyAsImage()`。只读时也可用。需要页面有焦点且支持图片剪贴板写入，权限被拒绝或浏览器不支持时 Promise 被拒绝。普通复制分支的快捷键和数据格式保持不变。
+
 workspace 中需要下载时可使用 [downloadFile](../core/ai.md#javascript-download-file)。
 
 ```ts
@@ -395,7 +398,7 @@ const map = new Mindmap(host, {
 - 同级插入提示只在可见节点间显示。只读画布、只读父节点、多选、编辑、拖动或搜索时隐藏，插入仍受 `beforeChange` 控制。
 - Ctrl / ⌘ + 单击增减选择，Shift + 单击连选同一父节点下同侧的节点。右击选区或点击工具栏的「已选 N 项」打开批量操作菜单。同级节点能整组拖动排序，同侧兄弟节点能用 Alt + 方向键移动。不同父节点的分支可以一起拖到新父节点上。
 - Shift + 拖动画布空白处可框选与矩形相交的可见节点，同时按住 Ctrl / ⌘ 可追加。拖动中实时预览，松手后选区变化才触发一次 `onSelect`。Esc 或窗口失焦取消预览。只读或 `draggable: false` 时也可框选，不改变数据或视角。
-- 画布获得焦点时，Ctrl / ⌘ + C、X 通过原生剪贴事件复制或剪切选区，单选目标后按 Ctrl / ⌘ + V 追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID。剪切只标记分支，Esc 取消，粘贴成功后保留 ID。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴快捷键，输入控件始终使用原生剪贴行为。
+- 画布获得焦点时，Ctrl / ⌘ + C、X 通过原生剪贴事件复制或剪切选区，单选目标后按 Ctrl / ⌘ + V 追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID。剪切只标记分支，Esc 取消，粘贴成功后保留 ID。只读脑图允许复制。复制分支时系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴快捷键，输入控件始终使用原生剪贴行为。
 - 右击「粘贴为同级节点」或按 Ctrl / ⌘ + Shift + V 将整批分支插入所选节点之后，一级分支沿用目标存储的方向。要求父节点可写且位于当前视图。中心主题、聚焦分支根和多选时不可用。剪切时按移除原分支后的位置插入，不能以剪切中的分支或后代为目标。
 - 菜单的快捷键提示跟随 `hotkeys`。`hotkeys: false` 保留鼠标菜单。通过菜单粘贴或按同级粘贴快捷键时读取系统剪贴板，若权限不足则尝试使用当前实例保留的分支。更换数据或目标后忽略迟到的读取结果。
 - 「移动到…」打开 `.mindmap-move-to`，按标题或连续路径筛选，忽略大小写，可用空格或 `/` 分隔。包含当前视图的折叠子项，排除只读目标、选区自身及其后代和位置不变的目标。↑ / ↓ 选择，Enter 或单击确认，Esc 取消。确认后按树序追加到目标末尾，自动展开路径并保留选区。只读祖先临时展开，移动和展开可一次撤销。

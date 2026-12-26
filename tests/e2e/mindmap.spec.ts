@@ -80,6 +80,47 @@ function pngReader(page: Page) {
     });
 }
 
+test('copies a PNG from the readonly map menu and reports denied clipboard access', async ({page}) => {
+    const before = await data(page);
+    await page.locator('#mindmapReadonly').check();
+    const capture = await page.evaluateHandle(() => {
+        const received: Blob[] = [];
+        const clipboard = {async write(items: ClipboardItem[]) {
+            if (items.length !== 1 || items[0].types.join() !== 'image/png') {
+                throw new Error('Expected only the PNG');
+            }
+            received.push(await items[0].getType('image/png'));
+        }};
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: clipboard});
+        return received;
+    });
+    const root = node(page, '新项目开发');
+    const copyImage = async () => {
+        await root.click({button: 'right'});
+        await page.getByRole('menuitem', {name: '复制为图片', exact: true}).click();
+    };
+    await copyImage();
+    const notice = page.locator('#mindmapHost .mindmap-notice');
+    await expect(notice).toHaveText('图片已复制');
+    const result = await capture.evaluate(async ([blob]) => {
+        const image = await createImageBitmap(blob);
+        const {width, height} = image;
+        image.close();
+        return {type: blob.type, width, height};
+    });
+    expect(result.type).toBe('image/png');
+    expect(result.width).toBeGreaterThan(1200);
+    expect(result.height).toBeGreaterThan(400);
+    await page.evaluate(() => {
+        navigator.clipboard.write = () => Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+    });
+    await copyImage();
+    await expect(notice).toHaveText('无法复制图片，请使用导出 PNG');
+    await expect(page.locator('#mindmapHost [role=tree]')).toBeFocused();
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
 test('exports the full layout to PNG independently of the zoom, selection and viewport', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await page.locator('#mindmapTheme').selectOption('midnight');

@@ -437,6 +437,38 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('starts a PNG clipboard write in the initiating gesture and ignores notices for a replaced map', async () => {
+        const {map, item, host} = await mount({lang: 'en', data: {id: 'r', text: 'Root'}});
+        const blob = new Blob(['png'], {type: 'image/png'});
+        const write = vi.fn();
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        vi.stubGlobal('navigator', {clipboard: {write}});
+        vi.stubGlobal('ClipboardItem', class {
+            constructor(public data: Record<string, Promise<Blob>>) {}
+        });
+        const render = vi.spyOn(map.$!, 'exportPng').mockResolvedValue(blob);
+        const pending = map.copyAsImage({scale: 1, padding: 12});
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(render).toHaveBeenCalledWith({scale: 1, padding: 12});
+        await expect(write.mock.calls[0][0][0].data['image/png']).resolves.toBe(blob);
+        await pending;
+        let finish!: () => void;
+        write.mockReturnValueOnce(new Promise<void>((resolve) => {
+            finish = resolve;
+        }));
+        await open(item('r'));
+        fireEvent.click(command('Copy as image'));
+        expect(write).toHaveBeenCalledTimes(2);
+        await act(async () => {
+            map.setData({text: 'Other'});
+            finish();
+        });
+        expect(host.querySelector('.mindmap-notice')).toBeNull();
+        vi.stubGlobal('navigator', {});
+        await expect(map.copyAsImage()).rejects.toThrow(/clipboard/i);
+        expect(render).toHaveBeenCalledTimes(2);
+    });
+
     it('inserts at the selected index on its stored side and respects remapping, grants and undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const {map, tree, item, input} = await mount({beforeChange, layout: 'right', lang: 'en', hotkeys: {insertBefore: 'F6'}, data: {
