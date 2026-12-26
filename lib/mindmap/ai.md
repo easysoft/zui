@@ -26,7 +26,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、导出 PNG 或复制图片。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览和导出 PNG 或复制图片。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","openExportPreview","closeExportPreview","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -38,6 +38,8 @@
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
+| `openExportPreview(options?)` | 用 [MindmapPngOptions](#types-png-options) 打开导出预览，按失焦规则结束标题编辑。画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
+| `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
@@ -289,7 +291,9 @@ export function applyTheme(map: Mindmap) {
 
 原生实例和 Preact 组件 ref 的 `exportPng()` 都返回 `image/png` 的 Blob。方法不触发下载、不结束编辑、不改变视口或历史。导出已确认的标题和当前展开的分支，忽略工具、选区和编辑框。自定义节点保留文字及常用标签样式，外部图片使用替代文字。组件尚未挂载、已销毁、画布没有尺寸、选项无效或图片生成失败时 Promise 被拒绝。
 
-单个节点的右键菜单提供「复制为图片」和「导出 PNG」。在点击回调中可直接调用 `await map.copyAsImage({rootId: 'design'})` 复制指定分支。只读时也可用。需要页面有焦点且支持图片剪贴板写入，权限被拒绝或浏览器不支持时 Promise 被拒绝。普通复制分支的快捷键和数据格式保持不变。
+单个节点的右键菜单提供「复制为图片」和「导出 PNG」。后者打开该分支的预览。也可调用 `map.openExportPreview({rootId: 'design', expandAll: true})`，调整倍率、留白、背景和展开范围，点击预览图切换原始尺寸和完整图片。复制与下载使用当前预览的 PNG。按 Esc、调用 `closeExportPreview()`、替换数据或销毁实例会关闭预览。
+
+在点击回调中可直接调用 `await map.copyAsImage({rootId: 'design'})` 复制指定分支。只读时也可用。需要页面有焦点且支持图片剪贴板写入，权限被拒绝或浏览器不支持时 Promise 被拒绝。普通复制分支的快捷键和数据格式保持不变。
 
 workspace 中需要下载时可使用 [downloadFile](../core/ai.md#javascript-download-file)。
 
@@ -416,6 +420,7 @@ const map = new Mindmap(host, {
 - [原生类](src/vanilla/index.ts)
 - [Preact 组件](src/component/mindmap.tsx)
 - [PNG 导出](src/component/png.ts)
+- [导出预览](src/component/export-preview.tsx)
 - [公开类型](src/types.ts)
 - [布局密度和间距](src/layout.ts)
 - [内置主题和样式解析](src/theme.ts)

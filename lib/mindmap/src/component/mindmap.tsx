@@ -1,4 +1,4 @@
-import {HElement, batch, dom, downloadFile, i18n, signal} from '@zui/core';
+import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
@@ -17,6 +17,7 @@ import {showMenu, type MenuCommand} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, copyPng, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 import {renderPng} from './png';
+import {showExportPreview} from './export-preview';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -111,6 +112,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _future: HistoryEntry[] = [];
     private _message = signal<Notice>(null);
     private _closeMenu?: () => void;
+    private _closePreview?: () => void;
     private _noticeTimer?: number;
 
     constructor(props: MindmapOptions) {
@@ -210,12 +212,49 @@ export class Mindmap extends HElement<MindmapOptions> {
         return copyPng(() => this.exportPng(options));
     }
 
+    openExportPreview(options: MindmapPngOptions = {}): boolean {
+        const host = this._host.current;
+        const root = options.rootId === undefined ? this._viewRoot : this._model.nodes.get(options.rootId);
+        if (this._checking || !root || !host?.isConnected || !host.clientWidth || !host.clientHeight || !window.HTMLDialogElement?.prototype.showModal) {
+            return false;
+        }
+        // Opening a modal blurs the editor. Apply that change before reading the preview title.
+        this._finish();
+        if (!host.isConnected || this._model.nodes.get(root.id) !== root) {
+            return false;
+        }
+        this._closeMenu?.();
+        this.closeExportPreview();
+        this._closePreview = showExportPreview(host.parentElement!, {
+            title: root.text,
+            options: {...options, rootId: root.id},
+            translate: this._translate,
+            generate: settings => this.exportPng(settings),
+            onClose: (downloaded) => {
+                this._closePreview = undefined;
+                if (downloaded) {
+                    this._notice('imageSaved');
+                }
+            },
+        });
+        return true;
+    }
+
+    closeExportPreview(): boolean {
+        if (!this._closePreview) {
+            return false;
+        }
+        this._closePreview();
+        return true;
+    }
+
     setData(input: MindmapNodeInput): boolean {
         if (this._checking) {
             return false;
         }
         const model = new MindmapModel(input);
         this._closeMenu?.();
+        this.closeExportPreview();
         this._focus = undefined;
         this._lastWheelPan = -Infinity;
         this._pendingView = undefined;
@@ -326,6 +365,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._drag?.cancel();
         this._closeMenu?.();
+        this.closeExportPreview();
         const selection = this._selection.peek();
         const size = this._model.nodes.size;
         const restore = !viewOnly && this._record(op, selection, history, creation);
@@ -1358,8 +1398,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         const clip: MenuCommand[] = [{text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)}];
         const remove: MenuCommand[] = [];
         if (single) {
-            clip.push({text: label('copyImage'), run: () => this._shareImage(id, 'copy')});
-            clip.push({text: label('exportImage'), run: () => this._shareImage(id, 'download')});
+            clip.push({text: label('copyImage'), run: () => this._copyImage(id)});
+            clip.push({text: label('exportImage'), run: () => {
+                if (!this.openExportPreview({rootId: id})) {
+                    this._notice('exportFailed');
+                }
+            }});
         }
         if (editable) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
@@ -1411,27 +1455,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     };
 
-    private async _shareImage(rootId: string, action: 'copy' | 'download') {
+    private async _copyImage(rootId: string) {
         const model = this._model;
         const notice = this._noticeTimer;
-        const current = () => this._host.current && this._model === model;
         let message: Notice;
         try {
-            if (action === 'copy') {
-                await this.copyAsImage({rootId});
-                message = 'imageCopied';
-            } else {
-                const image = await this.exportPng({rootId});
-                if (!current()) {
-                    return;
-                }
-                await downloadFile(image, 'mindmap.png');
-                message = 'imageSaved';
-            }
+            await this.copyAsImage({rootId});
+            message = 'imageCopied';
         } catch {
-            message = action === 'copy' ? 'copyImageFailed' : 'exportFailed';
+            message = 'copyImageFailed';
         }
-        if (current() && this._noticeTimer === notice) {
+        if (this._host.current && this._model === model && this._noticeTimer === notice) {
             this._notice(message);
         }
     }
@@ -1809,6 +1843,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     componentWillUnmount() {
         this._hideInsert();
         this._closeMenu?.();
+        this.closeExportPreview();
         this._finishMotion?.();
         window.clearTimeout(this._noticeTimer);
         this._past.length = this._future.length = 0;

@@ -2,7 +2,6 @@ import '@zui/button';
 import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
-import {downloadFile} from '@zui/core';
 import {createRef, h, render} from 'preact';
 import {Mindmap, type MindmapDensity, type MindmapLayout, type MindmapNode, type MindmapTheme} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
@@ -89,24 +88,9 @@ function setup() {
         map!.render({density: density.value as MindmapDensity});
     }, {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
-    const png = document.querySelector<HTMLButtonElement>('#mindmapPng')!;
-    png.addEventListener('click', async () => {
-        png.disabled = true;
-        const previous = status.textContent;
-        try {
-            const image = await map!.exportPng();
-            if (!signal.aborted) {
-                await downloadFile(image, 'mindmap.png');
-                if (status.textContent === previous) {
-                    status.textContent = '已导出 PNG';
-                }
-            }
-        } catch {
-            if (!signal.aborted && status.textContent === previous) {
-                status.textContent = 'PNG 导出失败，请重试';
-            }
-        } finally {
-            png.disabled = false;
+    document.getElementById('mindmapPng')!.addEventListener('click', () => {
+        if (!map!.openExportPreview()) {
+            status.textContent = '无法打开导出预览';
         }
     }, {signal});
     document.getElementById('mindmapSave')!.addEventListener('click', () => {

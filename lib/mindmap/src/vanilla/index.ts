@@ -36,6 +36,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$.copyAsImage(options);
     }
 
+    openExportPreview(options?: MindmapPngOptions) {
+        return this.$?.openExportPreview(options) ?? false;
+    }
+
+    closeExportPreview() {
+        return this.$?.closeExportPreview() ?? false;
+    }
+
     setData(data: MindmapNodeInput) {
         return this.$?.setData(data) ?? false;
     }

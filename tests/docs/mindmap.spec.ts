@@ -69,11 +69,16 @@ for (const mode of ['preview', 'copied']) {
         await expect(board).toBeInViewport({ratio: 0.95});
         await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'forest');
         await expect(host.getByText('日历视图')).toBeVisible();
-        const pending = page.waitForEvent('download');
         await page.getByRole('button', {name: '导出 PNG', exact: true}).click();
+        const preview = page.getByRole('dialog', {name: '导出预览'});
+        await expect(preview.getByRole('img', {name: '新项目开发'})).toBeVisible();
+        await preview.getByRole('checkbox', {name: '展开全部节点'}).check();
+        const pending = page.waitForEvent('download');
+        await preview.getByRole('button', {name: '下载 PNG'}).click();
         const download = await pending;
         expect(download.suggestedFilename()).toBe('mindmap.png');
         expect(await download.failure()).toBeNull();
+        await expect(preview).toHaveCount(0);
         await page.getByRole('button', {name: '导出数据', exact: true}).click();
         const saved = JSON.parse((await page.locator('#projectSnapshot').textContent())!) as MindmapNode;
         expect(saved.children?.[2]).toMatchObject({id: 'backlog', collapsed: true, children: [{id: 'calendar', text: '日历视图'}]});

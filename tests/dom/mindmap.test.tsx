@@ -2031,6 +2031,8 @@ describe('Mindmap lifecycle and data', () => {
         const map = new Mindmap(host);
         expect(map.getData()).toBeNull();
         await expect(map.exportPng()).rejects.toThrow(/mounted/);
+        expect(map.openExportPreview()).toBe(false);
+        expect(map.closeExportPreview()).toBe(false);
         expect(map.setData(project)).toBe(false);
         map.destroy();
         await flushAnimationFrame();
@@ -2042,6 +2044,7 @@ describe('Mindmap lifecycle and data', () => {
         next.destroy();
         expect(next.getData()).toBeNull();
         await expect(next.exportPng()).rejects.toThrow(/mounted/);
+        expect(next.openExportPreview()).toBe(false);
         expect(next.addNode('none', {text: 'text'})).toBe(false);
         expect(host).toBeEmptyDOMElement();
         expect(Mindmap.get(host)).toBeFalsy();
@@ -2050,6 +2053,7 @@ describe('Mindmap lifecycle and data', () => {
     it('rejects PNG export without a measurable viewport or with invalid dimensions', async () => {
         const {map, tree} = await mount();
         await expect(map.exportPng()).rejects.toThrow(/visible/);
+        expect(map.openExportPreview()).toBe(false);
         Object.defineProperties(tree, {clientWidth: {value: 800}, clientHeight: {value: 600}});
         for (const options of [{scale: 0}, {scale: Infinity}, {padding: -1}, {padding: NaN}]) {
             await expect(map.exportPng(options)).rejects.toThrow(RangeError);

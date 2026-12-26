@@ -124,6 +124,8 @@ const tree: MindmapNode | null = map.getData();
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
+const previewOpened: boolean = map.openExportPreview(pngOptions);
+const previewClosed: boolean = map.closeExportPreview();
 if (tree) map.setData(tree);
 // @ts-expect-error Saved nodes have string IDs.
 const badNode: MindmapNode = {id: 1, text: 'Title'};

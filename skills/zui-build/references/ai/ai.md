@@ -1140,7 +1140,7 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 
 关键词：脑图、思维导图、分支、脑图主题、Mindmap、mind map、ZUI 1、exportPng、PNG。
 
-- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、导出 PNG 或复制图片。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、moveNode、toggleNode。
+- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览和导出 PNG 或复制图片。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、openExportPreview、closeExportPreview、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。
 - [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
 - [MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、布局方向和密度、持续适应画布、交互和回调选项。 关键词：layout、density、紧凑、hSpace、vSpace、autoFit。

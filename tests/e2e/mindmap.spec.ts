@@ -224,8 +224,12 @@ test('copies and downloads the same branch PNG from a readonly node menu', async
     expect(copied.width).toBeLessThan(1100);
     expect(copied.height).toBeGreaterThan(200);
     await parent.click({button: 'right'});
-    const pending = page.waitForEvent('download');
     await page.getByRole('menuitem', {name: '导出 PNG'}).click();
+    const preview = page.getByRole('dialog', {name: '导出预览'});
+    await expect(preview.getByRole('img', {name: '后续迭代'})).toBeVisible();
+    await expect(preview.getByRole('status')).toHaveText(`${copied.width} × ${copied.height} px`);
+    const pending = page.waitForEvent('download');
+    await preview.getByRole('button', {name: '下载 PNG'}).click();
     const file = await pending;
     const bytes = await readFile(await file.path());
     expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([copied.width, copied.height]);
@@ -315,20 +319,178 @@ test('exports PNG labels and committed multiline text without closing the editor
     expect(result).toEqual({label: true, paper: [240, 250, 245, 255], unchanged: true, focused: true, text: '未保存的草稿'});
 });
 
-test('downloads a PNG from the demo without replacing the saved data snapshot', async ({page}, testInfo) => {
+test('previews, copies and downloads identical PNG bytes without replacing the saved data snapshot', async ({page}, testInfo) => {
     await page.locator('#mindmapSave').click();
     const snapshot = await page.locator('#mindmapPreview').textContent();
+    const clipboard = await page.evaluateHandle(() => {
+        const captured: Blob[] = [];
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            async write([item]: ClipboardItem[]) {
+                captured.push(await item.getType('image/png'));
+            },
+        }});
+        return captured;
+    });
     const button = page.getByRole('button', {name: '导出 PNG'});
-    const pending = page.waitForEvent('download');
     await button.click();
+    const preview = page.getByRole('dialog', {name: '导出预览'});
+    const image = preview.getByRole('img', {name: '新项目开发'});
+    const save = preview.getByRole('button', {name: '下载 PNG'});
+    const status = preview.getByRole('status');
+    await expect(image).toBeVisible();
+    const initial = await image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+    await preview.getByRole('combobox', {name: '导出倍率'}).selectOption('1');
+    await preview.getByRole('spinbutton', {name: '四周留白'}).fill('12');
+    await preview.getByRole('combobox', {name: '背景'}).selectOption('transparent');
+    await preview.getByRole('checkbox', {name: '展开全部节点'}).check();
+    await expect(save).toBeEnabled();
+    const result = await image.evaluate((img: HTMLImageElement) => {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d')!;
+        context.drawImage(img, 0, 0);
+        return {width: img.naturalWidth, height: img.naturalHeight, alpha: context.getImageData(0, 0, 1, 1).data[3]};
+    });
+    expect(result.width).toBe(initial[0] / 2 - 24);
+    expect(result.height).toBeGreaterThan(initial[1] / 2 - 24);
+    expect(result.alpha).toBe(0);
+    await expect(status).toHaveText(`${result.width} × ${result.height} px`);
+    await preview.getByRole('button', {name: '复制为图片'}).click();
+    await expect(status).toHaveText('图片已复制');
+    const original = await image.evaluateHandle(async (img: HTMLImageElement) => (await fetch(img.src)).blob());
+    const pending = page.waitForEvent('download');
+    await save.click();
     const download = await pending;
     expect(download.suggestedFilename()).toBe('mindmap.png');
     await download.saveAs(testInfo.outputPath('mindmap.png'));
     expect(await download.failure()).toBeNull();
+    const bytes = await readFile(await download.path());
+    expect(await page.evaluate(async ({original, clipboard, base64}) => {
+        const expected = atob(base64);
+        for (const blob of [original, ...clipboard]) {
+            const data = new Uint8Array(await blob.arrayBuffer());
+            if (expected.length !== data.length || data.some((value, i) => value !== expected.charCodeAt(i))) {
+                return false;
+            }
+        }
+        return clipboard.length === 1;
+    }, {original, clipboard, base64: bytes.toString('base64')})).toBe(true);
+    await expect(preview).toHaveCount(0);
     await expect(button).toBeEnabled();
-    await expect(page.locator('#mindmapStatus')).toHaveText('已导出 PNG');
+    await expect(page.locator('.mindmap-notice')).toHaveText('已导出 PNG');
+    await expect(node(page, '后续迭代')).toHaveAttribute('aria-expanded', 'false');
     expect(await page.locator('#mindmapPreview').textContent()).toBe(snapshot);
     await expect(page.locator('#mindmapLoad')).toBeEnabled();
+});
+
+test('uses the title committed on blur when opening the PNG preview programmatically', async ({page}) => {
+    const root = node(page, '新项目开发');
+    await root.click();
+    await root.click();
+    await page.locator('#mindmapHost textarea').fill('更新后的中心主题');
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.openExportPreview())).toBe(true);
+    const preview = page.getByRole('dialog', {name: '导出预览'});
+    await expect(preview.getByText('更新后的中心主题')).toBeVisible();
+    await expect(preview.getByRole('img', {name: '更新后的中心主题'})).toBeVisible();
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.closeExportPreview())).toBe(true);
+    await expect(preview).toHaveCount(0);
+    await expect(node(page, '更新后的中心主题')).toHaveCount(1);
+    await page.locator('#mindmapUndo').click();
+    await expect(root).toHaveCount(1);
+});
+
+test('inspects a PNG at actual size on a narrow screen and returns focus on Escape', async ({page}) => {
+    await page.setViewportSize({width: 375, height: 690});
+    const trigger = page.locator('#mindmapPng');
+    await trigger.focus();
+    await trigger.press('Enter');
+    const dialog = page.getByRole('dialog', {name: '导出预览'});
+    const scale = dialog.getByRole('button', {name: '查看原始尺寸'});
+    await scale.press('Enter');
+    const fit = dialog.getByRole('button', {name: '查看完整图片'});
+    expect(await fit.evaluate((button) => {
+        const img = button.querySelector('img')!;
+        return img.width === img.naturalWidth && img.height === img.naturalHeight && button.scrollLeft > 0;
+    })).toBe(true);
+    await fit.press('Enter');
+    expect(await scale.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
+    await dialog.getByRole('combobox', {name: '背景'}).selectOption('custom');
+    await dialog.getByLabel('自定义颜色', {exact: true}).evaluate((el: HTMLInputElement) => {
+        el.value = '#fedcba';
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    await expect(dialog.getByRole('button', {name: '下载 PNG'})).toBeEnabled();
+    const details = await dialog.evaluate((el) => {
+        const context = document.createElement('canvas').getContext('2d')!;
+        context.drawImage(el.querySelector('img')!, 0, 0);
+        return {fits: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight, color: [...context.getImageData(0, 0, 1, 1).data]};
+    });
+    expect(details).toEqual({fits: true, color: [254, 220, 186, 255]});
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('discards stale PNG previews, retries errors and releases object URLs on replacement and destroy', async ({page}) => {
+    const trace = await page.evaluateHandle(() => {
+        const map = (window as Demo).mindmapDemo;
+        const view = map.$!;
+        const generate = view.exportPng.bind(view);
+        const revoke = URL.revokeObjectURL.bind(URL);
+        const released: string[] = [];
+        URL.revokeObjectURL = (url) => {
+            released.push(url);
+            revoke(url);
+        };
+        let resume: () => void;
+        const blocked = new Promise<void>((resolve) => {
+            resume = resolve;
+        });
+        let calls = 0;
+        view.exportPng = async (options) => {
+            if (++calls === 1) {
+                const first = await generate(options);
+                await blocked;
+                return first;
+            }
+            if (calls === 2) {
+                throw new Error('Test retry');
+            }
+            return generate(options);
+        };
+        return {map, released, calls: () => calls, resume: () => resume()};
+    });
+    const dialog = page.getByRole('dialog', {name: '导出预览'});
+    expect(await trace.evaluate(({map}) => map.openExportPreview({rootId: 'missing'}))).toBe(false);
+    expect(await trace.evaluate(({map}) => map.openExportPreview({scale: 1.5, padding: 0, background: 'ivory', expandAll: true}))).toBe(true);
+    await expect.poll(() => trace.evaluate(t => t.calls())).toBe(1);
+    await expect(dialog.getByRole('checkbox')).toBeChecked();
+    await expect(dialog.getByRole('spinbutton')).toHaveValue('0');
+    await expect(dialog.getByRole('combobox', {name: '背景'})).toHaveValue('ivory');
+    const scale = dialog.getByRole('combobox', {name: '导出倍率'});
+    await expect(scale).toHaveValue('1.5');
+    await scale.selectOption('2');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByRole('button', {name: '下载 PNG'})).toBeDisabled();
+    await dialog.getByRole('button', {name: '重试'}).click();
+    const img = dialog.getByRole('img');
+    await expect(img).toBeVisible();
+    const previous = await img.getAttribute('src');
+    await trace.evaluate(t => t.resume());
+    await scale.selectOption('1');
+    await expect(img).not.toHaveAttribute('src', previous!);
+    await expect(dialog.getByRole('button', {name: '下载 PNG'})).toBeEnabled();
+    const current = await img.getAttribute('src');
+    expect(await trace.evaluate(({map}) => map.setData({text: '新脑图'}))).toBe(true);
+    await expect(dialog).toHaveCount(0);
+    expect(await trace.evaluate(t => t.released)).toEqual([previous, current]);
+    expect(await trace.evaluate(({map}) => map.closeExportPreview())).toBe(false);
+    await trace.evaluate(({map}) => map.openExportPreview());
+    await expect(img).toBeVisible();
+    const last = await img.getAttribute('src');
+    await trace.evaluate(({map}) => map.destroy());
+    await expect(dialog).toHaveCount(0);
+    expect(await trace.evaluate(t => t.released)).toEqual([previous, current, last]);
 });
 
 test('exports a focused branch with a transparent margin and honors temporary readonly folds', async ({page}) => {

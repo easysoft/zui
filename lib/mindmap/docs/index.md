@@ -8,7 +8,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 
 ## 基础用法
 
-给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题或间距会保留编辑内容。点击「导出 PNG」下载图片，或用「导出数据」保存快照，之后点「载入快照」恢复。
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题或间距会保留编辑内容。点击「导出 PNG」预览并下载图片，或用「导出数据」保存快照，之后点「载入快照」恢复。
 
 ::: tabs
 
@@ -17,7 +17,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 <Example>
   <div class="flex items-center flex-wrap gap-2 mb-2">
     <button type="button" class="btn primary" @click="saveMap">导出数据</button>
-    <button type="button" class="btn" @click="downloadMap">导出 PNG</button>
+    <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap">导出 PNG</button>
     <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
     <select aria-label="脑图主题" :value="theme" @change="setTheme">
       <option value="default">默认主题</option>
@@ -52,7 +52,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 
 ```html
 <button type="button" id="saveMap">导出数据</button>
-<button type="button" id="downloadMap">导出 PNG</button>
+<button type="button" id="previewMap" aria-haspopup="dialog">导出 PNG</button>
 <button type="button" id="loadMap" disabled>载入快照</button>
 <select id="mapTheme" aria-label="脑图主题">
     <option value="default">默认主题</option>
@@ -121,10 +121,7 @@ document.querySelector('#saveMap').onclick = () => {
         document.querySelector('#projectSnapshot').textContent = JSON.stringify(saved, null, 4);
     }
 };
-document.querySelector('#downloadMap').onclick = async () => {
-    const image = await map.exportPng();
-    await zui.downloadFile(image, 'mindmap.png');
-};
+document.querySelector('#previewMap').onclick = () => map.openExportPreview();
 load.onclick = () => {
     map.setData(saved);
     map.fit();
@@ -150,11 +147,17 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 
 ## 导出 PNG
 
-`await map.exportPng()` 返回 MIME 类型为 `image/png` 的 `Blob`，可用于下载、预览或上传。示例中的下载按钮使用 ZUI 核心模块的 `downloadFile`。
+点击「导出 PNG」预览当前脑图。要分享单个分支，右击「产品设计」并选择「导出 PNG」。在预览中调整倍率、四周留白和背景，勾选「展开全部节点」可以把折叠的内容也放进图片。下方显示成图的实际像素尺寸。点击图片查看原始尺寸，再次点击恢复全图。
+
+「复制为图片」和「下载 PNG」使用预览中的同一张图片。按 Esc 或调用 `map.closeExportPreview()` 关闭预览。预览使用浏览器原生模态对话框，打开时会按失焦规则结束标题编辑。可传入初始选项，例如 `map.openExportPreview({rootId: 'design', expandAll: true})`。
+
+### 直接导出
+
+`await map.exportPng()` 直接返回 MIME 类型为 `image/png` 的 `Blob`，可用于下载或上传。
 
 默认导出当前展开的全部节点，包括画布视口外的节点。聚焦时默认只导出当前分支。图片保留主题、连线、标题和副标题，不包含缩略图、工具栏、选中框或编辑器。调用方法不会调整视角或结束编辑，正在编辑的标题使用上次确认的内容。
 
-右击「产品设计」，选择「导出 PNG」就能单独下载这条分支。也可以传入 `rootId` 指定图片的中心主题。效果与聚焦这个节点后导出一致，节点本身会展开，后代保留各自的折叠状态。隐藏的节点也可以通过 ID 导出，无效 ID 会导致 Promise 以 `RangeError` 拒绝。
+传入 `rootId` 指定图片的中心主题。效果与聚焦这个节点后导出一致，节点本身会展开，后代默认保留各自的折叠状态。隐藏的节点也可以通过 ID 导出，无效 ID 会导致 Promise 以 `RangeError` 拒绝。
 
 ```js
 const image = await map.exportPng({
@@ -164,6 +167,7 @@ const image = await map.exportPng({
     padding: 24,
     background: 'transparent',
 });
+await zui.downloadFile(image, 'mindmap.png');
 ```
 
 | 选项 | 默认值 | 说明 |
@@ -515,6 +519,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
+| `openExportPreview(options?)` | 以 `MindmapPngOptions` 为初始设置打开[导出预览](#导出-png)。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
+| `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
@@ -623,9 +629,8 @@ function saveMap() {
     saved.value = zui.Mindmap.get('#projectMap')?.getData() ?? null;
 }
 
-async function downloadMap() {
-    const image = await zui.Mindmap.get('#projectMap').exportPng();
-    await zui.downloadFile(image, 'mindmap.png');
+function previewMap() {
+    zui.Mindmap.get('#projectMap')?.openExportPreview();
 }
 
 function loadMap() {

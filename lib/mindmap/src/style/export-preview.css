@@ -1,0 +1,236 @@
+.mindmap-export {
+  --export-accent: var(--color-primary-600, #2563eb);
+  --export-bg: var(--color-canvas, #fff);
+  --export-fg: var(--color-fore, #202938);
+  --export-border: var(--color-border, #dce1e9);
+  @apply -fixed -inset-0 -m-auto -p-0 -border-0 -box-border;
+  width: min(880px, 100vw - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  background: var(--export-bg);
+  color: var(--export-fg);
+  border-radius: 10px;
+  box-shadow: 0 16px 64px rgb(0 0 0 / 20%);
+  font: inherit;
+  overscroll-behavior: contain;
+}
+
+.mindmap-export::backdrop {
+  background: rgb(13 23 43 / 38%);
+}
+
+.mindmap-export button,
+.mindmap-export select,
+.mindmap-export input:not([type="checkbox"]) {
+  @apply -box-border -m-0 -cursor-pointer;
+  font: inherit;
+  color: inherit;
+  background-color: var(--export-bg);
+  height: 34px;
+  border: 1px solid var(--export-border);
+  border-radius: 5px;
+}
+
+.mindmap-export button {
+  @apply -inline-flex -items-center -justify-center -flex-none;
+  padding: 0 14px;
+}
+
+.mindmap-export button:where(:not(.mindmap-export-image)):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--export-fg) 6%, var(--export-bg));
+}
+
+.mindmap-export button:disabled {
+  @apply -cursor-default;
+  opacity: .55;
+}
+
+.mindmap-export :focus-visible {
+  outline: 2px solid var(--export-accent);
+  outline-offset: 2px;
+}
+
+.mindmap-export-heading,
+.mindmap-export-footer {
+  @apply -flex -items-center;
+  gap: 10px;
+  padding: 12px 18px;
+}
+
+.mindmap-export-heading strong {
+  @apply -flex-none;
+  font-size: 16px;
+}
+
+.mindmap-export-heading span,
+.mindmap-export-footer span {
+  @apply -flex-1;
+  color: color-mix(in srgb, var(--export-fg) 72%, var(--export-bg));
+}
+
+.mindmap-export-heading span {
+  @apply -truncate;
+}
+
+.mindmap-export-heading button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  padding: 0;
+}
+
+.mindmap-export-heading svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mindmap-export-body {
+  @apply -grid;
+  grid-template-columns: minmax(0, 1fr) 206px;
+  border-block: 1px solid var(--export-border);
+}
+
+.mindmap-export-stage {
+  @apply -flex -items-center -justify-center -box-border;
+  height: clamp(310px, 49dvh, 470px);
+  background: color-mix(in srgb, var(--export-fg) 5%, var(--export-bg));
+}
+
+.mindmap-export-stage img {
+  @apply -block -flex-none -m-auto -max-w-full -max-h-full;
+  width: auto;
+  height: auto;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--mindmap-fg) 8%, var(--mindmap-bg)) 0 25%,
+    var(--mindmap-bg) 0 50%
+  ) 0 / 16px 16px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 10%);
+}
+
+.mindmap-export-stage .mindmap-export-image {
+  @apply -flex -w-full -h-full -m-0 -border-0 -overflow-auto -items-start -justify-start;
+  padding: 20px;
+  cursor: zoom-in;
+  background: transparent;
+  outline-offset: -3px;
+  border-radius: 0;
+}
+
+.mindmap-export-image[aria-pressed="true"] {
+  cursor: zoom-out;
+}
+
+.mindmap-export-image[aria-pressed="true"] img {
+  max-width: none;
+  max-height: none;
+}
+
+.mindmap-export-stage [role="alert"] button {
+  margin-left: 8px;
+}
+
+.mindmap-export fieldset {
+  @apply -grid -m-0 -border-0 -min-w-0;
+  align-content: start;
+  gap: 18px;
+  padding: 20px 18px;
+  border-left: 1px solid var(--export-border);
+}
+
+.mindmap-export fieldset label {
+  @apply -grid -min-w-0;
+  gap: 6px;
+}
+
+.mindmap-export fieldset > label:last-child {
+  @apply -flex -items-center -cursor-pointer;
+}
+
+.mindmap-export input[type="checkbox"] {
+  @apply -m-0 -cursor-pointer;
+  accent-color: var(--export-accent);
+}
+
+.mindmap-export select,
+.mindmap-export input[type="number"] {
+  @apply -w-full -min-w-0;
+  padding: 0 8px;
+}
+
+.mindmap-export-padding {
+  @apply -relative;
+}
+
+.mindmap-export-padding span {
+  @apply -absolute -pointer-events-none;
+  top: 7px;
+  right: 10px;
+  opacity: .65;
+}
+
+.mindmap-export .mindmap-export-padding input {
+  @apply -cursor-text;
+  padding-right: 30px;
+}
+
+.mindmap-export-fill {
+  @apply -flex -items-end -min-w-0;
+  gap: 6px;
+}
+
+.mindmap-export-fill label {
+  @apply -flex-1;
+}
+
+.mindmap-export input[type="color"] {
+  @apply -flex-none;
+  width: 34px;
+  padding: 2px;
+}
+
+.mindmap-export-footer span {
+  font-variant-numeric: tabular-nums;
+}
+
+.mindmap-export-footer button:last-child {
+  background: var(--export-accent);
+  border-color: transparent;
+  color: var(--export-bg);
+}
+
+.mindmap-export-footer button:last-child:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--export-accent) 90%, var(--export-fg));
+}
+
+@media (max-width: 680px) {
+  .mindmap-export-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mindmap-export-stage {
+    height: clamp(150px, 36dvh, 330px);
+  }
+
+  .mindmap-export-stage .mindmap-export-image {
+    padding: 12px;
+  }
+
+  .mindmap-export fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    padding: 14px;
+  }
+
+  .mindmap-export-footer {
+    @apply -flex-wrap -justify-end;
+    padding: 12px 14px;
+  }
+
+  .mindmap-export-footer span {
+    flex-basis: 100%;
+  }
+}
