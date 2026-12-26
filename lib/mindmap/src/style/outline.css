@@ -31,6 +31,84 @@
   overflow-wrap: anywhere;
 }
 
+.mindmap-outline-grip {
+  @apply -flex-none -flex -items-center -justify-center -opacity-0;
+  order: -2;
+  width: 20px;
+  height: 22px;
+  margin-left: -20px;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mindmap-outline-grip::before {
+  content: '';
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, currentColor 1.3px, transparent 1.5px) 0 0 / 5px 5px;
+}
+
+.mindmap-outline-item:is(:hover, .is-selected) > .mindmap-outline-grip {
+  opacity: .6;
+}
+
+.mindmap-outline-item > .mindmap-outline-grip:hover {
+  @apply -opacity-100;
+  background: color-mix(in srgb, var(--mindmap-fg) 9%, transparent);
+}
+
+@media (hover: none) {
+  .mindmap-outline-grip {
+    opacity: .5;
+  }
+}
+
+.mindmap-outline.is-reordering,
+.mindmap-outline.is-reordering * {
+  cursor: grabbing;
+}
+
+.mindmap-outline-item.is-outline-source {
+  opacity: .35;
+}
+
+.mindmap-outline .mindmap-outline-item.is-outline-parent {
+  background: color-mix(in srgb, var(--mindmap-accent) 15%, transparent);
+}
+
+.mindmap-outline-drop {
+  @apply -absolute -pointer-events-none -z-20;
+  left: min(calc(28px + var(--mindmap-depth) * var(--outline-indent)), max(28px, 100% - 140px));
+  right: 18px;
+  height: 2px;
+  background: var(--mindmap-accent);
+  transform: translateY(-1px);
+}
+
+.mindmap-outline-drop::before {
+  @apply -absolute -rounded-full;
+  content: '';
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  background: var(--mindmap-accent);
+}
+
+.mindmap-outline-drop > span {
+  @apply -absolute -right-0 -truncate;
+  top: -10px;
+  max-width: 45%;
+  padding: 1px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--mindmap-accent);
+  color: var(--mindmap-fg);
+  background: var(--mindmap-bg);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .mindmap-outline-item[data-depth="0"] {
   @apply -font-bold;
   font-size: 18px;
@@ -130,7 +208,7 @@
   content: '+';
 }
 
-.mindmap-outline:not([data-multiple]) .mindmap-outline-item:is(:hover, .is-selected) > .mindmap-outline-add {
+.mindmap-outline:not([data-multiple], .is-reordering) .mindmap-outline-item:is(:hover, .is-selected) > .mindmap-outline-add {
   @apply -visible;
 }
 

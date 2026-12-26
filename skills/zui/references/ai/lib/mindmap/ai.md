@@ -185,8 +185,8 @@ console.log(ref.current?.getData());
 | `view` | `MindmapView` | `'map'` | `'map'` 图形脑图或 `'outline'` 可编辑文字大纲。两者共用数据、选区、折叠、聚焦和历史 |
 | `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
-| `draggable` | `boolean` | `true` | 控制拖动节点和拖动加号创建子节点。关闭后仍可单击加号、平移画布或编辑标题 |
-| `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
+| `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
+| `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
 | `toolbar` | `boolean` | `true` | 视图切换和显示层级。脑图中还提供缩放、复位、居中和适应画布。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
@@ -210,7 +210,7 @@ console.log(ref.current?.getData());
 | `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
 | `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
 
-`map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，拖拽和框选在脑图中使用。PNG 始终按脑图布局生成。
+`map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 
@@ -434,6 +434,7 @@ const map = new Mindmap(host, {
 - 粘贴单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。
+- 大纲中拖动行首 `.mindmap-outline-grip` 手柄，上下选择顺序、左右调整层级。插入线按目标层级缩进，高亮目标父节点。支持多选，父子同时选中时仅移动最外层分支。松手时才提交 `move` 或 `batch`。按 Esc、窗口失焦或在大纲外松手可取消，恢复原滚动位置。
 - 拖动 `.mindmap-add` 只在原节点的直接子项中预览插入位置。双侧布局的根节点可左右换边，折叠节点临时展开。按 Esc 或在画布外松手取消，预览和取消不写入历史。有效松手时才发起一次 `add`，通过 `beforeChange` 后进入标题编辑。
 - 拖到同级空白处可预览排序，一级分支可以跨中心换边。拖到非中心节点的上、下四分之一区域，可跨分支插入其前后，按目标父节点权限判断。中间区域追加为子项。虚线标出新位置，其他分支随连线让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。
 - 拖到可编辑的折叠节点中间停留 500 毫秒，临时展开一层，支持逐层深入。移出分支或取消后恢复折叠，预览不触发 `onToggle`。放入分支时仅保存通往新父节点的展开路径，与本次操作一起撤销。

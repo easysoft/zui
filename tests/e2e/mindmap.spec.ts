@@ -604,6 +604,120 @@ test('shares selection, editing, folds and history between the outline and the m
     expect(await data(page)).toEqual(before);
 });
 
+test('previews outline order and depth before committing a single move', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    const before = await data(page);
+    const source = row('任务详情页');
+    const grip = source.locator('.mindmap-outline-grip');
+    const marker = tree.locator('.mindmap-outline-drop');
+    await source.hover();
+    await expect(grip).toHaveCSS('cursor', 'grab');
+    const {x} = await center(grip);
+    const {y} = await rim(row('确定首版范围'), 'bottom');
+    await startDrag(page, grip, {x, y});
+    await expect(marker).toBeVisible();
+    const left = (await marker.boundingBox())!.x;
+    await expect(row('需求分析')).toHaveClass(/is-outline-parent/);
+    await page.mouse.move(x + 24, y);
+    await expect(row('确定首版范围')).toHaveClass(/is-outline-parent/);
+    expect((await marker.boundingBox())!.x).toBeGreaterThan(left + 12);
+    await page.mouse.move(x - 24, y);
+    await expect(row('新项目开发')).toHaveClass(/is-outline-parent/);
+    expect((await marker.boundingBox())!.x).toBeLessThan(left - 12);
+    await page.mouse.move(x + 24, y);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+    await page.mouse.up();
+    await expect(marker).toBeHidden();
+    await expect(source).toHaveAttribute('aria-level', '4');
+    await expect(source).toHaveAttribute('aria-selected', 'true');
+    expect((await data(page)).children![1].children![1].children).toEqual([before.children![0].children![1]]);
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await startDrag(page, grip, {x, y: (await rim(row('任务看板'), 'top')).y});
+    await page.mouse.up();
+    expect((await data(page)).children![0].children).toEqual([...before.children![0].children!].reverse());
+    await host.getByRole('button', {name: '切换到脑图'}).click();
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
+test('moves multiple outline branches into a fold and respects veto, readonly and cancellation', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setData({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', children: [{text: 'First'}]},
+            {id: 'b', text: 'B'},
+            {id: 'c', text: 'C', readonly: true, children: [{text: 'Locked'}]},
+            {id: 'd', text: 'D', collapsed: true, children: [{text: 'Hidden'}]},
+        ]});
+        map.setView('outline');
+        map.selectNodes(['b', 'a']);
+    });
+    const tree = host.getByRole('tree');
+    const source = tree.locator('[data-id=a] .mindmap-outline-grip');
+    await expect(tree.locator('.mindmap-outline-grip')).toHaveCount(4);
+    const before = await data(page);
+    const x = (await center(source)).x + 24;
+    const y = (await rim(tree.locator('[data-id=d]'), 'bottom')).y;
+    const marker = tree.locator('.mindmap-outline-drop');
+    await startDrag(page, source, {x, y});
+    await expect(marker).toHaveText('A +1');
+    await expect(tree.locator('.is-outline-source')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(marker).toBeHidden();
+    await expect(tree.locator('.is-outline-source')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveCount(2);
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({beforeChange: () => false});
+    });
+    await startDrag(page, source, {x, y});
+    await page.mouse.up();
+    expect(await data(page)).toEqual(before);
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({beforeChange: () => true});
+    });
+    await startDrag(page, source, {x, y});
+    await page.mouse.up();
+    const moved = (await data(page)).children!;
+    expect(moved.map(child => child.id)).toEqual(['c', 'd']);
+    expect(moved[1].children!.map(child => child.text)).toEqual(['Hidden', 'A', 'B']);
+    await expect(tree.locator('[data-id=d]')).toHaveAttribute('aria-expanded', 'true');
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.locator('#mindmapReadonly').check();
+    await expect(tree.locator('.mindmap-outline-grip')).toHaveCount(0);
+});
+
+test('auto-scrolls large outline drags and restores the origin on cancellation', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await page.locator('#mindmapExample').selectOption('large');
+    await host.scrollIntoViewIfNeeded();
+    const tree = host.getByRole('tree');
+    const grip = tree.getByRole('treeitem', {name: '任务 1.1.1', exact: true}).locator('.mindmap-outline-grip');
+    const box = (await tree.boundingBox())!;
+    const x = (await center(grip)).x;
+    const y = box.y + box.height - 6;
+    await startDrag(page, grip, {x, y});
+    await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBeGreaterThan(70);
+    await page.mouse.move(x, y + 20);
+    await expect(tree.locator('.mindmap-outline-drop')).toBeHidden();
+    await page.mouse.up();
+    await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({draggable: false});
+    });
+    await expect(tree.locator('.mindmap-outline-grip')).toHaveCount(0);
+});
+
 test('pastes Markdown into the outline, adds a child and moves a row without changing stored sides', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

@@ -11,7 +11,7 @@ import type {MindmapPosition} from '../types';
 import type {Viewport} from '../viewport';
 
 export const interactive = 'a, button, input, select, textarea, [contenteditable], [role="button"], [data-mindmap-control]';
-const dragThreshold = 4;
+export const dragThreshold = 4;
 
 /** Only the current drag owns Escape. The normal selection stays intact. */
 export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean) => void) {
@@ -37,7 +37,7 @@ export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean
     };
 }
 
-interface DragOptions {
+export interface DragOptions {
     view: Signal<Viewport>;
     pan: (view: Viewport) => void;
     onEnd: () => void;

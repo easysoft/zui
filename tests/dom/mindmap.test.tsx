@@ -47,6 +47,27 @@ describe('Mindmap outline', () => {
         {id: 'c', text: 'Third', side: 'left'},
     ]};
 
+    it('only exposes grips for movable outline branches and never on the focused root', async () => {
+        const {tree, map} = await mount({data, view: 'outline', lang: 'en'});
+        const grips = () => [...tree.querySelectorAll<HTMLElement>('.mindmap-outline-grip')].map(el => el.parentElement!.dataset.id);
+        expect(grips()).toEqual(['a', 'a1', 'b', 'c']);
+        expect(tree.querySelector('.mindmap-outline-grip')?.getAttribute('title')).toContain('Drag');
+        act(() => {
+            map.focusBranch('a');
+        });
+        expect(grips()).toEqual(['a1']);
+        act(() => {
+            map.exitFocus();
+            map.updateNode('a', {readonly: true});
+        });
+        expect(grips()).toEqual(['b', 'c']);
+        act(() => {
+            map.render({draggable: false});
+        });
+        expect(grips()).toEqual([]);
+        expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
+    });
+
     it('uses one editable tree with stable selections, view callbacks and independent history', async () => {
         const onViewChange = vi.fn();
         const onChange = vi.fn();

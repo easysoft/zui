@@ -216,7 +216,8 @@ map.openExportPreview({type: 'markdown', rootId: 'design', format: 'heading'});
 
 - 大纲按树中的顺序逐行排列，缩进表示层级。↑ / ↓ 选择上一行或下一行。← 折叠当前分支，已折叠时回到父节点。→ 展开分支，已展开时进入第一个子节点。
 - 两种视图都支持多选、添加和编辑节点、粘贴 Markdown、搜索、聚焦分支和右键菜单。大纲中用 Alt / Option + ↑ / ↓ 调整同级顺序，用 Alt / Option + ← / → 减少或增加缩进。
-- 滚轮在大纲中上下滚动。拖拽、框选、缩放和缩略图在脑图中使用。大纲中导出 PNG 仍生成图形脑图。
+- 悬停或选中一行，拖动行首手柄。上下移动选择插入位置，左右移动调整缩进。插入线标出新位置，目标父节点会高亮。可整组拖动选中的分支。松手后按一次撤销即可还原。
+- 拖到大纲上下边缘可自动滚动，按 Esc 或在大纲外松手可取消并恢复滚动位置。框选、缩放和缩略图在脑图中使用。大纲中导出 PNG 仍生成图形脑图。
 
 设置 `view: 'outline'` 可用大纲打开。隐藏工具栏后仍能用实例方法切换。切换本身不计入撤销历史，正在编辑的标题按失焦规则提交。只读时展开或折叠的节点在两个视图中都临时生效。
 
@@ -517,8 +518,8 @@ data?: Record&lt;string, unknown&gt;; // 可序列化的业务数据。
 data?: MindmapNodeInput; // 创建时的单根树，省略时生成本地化的中心主题。
 theme?: string | MindmapTheme = 'default'; // 内置主题名称或以 base 为基础的自定义配置。
 readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和缩放。
-draggable?: boolean = true; // 允许拖动节点和拖动加号创建子节点。关闭后仍可单击加号或平移画布。
-autoPan?: boolean = true; // 拖动节点靠近画布边缘时自动平移。
+draggable?: boolean = true; // 允许拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号或平移画布。
+autoPan?: boolean = true; // 拖到边缘时自动平移脑图或滚动大纲。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
 view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
 toolbar?: boolean = true; // 显示视图切换、层级和脑图缩放工具，选中有子项的非根节点时显示聚焦入口。

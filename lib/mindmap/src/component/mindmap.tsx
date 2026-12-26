@@ -12,7 +12,8 @@ import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
 import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
-import {interactive, MindmapDrag} from './drag';
+import {interactive, MindmapDrag, type DragOptions} from './drag';
+import {OutlineDrag} from './outline-drag';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, copyMarkdown, copyPng, matchesCopy} from './clipboard';
@@ -109,7 +110,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _lastLayout?: Layout;
     private _unbindKeys?: () => void;
     private _unbindClipboard?: () => void;
-    private _drag?: MindmapDrag;
+    private _drag?: MindmapDrag | OutlineDrag;
     private _lastWheelPan = -Infinity;
     private _checking = false;
     private _past: HistoryEntry[] = [];
@@ -145,9 +146,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._focus?.node ?? this._model.root;
     }
 
+    private get _canvasDrag() {
+        return this._drag instanceof MindmapDrag ? this._drag : undefined;
+    }
+
     private _compute(props: MindmapOptions = this.props, image?: {root: MindmapNode; sizes: Map<string, Size>; expandAll?: boolean}) {
         const {root = this._viewRoot, sizes = this._sizes, expandAll} = image ?? {};
-        const opened = this._drag?.opened;
+        const opened = this._canvasDrag?.opened;
         const temporary = this._searchPath.length || opened?.length ? new Map(this._temporary) : this._temporary;
         for (const id of this._searchPath) {
             temporary.set(id, false);
@@ -1419,7 +1424,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _click = (event: MouseEvent) => {
-        if (this._drag?.suppressClick && event.detail) {
+        if (this._canvasDrag?.suppressClick && event.detail) {
             return;
         }
         const element = event.target as Element;
@@ -1729,14 +1734,17 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         if (changed) {
-            if (this._drag?.creating && this._layoutChange?.title) {
+            if (this._canvasDrag?.creating && this._layoutChange?.title) {
                 // Pressing the add handle blurs the last editor. Use its new size before the first preview.
                 this._layoutChange = undefined;
-            } else if (!this._drag?.waiting) {
+            } else if (!this._canvasDrag?.waiting) {
                 this._drag?.cancel();
             }
             this._layout.value = this._compute();
         } else if (resized) {
+            if (this._drag instanceof OutlineDrag) {
+                this._drag.cancel();
+            }
             if (this._mode === 'outline' && this._searchOrigin) {
                 this._locate();
             } else {
@@ -1786,14 +1794,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const host = this._host.current!;
         const outline = this._mode === 'outline';
-        if (outline && this._drag) {
-            this._drag.destroy();
-            this._drag = undefined;
-            this._bindWheel();
-            host.scrollTop = this._outlineTop;
-        } else if (!outline && !this._drag) {
-            host.scrollTop = host.scrollLeft = 0;
-            this._bindCanvas(host);
+        if (!this._drag || outline !== (this._drag instanceof OutlineDrag)) {
+            this._drag?.destroy();
+            host.scrollLeft = 0;
+            host.scrollTop = outline ? this._outlineTop : 0;
+            this._bindDrag(host, outline);
+        } else if (outline) {
+            this._drag.cancel();
         }
         const change = this._layoutChange;
         const interrupted = this._finishMotion?.(layout);
@@ -1844,7 +1851,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
-        this._drag?.resume();
+        this._canvasDrag?.resume();
         if (this._canAutoFit) {
             this._pendingView = undefined;
             this._fitLayout(layout, change);
@@ -1890,9 +1897,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         super.componentDidMount();
     }
 
-    private _bindCanvas(host: HTMLElement) {
+    private _bindDrag(host: HTMLElement, outline: boolean) {
         this._bindWheel();
-        this._drag = new MindmapDrag(host, {
+        const options: DragOptions = {
             view: this._view,
             pan: this._pan,
             onEnd: () => this._refit(),
@@ -1903,11 +1910,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
             boxCount: this._boxCount,
-            select: ids => this._selectMany(ids, ids.at(-1), false),
+            select: ids => this._selectMany(ids, ids.at(-1), outline),
             relayout: () => {this._layout.value = this._compute();},
             create: this._create,
             drop: this._drop,
-        });
+        };
+        this._drag = outline ? new OutlineDrag(host, options) : new MindmapDrag(host, options);
     }
 
     componentWillReceiveProps(next: MindmapOptions) {
@@ -1967,7 +1975,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.wheelZoom !== props.wheelZoom || previous.trackpadPan !== props.trackpadPan) {
             this._bindWheel();
         }
-        if (previous.readonly !== props.readonly || previous.draggable !== props.draggable || (this._drag?.creating && props.showAddButton === false)) {
+        if (previous.readonly !== props.readonly || previous.draggable !== props.draggable || (this._canvasDrag?.creating && props.showAddButton === false)) {
             this._drag?.cancel();
             if (props.readonly) {
                 this._cut.value = null;
@@ -2061,6 +2069,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         key={item.node.id}
                         item={item}
                         outline={outline}
+                        grip={outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}
                         themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
                         hiddenCount={item.collapsed && (props.showToggleButton ?? outline) ? this._model.countDescendants(item.node) : 0}
                         branchSide={branchSide}
@@ -2141,7 +2150,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                             <div className="mindmap-drop" hidden />
                         </Stage>
                     )}
-                    {!outline && <div className="mindmap-selection-box" hidden aria-hidden="true" />}
+                    {outline ? <div className="mindmap-outline-drop" hidden aria-hidden="true"><span /></div> : <div className="mindmap-selection-box" hidden aria-hidden="true" />}
                 </div>
                 <MoveToMenu
                     state={this._destinations}

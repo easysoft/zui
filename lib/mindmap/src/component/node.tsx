@@ -75,6 +75,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 interface NodeProps {
     item: LayoutNode;
     outline: boolean;
+    grip: boolean;
     themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
     branchSide?: MindmapSide;
@@ -87,7 +88,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
@@ -122,6 +123,7 @@ export function MindmapItem({item, outline, themeStyle, hiddenCount, branchSide,
                 ) : <CustomContent content={content} />}
             </div>
             {editor && <TitleEditor {...editor} item={item} outline={outline} label={translate('title')} />}
+            {grip && <span className="mindmap-outline-grip" title={translate('dragRow')} aria-hidden="true" data-mindmap-control="" />}
             {toggle && (
                 <button
                     type="button"
