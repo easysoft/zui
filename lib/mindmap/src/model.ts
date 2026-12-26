@@ -34,6 +34,11 @@ export function nextSide(children: MindmapNode[]): MindmapSide {
     return branchBalance(children) > 0 ? 'left' : 'right';
 }
 
+/** Unlike a pasted outline, title lines all belong to the same level. */
+export function titleLines(text: string) {
+    return text.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+}
+
 /** Attach each non-empty line to the nearest preceding line with less indentation. */
 function parseOutline(text: string) {
     type Topic = {text: string; children: Topic[]};
@@ -156,6 +161,9 @@ function groupChanges(changes: MindmapBranchChange[]): MindmapChange {
 }
 
 function reverseBranch(change: MindmapBranchChange): MindmapBranchChange {
+    if (change.type === 'update') {
+        return {...change, previous: change.patch, patch: change.previous};
+    }
     return change.type === 'move'
         ? {...change, from: change.to, to: change.from}
         : {...change, type: change.type === 'add' ? 'remove' : 'add'};
@@ -165,11 +173,11 @@ export function reverseChange(change: MindmapChange): MindmapChange {
     switch (change.type) {
         case 'add':
         case 'remove':
+        case 'update':
         case 'move': return reverseBranch(change);
         case 'batch': return {...change, changes: change.changes.map(reverseBranch)};
         case 'addMany': return {...change, type: 'removeMany'};
         case 'removeMany': return {...change, type: 'addMany'};
-        case 'update': return {...change, previous: change.patch, patch: change.previous};
         case 'toggle': return {...change, collapsed: !change.collapsed};
         case 'toggleMany': return {...change, toggles: change.toggles.map(({id, collapsed}) => ({id, collapsed: !collapsed}))};
     }
@@ -490,6 +498,44 @@ export class MindmapModel {
                 for (let i = nodes.length - 1; i >= 0; i--) {
                     this._remove(parent, index + i, nodes[i]);
                 }
+            },
+        };
+    }
+
+    split(id: string, mode: 'siblings' | 'children'): Mutation | undefined {
+        const node = this.nodes.get(id);
+        if (!node || node.readonly || (mode !== 'siblings' && mode !== 'children')) {
+            return;
+        }
+        const parent = mode === 'siblings' ? this.parents.get(id) : node;
+        if (!parent || parent.readonly) {
+            return;
+        }
+        const original = node.text;
+        const [text, ...lines] = titleLines(original);
+        if (!lines.length) {
+            return;
+        }
+        const index = parent === node ? parent.children?.length ?? 0 : parent.children!.indexOf(node) + 1;
+        const side = parent === this.root ? node.side : undefined;
+        const added = this.addMany(parent.id, lines.map(line => ({text: line, side})), index);
+        if (!added?.revert || (added.change.type !== 'add' && added.change.type !== 'addMany')) {
+            return;
+        }
+        const nodes = 'node' in added.change ? [added.change.node] : added.change.nodes;
+        const changes: MindmapBranchChange[] = [{type: 'update', id, previous: {text: original}, patch: {text}}];
+        nodes.forEach((child, i) => changes.push({type: 'add', id: child.id, parentId: parent.id, index: index + i, node: child}));
+        return {
+            change: groupChanges(changes),
+            animate: true,
+            expand: added.expand,
+            apply: () => {
+                node.text = text;
+                added.apply();
+            },
+            revert: () => {
+                added.revert!();
+                node.text = original;
             },
         };
     }

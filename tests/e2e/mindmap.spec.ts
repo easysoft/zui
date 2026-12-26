@@ -101,6 +101,43 @@ test('inserts above the first sibling with Shift+Enter and still breaks lines wh
     expect(await data(page)).toEqual(saved);
 });
 
+test('splits multiline titles into siblings or children from the same folded branch', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const target = host.locator('.mindmap-node[data-id="backlog"]');
+    const editor = host.getByRole('textbox');
+    await target.click();
+    await target.click();
+    await editor.fill('后续迭代\n  \n日程\n预算');
+    await editor.press('Enter');
+    const original = await data(page);
+    for (const siblings of [true, false]) {
+        await target.click({button: 'right'});
+        const action = page.getByRole('menuitem', {name: siblings ? '拆分为同级节点' : '拆分为子节点'});
+        await expect(action).toBeVisible();
+        await action.click();
+        await expect(host.getByRole('tree')).toBeFocused();
+        await expect(target).toHaveAttribute('aria-selected', 'true');
+        await expect(target).toHaveAttribute('aria-expanded', String(!siblings));
+        const after = await data(page);
+        const branch = after.children![4];
+        expect(branch).toMatchObject({id: 'backlog', text: '后续迭代', side: 'right'});
+        expect(branch.children!.slice(0, 2)).toEqual(original.children![4].children);
+        expect((siblings ? after.children! : branch.children!).slice(-2).map(n => n.text)).toEqual(['日程', '预算']);
+        const parent = siblings ? node(page, '新项目开发') : target;
+        for (const title of ['日程', '预算']) {
+            const created = node(page, title);
+            await expect(created).toHaveAttribute('aria-level', siblings ? '2' : '3');
+            await checkConnection(parent, created);
+        }
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await data(page)).toEqual(original);
+        await expect(target).toHaveAttribute('aria-expanded', 'false');
+        await page.keyboard.press('ControlOrMeta+Shift+z');
+        expect(await data(page)).toEqual(after);
+        await page.keyboard.press('ControlOrMeta+z');
+    }
+});
+
 test('inserts a common parent with Shift+Tab, selects its title and restores the previous selection in one undo', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

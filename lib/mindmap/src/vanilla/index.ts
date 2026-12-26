@@ -34,6 +34,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.insertParent(ids, node) ?? false;
     }
 
+    splitNode(id: string, mode: 'siblings' | 'children') {
+        return this.$?.splitNode(id, mode) ?? false;
+    }
+
     updateNode(id: string, patch: MindmapNodePatch) {
         return this.$?.updateNode(id, patch) ?? false;
     }

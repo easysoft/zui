@@ -1,7 +1,7 @@
 import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
-import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
+import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
 import {resolveTheme} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
@@ -374,6 +374,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (id) {
             this.editNode(id);
         }
+    }
+
+    splitNode(id: string, mode: 'siblings' | 'children') {
+        if (this.props.readonly || (mode === 'siblings' && id === this._viewRoot.id)) {
+            return false;
+        }
+        return this._commit(this._model.split(id, mode));
     }
 
     updateNode(id: string, patch: MindmapNodePatch) {
@@ -1284,6 +1291,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (sibling) {
             edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
             edit.push({text: label('insertBefore'), shortcut: shortcut('insertBefore'), run: () => this._add(node, 'insertBefore')});
+        }
+        if (editable && titleLines(node.text).length > 1) {
+            if (sibling) {
+                edit.push({text: label('splitSiblings'), run: () => this.splitNode(id, 'siblings')});
+            }
+            edit.push({text: label('splitChildren'), run: () => this.splitNode(id, 'children')});
         }
         if (this._canMove(nodes)) {
             if (this._model.parentGroup(ids, !!this._layout.peek().branchSide)) {

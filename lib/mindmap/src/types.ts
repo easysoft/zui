@@ -86,6 +86,7 @@ export interface MindmapToggle {
 
 export type MindmapBranchChange = {id: string} & (
     | {type: 'add' | 'remove'; parentId: string; index: number; node: MindmapNode}
+    | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
     | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
 );
 
@@ -94,7 +95,6 @@ export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
     /** Each position refers to the tree before or after the whole edit. */
     | {type: 'batch'; changes: MindmapBranchChange[]}
     | {type: 'addMany' | 'removeMany'; parentId: string; index: number; nodes: MindmapNode[]}
-    | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
     | {type: 'toggle'; collapsed: boolean}
     | {type: 'toggleMany'; toggles: MindmapToggle[]}
 );

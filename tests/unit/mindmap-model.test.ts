@@ -4,6 +4,60 @@ import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap batch edits', () => {
+    it('splits a multiline title in place, preserving the original subtree and generating stable sibling IDs', () => {
+        const text = '  A\r\n\tB\r \nC \n';
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [
+            {id: 'a', text, side: 'left', data: {owner: 1}, color: 'red', collapsed: true, children: [{id: 'child', text: 'Hidden'}]},
+            {id: 'b', text: 'Other', side: 'right'},
+        ]});
+        const original = snapshot(model.root);
+        const first = model.nodes.get('a');
+        const op = model.split('a', 'siblings')!;
+        expect(op.change).toMatchObject({type: 'batch', id: 'a', changes: [
+            {type: 'update', id: 'a', previous: {text}, patch: {text: 'A'}},
+            {type: 'add', parentId: 'r', index: 1, node: {text: 'B', side: 'left'}},
+            {type: 'add', parentId: 'r', index: 2, node: {text: 'C', side: 'left'}},
+        ]});
+        expect(model.root).toEqual(original);
+        expect(model.countDescendants(model.root)).toBe(3);
+        op.apply();
+        const saved = snapshot(model.root);
+        const [a, b, c, other] = model.root.children!;
+        expect(a).toBe(first);
+        expect(a).toEqual({...original.children![0], text: 'A'});
+        expect(b).toEqual({id: expect.any(String), text: 'B', side: 'left'});
+        expect(c.id).not.toBe(b.id);
+        expect(other.id).toBe('b');
+        expect(model.parents.get(c.id)).toBe(model.root);
+        expect(model.countDescendants(model.root)).toBe(5);
+        expect(reverseChange(reverseChange(op.change))).toEqual(op.change);
+        op.revert!();
+        expect(model.root).toEqual(original);
+        expect(model.nodes.has(b.id) || model.parents.has(c.id)).toBe(false);
+        expect(model.countDescendants(model.root)).toBe(3);
+        op.apply();
+        expect(model.root).toEqual(saved);
+    });
+
+    it('splits a root only into children and skips empty, single-line and readonly titles', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root\nNext', children: [
+            {id: 'a', text: 'A\n \n', side: 'right'},
+            {id: 'b', text: 'B\nC', readonly: true, children: [{id: 'c', text: 'D\nE'}]},
+        ]});
+        expect(model.split('r', 'siblings')).toBeUndefined();
+        expect(model.split('a', 'children')).toBeUndefined();
+        expect(model.split('b', 'children')).toBeUndefined();
+        expect(model.split('b', 'siblings')).toBeUndefined();
+        expect(model.split('c', 'siblings')).toBeUndefined();
+        expect(model.split('c', 'children')).toBeDefined();
+        const op = model.split('r', 'children')!;
+        op.apply();
+        expect(model.root.text).toBe('Root');
+        expect(model.root.children![2]).toMatchObject({text: 'Next', side: 'right'});
+        op.revert!();
+        expect(model.root.text).toBe('Root\nNext');
+    });
+
     const create = () => new MindmapModel({id: 'r', text: 'Root', children: [
         {id: 'a', text: 'A', side: 'left', children: [
             {id: 'a1', text: 'A1'}, {id: 'a2', text: 'A2'}, {id: 'a3', text: 'A3'},

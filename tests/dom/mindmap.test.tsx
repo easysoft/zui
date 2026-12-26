@@ -501,6 +501,73 @@ describe('Mindmap node menu', () => {
         expect(input()).toBeNull();
     });
 
+    it('guards a split as a single edit, appends after existing children and restores folds on undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, item, tree} = await mount({beforeChange, onChange, onToggle, lang: 'en', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A\nB\nC', collapsed: true, children: [{id: 'x', text: 'X'}]},
+            ],
+        }});
+        const before = map.getData();
+        await open(item('a'));
+        expect(command('Split into siblings')).toBeVisible();
+        fireEvent.click(command('Split into children'));
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'a'}));
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.splitNode('a', 'children')).toBe(true);
+        });
+        const saved = map.getData()!;
+        expect(saved.children![0].children!.map(node => node.text)).toEqual(['X', 'B', 'C']);
+        expect(onToggle).toHaveBeenCalledExactlyOnceWith({id: 'a', collapsed: false, temporary: false});
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(map.getSelectedIds()).toEqual(['a']);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        expect(onChange.mock.calls[1][0]).toMatchObject({history: 'undo', type: 'batch', changes: [
+            {type: 'update', patch: {text: 'A\nB\nC'}}, {type: 'remove', index: 1}, {type: 'remove', index: 2},
+        ]});
+        expect(onToggle).toHaveBeenLastCalledWith({id: 'a', collapsed: true, temporary: false});
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(saved);
+        await open(item('a'));
+        expect(command('Split into siblings')).toBeNull();
+        expect(command('Split into children')).toBeNull();
+    });
+
+    it('keeps a focused split inside the view and preserves its stored fold and readonly limits', async () => {
+        const {map, item} = await mount({lang: 'zh-TW', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A\nB', collapsed: true, children: [{id: 'x', text: 'X'}]},
+            ],
+        }});
+        act(() => {
+            map.focusBranch('a');
+        });
+        await open(item('a'));
+        expect(command('拆分為同層節點')).toBeNull();
+        expect(map.splitNode('a', 'siblings')).toBe(false);
+        fireEvent.click(command('拆分為子節點'));
+        expect(map.getData()!.children![0]).toMatchObject({text: 'A', collapsed: true, children: [{text: 'X'}, {text: 'B'}]});
+        act(() => {
+            map.undo();
+            map.exitFocus();
+            map.render({readonly: true});
+        });
+        expect(map.splitNode('a', 'siblings')).toBe(false);
+        expect(map.splitNode('a', 'children')).toBe(false);
+        await open(item('a'));
+        expect(command('拆分為同層節點')).toBeNull();
+        expect(command('拆分為子節點')).toBeNull();
+    });
+
     it('wraps a range from the menu or shortcut, edits the new title and restores the original range on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();
