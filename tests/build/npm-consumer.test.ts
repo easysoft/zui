@@ -100,6 +100,10 @@ const mapOptions: MindmapOptions = {
     data: {id: 1, text: 'Release', children: [{text: 'Design', subSide: 'left'}]},
     density: 'compact',
     layout: 'both',
+    autoFit: true,
+    onAutoFitChange(enabled) {
+        const fitted: boolean = enabled;
+    },
     nodeRender: (node, context) => context.selected ? node.text : undefined,
     beforeChange: change => change.type !== 'remove',
     onChange(change: MindmapChange) {
@@ -107,6 +111,8 @@ const mapOptions: MindmapOptions = {
     },
 };
 const map = new Mindmap(document.createElement('div'), mapOptions);
+const fitting: boolean = map.isAutoFit();
+map.setAutoFit(!fitting);
 const density: MindmapDensity = 'spacious';
 const layout: MindmapLayout = 'right';
 map.render({layout, density, hSpace: 48, animation: false});

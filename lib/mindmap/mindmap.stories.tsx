@@ -1,22 +1,34 @@
 import {action} from 'storybook/actions';
 import {Mindmap} from '@zui/mindmap';
 import {Mindmap as MindmapView} from '@zui/mindmap/react';
-import {createPreactRender, createZuiRender} from '../../.storybook/zui';
+import {createPreactRender, createZuiRender, type StoryApi} from '../../.storybook/zui';
 import {project} from './example-data';
 
 import type {Meta, StoryObj} from '@storybook/html-vite';
 import type {MindmapOptions} from '@zui/mindmap';
 
-type Args = Pick<MindmapOptions, 'theme' | 'layout' | 'density' | 'animation' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
+type Args = Pick<MindmapOptions, 'theme' | 'layout' | 'density' | 'animation' | 'autoFit' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
 
 const onChange = action('onChange');
 const onToggle = action('onToggle');
 const onSelect = action('onSelect');
 
+function sceneOptions(args: Args, api: StoryApi<Args>): MindmapOptions {
+    return {
+        ...args,
+        onChange: api.guard(onChange),
+        onAutoFitChange(autoFit) {
+            if (autoFit !== args.autoFit) {
+                api.updateArgs({autoFit});
+            }
+        },
+    };
+}
+
 const meta = {
     title: '组件/Mindmap 脑图',
     args: {
-        theme: 'default', layout: 'both', density: 'medium', animation: true, readonly: false,
+        theme: 'default', layout: 'both', density: 'medium', animation: true, autoFit: false, readonly: false,
         toolbar: true, minimap: true, draggable: true, showToggleButton: true, zoom: 1,
     },
     argTypes: {
@@ -24,6 +36,7 @@ const meta = {
         layout: {name: '布局方向', options: ['both', 'left', 'right'], control: 'select'},
         density: {name: '布局密度', options: ['compact', 'medium', 'spacious'], control: 'select'},
         animation: {name: '布局动画', control: 'boolean'},
+        autoFit: {name: '持续适应画布', control: 'boolean'},
         readonly: {name: '只读', control: 'boolean'},
         toolbar: {name: '工具栏', control: 'boolean'},
         minimap: {name: '缩略图', control: 'boolean'},
@@ -39,7 +52,7 @@ const meta = {
             return {root, target: root};
         },
         options: (args: Args, api): MindmapOptions => ({
-            ...args, data: project, onChange: api.guard(onChange), onToggle: api.guard(onToggle), onSelect: api.guard(onSelect),
+            ...sceneOptions(args, api), data: project, onToggle: api.guard(onToggle), onSelect: api.guard(onSelect),
         }),
         update: (instance, options) => instance.render(options),
     }),
@@ -56,7 +69,7 @@ export const Custom: Story = {
     args: {minimap: false},
     render: createPreactRender(MindmapView, {
         props: (args: Args, api): MindmapOptions => ({
-            ...args,
+            ...sceneOptions(args, api),
             style: {height: 380},
             data: {text: '版本计划', children: [
                 {text: '一期', side: 'left', data: {owner: '张敏'}},
@@ -68,7 +81,6 @@ export const Custom: Story = {
                     <small className="block">{String(node.data.owner)}</small>
                 </div>
             ) : undefined,
-            onChange: api.guard(onChange),
         }),
     }),
 };

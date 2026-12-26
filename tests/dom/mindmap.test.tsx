@@ -1396,6 +1396,67 @@ describe('Mindmap layout direction', () => {
     });
 });
 
+describe('Mindmap continuous fit', () => {
+    it('fits measured content within explicit limits, exits on actual zoom and can resume the same option', async () => {
+        const onAutoFitChange = vi.fn();
+        const onChange = vi.fn();
+        const {map, tree} = await mount({toolbar: false, animation: false, onAutoFitChange, onChange});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        vi.spyOn(tree, 'clientWidth', 'get').mockReturnValue(480);
+        vi.spyOn(tree, 'clientHeight', 'get').mockReturnValue(320);
+        expect(map.isAutoFit()).toBe(false);
+        act(() => map.render({autoFit: true, zoomMin: 0.75}));
+        expect(map.isAutoFit()).toBe(true);
+        expect(stage.style.transform).toContain('scale(0.75)');
+        expect(map.setZoom(0.1)).toBe(false);
+        expect(map.isAutoFit()).toBe(true);
+        act(() => map.render({zoomMin: 0.1, zoomMax: 0.3}));
+        expect(stage.style.transform).toContain('scale(0.3)');
+        act(() => {
+            expect(map.setZoom(0.2)).toBe(true);
+        });
+        expect(map.isAutoFit()).toBe(false);
+        act(() => map.render({readonly: true, density: 'compact'}));
+        expect(stage.style.transform).toContain('scale(0.2)');
+        act(() => {
+            expect(map.fit()).toBe(true);
+        });
+        expect(map.isAutoFit()).toBe(false);
+        act(() => map.render({autoFit: true}));
+        expect(map.isAutoFit()).toBe(true);
+        expect(map.setAutoFit(true)).toBe(false);
+        const before = stage.style.transform;
+        expect(map.setAutoFit(false)).toBe(true);
+        expect(stage.style.transform).toBe(before);
+        expect(onAutoFitChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('preserves a manual Preact view on unrelated renders and releases observers on unmount', () => {
+        const ref = createRef<MindmapView>();
+        const onAutoFitChange = vi.fn();
+        const view = render(<MindmapView ref={ref} data={project} autoFit onAutoFitChange={onAutoFitChange} />);
+        const map = ref.current!;
+        expect(map.isAutoFit()).toBe(true);
+        expect(onAutoFitChange).not.toHaveBeenCalled();
+        act(() => {
+            map.zoomIn();
+        });
+        expect(onAutoFitChange).toHaveBeenCalledExactlyOnceWith(false);
+        view.rerender(<MindmapView ref={ref} autoFit theme="forest" onAutoFitChange={onAutoFitChange} />);
+        expect(map.isAutoFit()).toBe(false);
+        act(() => {
+            expect(map.setAutoFit(true)).toBe(true);
+        });
+        expect(onAutoFitChange).toHaveBeenLastCalledWith(true);
+        view.rerender(<MindmapView ref={ref} autoFit={false} />);
+        expect(map.isAutoFit()).toBe(false);
+        view.unmount();
+        expect(disconnect).toHaveBeenCalled();
+    });
+});
+
 describe('Mindmap layout transitions', () => {
     it('continues from the painted position and cancels pending frames on disabling motion or replacing the tree', async () => {
         const {map, tree, item} = await mount();

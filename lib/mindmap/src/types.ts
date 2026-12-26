@@ -130,6 +130,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     zoom?: number;
     zoomMin?: number;
     zoomMax?: number;
+    /** Keep visible content fitted until the user pans or zooms. Defaults to false. */
+    autoFit?: boolean;
     wheelZoom?: boolean;
     trackpadPan?: boolean;
     /** Display all branches on one side without rewriting their saved directions. */
@@ -146,4 +148,5 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     onToggle?: (info: MindmapToggle & {temporary: boolean}) => void;
     onSelect?: (id: string | null, ids: string[]) => void;
     onNodeClick?: (id: string, event: MouseEvent) => void;
+    onAutoFitChange?: (enabled: boolean) => void;
 };

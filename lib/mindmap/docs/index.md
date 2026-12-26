@@ -38,6 +38,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
       </select>
     </label>
     <label class="flex items-center gap-1"><input type="checkbox" :checked="readonly" @change="setReadonly">只读</label>
+    <label class="flex items-center gap-1"><input type="checkbox" :checked="autoFit" @change="setAutoFit">持续适应画布</label>
   </div>
   <ZUI id="projectMap" use="mindmap" className="border rounded" :style="{height: '420px'}" :options="mapOptions" :beforeCreate="resetDemo" />
   <details v-if="saved" class="mt-2">
@@ -71,6 +72,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
     </select>
 </label>
 <label><input type="checkbox" id="readonlyMap">只读</label>
+<label><input type="checkbox" id="autoFitMap">持续适应画布</label>
 <div id="projectMap" style="height: 420px"></div>
 <details id="mapDetails" hidden>
     <summary>查看导出数据</summary>
@@ -97,8 +99,12 @@ const data = {
         ]},
     ],
 }
+const autoFit = document.querySelector('#autoFitMap');
 const map = new zui.Mindmap('#projectMap', {
     data, showToggleButton: true, minimap: true,
+    onAutoFitChange(enabled) {
+        autoFit.checked = enabled;
+    },
     $onInited() {
         this.fit();
     },
@@ -129,6 +135,7 @@ document.querySelector('#mapDensity').onchange = event => {
 document.querySelector('#readonlyMap').onchange = event => {
     map.render({readonly: event.target.checked});
 };
+autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 ```
 
 :::
@@ -144,6 +151,12 @@ document.querySelector('#readonlyMap').onchange = event => {
 切换方向、调整间距、展开或折叠分支时，节点和连线同步过渡。用 `map.render({animation: false})` 关闭过渡，拖动时仍可预览落点。系统启用「减少动态效果」时自动跳过动画。
 
 选中「功能开发」，再切换布局方向或密度。组件会平移画布，让该节点留在屏幕原位，保留当前缩放倍率。多选时以活动节点为准，收起选中项所在分支时改用最近的可见上级。没有选中节点时，切换到单侧会将整图水平居中，窄画布会优先让根节点留在视野中。
+
+## 持续适应画布
+
+创建时传入 `autoFit: true`，或调用 `map.setAutoFit(true)` 立即适应画布。编辑节点、展开折叠、切换布局或改变容器尺寸时，组件会重新计算位置和倍率，让可见内容避开缩略图和工具栏。此时优先显示整图，搜索定位期间暂时显示当前结果。
+
+手动平移、拖动缩略图或调整倍率会退出持续适应，保留调整后的视角。用 `onAutoFitChange` 同步外部开关，调用 `map.isAutoFit()` 查询当前状态。只想适应一次时使用 `map.fit()`、工具栏的「适应画布」或 Shift + 1。
 
 ## 布局密度
 
@@ -396,6 +409,7 @@ zoom?: number = 1; // 初始缩放倍率。
 zoomMin?: number = 0.2; // 最小倍率。
 zoomMax?: number = 4; // 最大倍率。
 wheelZoom?: boolean = true; // 按住 Ctrl 或 ⌘ 滚动滚轮时，固定指针下的画布位置。只读或隐藏工具栏时仍可使用。
+autoFit?: boolean = false; // 持续适应内容和容器尺寸变化，手动平移或缩放后退出。
 trackpadPan?: boolean = true; // 触控板双指滑动平移画布，适用于只读和编辑模式。
 layout?: 'both' | 'left' | 'right' = "both"; // 分支向两侧、左侧或右侧展开。
 animation?: boolean = true; // 节点与连接线同步过渡，遵循系统减少动态效果设置。
@@ -416,6 +430,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onToggle({id, collapsed, temporary})` | 折叠或展开后通知，`temporary` 表示仅当前视图改变 |
 | `onSelect(id, ids)` | 选区变化。首个参数为当前活动节点 ID，第二个参数为选区 ID 数组的副本。清空时分别为 `null` 和 `[]` |
 | `onNodeClick(id, event)` | 点击节点内容时收到节点 ID 和鼠标事件 |
+| `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
 
 `change` 含 `id` 和 `type`。`add`、`remove` 提供 `parentId`、`index` 和节点快照 `node`，`update` 提供 `previous` 和 `patch`，`move` 提供 `from` 和 `to`，`toggle` 提供 `collapsed`。新增后改名会分别触发一次 `add` 和一次 `update`。移动或新增到折叠分支时同时展开目标，仅提交一次结构变更。
 
@@ -458,6 +473,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `focusBranch(id?: string)` | 聚焦可见的非根分支，例如 `map.focusBranch('backlog')`。省略 ID 时使用当前单选项。没有子项或目标不可见时返回 `false` |
 | `exitFocus()` | 退出聚焦。连续聚焦多层时一次返回全图，未聚焦时返回 `false` |
 | `fit()` | 让当前展开的脑图完整可见，通常最大为 100%。大图可低于默认的 20%，显式设置的 `zoomMin` 和 `zoomMax` 仍优先。宿主不可见时返回 `false` |
+| `setAutoFit(enabled)` | 开启或关闭持续适应画布，状态改变时返回 `true`。关闭后保留当前视角 |
+| `isAutoFit()` | 返回是否已开启持续适应画布 |
 | `render(options)`、`destroy()` | 更新选项、卸载实例 |
 
 ## 模块接入
@@ -497,8 +514,12 @@ const data = {
         ]},
     ],
 }
+const autoFit = ref(false);
 const mapOptions = {
     data, showToggleButton: true, minimap: true,
+    onAutoFitChange(enabled) {
+        autoFit.value = enabled;
+    },
     $onInited() {
         this.fit();
     },
@@ -525,6 +546,7 @@ const density = ref('medium');
 
 function resetDemo() {
     readonly.value = false;
+    autoFit.value = false;
     theme.value = 'default';
     layout.value = 'both';
     density.value = 'medium';
@@ -559,5 +581,9 @@ function setDensity() {
 function setReadonly(event) {
     readonly.value = event.target.checked;
     zui.Mindmap.get('#projectMap')?.render({readonly: readonly.value});
+}
+
+function setAutoFit(event) {
+    zui.Mindmap.get('#projectMap')?.setAutoFit(event.target.checked);
 }
 </script>

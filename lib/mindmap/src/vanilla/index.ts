@@ -146,6 +146,22 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.center() ?? false;
     }
 
+    isAutoFit() {
+        return this.$?.isAutoFit() ?? false;
+    }
+
+    setAutoFit(enabled: boolean) {
+        return this.$?.setAutoFit(enabled) ?? false;
+    }
+
+    render(options?: Partial<MindmapOptions>, reset?: boolean) {
+        super.render(options, reset);
+        // A manual gesture may have disabled fitting since this option was last supplied.
+        if (options && Object.hasOwn(options, 'autoFit')) {
+            this.setAutoFit(!!options.autoFit);
+        }
+    }
+
     fit() {
         return this.$?.fit() ?? false;
     }

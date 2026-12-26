@@ -1,7 +1,9 @@
 import {connectionPath} from '../layout';
+import {visibleArea} from '../viewport';
 
 import type {Layout, Point, Rect} from '../layout';
 import type {MindmapNode} from '../types';
+import type {Viewport} from '../viewport';
 
 export function motionEnabled(animation = true) {
     return animation && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -42,16 +44,24 @@ export interface LayoutChange {
     /** null means a layout change without an active node. Explicit edits use their own reveal behavior. */
     anchor?: string | null;
     offset?: Point;
+    camera?: {from: Viewport; to: Viewport};
     leaving?: HTMLElement[];
-    previous?: ReadonlyMap<string, Motion>;
+    previous?: {nodes: ReadonlyMap<string, Motion>; view?: Viewport};
 }
 
 /** Ease branches and their edges together using the measured layout, without reading geometry per frame. */
 export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to: Layout, parents: ReadonlyMap<string, MindmapNode>, area: Rect, done: () => void) {
-    const {from, previous} = change;
+    const {from, previous, camera} = change;
     const stage = host.querySelector<HTMLElement>('.mindmap-stage')!;
     const moving = new Map<string, Motion>();
     const edges: {element: SVGPathElement; source: Rect; target: Rect; motion?: Motion; id: string}[] = [];
+    if (camera) {
+        // Include both views so branches never disappear halfway through an automatic fit.
+        const old = visibleArea(camera.from, {width: area.width * camera.to.zoom, height: area.height * camera.to.zoom});
+        const x = Math.min(old.x, area.x);
+        const y = Math.min(old.y, area.y);
+        area = {x, y, width: Math.max(old.x + old.width, area.x + area.width) - x, height: Math.max(old.y + old.height, area.y + area.height) - y};
+    }
     // A segment can only be skipped if both endpoints stay beyond the same viewport edge.
     const outside = (box: Rect, {x, y}: Point = box) => {
         if (!area.width || !area.height) {
@@ -68,7 +78,7 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
         if (!base || (before && after && before.node !== after.node)) {
             return;
         }
-        const prior = previous?.get(id);
+        const prior = previous?.nodes.get(id);
         let start: Point | undefined = prior?.box ?? before;
         // The stage already uses the new view. Express the first frame in those same coordinates.
         if (start && change.offset) {
@@ -78,9 +88,12 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
         // Newly visible and disappearing children travel partway towards their parent.
         if (change.fold && (!before || leaving)) {
             const parentId = parents.get(id)?.id;
-            const parent = parentId && (moving.get(parentId)?.box ?? to.items.get(parentId) ?? from.items.get(parentId));
+            const parent = parentId && (leaving ? from : to).items.get(parentId);
             if (parent) {
-                const near = {x: base.x + (parent.x - base.x) / 3, y: base.y + (parent.y - base.y) / 3};
+                // Keep the short fold motion relative to the parent even when the whole view zooms.
+                const owner = moving.get(parent.node.id)?.[leaving ? 'end' : 'start'] ?? parent;
+                const scale = camera ? (leaving ? camera.from.zoom / camera.to.zoom : camera.to.zoom / camera.from.zoom) : 1;
+                const near = {x: owner.x + (base.x - parent.x) * scale * 2 / 3, y: owner.y + (base.y - parent.y) * scale * 2 / 3};
                 if (leaving) {
                     end = near;
                 } else {
@@ -137,7 +150,7 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
         }
         stage.append(layer);
     }
-    if (!moving.size) {
+    if (!moving.size && !camera) {
         layer?.remove();
         return;
     }
@@ -155,10 +168,15 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
     }
 
     let frame: number;
+    let view: Viewport | undefined;
     const start = performance.now();
     const finish = (layout = to) => {
         cancelAnimationFrame(frame);
         layer?.remove();
+        if (camera) {
+            stage.style.translate = '';
+            stage.style.scale = '';
+        }
         moving.forEach(({element, initial, outside, leaving}) => {
             if (outside || leaving) {
                 return;
@@ -175,7 +193,7 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
             }
         }
         done();
-        return moving;
+        return {nodes: moving, view};
     };
     const tick = (time: number) => {
         const remaining = Math.min(1, Math.max(0, 1 - (time - start) / 180)) ** 3;
@@ -183,12 +201,26 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
             finish();
             return;
         }
+        let weight = remaining;
+        if (camera) {
+            // The stage transform already contains the final fit. Apply only the residual transform.
+            const {from, to} = camera;
+            const zoom = to.zoom + (from.zoom - to.zoom) * remaining;
+            // Interpolate in screen space. Linear map coordinates multiplied by a changing zoom overshoot.
+            weight = remaining * from.zoom / zoom;
+            const scale = zoom / to.zoom;
+            const x = to.x + (from.x - to.x) * remaining;
+            const y = to.y + (from.y - to.y) * remaining;
+            view = {x, y, zoom};
+            stage.style.scale = String(scale);
+            stage.style.translate = `${x - scale * to.x}px ${y - scale * to.y}px`;
+        }
         moving.forEach((motion) => {
             const {element, base, box, start, end, initial} = motion;
-            box.x = end.x + (start.x - end.x) * remaining;
-            box.y = end.y + (start.y - end.y) * remaining;
+            box.x = end.x + (start.x - end.x) * weight;
+            box.y = end.y + (start.y - end.y) * weight;
             if (motion.leaving || initial < 1) {
-                motion.opacity = motion.leaving ? initial * remaining : 1 - (1 - initial) * remaining;
+                motion.opacity = motion.leaving ? initial * weight : 1 - (1 - initial) * weight;
             }
             if (motion.outside) {
                 return;

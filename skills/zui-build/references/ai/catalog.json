@@ -5764,7 +5764,7 @@
     }
   },
   "lib/mindmap/ai.md": {
-    "integrity": "sha256-49dcaed29624f359cff3981a88b22cd6145fb5501fd526a5a64ab673a8f76e03",
+    "integrity": "sha256-87811f20b280d0155a0faa44af17b32a1e4efc9e443baaa4cb174bdf7ab41ec7",
     "sections": {
       "meta": [
         191,
@@ -5780,77 +5780,77 @@
       ],
       "vanilla": [
         1002,
-        4540
+        4666
       ],
       "preact": [
-        4540,
-        5593
+        4666,
+        5719
       ],
       "web-components": [
-        5593,
-        5616
+        5719,
+        5742
       ],
       "css": [
-        5616,
-        6174
+        5742,
+        6300
       ],
       "css-variables": [
-        6174,
-        7150
+        6300,
+        7276
       ],
       "javascript": [
-        7150,
-        7169
+        7276,
+        7295
       ],
       "types": [
-        7169,
-        16140
+        7295,
+        16586
       ],
       "recipes": [
-        16140,
-        16971
+        16586,
+        17417
       ],
       "constraints": [
-        16971,
-        18925
+        17417,
+        19371
       ],
       "references": [
-        18925,
-        19795
+        19371,
+        20241
       ]
     },
     "entries": {
       "vanilla/vanilla-mindmap": [
         1014,
-        4540
+        4666
       ],
       "preact/preact-mindmap": [
-        4551,
-        5593
+        4677,
+        5719
       ],
       "css/css-mindmap": [
-        5624,
-        6174
+        5750,
+        6300
       ],
       "types/types-options": [
-        7179,
-        11661
+        7305,
+        12107
       ],
       "types/types-theme": [
-        11661,
-        13245
+        12107,
+        13691
       ],
       "types/types-node": [
-        13245,
-        14256
+        13691,
+        14702
       ],
       "types/types-change": [
-        14256,
-        16140
+        14702,
+        16586
       ],
       "recipes/recipes-migrate": [
-        16152,
-        16971
+        16598,
+        17417
       ]
     }
   },
@@ -6570,7 +6570,7 @@
     }
   },
   "ai.md": {
-    "integrity": "sha256-7080a22e505aeeb0e78cc7883c9d2b10d8d15ad4cad1e721598ab6830472a62d",
+    "integrity": "sha256-d19b8aaeb4ece009675f6f345e62d52b5d29999bc22745327b4f2dd5ef6364ed",
     "sections": {},
     "entries": {}
   }

@@ -45,6 +45,14 @@ for (const mode of ['preview', 'copied']) {
         await expect(host.locator('.mindmap-node[data-side="right"]')).toHaveCount(7);
         await layout.selectOption('both');
         await expect(board).toHaveAttribute('data-side', 'left');
+        const autoFit = page.getByRole('checkbox', {name: '持续适应画布'});
+        await expect(autoFit).not.toBeChecked();
+        await autoFit.check();
+        await expect.poll(() => page.evaluate(() => (window as DocsWindow).zui.Mindmap.get('#projectMap')!.isAutoFit())).toBe(true);
+        await host.getByRole('button', {name: '放大'}).click();
+        await expect(autoFit).not.toBeChecked();
+        await host.getByRole('button', {name: '适应画布'}).click();
+        await expect(autoFit).not.toBeChecked();
         const density = page.getByRole('combobox', {name: '布局密度'});
         await expect(density).toHaveValue('medium');
         await expect(board).toHaveCSS('padding-left', '9px');

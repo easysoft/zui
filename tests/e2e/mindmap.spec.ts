@@ -2225,6 +2225,195 @@ test('fits measured visible nodes above or beside the controls, including the fu
     await expect(page.locator('#mindmapStatus')).toBeEmpty();
 });
 
+test('continuously fits changed content, controls and container dimensions after a hidden start', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const option = page.getByRole('checkbox', {name: '持续适应画布'});
+    const fits = () => fitsCanvas(host);
+    const percent = async () => parseFloat((await host.locator('.mindmap-percent').textContent())!);
+    await expect(option).not.toBeChecked();
+    await host.evaluate((el) => {
+        el.style.display = 'none';
+        el.style.width = '460px';
+        el.style.height = '350px';
+    });
+    await option.check();
+    await expect.poll(() => page.evaluate(() => (window as Demo).mindmapDemo.isAutoFit())).toBe(true);
+    await host.evaluate((el) => {
+        el.style.display = '';
+    });
+    await expect.poll(fits).toBe(true);
+    const narrow = await percent();
+    expect(narrow).toBeLessThan(60);
+    await host.evaluate((el) => {
+        el.style.width = '820px';
+        el.style.height = '520px';
+    });
+    await expect.poll(percent).toBeGreaterThan(narrow);
+    await expect.poll(fits).toBe(true);
+    await page.locator('#mindmapLayout').selectOption('left');
+    await page.locator('#mindmapDensity').selectOption('spacious');
+    await expect.poll(fits).toBe(true);
+    await page.evaluate(() => (window as Demo).mindmapDemo.updateNode('backlog', {text: '下一阶段的改进计划'.repeat(8)}));
+    await expect.poll(fits).toBe(true);
+    await page.evaluate(() => (window as Demo).mindmapDemo.collapseAll());
+    await expect(host.getByRole('treeitem')).toHaveCount(6);
+    await expect.poll(fits).toBe(true);
+    await page.locator('#mindmapExample').selectOption('large');
+    await expect(host.getByRole('treeitem')).toHaveCount(1000);
+    await expect.poll(fits).toBe(true);
+    await expect.poll(percent).toBeLessThan(20);
+    await page.locator('#mindmapExample').selectOption('folded');
+    await expect(host.getByRole('treeitem')).toHaveCount(10);
+    await expect.poll(percent).toBeGreaterThan(20);
+    await page.locator('#mindmapOverview').uncheck();
+    await page.locator('#mindmapToolbar').uncheck();
+    await expect.poll(fits).toBe(true);
+    await page.locator('#mindmapOverview').check();
+    await page.locator('#mindmapToolbar').check();
+    await expect.poll(fits).toBe(true);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.fit())).toBe(false);
+    await expect(option).toBeChecked();
+});
+
+test('leaves continuous fit only for manual viewport changes and resumes on request', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const option = page.locator('#mindmapAutoFit');
+    const enabled = () => page.evaluate(() => (window as Demo).mindmapDemo.isAutoFit());
+    const original = await data(page);
+    const enable = async () => {
+        await option.check();
+        await expect.poll(enabled).toBe(true);
+        await expect.poll(() => fitsCanvas(host)).toBe(true);
+    };
+    await enable();
+    await node(page, '功能开发').click();
+    await tree.press('Shift+Digit1');
+    await expect(option).toBeChecked();
+    await page.evaluate(() => (window as Demo).mindmapDemo.openSearch('日历视图'));
+    await expect(node(page, '日历视图')).toBeInViewport();
+    await expect(option).toBeChecked();
+    await page.evaluate(() => (window as Demo).mindmapDemo.closeSearch());
+    await expect(node(page, '日历视图')).toHaveCount(0);
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    await page.evaluate(() => (window as Demo).mindmapDemo.focusBranch('backlog'));
+    await expect(host.getByRole('treeitem')).toHaveCount(3);
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    await page.evaluate(() => (window as Demo).mindmapDemo.exitFocus());
+    await expect(host.getByRole('treeitem')).toHaveCount(21);
+    await expect(option).toBeChecked();
+    const pan = async (target: Locator) => {
+        await target.scrollIntoViewIfNeeded();
+        const box = (await target.boundingBox())!;
+        await page.mouse.move(box.x + 30, box.y + 28);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 46, box.y + 37, {steps: 3});
+        await page.mouse.up();
+    };
+    const frame = (await tree.boundingBox())!;
+    for (const gesture of [
+        () => host.getByRole('button', {name: '放大'}).click(),
+        () => tree.dispatchEvent('wheel', {deltaX: 12, deltaY: -2, deltaMode: 0, cancelable: true}),
+        () => tree.dispatchEvent('wheel', {ctrlKey: true, deltaY: -100, clientX: frame.x + 200, clientY: frame.y + 180, cancelable: true}),
+        () => pan(tree),
+        () => pan(host.locator('.mindmap-minimap')),
+    ]) {
+        await gesture();
+        await expect(option).not.toBeChecked();
+        expect(await enabled()).toBe(false);
+        await host.getByRole('button', {name: '适应画布'}).click();
+        await expect(option).not.toBeChecked();
+        await enable();
+    }
+    expect(await data(page)).toEqual(original);
+    await startDrag(page, node(page, '待办'), node(page, '任务详情页'));
+    await expect(node(page, '任务详情页')).toHaveClass(/is-target/);
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await expect(option).toBeChecked();
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+});
+
+test('animates continuous fit and layout on the same frames without detaching edges', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((el) => {
+        el.style.width = '480px';
+        el.style.height = '390px';
+    });
+    await page.locator('#mindmapAutoFit').check();
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    const result = await host.evaluate(async (el) => {
+        const map = (window as Demo).mindmapDemo;
+        const stage = el.querySelector<HTMLElement>('.mindmap-stage')!;
+        const branch = stage.querySelector<HTMLElement>('.mindmap-node[data-id="backlog"]')!;
+        const edge = stage.querySelector<SVGPathElement>('.mindmap-edge[data-id="backlog"]')!;
+        const initial = branch.getBoundingClientRect().width;
+        map.collapseAll();
+        let maxError = 0;
+        const widths: number[] = [];
+        for (let i = 0; i < 60; i++) {
+            await new Promise(requestAnimationFrame);
+            const box = branch.getBoundingClientRect();
+            const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(edge.getScreenCTM()!);
+            widths.push(box.width);
+            maxError = Math.max(maxError, Math.abs(end.x - box.left), Math.abs(end.y - (box.top + box.bottom) / 2));
+            if (i && !stage.style.scale) {
+                break;
+            }
+        }
+        return {initial, widths, maxError, scale: stage.style.scale, offset: stage.style.translate};
+    });
+    expect(result.widths.some(width => width > result.initial + 0.1 && width < result.widths.at(-1)! - 0.1)).toBe(true);
+    expect(result.maxError).toBeLessThan(1.5);
+    expect(result.scale).toBe('');
+    expect(result.offset).toBe('');
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+});
+
+test('keeps the outer branch between its fitted positions while folding a thousand nodes', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((el) => {
+        el.style.width = '480px';
+        el.style.height = '390px';
+    });
+    await page.locator('#mindmapAutoFit').check();
+    await page.locator('#mindmapLayout').selectOption('right');
+    await page.locator('#mindmapExample').selectOption('large');
+    await expect(host.getByRole('treeitem')).toHaveCount(1000);
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    const ranges = await host.evaluate(async (el) => {
+        const map = (window as Demo).mindmapDemo;
+        const stage = el.querySelector<HTMLElement>('.mindmap-stage')!;
+        const last = [...stage.querySelectorAll<HTMLElement>('.mindmap-node[data-depth="1"]')].at(-1)!;
+        const centerY = () => {
+            const box = last.getBoundingClientRect();
+            return box.top + box.height / 2;
+        };
+        const paths: number[][] = [];
+        for (const run of [() => map.collapseAll(), () => map.expandAll()]) {
+            const path = [centerY()];
+            run();
+            for (let i = 0; i < 60; i++) {
+                await new Promise(requestAnimationFrame);
+                path.push(centerY());
+                if (i && !stage.style.scale) {
+                    break;
+                }
+            }
+            paths.push(path);
+        }
+        return paths;
+    });
+    for (const path of ranges) {
+        const end = path.at(-1)!;
+        expect(Math.min(...path)).toBeGreaterThanOrEqual(Math.min(path[0], end) - 1);
+        expect(Math.max(...path)).toBeLessThanOrEqual(Math.max(path[0], end) + 1);
+    }
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+});
+
 test('pans on horizontal, diagonal and fine vertical wheel gestures without scrolling or editing', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     const host = page.locator('#mindmapHost');

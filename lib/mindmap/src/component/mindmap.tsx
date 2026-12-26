@@ -52,10 +52,12 @@ function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; trans
 export class Mindmap extends HElement<MindmapOptions> {
     static NAME = 'Mindmap';
     static i18n = mindmapI18n;
-    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle'];
+    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange'];
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
+    private _watchedPanel?: HTMLDivElement;
+    private _autoFit: boolean;
     private _pendingView?: 'fit' | 'search' | 'reveal' | 'layout';
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
@@ -97,10 +99,11 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     constructor(props: MindmapOptions) {
         super(props);
+        this._autoFit = !!props.autoFit;
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
         this._theme = resolveTheme(props.theme);
         this._layout = signal(this._compute(props));
-        if (this._layout.peek().branchSide) {
+        if (!this._autoFit && this._layout.peek().branchSide) {
             this._pendingView = 'layout';
         }
         this._view.value = this._initialView();
@@ -174,7 +177,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         batch(() => {
             this._editor.value = null;
             this._layout.value = this._compute();
-            this._pendingView = this._layout.peek().branchSide ? 'layout' : undefined;
+            this._pendingView = !this._autoFit && this._layout.peek().branchSide ? 'layout' : undefined;
             this._view.value = this._initialView();
             this._selectMany([]);
         });
@@ -542,6 +545,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _reveal(id: string | null | undefined) {
+        if (this._autoFit && !this._searchOrigin) {
+            return;
+        }
         const item = id && this._layout.peek().items.get(id);
         if (item) {
             this._view.value = reveal(item, this._view.peek(), this._size.peek());
@@ -768,6 +774,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (this._searchOrigin) {
             this._view.value = this._searchOrigin;
             this._searchOrigin = undefined;
+            this._refit();
         }
     }
 
@@ -799,6 +806,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!Number.isFinite(value) || zoom === view.zoom) {
             return false;
         }
+        this.setAutoFit(false);
         this._drag?.cancel();
         this._view.value = pointer ? zoomAt(view, zoom, pointer, this._host.current!.getBoundingClientRect()) : {...view, zoom};
         return true;
@@ -825,7 +833,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         event.preventDefault();
         this._lastWheelPan = event.timeStamp;
         const {x, y, zoom} = this._view.peek();
-        this._view.value = {x: x - event.deltaX, y: y - event.deltaY, zoom};
+        this._pan({x: x - event.deltaX, y: y - event.deltaY, zoom});
+    };
+
+    private _pan = (next: Viewport) => {
+        const view = this._view.peek();
+        if (next.x !== view.x || next.y !== view.y) {
+            this.setAutoFit(false);
+            this._view.value = next;
+        }
     };
 
     private _bindWheel() {
@@ -854,13 +870,56 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         this._drag?.cancel();
-        this._view.value = {x: 0, y: 0, zoom};
+        this._pan({x: 0, y: 0, zoom});
         return true;
     }
 
     private _panelBounds() {
         const panel = this._controls.current;
         return panel ? {x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight} : undefined;
+    }
+
+    isAutoFit() {
+        return this._autoFit;
+    }
+
+    setAutoFit(enabled: boolean) {
+        if (this._autoFit === enabled) {
+            return false;
+        }
+        this._autoFit = enabled;
+        this._watchPanel();
+        this._finishMotion?.();
+        if (enabled) {
+            this._refit();
+        }
+        this.props.onAutoFitChange?.(enabled);
+        return true;
+    }
+
+    private _watchPanel() {
+        const panel = this._autoFit ? this._controls.current ?? undefined : undefined;
+        if (panel === this._watchedPanel) {
+            return false;
+        }
+        if (this._watchedPanel) {
+            this._observer?.unobserve(this._watchedPanel);
+        }
+        this._watchedPanel = panel;
+        if (panel) {
+            this._observer?.observe(panel);
+        }
+        return true;
+    }
+
+    private get _canAutoFit() {
+        return this._autoFit && !this._searchOrigin && !this._drag?.active;
+    }
+
+    private _refit() {
+        if (this._canAutoFit && this._layout.peek() === this._lastLayout) {
+            this._fitLayout(this._lastLayout);
+        }
     }
 
     fit() {
@@ -876,7 +935,15 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = 'fit';
             return true;
         }
-        // Count badges extend beyond the node box. Measure only on an explicit fit.
+        return this._fitLayout(layout);
+    }
+
+    private _fitLayout(layout: Layout, change?: LayoutChange) {
+        const host = this._host.current;
+        if (!host?.clientWidth || !host.clientHeight) {
+            return false;
+        }
+        // Count badges can extend beyond the measured node box.
         const bounds = {...layout.bounds};
         if (this.props.showToggleButton) {
             let right = bounds.x + bounds.width;
@@ -891,8 +958,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const next = fitViewport(bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax);
         const current = this._view.peek();
+        const from = change?.previous?.view ?? current;
+        if (change && (next.x !== from.x || next.y !== from.y || next.zoom !== from.zoom)) {
+            change.camera = {from, to: next};
+        }
         if (next.x === current.x && next.y === current.y && next.zoom === current.zoom) {
             return false;
+        }
+        if (!change) {
+            this._finishMotion?.();
         }
         this._view.value = next;
         return true;
@@ -1221,10 +1295,16 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _measure = (elements: Iterable<Element>) => {
         const host = this._host.current;
         let changed = false;
+        let resized = false;
         for (const element of elements) {
             const el = element as HTMLElement;
             if (host && el === host) {
                 this._size.value = {width: host.clientWidth, height: host.clientHeight};
+                resized = true;
+                continue;
+            }
+            if (el === this._watchedPanel) {
+                resized = true;
                 continue;
             }
             const id = el.dataset.id;
@@ -1243,6 +1323,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._drag?.cancel();
             }
             this._layout.value = this._compute();
+        } else if (resized) {
+            this._refit();
         }
         this._reveal(this._editor.peek()?.id);
     };
@@ -1317,13 +1399,19 @@ export class Mindmap extends HElement<MindmapOptions> {
             markResults(nodes, search);
         }
         this._measure(added);
-        if (this._layout.peek() === layout) {
-            this._drag?.resume();
+        if (this._layout.peek() !== layout) {
+            return;
         }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
-        if (change && this._layout.peek() === layout) {
-            this._layoutChange = undefined;
+        this._drag?.resume();
+        if (this._canAutoFit) {
+            this._pendingView = undefined;
+            this._fitLayout(layout, change);
+        } else if (change) {
             this._anchorLayout(change, layout);
+        }
+        if (change) {
+            this._layoutChange = undefined;
             if (change.id === this._selected) {
                 this._reveal(change.id);
             }
@@ -1334,7 +1422,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 });
             }
         }
-        if (this._pendingView && this._layout.peek() === layout) {
+        if (this._pendingView) {
             const action = this._pendingView;
             this._pendingView = undefined;
             if (action === 'fit') {
@@ -1353,6 +1441,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     componentDidMount() {
         const host = this._host.current!;
         this._observer = dom.listenResize(host, entries => this._measure(entries.map(entry => entry.target)));
+        this._watchPanel();
         this._measure([host]);
         this._syncNodes();
         this._bindKeys();
@@ -1360,6 +1449,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._bindWheel();
         this._drag = new MindmapDrag(host, {
             view: this._view,
+            pan: this._pan,
+            onEnd: () => this._refit(),
             layout: () => this._layout.peek(),
             model: () => this._model,
             enabled: () => !this.props.readonly && this.props.draggable !== false,
@@ -1434,7 +1525,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.readonly && !props.readonly) {
             this._restoreSelection();
         }
-        if (previous.zoom !== props.zoom || previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax) {
+        if (previous.autoFit !== props.autoFit) {
+            this.setAutoFit(!!props.autoFit);
+        }
+        const limits = previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax;
+        if (this._autoFit) {
+            if (this._watchPanel() || limits || previous.showToggleButton !== props.showToggleButton) {
+                this._refit();
+            }
+        } else if (previous.zoom !== props.zoom || limits) {
             this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
         }
         this._syncNodes(previous.theme !== props.theme || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
@@ -1459,6 +1558,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._past.length = this._future.length = 0;
         this._drag?.destroy();
         this._observer?.disconnect();
+        this._watchedPanel = undefined;
         this._observed.clear();
         this._unbindKeys?.();
         this._unbindClipboard?.();
@@ -1591,7 +1691,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 {this._translate(this._focus ? 'exitFocus' : 'focusBranch')}
                             </button>
                         )}
-                        {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}
+                        {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={this._pan} />}
                         {showToolbar && (
                             <Toolbar
                                 view={this._view}

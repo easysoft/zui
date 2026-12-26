@@ -14,6 +14,12 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(tree.getByRole('treeitem', {name: '事项看板'})).toHaveCSS('padding-left', '6px');
         await density.selectOption('spacious');
         await expect(tree.getByRole('treeitem', {name: '事项看板'})).toHaveCSS('padding-left', '10px');
+        const autoFit = page.locator('#control-autoFit');
+        await autoFit.press('Space');
+        await expect(autoFit).toBeChecked();
+        await canvas.getByRole('button', {name: '放大'}).click();
+        await expect(autoFit).not.toBeChecked();
+        await canvas.getByRole('button', {name: '适应画布'}).click();
         await page.locator('#control-toolbar').focus();
         await page.keyboard.press('Space');
         await expect(canvas.locator('.mindmap-toolbar')).toHaveCount(0);

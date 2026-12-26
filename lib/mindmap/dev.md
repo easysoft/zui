@@ -39,6 +39,7 @@ Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点�
   </label>
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
   <label><input id="mindmapAnimation" type="checkbox" checked> 动画</label>
+  <label><input id="mindmapAutoFit" type="checkbox"> 持续适应画布</label>
   <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
   <div class="flex flex-wrap items-center gap-1 size-sm ml-auto">

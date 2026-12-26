@@ -42,6 +42,7 @@ function setup() {
     const {signal} = events;
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
+    const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
     const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
     const redo = document.querySelector<HTMLButtonElement>('#mindmapRedo')!;
     const syncHistory = () => {
@@ -58,6 +59,9 @@ function setup() {
     let changes = 0;
     map = new Mindmap(host, {
         data: project, showToggleButton: true, minimap: true,
+        onAutoFitChange(enabled) {
+            autoFit.checked = enabled;
+        },
         onChange() {
             syncHistory();
             status.textContent = `已编辑 ${++changes} 次`;
@@ -101,7 +105,7 @@ function setup() {
         }
     }, {signal});
     for (const [selector, option] of [
-        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'],
+        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'], ['#mindmapAutoFit', 'autoFit'],
         ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar'],
     ]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;

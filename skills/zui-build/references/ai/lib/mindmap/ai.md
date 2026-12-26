@@ -63,6 +63,8 @@
 | `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
+| `setAutoFit(enabled: boolean)` | 开关持续适应画布。开启后立即适应，关闭时保留当前视角。状态改变时返回 `true` |
+| `isAutoFit()` | 读取实际开关状态，包括用户平移或缩放后自动退出的情况 |
 
 browser 示例需要包含本库的 ZUI JS 与 CSS。用 `onChange` 接收提交后的差异，按需取完整快照。页面卸载时销毁实例。
 
@@ -163,7 +165,7 @@ console.log(ref.current?.getData());
 ### types-options
 
 ```json
-{"name":"MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局方向和密度、展示和回调选项。","keywords":["layout","density","紧凑","hSpace","vSpace"]}
+{"name":"MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、布局方向和密度、持续适应画布、交互和回调选项。","keywords":["layout","density","紧凑","hSpace","vSpace","autoFit"]}
 ```
 
 继承 [HElementProps](../core/ai.md#types-helement-props)，重新定义 `data`、`onChange`、`onSelect` 和 `onToggle`。支持 `lang` 和 `i18n`，内置 `zh_cn`、`zh_tw`、`en`。下表均为可选项。
@@ -181,6 +183,7 @@ console.log(ref.current?.getData());
 | `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
+| `autoFit` | `boolean` | `false` | 首次渲染、载入新数据、可见内容或容器尺寸变化时自动适应画布。显式缩放限制仍生效 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
 | `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
 | `layout` | `MindmapLayout` | `'both'` | 双侧按一级分支的 `side` 排列。`'left'`、`'right'` 将分支按数组顺序排在同一侧。用 `map.render({layout: 'right'})` 切换，Preact 更新同名属性 |
@@ -194,10 +197,13 @@ console.log(ref.current?.getData());
 | `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
+| `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 
 切换布局方向、密度、间距和展开折叠时，画布自动平移以保持活动节点的屏幕位置。选中项折叠后改用最近的可见上级。没有选择时优先固定展开或折叠的节点，切换到单侧布局会将整图水平居中并保留根节点。移出视口的选中项不会被强制拉回。
+
+开启 `autoFit` 后优先显示整图。搜索定位期间暂停，关闭搜索后恢复。手动平移、拖动缩略图、调整倍率或居中改变视角时退出，可用 `map.setAutoFit(true)` 恢复。拖动节点不会退出。单次 `fit()` 和 Shift + 1 不改变开关。状态变化不写入节点数据和历史。
 
 `MindmapDensity` 对应以下间距，单位为像素。
 

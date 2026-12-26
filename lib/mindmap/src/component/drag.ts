@@ -38,6 +38,8 @@ export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean
 
 interface DragOptions {
     view: Signal<Viewport>;
+    pan: (view: Viewport) => void;
+    onEnd: () => void;
     layout: () => Layout;
     model: () => MindmapModel;
     enabled: () => boolean;
@@ -239,7 +241,7 @@ export class MindmapDrag {
         }
         if (!id) {
             this._host.classList.add('is-panning');
-            this._options.view.value = {...origin, x: origin.x + dx, y: origin.y + dy};
+            this._options.pan({...origin, x: origin.x + dx, y: origin.y + dy});
             return;
         }
         const pointer = {x: event.clientX, y: event.clientY};
@@ -484,8 +486,13 @@ export class MindmapDrag {
         drag?.target?.classList.remove('is-target');
         drag?.preview?.clear();
         this._drag = undefined;
-        if (drag?.opened.length && !destroying) {
-            this._options.relayout();
+        if (drag && !destroying) {
+            if (drag.opened.length) {
+                this._options.relayout();
+            }
+            if (drag.moved) {
+                this._options.onEnd();
+            }
         }
     }
 
