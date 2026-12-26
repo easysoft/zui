@@ -143,7 +143,7 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
 
 export interface Mutation {
     change: MindmapChange;
-    expand?: MindmapNode;
+    expand?: MindmapNode[];
     temporary?: MindmapToggle[];
     apply: () => void;
     /** Introducing readonly nodes establishes a new history boundary. */
@@ -355,7 +355,7 @@ export class MindmapModel {
         }
         return {
             change: {type: 'add', id: node.id, parentId, index, node: snapshot(node)},
-            expand: parent.collapsed ? parent : undefined,
+            expand: parent.collapsed ? [parent] : undefined,
             apply: () => this._insert(parent, index, node),
             revert: isProtected(node) ? undefined : () => this._remove(parent, index, node),
         };
@@ -391,7 +391,7 @@ export class MindmapModel {
         }
         return {
             change: {type: 'addMany', id: nodes[0].id, parentId, index, nodes: snapshot(nodes)},
-            expand: parent.collapsed ? parent : undefined,
+            expand: parent.collapsed ? [parent] : undefined,
             apply: () => nodes.forEach((node, i) => this._insert(parent, index + i, node)),
             revert: nodes.some(isProtected) ? undefined : () => {
                 for (let i = nodes.length - 1; i >= 0; i--) {
@@ -553,7 +553,7 @@ export class MindmapModel {
         };
         return {
             change: groupChanges(moves),
-            expand: target.collapsed ? target : undefined,
+            expand: target.collapsed ? [target] : undefined,
             apply: () => place(false),
             revert: () => place(true),
         };

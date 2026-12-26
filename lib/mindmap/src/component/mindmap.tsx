@@ -110,10 +110,12 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _compute(props: MindmapOptions = this.props) {
-        const temporary = this._searchPath.length ? new Map(this._temporary) : this._temporary;
+        const opened = this._drag?.opened;
+        const temporary = this._searchPath.length || opened?.length ? new Map(this._temporary) : this._temporary;
         for (const id of this._searchPath) {
             temporary.set(id, false);
         }
+        opened?.forEach(id => temporary.set(id, false));
         const palette = this._focus?.branchColor ?? this._branchColor;
         return layoutMindmap(this._viewRoot, this._sizes, temporary, props.hSpace, props.vSpace, palette, this._focus?.side);
     }
@@ -205,8 +207,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         // Editing children of a temporarily expanded root must not unfold it in the full map.
-        if (!history && op.expand && op.expand === this._focus?.node) {
-            op.expand = undefined;
+        if (!history && op.expand && this._focus) {
+            op.expand = op.expand.filter(node => node !== this._focus!.node);
         }
         const {expand} = op;
         const undo = history === 'undo';
@@ -237,9 +239,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const temporary = op.temporary?.map(({id, collapsed}) => ({id, collapsed: undo ? !collapsed : collapsed}))
             .filter(({id, collapsed}) => (this._temporary.get(id) ?? !!this._model.nodes.get(id)?.collapsed) !== collapsed);
         temporary?.forEach(({id, collapsed}) => this._setTemporary(id, collapsed));
-        if (expand) {
-            expand.collapsed = undo;
-        }
+        expand?.forEach((node) => {
+            node.collapsed = undo;
+        });
         // An API call or undo may have removed the focused branch or one of its ancestors.
         if (this._focus && !this._model.nodes.has(this._focus.node.id)) {
             this._view.value = this._focus.view;
@@ -287,7 +289,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             change.toggles.forEach(toggle => this.props.onToggle?.({...toggle, temporary: false}));
             temporary?.forEach(toggle => this.props.onToggle?.({...toggle, temporary: true}));
         } else if (expand) {
-            this.props.onToggle?.({id: expand.id, collapsed: undo, temporary: false});
+            expand.forEach(node => this.props.onToggle?.({id: node.id, collapsed: undo, temporary: false}));
         }
         if (!viewOnly) {
             this.props.onChange?.(structuredClone(change));
@@ -319,6 +321,16 @@ export class Mindmap extends HElement<MindmapOptions> {
     moveNodes(ids: readonly string[], position: MindmapPosition) {
         return this._commit(this._model.moveNodes(ids, position));
     }
+
+    private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[]) => {
+        const op = this._model.moveNodes(ids, position);
+        if (op && opened.length) {
+            // Persist only the path to the actual destination, together with the move.
+            const path = opened.filter(id => this._model.contains(id, position.parentId)).map(id => this._model.nodes.get(id)!);
+            op.expand = [...new Set([...path, ...(op.expand ?? [])])];
+        }
+        return this._commit(op);
+    };
 
     private _setTemporary(id: string, collapsed: boolean) {
         if (collapsed === !!this._model.nodes.get(id)?.collapsed) {
@@ -1074,7 +1086,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         if (changed) {
-            this._drag?.cancel();
+            if (!this._drag?.waiting) {
+                this._drag?.cancel();
+            }
             this._layout.value = this._compute();
         }
         this._reveal(this._editor.peek()?.id);
@@ -1109,6 +1123,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             markResults(nodes, search);
         }
         this._measure(added);
+        if (this._layout.peek() === layout) {
+            this._drag?.resume();
+        }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
         const change = this._layoutChange;
         if (change && this._layout.peek() === layout) {
@@ -1148,7 +1165,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             enabled: () => !this.props.readonly && this.props.draggable !== false,
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
-            move: (ids, position) => this.moveNodes(ids, position),
+            relayout: () => {this._layout.value = this._compute();},
+            move: this._drop,
         });
         super.componentDidMount();
     }

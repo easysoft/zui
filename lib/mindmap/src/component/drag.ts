@@ -4,7 +4,7 @@ import {edgeVelocity, panByEdge, toWorld} from '../viewport';
 import {ReorderPreview} from './reorder';
 
 import type {Signal} from '@zui/core';
-import type {Layout, Point} from '../layout';
+import type {Layout, LayoutNode, Point, Rect} from '../layout';
 import type {MindmapModel} from '../model';
 import type {MindmapPosition} from '../types';
 import type {Viewport} from '../viewport';
@@ -35,19 +35,39 @@ interface DragOptions {
     enabled: () => boolean;
     autoPan: () => boolean;
     selection: () => readonly string[];
-    move: (ids: string[], position: MindmapPosition) => boolean;
+    relayout: () => void;
+    move: (ids: string[], position: MindmapPosition, opened: readonly string[]) => boolean;
 }
 
 interface Drag extends Point {
     id?: string;
     ids: Set<string>;
     origin: Viewport;
+    initial: Layout;
     moved: boolean;
     unbind: () => void;
     preview?: ReorderPreview;
     target?: Element;
     position?: MindmapPosition;
+    pointer?: Point;
+    hover?: {id: string; timer: number};
+    opened: string[];
+    regions: Rect[];
+    waiting?: boolean;
     pan?: {pointer: Point; time: number; frame: number};
+}
+
+/** Include the gaps between a revealed node and its children, so the pointer can reach them. */
+function branchRegion(item: LayoutNode): Rect {
+    let left = item.x - item.width / 2;
+    let right = item.x + item.width / 2;
+    const visit = (node: LayoutNode) => {
+        left = Math.min(left, node.x - node.width / 2);
+        right = Math.max(right, node.x + node.width / 2);
+        node.children.forEach(visit);
+    };
+    visit(item);
+    return {x: left - 6, y: item.y - item.span / 2 - 4, width: right - left + 12, height: item.span + 8};
 }
 
 /** One mouse binding per viewport. The model is touched only on a valid release. */
@@ -63,6 +83,14 @@ export class MindmapDrag {
 
     get active() {
         return !!this._drag;
+    }
+
+    get opened() {
+        return this._drag?.opened;
+    }
+
+    get waiting() {
+        return !!this._drag?.waiting;
     }
 
     private _bind() {
@@ -109,7 +137,7 @@ export class MindmapDrag {
             }
             this.cancel();
         });
-        this._drag = {id, ids, origin, x: event.clientX, y: event.clientY, moved: false, unbind};
+        this._drag = {id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false, unbind, opened: [], regions: []};
     };
 
     private _move = (event: MouseEvent) => {
@@ -166,7 +194,47 @@ export class MindmapDrag {
         drag.pan.frame = requestAnimationFrame(this._pan);
     };
 
+    private _open(drag: Drag, opened: string[]) {
+        this._hover(drag);
+        drag.preview?.clear();
+        drag.preview = undefined;
+        drag.opened = opened;
+        drag.waiting = true;
+        this._options.relayout();
+    }
+
+    private _hover(drag: Drag, id?: string) {
+        if (id === drag.hover?.id) {
+            return;
+        }
+        window.clearTimeout(drag.hover?.timer);
+        drag.hover = undefined;
+        if (id) {
+            const timer = window.setTimeout(() => {
+                if (this._drag === drag && drag.hover?.id === id) {
+                    this._open(drag, [...drag.opened, id]);
+                }
+            }, 500);
+            drag.hover = {id, timer};
+        }
+    }
+
+    /** A reveal adds measurable DOM nodes. Reconnect the preview after the final size pass. */
+    resume() {
+        const drag = this._drag;
+        if (drag?.waiting && drag.id && drag.pointer) {
+            drag.waiting = false;
+            const {items} = this._options.layout();
+            drag.regions = drag.opened.map(id => branchRegion(items.get(id)!));
+            this._preview(drag, drag.id, drag.pointer, this._host.getBoundingClientRect());
+        }
+    }
+
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {
+        drag.pointer = pointer;
+        if (drag.waiting) {
+            return;
+        }
         const model = this._options.model();
         const layout = this._options.layout();
         const {items} = layout;
@@ -179,7 +247,7 @@ export class MindmapDrag {
         const view = this._options.view.peek();
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids);
+        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial);
         if (!preview.move(dx / view.zoom, dy / view.zoom)) {
             return;
         }
@@ -189,23 +257,57 @@ export class MindmapDrag {
         drag.position = undefined;
         if (pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom) {
             preview.hide();
+            this._hover(drag);
+            if (drag.opened.length) {
+                this._open(drag, []);
+            }
             return;
         }
         const point = toWorld(pointer, view, frame);
+        let hit: LayoutNode | undefined;
+        let folded: LayoutNode | undefined;
+        let offset = 0;
         for (const item of items.values()) {
             const target = item.node;
             if (drag.ids.has(target.id) || Math.abs(point.x - item.x) > item.width / 2) {
                 continue;
             }
-            const offset = point.y - item.y - preview.offset(target.id);
-            if (Math.abs(offset) > item.height / 2) {
-                continue;
+            offset = point.y - item.y - preview.offset(target.id);
+            // Background sorting can displace a folded node as the pointer approaches it.
+            if (item.collapsed && !target.readonly && Math.abs(point.y - item.y) < item.height / 4 && !preview.holds(point)) {
+                folded = item;
             }
-            if (model.contains(drag.ids, target.id)) {
+            if (Math.abs(offset) <= item.height / 2) {
+                hit = item;
+                break;
+            }
+        }
+        if (folded && (!hit || (hit === folded && Math.abs(offset) >= hit.height / 4))) {
+            hit = folded;
+            offset = 0;
+            preview.hide();
+        }
+        if (!hit && previous && preview.holds(point)) {
+            drag.position = previous;
+            return;
+        }
+        const outside = drag.regions.findIndex((rect, i) => hit ? !model.contains(drag.opened[i], hit.node.id)
+            : point.x < rect.x || point.x > rect.x + rect.width || point.y < rect.y || point.y > rect.y + rect.height);
+        if (outside >= 0) {
+            this._open(drag, drag.opened.slice(0, outside));
+            return;
+        }
+        if (hit) {
+            const item = hit;
+            const target = item.node;
+            const insert = item.side && Math.abs(offset) >= item.height / 4;
+            const cycle = model.contains(drag.ids, target.id);
+            this._hover(drag, !cycle && !insert && !target.readonly && item.collapsed && item.node.children?.length ? target.id : undefined);
+            if (cycle) {
                 preview.hide();
                 return;
             }
-            if (item.side && Math.abs(offset) >= item.height / 4) {
+            if (insert && item.side) {
                 const owner = model.parents.get(target.id)!;
                 if (owner.readonly) {
                     preview.hide();
@@ -225,12 +327,8 @@ export class MindmapDrag {
             }
             return;
         }
-        if (previous && preview.holds(point)) {
-            drag.position = previous;
-            return;
-        }
-
-        if (!preview.parent) {
+        this._hover(drag);
+        if (drag.opened.length || !preview.parent) {
             preview.hide();
             return;
         }
@@ -246,7 +344,7 @@ export class MindmapDrag {
         if (!drag?.id || !drag.position || !this._options.enabled()) {
             return;
         }
-        const moved = this._options.move([...drag.ids], drag.position);
+        const moved = this._options.move([...drag.ids], drag.position, drag.opened);
         if (moved && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
             this._settling = drag.preview;
             this._settling.settle(this._options.layout(), () => {
@@ -255,10 +353,11 @@ export class MindmapDrag {
         }
     };
 
-    private _clear() {
+    private _clear(destroying = false) {
         this._settling?.clear();
         this._settling = undefined;
         const drag = this._drag;
+        window.clearTimeout(drag?.hover?.timer);
         if (drag?.pan) {
             cancelAnimationFrame(drag.pan.frame);
         }
@@ -267,11 +366,15 @@ export class MindmapDrag {
         drag?.target?.classList.remove('is-target');
         drag?.preview?.clear();
         this._drag = undefined;
+        if (drag?.opened.length && !destroying) {
+            this._options.relayout();
+        }
     }
 
     cancel = () => {
         if (this._drag) {
-            this.destroy();
+            this._clear();
+            this._binding.destroy();
             this._binding = this._bind();
         } else if (this._settling) {
             this._clear();
@@ -279,7 +382,7 @@ export class MindmapDrag {
     };
 
     destroy() {
-        this._clear();
+        this._clear(true);
         this._binding.destroy();
     }
 }

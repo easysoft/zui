@@ -717,10 +717,12 @@ async function checkConnection(parent: Locator, child: Locator, directlyAbove = 
         const matrix = edge.getScreenCTM()!;
         const start = edge.getPointAtLength(0).matrixTransform(matrix);
         const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(matrix);
-        if (above) {
+        if (above || (box.left < owner.right && box.right > owner.left)) {
+            const joint = (owner.left * box.width + box.left * owner.width + owner.width * box.width) / (owner.width + box.width);
+            const upward = above || box.top < owner.top;
             return Math.max(
-                Math.abs(start.x - (owner.left + owner.width / 2)), Math.abs(start.y - owner.top),
-                Math.abs(end.x - (box.left + box.width / 2)), Math.abs(end.y - box.bottom),
+                Math.abs(start.x - joint), Math.abs(start.y - (upward ? owner.top : owner.bottom)),
+                Math.abs(end.x - joint), Math.abs(end.y - (upward ? box.bottom : box.top)),
             );
         }
         const left = box.right < owner.left;
@@ -1042,6 +1044,75 @@ test('cancels protected drops, subtrees, Escape and blur; recovers before destro
     await page.mouse.up();
     await expect(page.locator('#mindmapHost')).toBeEmpty();
     await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('temporarily opens folded branches on hover, restores them on exit or Escape and keeps the source under the pointer', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const target = node(page, '后续迭代');
+    const child = node(page, '日历视图');
+    const source = node(page, '回归测试');
+    const root = node(page, '新项目开发');
+    const before = await data(page);
+    const point = await center(target);
+    await startDrag(page, source, point);
+    await expect(child).toBeVisible();
+    await expect(target).toHaveAttribute('aria-expanded', 'true');
+    await expect(source).toHaveClass(/is-dragging/);
+    expect(Math.abs((await center(source)).y - point.y)).toBeLessThan(2);
+    await checkConnection(node(page, '测试发布'), source);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/hover.png'});
+    }
+    const away = await center(root);
+    await page.mouse.move(away.x, away.y);
+    await expect(child).toHaveCount(0);
+    await page.mouse.move(point.x, point.y);
+    await expect(child).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(child).toHaveCount(0);
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    await expect(host.locator('.is-dragging, .is-target')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.canUndo())).toBe(false);
+});
+
+test('reveals nested targets through the gaps and undoes their expansion with the insertion', async ({page}) => {
+    await page.evaluate(() => (window as Demo).mindmapDemo.setData({id: 'r', text: 'Root', children: [
+        {id: 'a', text: 'A', side: 'left'},
+        {id: 'b', text: 'B', side: 'right', collapsed: true, children: [
+            {id: 'c', text: 'C', collapsed: true, children: [{id: 'd', text: 'D'}]},
+        ]},
+    ]}));
+    const source = node(page, 'A');
+    const b = node(page, 'B');
+    const c = node(page, 'C');
+    const d = node(page, 'D');
+    const before = await data(page);
+    await startDrag(page, source, b);
+    await expect(c).toBeVisible();
+    const middle = await center(c);
+    await page.mouse.move(middle.x, middle.y, {steps: 8});
+    await expect(d).toBeVisible();
+    const point = await rim(d, 'top');
+    await page.mouse.move(point.x, point.y, {steps: 8});
+    await expect(page.locator('#mindmapHost .mindmap-drop-edge')).toHaveAttribute('d', /^M/);
+    expect(await data(page)).toEqual(before);
+    await page.mouse.up();
+    const result = await data(page);
+    expect(result.children![0].collapsed).toBe(false);
+    const parent = result.children![0].children![0];
+    expect(parent.collapsed).toBe(false);
+    expect(parent.children!.map(child => child.id)).toEqual(['a', 'd']);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(c).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(d).toBeVisible();
+    expect(await data(page)).toEqual(result);
 });
 
 test('inserts at the top or bottom of a node across branches with a live, stable preview', async ({page, browserName}) => {

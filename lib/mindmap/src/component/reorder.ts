@@ -27,7 +27,7 @@ export class ReorderPreview {
     positions?: Map<LayoutNode, number>;
     readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>) {
+    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout) {
         const elements = new Map<string, HTMLElement>();
         for (const el of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
             elements.set(el.dataset.id!, el);
@@ -77,12 +77,15 @@ export class ReorderPreview {
     move(dx: number, dy: number) {
         // Moveable repeats the last position on mouseup. Keep a stationary pointer's visible slot.
         const first = this._dragged[0];
-        if (first.item.x + dx === first.x && first.item.y + dy === first.y) {
+        const origin = this._initial.items.get(first.item.node.id)!;
+        if (origin.x + dx === first.x && origin.y + dy === first.y) {
             return false;
         }
         for (const pose of this._dragged) {
-            pose.x = pose.item.x + dx;
-            pose.y = pose.item.y + dy;
+            // Revealing another branch can move the source's layout origin during a drag.
+            const start = this._initial.items.get(pose.item.node.id)!;
+            pose.x = start.x + dx;
+            pose.y = start.y + dy;
             this._draw(pose);
             this._connect(pose);
         }

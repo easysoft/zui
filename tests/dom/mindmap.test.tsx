@@ -970,6 +970,96 @@ describe('Mindmap lifecycle and data', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('delays hover expansion, ignores protected nodes and discards abandoned timers and vetoed drops', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onToggle = vi.fn();
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({beforeChange, onToggle, onChange, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'left'},
+            {id: 'b', text: 'B', side: 'right', collapsed: true, children: [{id: 'c', text: 'C'}]},
+            {id: 'd', text: 'D', side: 'right', readonly: true, collapsed: true, children: [{id: 'e', text: 'E'}]},
+        ]}});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData();
+        const start = () => fireEvent.mouseDown(item('a'), {buttons: 1, clientX: 260, clientY: 300});
+        const move = async (clientX: number, clientY: number) => {
+            fireEvent.mouseMove(document, {buttons: 1, clientX, clientY});
+            await flushAnimationFrame();
+        };
+        const wait = (time: number) => act(async () => {
+            await vi.advanceTimersByTimeAsync(time);
+        });
+        start();
+        await move(540, 280);
+        await wait(499);
+        expect(item('c')).toBeNull();
+        await move(540, 320);
+        await wait(550);
+        expect(item('c')).toBeNull();
+        expect(item('e')).toBeNull();
+        await move(540, 280);
+        await wait(500);
+        expect(item('c')).toBeVisible();
+        expect(item('a')).toHaveClass('is-dragging');
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(beforeChange).not.toHaveBeenCalled();
+        await move(680, 280);
+        fireEvent.mouseUp(document, {clientX: 680, clientY: 280});
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(item('c')).toBeNull();
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        start();
+        await move(540, 280);
+        act(() => {
+            map.setData(before!);
+        });
+        await wait(550);
+        expect(item('c')).toBeNull();
+        start();
+        await move(540, 280);
+        map.destroy();
+        await wait(550);
+        expect(onToggle).not.toHaveBeenCalled();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps a hovered sibling folded when inserting next to it and reports only the destination path', async () => {
+        const onToggle = vi.fn();
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({onToggle, onChange, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'left'},
+            {id: 'b', text: 'B', side: 'right', collapsed: true, children: [
+                {id: 'c', text: 'C', collapsed: true, children: [{id: 'd', text: 'D'}]},
+            ]},
+        ]}});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData();
+        fireEvent.mouseDown(item('a'), {buttons: 1, clientX: 260, clientY: 300});
+        for (const clientX of [540, 680]) {
+            fireEvent.mouseMove(document, {buttons: 1, clientX, clientY: 300});
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(510);
+            });
+        }
+        expect(item('d')).toBeVisible();
+        expect(onToggle).not.toHaveBeenCalled();
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 680, clientY: 313});
+        await flushAnimationFrame();
+        fireEvent.mouseUp(document, {clientX: 680, clientY: 313});
+        expect(item('d')).toBeNull();
+        expect(map.getData()!.children![0].children!.map(node => node.id)).toEqual(['c', 'a']);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(onToggle).toHaveBeenCalledExactlyOnceWith({id: 'b', collapsed: false, temporary: false});
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(onToggle).toHaveBeenLastCalledWith({id: 'b', collapsed: true, temporary: false});
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('guards edge insertions using the destination parent and leaves previews out of history', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const {map, tree, item} = await mount({beforeChange, data: {id: 'r', text: 'Root', children: [
