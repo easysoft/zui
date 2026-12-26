@@ -293,7 +293,7 @@
 
 .mindmap-toggle + .mindmap-add {
   --mindmap-add-gap: 10px;
-  top: calc(50% - 19px);
+  top: calc(50% + 19px);
 }
 
 .mindmap-viewport:not(.is-moving, [data-multiple]) .mindmap-node:is(:hover, .is-selected) > .mindmap-add {
@@ -322,7 +322,7 @@
 .mindmap-node:hover:has(> .mindmap-toggle + .mindmap-add)::after {
   width: 21px;
   height: 36px;
-  margin-top: -10px;
+  margin-top: 10px;
 }
 
 .mindmap-node:hover:has(> .mindmap-add[data-side="left"])::after {

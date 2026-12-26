@@ -1209,7 +1209,7 @@ test('reaches quick add on hover on both sides without moving the nodes or toggl
     const host = page.locator('#mindmapHost');
     await host.scrollIntoViewIfNeeded();
     const before = await data(page);
-    for (const name of ['任务详情页', '后续迭代', '任务看板', '新项目开发']) {
+    for (const name of ['任务详情页', '后续迭代', '任务看板', '需求分析', '新项目开发']) {
         const target = node(page, name);
         const add = target.locator('.mindmap-add');
         await page.mouse.move(5, 5);
@@ -1220,6 +1220,11 @@ test('reaches quick add on hover on both sides without moving the nodes or toggl
         expect(await center(target)).toEqual(origin);
         const point = await center(add);
         expect(point.x < origin.x).toBe(name !== '后续迭代');
+        const toggle = target.locator('.mindmap-toggle');
+        if (await toggle.isVisible()) {
+            const box = (await toggle.boundingBox())!;
+            expect((await add.boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height);
+        }
         await page.mouse.move(point.x, point.y, {steps: 32});
         await expect(add).toBeVisible();
         await page.mouse.click(point.x, point.y);
