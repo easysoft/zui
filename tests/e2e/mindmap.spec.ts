@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
+import {contrastRatio} from '../helpers/solid-skin';
 
 import type {Locator, Page} from '@playwright/test';
 import type {Mindmap} from '@zui/mindmap';
@@ -1783,6 +1784,84 @@ test('commits the visible slot when a displaced descendant slides under a statio
     await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
     expect((await data(page)).children![2].id).toBe('backlog');
     expect((await center(source)).y).toBeCloseTo(slot.y, 0);
+});
+
+test('switches mindmap themes in place with connected branches and a matching overview', async ({page, browserName}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const picker = page.getByRole('combobox', {name: '脑图主题'});
+    const host = page.locator('#mindmapHost');
+    const canvas = host.locator('.mindmap');
+    const root = node(page, '新项目开发');
+    const branch = node(page, '产品设计');
+    const child = node(page, '任务看板');
+    const initial = await data(page);
+    const initialStyle = await canvas.evaluate(el => getComputedStyle(el).backgroundColor);
+    const styles = new Set<string>();
+    for (const theme of ['ink', 'forest', 'candy', 'midnight', 'custom', 'default']) {
+        await picker.selectOption(theme);
+        await expect(canvas).toHaveAttribute('data-mindmap-theme', theme === 'custom' ? 'forest' : theme);
+        await checkConnection(root, branch);
+        await checkConnection(branch, child);
+        const color = await branch.evaluate(el => el.style.getPropertyValue('--mindmap-color'));
+        expect(await child.evaluate(el => el.style.getPropertyValue('--mindmap-color'))).toBe(color);
+        await expect(host.locator(`.mindmap-minimap path[fill="${color}"]`)).toHaveCount(1);
+        await expect(host.locator(`.mindmap-edge[stroke="${color}"]`).first()).toBeAttached();
+        styles.add(await canvas.evaluate(el => getComputedStyle(el).backgroundColor));
+        if (browserName === 'chromium' && theme !== 'default') {
+            const [background, ...strokes] = await canvas.evaluate(el => [
+                getComputedStyle(el).backgroundColor,
+                ...Array.from(el.querySelectorAll('.mindmap-edge[data-depth="1"]'), edge => getComputedStyle(edge).stroke),
+            ].map(value => value.match(/\d+/g)!.map(Number)));
+            for (const stroke of strokes) {
+                expect(contrastRatio(stroke, background), `${theme} branch ${stroke}`).toBeGreaterThanOrEqual(3);
+            }
+            await host.screenshot({path: `test-results/mindmap-evidence/theme-${theme}.png`});
+            const result = await new AxeBuilder({page}).include('#mindmapHost').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+            expect(result.violations.map(({id, nodes}) => ({theme, id, issue: nodes[0].failureSummary}))).toEqual([]);
+        }
+    }
+    expect(styles.size).toBe(6);
+    await expect(canvas).toHaveCSS('background-color', initialStyle);
+    await expect(branch).toHaveCSS('border-top-width', '2px');
+    await expect(child).toHaveCSS('box-shadow', 'none');
+    expect(await data(page)).toEqual(initial);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('keeps the themed editor aligned and the draft, selection and viewport intact', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const branch = node(page, '产品设计');
+    const editor = host.locator('.mindmap-editor');
+    await page.locator('#mindmapCompact').check();
+    await host.getByRole('button', {name: '放大'}).click();
+    await branch.dblclick();
+    const view = await host.locator('.mindmap-stage').getAttribute('style');
+    await editor.fill('修改中');
+    await page.evaluate(() => (window as Demo).mindmapDemo.render({theme: {
+        base: 'midnight', branch: {padding: '10px 16px', borderWidth: 4, borderRadius: 12, fontSize: 18},
+        branchWidth: 6, lineWidth: 2.5,
+    }}));
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('修改中');
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(host.locator('.mindmap-stage')).toHaveAttribute('style', view!);
+    await expect(node(page, '待办')).toHaveCSS('padding-left', '6px');
+    await expect(branch).toHaveCSS('border-left-width', '4px');
+    await expect(host.locator('.mindmap-edge[data-depth="1"]').first()).toHaveCSS('stroke-width', '6px');
+    await expect(host.locator('.mindmap-edge[data-depth="2"]').first()).toHaveCSS('stroke-width', '2.5px');
+    await checkConnection(node(page, '新项目开发'), branch);
+    await checkConnection(branch, node(page, '任务看板'));
+    await expect.poll(() => branch.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const draft = el.querySelector('.mindmap-edit-box')!.getBoundingClientRect();
+        return Math.max(...(['left', 'right', 'top', 'bottom'] as const).map(key => Math.abs(box[key] - draft[key])));
+    })).toBeLessThan(1.5);
+    await editor.press('Enter');
+    await page.locator('#mindmapTheme').selectOption('forest');
+    await expect(node(page, '修改中')).toHaveAttribute('aria-selected', 'true');
+    await page.locator('#mindmapUndo').click();
+    await expect(branch).toBeVisible();
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
 });
 
 test('toggles compact spacing without resetting edits or zoom', async ({page}) => {

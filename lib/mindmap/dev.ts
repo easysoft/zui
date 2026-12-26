@@ -3,7 +3,7 @@ import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
 import {createRef, h, render} from 'preact';
-import {Mindmap, type MindmapNode} from './src/main';
+import {Mindmap, type MindmapNode, type MindmapTheme} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
 import {largeProject, project} from './example-data';
 
@@ -11,6 +11,15 @@ let map: Mindmap | undefined;
 let custom: HTMLElement | null;
 let events: AbortController | undefined;
 const demo = window as Window & {mindmapDemo?: Mindmap};
+
+const warmTheme: MindmapTheme = {
+    base: 'forest',
+    background: '#fff8ee', color: '#512d20', accent: '#b64314', borderColor: '#ecd7bd',
+    branchColors: ['#ce5729', '#b78524', '#aa5268', '#ca7335', '#987345'],
+    root: {borderRadius: 8},
+    branch: {borderRadius: 6, borderWidth: 0},
+    node: {borderRadius: 4, borderWidth: 0, background: 'var(--mindmap-bg)'},
+};
 
 function dispose() {
     events?.abort();
@@ -62,6 +71,10 @@ function setup() {
         status.textContent = '';
     };
     examples.addEventListener('change', restore, {signal});
+    const theme = document.querySelector<HTMLSelectElement>('#mindmapTheme')!;
+    theme.addEventListener('change', () => {
+        map!.render({theme: theme.value === 'custom' ? warmTheme : theme.value});
+    }, {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();

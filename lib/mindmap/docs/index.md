@@ -8,7 +8,7 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
 
 ## 基础用法
 
-给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击蓝色加号添加子节点。导出后可以继续编辑，点「载入快照」回到导出时的状态。
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题会保留编辑内容。导出后可以继续编辑，点「载入快照」回到导出时的状态。
 
 ::: tabs
 
@@ -18,6 +18,13 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
   <div class="flex items-center flex-wrap gap-2 mb-2">
     <button type="button" class="btn primary" @click="saveMap">导出数据</button>
     <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
+    <select aria-label="脑图主题" :value="theme" @change="setTheme">
+      <option value="default">默认主题</option>
+      <option value="ink">水墨</option>
+      <option value="forest">森林</option>
+      <option value="candy">糖果</option>
+      <option value="midnight">午夜</option>
+    </select>
     <label class="flex items-center gap-1"><input type="checkbox" :checked="readonly" @change="setReadonly">只读</label>
   </div>
   <ZUI id="projectMap" use="mindmap" className="border rounded" :style="{height: '420px'}" :options="mapOptions" :beforeCreate="resetDemo" />
@@ -32,6 +39,13 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
 ```html
 <button type="button" id="saveMap">导出数据</button>
 <button type="button" id="loadMap" disabled>载入快照</button>
+<select id="mapTheme" aria-label="脑图主题">
+    <option value="default">默认主题</option>
+    <option value="ink">水墨</option>
+    <option value="forest">森林</option>
+    <option value="candy">糖果</option>
+    <option value="midnight">午夜</option>
+</select>
 <label><input type="checkbox" id="readonlyMap">只读</label>
 <div id="projectMap" style="height: 420px"></div>
 <details id="mapDetails" hidden>
@@ -73,6 +87,9 @@ document.querySelector('#saveMap').onclick = () => {
     }
 };
 load.onclick = () => map.setData(saved);
+document.querySelector('#mapTheme').onchange = event => {
+    map.render({theme: event.target.value});
+};
 document.querySelector('#readonlyMap').onchange = event => {
     map.render({readonly: event.target.checked});
 };
@@ -81,6 +98,49 @@ document.querySelector('#readonlyMap').onchange = event => {
 :::
 
 组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 主题
+
+创建时用 `theme: 'forest'` 指定主题。切换时调用 `map.render({theme: 'midnight'})`，Preact 直接更新 `theme` 属性。切换会同步更新缩略图和工具栏，保留选区、缩放、平移和撤销记录。主题属于视图配置，`getData()` 只导出节点数据。
+
+| 名称 | 风格 |
+| --- | --- |
+| `default` 默认 | 跟随页面的 ZUI 明暗配色，使用彩色分支 |
+| `ink` 水墨 | 米白底、宋体、细线和带下划线的一级分支 |
+| `forest` 森林 | 浅绿底、圆角分支和白色胶囊节点 |
+| `candy` 糖果 | 粉色底、彩色粗线和带立体阴影的一级分支 |
+| `midnight` 午夜 | 深蓝底、亮色分支和细虚线 |
+
+传入配置对象可以只修改一部分样式。例如，沿用森林主题的节点形状，换成暖色系并加粗一级连线。
+
+```js
+map.render({
+    theme: {
+        base: 'forest',
+        background: '#fff8ee',
+        color: '#512d20',
+        accent: '#b64314',
+        branchColors: ['#ce5729', '#b78524', '#aa5268'],
+        branchWidth: 4,
+        root: {fontSize: 18},
+        branch: {borderWidth: 2},
+        node: {padding: '4px 8px'},
+    },
+});
+```
+
+每次传入的 `theme` 都从指定的 `base` 开始，按字段覆盖。省略 `base` 或名称无法识别时使用 `default`。用 `map.render({theme: 'default'})` 恢复默认外观。
+
+| 配置项 | 含义 |
+| --- | --- |
+| `background`、`color`、`accent`、`borderColor` | 画布背景、文字、交互强调色和浮动面板边框，均为 CSS 颜色 |
+| `fontFamily` | 节点字体，使用 CSS 字体列表 |
+| `branchColors` | 一级分支循环使用的颜色数组。子节点继承所在分支的颜色，节点数据中的 `color` 优先。空数组沿用基础主题的色板 |
+| `branchWidth`、`lineWidth` | 一级和更深层连线的宽度，单位为像素 |
+| `lineDash` | 第二级及以下连线的 SVG 虚线间隔，如 `'5 4'`，设为 `'none'` 使用实线 |
+| `root`、`branch`、`node` | 分别设置中心主题、一级分支和其余节点的样式。每组都可以单独覆盖下述字段 |
+
+节点样式支持背景色 `background`、文字颜色 `color`、边框颜色 `borderColor`、边框宽度 `borderWidth`、圆角 `borderRadius`、内边距 `padding`、字号 `fontSize`、字重 `fontWeight` 和阴影 `boxShadow`。长度用数字表示像素，圆角、内边距和字号也接受 CSS 字符串。分支和子节点样式中可用 `var(--mindmap-color)` 引用当前分支色。
 
 ## 编辑和浏览
 
@@ -264,6 +324,7 @@ data?: Record&lt;string, unknown&gt;; // 可序列化的业务数据。
 
 <Props>
 data?: MindmapNodeInput; // 创建时的单根树，省略时生成本地化的中心主题。
+theme?: string | MindmapTheme = 'default'; // 内置主题名称或以 base 为基础的自定义配置。
 readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和缩放。
 draggable?: boolean = true; // 允许鼠标拖动节点，不影响画布平移。
 autoPan?: boolean = true; // 拖动节点靠近画布边缘时自动平移。
@@ -282,7 +343,7 @@ hSpace?: number = 60; // 父子节点水平间距，单位为像素。
 vSpace?: number = 8; // 相邻子树垂直间距，单位为像素。
 </Props>
 
-支持 `zh_cn`、`zh_tw` 和 `en`。可在 `.mindmap` 上覆盖 `--mindmap-bg`、`--mindmap-fg`、`--mindmap-accent`、`--mindmap-radius`、`--mindmap-node-padding`、`--mindmap-line-width` 与 `--mindmap-branch-width` 调整外观。
+支持 `zh_cn`、`zh_tw` 和 `en`。可在 `.mindmap` 上覆盖 `--mindmap-bg`、`--mindmap-fg`、`--mindmap-accent`、`--mindmap-radius`、`--mindmap-node-padding`、`--mindmap-line-width` 与 `--mindmap-branch-width` 调整外观。主题通过行内样式设置的变量，可用组件 `style` 选项中的同名变量覆盖。
 
 ## 回调
 
@@ -392,9 +453,11 @@ const statusOptions = {
 };
 const saved = shallowRef(null);
 const readonly = ref(false);
+const theme = ref('default');
 
 function resetDemo() {
     readonly.value = false;
+    theme.value = 'default';
     saved.value = null;
 }
 
@@ -406,6 +469,11 @@ function loadMap() {
     if (saved.value) {
         zui.Mindmap.get('#projectMap')?.setData(saved.value);
     }
+}
+
+function setTheme(event) {
+    theme.value = event.target.value;
+    zui.Mindmap.get('#projectMap')?.render({theme: theme.value});
 }
 
 function setReadonly(event) {

@@ -3,6 +3,7 @@ import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap} from '../layout';
+import {resolveTheme} from '../theme';
 import {clampZoom, fitViewport, isTrackpadPan, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {SelectionButton, Toolbar} from './toolbar';
@@ -68,6 +69,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _sizes = new Map<string, Size>();
     private _temporary = new Map<string, boolean>();
     private _branchColor = createBranchPalette();
+    private _theme: ReturnType<typeof resolveTheme>;
     private _layout: Signal<Layout>;
     private _view = signal({x: 0, y: 0, zoom: 1});
     private _size = signal({width: 0, height: 0});
@@ -97,6 +99,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     constructor(props: MindmapOptions) {
         super(props);
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
+        this._theme = resolveTheme(props.theme);
         this._layout = signal(this._compute(props));
         this._view.value = this._initialView();
     }
@@ -122,7 +125,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         opened?.forEach(id => temporary.set(id, false));
         const palette = this._focus?.branchColor ?? this._branchColor;
-        return layoutMindmap(this._viewRoot, this._sizes, temporary, props.hSpace, props.vSpace, palette, this._focus?.side);
+        const {branchColors, rootColor} = this._theme;
+        return layoutMindmap(this._viewRoot, this._sizes, temporary, props.hSpace, props.vSpace, node => palette(node, branchColors), this._focus?.side, rootColor);
     }
 
     getData(): MindmapNode {
@@ -1227,7 +1231,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._reveal(this._editor.peek()?.id);
     };
 
-    private _syncNodes() {
+    private _syncNodes(remeasure = false) {
         const layout = this._layout.peek();
         if (this._lastLayout === layout) {
             return;
@@ -1248,7 +1252,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             const id = el.dataset.id!;
             const change = this._layoutChange;
-            if (!this._sizes.has(id) || id === change?.id || (change && change.from.items.get(id)?.depth !== layout.items.get(id)?.depth)) {
+            if (remeasure || !this._sizes.has(id) || id === change?.id || (change && change.from.items.get(id)?.depth !== layout.items.get(id)?.depth)) {
                 added.push(el);
             }
         }
@@ -1308,6 +1312,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         super.componentDidMount();
     }
 
+    componentWillReceiveProps(next: MindmapOptions) {
+        if (next.theme !== this.props.theme) {
+            this._drag?.cancel();
+            this._theme = resolveTheme(next.theme);
+            // Paint nodes, edges and overview together. Only changed metrics need a second layout.
+            this._layout.value = this._compute(next);
+        }
+    }
+
     componentDidUpdate(previous: MindmapOptions) {
         const props = this.props;
         if (previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
@@ -1330,6 +1343,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._notice();
             }
         }
+        const themeChanged = previous.theme !== props.theme;
         if (previous.readonly && !props.readonly) {
             for (const id of this._temporary.keys()) {
                 if (!this._model.nodes.get(id)?.readonly) {
@@ -1342,14 +1356,14 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             this._layout.value = this._compute();
             this._restoreSelection();
-        } else if (previous.hSpace !== props.hSpace || previous.vSpace !== props.vSpace) {
+        } else if (!themeChanged && (previous.hSpace !== props.hSpace || previous.vSpace !== props.vSpace)) {
             this._drag?.cancel();
             this._layout.value = this._compute();
         }
         if (previous.zoom !== props.zoom || previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax) {
             this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
         }
-        this._syncNodes();
+        this._syncNodes(themeChanged);
         if (this._focusEditor) {
             this._focusEditor = false;
             const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
@@ -1381,6 +1395,10 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     protected _getClassName(props: RenderableProps<MindmapOptions>) {
         return ['mindmap', props.className];
+    }
+
+    protected _beforeRender(props: RenderableProps<MindmapOptions>) {
+        return {...props, 'data-mindmap-theme': this._theme.name, style: {...this._theme.style, ...props.style}};
     }
 
     protected _getChildren(props: RenderableProps<MindmapOptions>) {
@@ -1434,6 +1452,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                             <MindmapItem
                                 key={item.node.id}
                                 item={item}
+                                themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
                                 hiddenCount={item.collapsed && props.showToggleButton ? this._model.countDescendants(item.node) : 0}
                                 branchSide={this._focus?.side}
                                 renderNode={this._renderNodes?.get(item.node.id)}

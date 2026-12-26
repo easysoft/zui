@@ -103,17 +103,17 @@ export function balanceSides({center, gap}: Layout) {
 
 const colors = ['#3977dd', '#8a5ac9', '#079583', '#db8132', '#d55877', '#4588ab'];
 
-/** Default colors belong to branches for the lifetime of a document, independent of sibling order. */
+/** Keep a stable slot across reordering and palettes with different lengths. */
 export function createBranchPalette() {
-    const assigned = new WeakMap<MindmapNode, string>();
+    const assigned = new WeakMap<MindmapNode, number>();
     let next = 0;
-    return (node: MindmapNode) => {
-        let color = assigned.get(node);
-        if (!color) {
-            color = colors[next++ % colors.length];
-            assigned.set(node, color);
+    return (node: MindmapNode, palette: readonly string[] = colors) => {
+        let index = assigned.get(node);
+        if (index === undefined) {
+            index = next++;
+            assigned.set(node, index);
         }
-        return color;
+        return palette[index % palette.length];
     };
 }
 
@@ -181,12 +181,12 @@ export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode
 
 export function layoutMindmap(
     root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>, hSpace = 60, vSpace = 8, branchColor = createBranchPalette(),
-    branchSide?: MindmapSide,
+    branchSide?: MindmapSide, rootColor = 'var(--mindmap-accent)',
 ): Layout {
     const items = new Map<string, LayoutNode>();
     const gap = Math.max(vSpace, 0);
 
-    function measure(node: MindmapNode, depth: number, side?: MindmapSide, color = 'var(--mindmap-accent)'): LayoutNode {
+    function measure(node: MindmapNode, depth: number, side?: MindmapSide, color = rootColor): LayoutNode {
         const {width, height} = sizes.get(node.id) ?? {width: 80, height: 32};
         // A focused branch is a temporary root. Keep its stored fold and child order intact.
         const collapsed = depth > 0 && (temporary.get(node.id) ?? !!node.collapsed);

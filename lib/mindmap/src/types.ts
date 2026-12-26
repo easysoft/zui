@@ -2,6 +2,41 @@ import type {CustomContentProps, HElementProps} from '@zui/core';
 
 export type MindmapSide = 'left' | 'right';
 
+export type MindmapThemeName = 'default' | 'ink' | 'forest' | 'candy' | 'midnight';
+
+/** Numeric lengths are in pixels. The editor uses the same metrics as the node. */
+export interface MindmapNodeTheme {
+    background?: string;
+    color?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    borderRadius?: number | string;
+    padding?: number | string;
+    fontSize?: number | string;
+    fontWeight?: number | string;
+    boxShadow?: string;
+}
+
+export interface MindmapTheme {
+    /** Inherit a preset, overriding only the fields supplied here. */
+    base?: MindmapThemeName;
+    background?: string;
+    color?: string;
+    accent?: string;
+    borderColor?: string;
+    fontFamily?: string;
+    /** Automatic colors for first-level branches and their descendants. */
+    branchColors?: readonly string[];
+    /** Stroke widths in pixels for first-level and deeper connections. */
+    branchWidth?: number;
+    lineWidth?: number;
+    /** SVG stroke-dasharray for connections below the first level. */
+    lineDash?: string;
+    root?: MindmapNodeTheme;
+    branch?: MindmapNodeTheme;
+    node?: MindmapNodeTheme;
+}
+
 interface NodeFields {
     text: string;
     caption?: string;
@@ -76,6 +111,8 @@ export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'select
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */
     data?: MindmapNodeInput;
+    /** A built-in theme name or a partial theme. Changes do not edit the document. */
+    theme?: MindmapThemeName | (string & {}) | MindmapTheme;
     readonly?: boolean;
     draggable?: boolean;
     autoPan?: boolean;

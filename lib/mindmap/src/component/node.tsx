@@ -53,6 +53,7 @@ function TitleEditor({item, label, view, size, initialText, onFinish}: EditorPro
 
 interface NodeProps {
     item: LayoutNode;
+    themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
     branchSide?: MindmapSide;
     renderNode?: MindmapNode;
@@ -64,7 +65,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
@@ -72,7 +73,7 @@ export function MindmapItem({item, hiddenCount, branchSide, renderNode, domId, s
     const description = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
-    const style: JSX.CSSProperties = {left: x, top: y, '--mindmap-color': color};
+    const style: JSX.CSSProperties = {...themeStyle, left: x, top: y, '--mindmap-color': color};
     return (
         <div
             className={classes('mindmap-node', node.className, {'is-selected': selected, 'is-cut': cut, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}

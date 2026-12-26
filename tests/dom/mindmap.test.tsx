@@ -1328,6 +1328,94 @@ describe('Mindmap branch focus', () => {
     });
 });
 
+describe('Mindmap themes', () => {
+    it('recolors the focused tree in one render and restores the document palette on exit', async () => {
+        const nodeRender = vi.fn(() => undefined);
+        const {map, item} = await mount({nodeRender});
+        act(() => {
+            map.focusBranch('backlog');
+            map.openSearch('日历');
+        });
+        nodeRender.mockClear();
+        act(() => {
+            map.render({theme: {branchColors: ['red', 'green', 'blue'], root: {background: 'navy'}}});
+        });
+        expect(nodeRender).toHaveBeenCalledTimes(3);
+        expect(item('backlog').style.getPropertyValue('--mindmap-color')).toBe('navy');
+        expect(item('calendar').style.getPropertyValue('--mindmap-color')).toBe('red');
+        expect(item('calendar')).toHaveAttribute('data-match', 'current');
+        act(() => {
+            map.exitFocus();
+        });
+        expect(item('backlog').style.getPropertyValue('--mindmap-color')).toBe('green');
+        expect(item('backlog')).toHaveAttribute('aria-expanded', 'false');
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('honors explicit subtree colors and keeps history, order and selection on a theme change', async () => {
+        const onChange = vi.fn();
+        const {map, host, item} = await mount({
+            theme: {branchColors: ['#111', '#222', '#333']}, onChange,
+            data: {id: 'r', text: 'R', color: '#123', children: [
+                {id: 'a', text: 'A', children: [{id: 'child', text: 'Child'}]},
+                {id: 'b', text: 'B', color: '#456', children: [{id: 'fixed', text: 'Fixed'}]},
+                {id: 'c', text: 'C'},
+            ]},
+        });
+        const color = (id: string) => item(id).style.getPropertyValue('--mindmap-color');
+        expect(['r', 'a', 'child', 'b', 'fixed', 'c'].map(color)).toEqual(['#123', '#111', '#111', '#456', '#456', '#333']);
+        const before = map.getData();
+        act(() => {
+            map.moveNode('c', {parentId: 'r', index: 0});
+            map.selectNodes(['a', 'c']);
+        });
+        const edited = map.getData();
+        act(() => {
+            map.render({theme: {base: 'ink', root: {background: '#999'}, branchColors: ['red', 'green']}});
+        });
+        expect(['r', 'a', 'child', 'b', 'fixed', 'c'].map(color)).toEqual(['#123', 'red', 'red', '#456', '#456', 'red']);
+        expect(host.querySelector('.mindmap-edge[data-id="child"]')).toHaveAttribute('stroke', 'red');
+        act(() => {
+            map.render({theme: {branchColors: ['#111', '#222', '#333']}});
+        });
+        expect(color('c')).toBe('#333');
+        expect(color('a')).toBe('#111');
+        expect(map.getSelectedIds()).toEqual(['a', 'c']);
+        expect(map.getData()).toEqual(edited);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('isolates Preact themes, preserves readonly folds and clears old styles when returning to default', async () => {
+        const ref = createRef<MindmapView>();
+        const view = render(<MindmapView ref={ref} data={project} readonly theme="midnight" />);
+        const canvas = view.container.querySelector<HTMLElement>('.mindmap')!;
+        const branch = view.container.querySelector<HTMLElement>('[data-id=backlog].mindmap-node')!;
+        expect(canvas).toHaveAttribute('data-mindmap-theme', 'midnight');
+        const second = await mount({theme: 'candy'});
+        act(() => {
+            ref.current!.toggleNode('backlog', false);
+        });
+        view.rerender(<MindmapView ref={ref} readonly theme={{base: 'forest', branch: {fontSize: 18}}} style={{'--mindmap-bg': 'ivory'}} />);
+        expect(canvas.style.getPropertyValue('--mindmap-bg')).toBe('ivory');
+        expect(branch.style.fontSize).toBe('18px');
+        expect(branch.style.getPropertyValue('--mindmap-node-border')).toBe('1px');
+        expect(branch).toHaveAttribute('aria-expanded', 'true');
+        expect(ref.current!.getData().children![4].collapsed).toBe(true);
+        view.rerender(<MindmapView ref={ref} readonly />);
+        expect(canvas.style.getPropertyValue('--mindmap-bg')).toBe('');
+        expect(branch.style.getPropertyValue('--mindmap-node-border')).toBe('');
+        expect(branch.style.fontSize).toBe('');
+        expect(branch).toHaveAttribute('aria-expanded', 'true');
+        expect(second.host.querySelector('.mindmap')).toHaveAttribute('data-mindmap-theme', 'candy');
+        expect(second.item('backlog')).toHaveAttribute('aria-expanded', 'false');
+    });
+});
+
 describe('Mindmap lifecycle and data', () => {
     it('registers both entries, validates before registration, and can destroy before the first frame', async () => {
         const host = document.createElement('div');

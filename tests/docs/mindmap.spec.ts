@@ -36,9 +36,16 @@ for (const mode of ['preview', 'copied']) {
         await editor.fill('事项看板');
         await editor.press('Enter');
         await expect(board).toHaveText('事项看板');
+        const theme = page.getByRole('combobox', {name: '脑图主题'});
+        await theme.selectOption('midnight');
+        await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'midnight');
+        await expect(board).toHaveText('事项看板');
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
         await readonly.check();
         await host.locator('[data-id="backlog"] .mindmap-toggle').click();
+        await expect(host.getByText('日历视图')).toBeVisible();
+        await theme.selectOption('forest');
+        await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'forest');
         await expect(host.getByText('日历视图')).toBeVisible();
         await page.getByRole('button', {name: '导出数据', exact: true}).click();
         const saved = JSON.parse((await page.locator('#projectSnapshot').textContent())!) as MindmapNode;
@@ -69,6 +76,7 @@ for (const mode of ['preview', 'copied']) {
             await previous.dispose();
             await page.locator('.plugin-tabs').first().getByRole('tab', {name: '示例', exact: true}).click();
             await expect(board).toHaveText('任务看板');
+            await expect(theme).toHaveValue('default');
             await expect(page.getByRole('button', {name: '载入快照', exact: true})).toBeDisabled();
             const current = await page.evaluateHandle(() => (window as DocsWindow).zui.Mindmap.get('#statusMap')!);
             await page.locator('.VPSidebar a[href*="/virtualize/"]').first().click();

@@ -17,7 +17,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
         'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
     ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
     const css = await readFile(`${bundle}.css`, 'utf8');
-    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '--mindmap-accent']) {
+    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '--mindmap-accent', '--mindmap-line-dash', '--mindmap-node-border']) {
         expect(css).toContain(name);
     }
     await withBrowserGlobals(async (dom) => {
@@ -39,8 +39,13 @@ test('standalone Mindmap builds include styles and a complete native editor in E
             const host = document.createElement('div');
             document.body.append(host);
             for (let i = 0; i < 2; i++) {
-                const map = new MapClass(host, {data: project, toolbar: false});
+                const map = new MapClass(host, {data: project, toolbar: false, theme: 'midnight'});
                 map.render();
+                const canvas = host.querySelector<HTMLElement>('.mindmap')!;
+                expect(canvas.dataset.mindmapTheme).toBe('midnight');
+                map.render({theme: {base: 'ink', accent: '#123456'}});
+                expect(canvas.dataset.mindmapTheme).toBe('ink');
+                expect(canvas.style.getPropertyValue('--mindmap-accent')).toBe('#123456');
                 expect(map.fit()).toBe(false);
                 expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
                 expect(map.openSearch('日历')).toBe(true);

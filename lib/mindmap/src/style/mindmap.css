@@ -48,6 +48,7 @@
   top: 50%;
   left: 50%;
   transform-origin: 0 0;
+  font-family: var(--mindmap-font-family, inherit);
 }
 
 .mindmap-lines {
@@ -60,21 +61,26 @@
 
 .mindmap-edge {
   stroke-width: var(--mindmap-line-width);
+  stroke-dasharray: var(--mindmap-line-dash, none);
 }
 
 .mindmap-edge[data-depth="1"] {
   stroke-width: var(--mindmap-branch-width);
+  stroke-dasharray: none;
 }
 
 .mindmap-node {
   @apply -absolute -flex -items-center -box-border -cursor-default;
+  --mindmap-node-border: 0px;
   width: max-content;
   max-width: 280px;
   min-width: 24px;
   min-height: 28px;
   padding: var(--mindmap-node-padding);
+  border: var(--mindmap-node-border) solid var(--mindmap-color);
   border-radius: var(--mindmap-radius);
-  background: var(--mindmap-bg);
+  background: var(--mindmap-node-bg, var(--mindmap-bg));
+  box-shadow: var(--mindmap-node-shadow, none);
   transform: translate(-50%, -50%);
   overflow-wrap: anywhere;
 }
@@ -110,14 +116,14 @@
 
 .mindmap-node[data-depth="1"] {
   @apply -font-semibold;
+  --mindmap-node-border: 2px;
   padding: 7px 12px;
-  border: 2px solid var(--mindmap-color);
-  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
+  background: var(--mindmap-node-bg, color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg)));
   font-size: 14px;
 }
 
 .mindmap-node:not([data-depth="0"]):not([data-depth="1"]):hover {
-  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
+  background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-node-bg, var(--mindmap-bg)));
 }
 
 .mindmap-node[data-match] {
@@ -153,7 +159,7 @@
 
 .mindmap-edit-box {
   @apply -absolute -box-border -overflow-hidden;
-  --mindmap-edit-border: 0px;
+  --mindmap-edit-border: var(--mindmap-node-border);
   top: 50%;
   left: 50%;
   width: max-content;
@@ -165,10 +171,6 @@
   border-radius: inherit;
   background: inherit;
   padding: inherit;
-}
-
-.mindmap-node[data-depth="1"] > .mindmap-edit-box {
-  --mindmap-edit-border: 2px;
 }
 
 .mindmap-node[data-side="left"] > .mindmap-edit-box {
@@ -232,7 +234,7 @@
 }
 
 .mindmap-toggle:hover {
-  color: #fff;
+  color: var(--mindmap-bg);
   background: var(--mindmap-color);
 }
 
@@ -271,7 +273,7 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  color: #fff;
+  color: var(--mindmap-bg);
   background: var(--mindmap-accent);
   box-shadow: 0 0 0 2px var(--mindmap-bg);
 }
@@ -433,7 +435,7 @@
 }
 
 .mindmap-move-to [role="option"]:hover {
-  background: var(--color-surface, #f0f3f7);
+  background: color-mix(in srgb, var(--mindmap-fg) 7%, var(--mindmap-bg));
 }
 
 .mindmap-move-to [role="option"][aria-selected="true"] {
@@ -517,7 +519,7 @@
 .mindmap-focus:hover,
 .mindmap-search button:not(:disabled):hover,
 .mindmap-toolbar button:not(:disabled):hover {
-  background: var(--color-surface, #f0f3f7);
+  background: color-mix(in srgb, var(--mindmap-fg) 7%, var(--mindmap-bg));
   color: var(--mindmap-accent);
 }
 
@@ -607,7 +609,7 @@
   width: 16px;
   height: 16px;
   background: var(--mindmap-accent);
-  color: var(--color-white, #fff);
+  color: var(--mindmap-bg);
   box-shadow: 0 0 0 2px var(--mindmap-bg);
   font-size: 14px;
   line-height: 1;

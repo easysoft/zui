@@ -10,8 +10,8 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "以双侧树形布局展示和编辑脑图，支持旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
-  "keywords": ["脑图", "思维导图", "分支", "Mindmap", "mind map", "ZUI 1"]
+  "summary": "以双侧树形布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
+  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1"]
 }
 ```
 
@@ -151,6 +151,8 @@ console.log(ref.current?.getData());
 | `--mindmap-node-padding` | `5px 9px` | 普通子节点内边距 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
+| `--mindmap-line-dash` | `none` | 第二级及以下连线的 SVG 虚线间隔 | `.mindmap-edge` 的回退值 | `.mindmap` |
+| `--mindmap-font-family` | `inherit` | 节点字体列表 | `.mindmap-stage` 的回退值 | `.mindmap` |
 
 ## javascript
 
@@ -169,6 +171,7 @@ console.log(ref.current?.getData());
 | 字段 | 类型 | 默认值 | 用途 |
 | --- | --- | --- | --- |
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
+| `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
@@ -209,6 +212,43 @@ console.log(ref.current?.getData());
 | `showMenu` | Shift+F10 或 ContextMenu。↑ / ↓ 切换命令，Enter 执行，Esc 关闭并回到画布 |
 | `focusBranch` | Alt+Enter 聚焦所选分支。Esc 返回全图 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
+
+### types-theme
+
+```json
+{"name":"MindmapTheme / MindmapThemeName / MindmapNodeTheme","summary":"切换内置主题，按层级自定义脑图配色、连线和节点样式。","keywords":["theme","branchColors","midnight","主题"]}
+```
+
+`theme` 可传 `MindmapThemeName` 中的名称，或传 `MindmapTheme` 对象。内置 `default`（跟随 ZUI 明暗配色）、`ink`（水墨）、`forest`（森林）、`candy`（糖果）和 `midnight`（午夜）。原生实例用 `map.render({theme: 'ink'})` 切换，Preact 更新同名 prop。切换保留编辑、选区、折叠、撤销记录和视口，不触发 `onChange`，主题不写入 `getData()`。
+
+每次传入的对象独立生效。字段均可选，未指定的字段从 `base` 继承，节点样式逐字段合并。未设置或无法识别的名称回退到 `default`。组件 `style` 中的同名 CSS 变量优先于主题在根元素上设置的变量。
+
+| 字段 | 类型 | 用途 |
+| --- | --- | --- |
+| `base` | `MindmapThemeName` | 基础主题 |
+| `background`、`color`、`accent`、`borderColor` | `string` | 画布背景、文字、交互强调色和面板边框，使用 CSS 颜色 |
+| `fontFamily` | `string` | 节点字体列表 |
+| `branchColors` | `readonly string[]` | 循环分配一级分支色，子节点继承，节点自身的 `color` 优先。排序保留色板位置，空数组沿用基础色板 |
+| `branchWidth`、`lineWidth` | `number` | 一级和更深层连线宽度，单位 px |
+| `lineDash` | `string` | 第二级及以下连线的 SVG `stroke-dasharray`，如 `'5 4'` 或 `'none'` |
+| `root`、`branch`、`node` | `MindmapNodeTheme` | 中心主题、一级分支、其余节点的样式 |
+
+`MindmapNodeTheme` 支持字符串 `background`、`color`（文字色）、`borderColor`、`boxShadow`，数字 `borderWidth`，以及数字或 CSS 字符串 `borderRadius`、`padding`、`fontSize`、`fontWeight`。数字长度使用 px。分支与子节点样式可引用 `var(--mindmap-color)`。
+
+```ts
+import type {Mindmap, MindmapTheme} from '@zui/mindmap';
+
+const theme: MindmapTheme = {
+    base: 'forest',
+    branchColors: ['#217d70', '#7950ad', '#b64d26'],
+    root: {fontSize: 18},
+    branch: {borderWidth: 2},
+    node: {padding: '4px 8px'},
+};
+export function applyTheme(map: Mindmap) {
+    map.render({theme});
+}
+```
 
 ### types-node
 
@@ -313,6 +353,7 @@ const map = new Mindmap(host, {
 - [原生类](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/vanilla/index.ts>)
 - [Preact 组件](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/component/mindmap.tsx>)
 - [公开类型](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/types.ts>)
+- [内置主题和样式解析](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/theme.ts>)
 - [导入和命令](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/model.ts>)
 - [键盘动作](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/component/keyboard.ts>)
 - [样式](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/style/mindmap.css>)

@@ -17,6 +17,14 @@ Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点�
     <option value="large">1,000 个节点</option>
     <option value="folded">1,000 个节点 · 折叠</option>
   </select>
+  <select id="mindmapTheme" aria-label="脑图主题" title="脑图主题">
+    <option value="default">默认主题</option>
+    <option value="ink">水墨</option>
+    <option value="forest">森林</option>
+    <option value="candy">糖果</option>
+    <option value="midnight">午夜</option>
+    <option value="custom">自定义 · 暖橙</option>
+  </select>
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
   <label><input id="mindmapCompact" type="checkbox"> 紧凑</label>
   <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
