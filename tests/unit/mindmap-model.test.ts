@@ -67,6 +67,67 @@ describe('Mindmap batch edits', () => {
         {id: 'd', text: 'D', side: 'left', children: [{id: 'd1', text: 'D1', readonly: true}]},
     ]});
 
+    it('merges in visual order, retains descendant identity and restores interleaved branches and counts', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'left', color: 'red', data: {owner: 1}, children: [{id: 'x', text: 'X', readonly: true}]},
+            {id: 'b', text: 'B', side: 'right'},
+            {id: 'c', text: 'C\nTitle', side: 'left', data: {owner: 2}, collapsed: true, children: [
+                {id: 'y', text: 'Y', children: [{id: 'yy', text: 'YY', readonly: true}]}, {id: 'z', text: 'Z'},
+            ]},
+            {id: 'd', text: 'D', side: 'right'},
+            {id: 'e', text: 'E', side: 'left', children: [{id: 'w', text: 'W'}]},
+        ]});
+        const before = snapshot(model.root);
+        const first = model.nodes.get('a')!;
+        const child = model.nodes.get('y')!;
+        const originalIndex = new Map(model.parents);
+        expect(model.countDescendants(model.root)).toBe(10);
+        expect(model.countDescendants(first)).toBe(1);
+        const op = model.merge(['e', 'a', 'c'])!;
+        expect(model.root).toEqual(before);
+        expect(op.change).toMatchObject({id: 'a', type: 'batch', changes: [
+            {type: 'update', id: 'a', previous: {text: 'A'}, patch: {text: 'A\nC\nTitle\nE'}},
+            {type: 'remove', id: 'c', parentId: 'r', index: 2, node: {data: {owner: 2}, collapsed: true}},
+            {type: 'move', id: 'y', from: {parentId: 'c', index: 0}, to: {parentId: 'a', index: 1}},
+            {type: 'move', id: 'z', from: {parentId: 'c', index: 1}, to: {parentId: 'a', index: 2}},
+            {type: 'remove', id: 'e', parentId: 'r', index: 4},
+            {type: 'move', id: 'w', from: {parentId: 'e', index: 0}, to: {parentId: 'a', index: 3}},
+        ]});
+        expect(reverseChange(reverseChange(op.change))).toEqual(op.change);
+        for (let i = 0; i < 2; i++) {
+            op.apply();
+            expect(model.root.children!.map(node => node.id)).toEqual(['a', 'b', 'd']);
+            expect(first).toMatchObject({text: 'A\nC\nTitle\nE', data: {owner: 1}, side: 'left', color: 'red'});
+            expect(first.children!.map(node => node.id)).toEqual(['x', 'y', 'z', 'w']);
+            expect(first.children![1]).toBe(child);
+            expect(model.parents.get('y')).toBe(first);
+            expect(model.parents.get('yy')).toBe(child);
+            expect(model.nodes.has('c') || model.parents.has('e')).toBe(false);
+            expect(model.countDescendants(first)).toBe(5);
+            expect(model.countDescendants(model.root)).toBe(8);
+            op.revert!();
+            expect(model.root).toEqual(before);
+            expect(model.parents).toEqual(originalIndex);
+            expect(model.countDescendants(first)).toBe(1);
+            expect(model.countDescendants(model.root)).toBe(10);
+        }
+    });
+
+    it('requires a contiguous mergeable range and respects displayed sides and protected children', () => {
+        const model = create();
+        for (const ids of [[], ['a'], ['a', 'a'], ['r', 'a'], ['a', 'b'], ['a1', 'a3'], ['a1', 'b1'], ['a', 'd'], ['a', 'missing']]) {
+            expect(model.merge(ids)).toBeUndefined();
+        }
+        expect(model.merge(['a', 'd'], true)).toBeUndefined();
+        const op = model.merge(['b', 'a'], true)!;
+        const original = snapshot(model.root);
+        op.apply();
+        expect(model.nodes.get('a')).toMatchObject({text: 'A\nB', side: 'left'});
+        expect(model.parents.get('b1')!.id).toBe('a');
+        op.revert!();
+        expect(model.root).toEqual(original);
+    });
+
     it('wraps adjacent same-side branches at their first visual position and undoes interleaved root indices', () => {
         const model = create();
         const before = snapshot(model.root);

@@ -38,6 +38,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.splitNode(id, mode) ?? false;
     }
 
+    mergeNodes(ids: readonly string[]) {
+        return this.$?.mergeNodes(ids) ?? false;
+    }
+
     updateNode(id: string, patch: MindmapNodePatch) {
         return this.$?.updateNode(id, patch) ?? false;
     }

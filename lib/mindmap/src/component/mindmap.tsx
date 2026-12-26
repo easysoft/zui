@@ -49,14 +49,14 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = number | 'pasteHint' | 'balanced';
+type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'balanced' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
     return value ? (
         <div className="mindmap-notice" role="status">
-            {typeof value === 'number' ? translate('removed', [value]) : translate(value)}
-            {typeof value === 'number' && <button type="button" onClick={onUndo}>{translate('undo')}</button>}
+            {typeof value === 'object' ? translate(value.action, [value.count]) : translate(value)}
+            {typeof value === 'object' && <button type="button" onClick={onUndo}>{translate('undo')}</button>}
         </div>
     ) : null;
 }
@@ -107,7 +107,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _checking = false;
     private _past: HistoryEntry[] = [];
     private _future: HistoryEntry[] = [];
-    private _message = signal<Notice>(0);
+    private _message = signal<Notice>(null);
     private _closeMenu?: () => void;
     private _noticeTimer?: number;
 
@@ -214,7 +214,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this.canRedo() && this._commit(this._future.at(-1)?.op, 'redo');
     }
 
-    private _notice(message: Notice = 0) {
+    private _notice(message: Notice = null) {
         window.clearTimeout(this._noticeTimer);
         this._message.value = message;
         if (message) {
@@ -306,7 +306,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (change.type !== 'toggle' && change.type !== 'toggleMany') {
             this._cut.value = null;
         }
-        this._notice(!undo && size > this._model.nodes.size ? size - this._model.nodes.size : 0);
+        const removed = size - this._model.nodes.size;
+        if (undo || removed <= 0) {
+            this._notice();
+        } else if (change.type === 'batch' && change.changes[0].type === 'update') {
+            this._notice({action: 'merged', count: removed + 1});
+        } else {
+            this._notice({action: 'removed', count: removed});
+        }
         const search = this._search.peek();
         if (search && change.type !== 'toggle') {
             const ids = this._model.findTitles(search.query, this._viewRoot);
@@ -381,6 +388,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         return this._commit(this._model.split(id, mode));
+    }
+
+    mergeNodes(ids: readonly string[]) {
+        if (this.props.readonly || !Array.isArray(ids) || ids.includes(this._viewRoot.id)) {
+            return false;
+        }
+        return this._commit(this._model.merge(ids, !!this._layout.peek().branchSide));
     }
 
     updateNode(id: string, patch: MindmapNodePatch) {
@@ -1299,8 +1313,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('splitChildren'), run: () => this.splitNode(id, 'children')});
         }
         if (this._canMove(nodes)) {
-            if (this._model.parentGroup(ids, !!this._layout.peek().branchSide)) {
+            const group = this._model.parentGroup(ids, !!this._layout.peek().branchSide);
+            if (group) {
                 edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
+                if (group.canMerge) {
+                    edit.push({text: label('mergeNodes'), run: () => this.mergeNodes(ids)});
+                }
             }
             edit.push({text: label('moveTo'), run: () => this.openMoveTo()});
             clip.splice(1, 0, {text: label('cut'), shortcut: shortcut('cut'), run: () => this._copy(nodes, true)});

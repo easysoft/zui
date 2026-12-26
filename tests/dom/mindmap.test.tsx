@@ -568,6 +568,78 @@ describe('Mindmap node menu', () => {
         expect(command('拆分為子節點')).toBeNull();
     });
 
+    it('merges a reversed range in tree order with one guard and restores its folds, fields and selection', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, item, tree, host} = await mount({beforeChange, onChange, onToggle, lang: 'en', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'left', collapsed: true, children: [{id: 'x', text: 'X'}]},
+                {id: 'b', text: 'B', side: 'right'},
+                {id: 'c', text: 'C', side: 'left', data: {key: 10}, children: [{id: 'y', text: 'Y'}]},
+            ],
+        }});
+        const before = map.getData();
+        fireEvent.click(item('c'));
+        fireEvent.click(item('a'), {shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['c', 'a']);
+        await open(item('c'));
+        fireEvent.click(command('Merge nodes'));
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'a'}));
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.mergeNodes(['c', 'a'])).toBe(true);
+        });
+        const after = map.getData()!;
+        expect(after.children![0]).toMatchObject({id: 'a', text: 'A\nC', collapsed: false, children: [{id: 'x'}, {id: 'y'}]});
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(onChange.mock.calls[0][0].changes[1].node).toEqual({id: 'c', text: 'C', side: 'left', data: {key: 10}});
+        expect(onToggle).toHaveBeenCalledExactlyOnceWith({id: 'a', collapsed: false, temporary: false});
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('2 nodes merged');
+        fireEvent.click(host.querySelector('.mindmap-notice button')!);
+        expect(tree).toHaveFocus();
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['c', 'a']);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange.mock.calls[1][0]).toMatchObject({type: 'batch', history: 'undo', changes: [
+            {type: 'update', patch: {text: 'A'}}, {type: 'add', id: 'c', index: 2}, {type: 'move', id: 'y', to: {parentId: 'c', index: 0}},
+        ]});
+        act(() => {
+            map.redo();
+        });
+        expect(map.getData()).toEqual(after);
+        expect(map.getSelectedIds()).toEqual(['a']);
+    });
+
+    it('only offers merge for consecutive editable siblings whose children can be moved', async () => {
+        const {map, item} = await mount({lang: 'zh-TW', data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'right'}, {id: 'b', text: 'B', side: 'right'},
+            {id: 'c', text: 'C', side: 'right', children: [{id: 'x', text: 'X', readonly: true}]},
+            {id: 'd', text: 'D', side: 'right', readonly: true},
+        ]}});
+        for (const ids of [['a'], ['a', 'c'], ['b', 'c'], ['c', 'd'], ['a', 'x']]) {
+            act(() => {
+                map.selectNodes(ids);
+            });
+            await open(item(ids[0]));
+            expect(command('合併節點')).toBeNull();
+            expect(map.mergeNodes(ids)).toBe(false);
+            fireEvent.keyDown(menu()!, {key: 'Escape'});
+        }
+        act(() => {
+            map.selectNodes(['a', 'b']);
+        });
+        await open(item('a'));
+        expect(command('合併節點')).toBeVisible();
+        act(() => map.render({readonly: true}));
+        expect(map.mergeNodes(['a', 'b'])).toBe(false);
+        await open(item('a'));
+        expect(command('合併節點')).toBeNull();
+    });
+
     it('wraps a range from the menu or shortcut, edits the new title and restores the original range on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

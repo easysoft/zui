@@ -349,7 +349,9 @@ export class MindmapModel {
                 }
                 members.push({node, index, side: node.side});
                 if (members.length === selected.size) {
-                    return {parent, side: members[0].side, members};
+                    // A merge reparents only the children of the later siblings.
+                    const canMerge = members.length > 1 && members.every(({node}, i) => !i || !node.children || this.canMove(node.children));
+                    return {parent, side: members[0].side, members, canMerge};
                 }
             } else if (members.length) {
                 return;
@@ -536,6 +538,64 @@ export class MindmapModel {
             revert: () => {
                 added.revert!();
                 node.text = original;
+            },
+        };
+    }
+
+    merge(ids: readonly string[], singleSide = false): Mutation | undefined {
+        const group = this.parentGroup(ids, singleSide);
+        if (!group?.canMerge) {
+            return;
+        }
+        const {parent, members} = group;
+        const first = members[0].node;
+        const original = first.text;
+        const text = members.map(({node}) => node.text).join('\n');
+        const count = first.children?.length ?? 0;
+        const changes: MindmapBranchChange[] = [{type: 'update', id: first.id, previous: {text: original}, patch: {text}}];
+        const rest = members.slice(1);
+        let next = count;
+        for (const {node, index} of rest) {
+            const {children, ...fields} = node;
+            changes.push({type: 'remove', id: node.id, parentId: parent.id, index, node: snapshot(fields)});
+            children?.forEach((child, i) => changes.push({
+                type: 'move', id: child.id, from: {parentId: node.id, index: i}, to: {parentId: first.id, index: next++},
+            }));
+        }
+        return {
+            change: groupChanges(changes),
+            animate: true,
+            expand: first.collapsed && next > count ? [first] : undefined,
+            apply: () => {
+                this._invalidateCounts(first);
+                first.text = text;
+                // Retain the detached nodes and their child lists for undo. Descendants stay indexed.
+                for (const {node} of rest) {
+                    for (const child of node.children ?? []) {
+                        (first.children ??= []).push(child);
+                        this.parents.set(child.id, first);
+                    }
+                    this.nodes.delete(node.id);
+                    this.parents.delete(node.id);
+                }
+                for (let i = rest.length - 1; i >= 0; i--) {
+                    parent.children!.splice(rest[i].index, 1);
+                }
+            },
+            revert: () => {
+                this._invalidateCounts(first);
+                first.text = original;
+                if (count) {
+                    first.children!.length = count;
+                } else {
+                    delete first.children;
+                }
+                for (const {node, index} of rest) {
+                    parent.children!.splice(index, 0, node);
+                    this.nodes.set(node.id, node);
+                    this.parents.set(node.id, parent);
+                    node.children?.forEach(child => this.parents.set(child.id, node));
+                }
             },
         };
     }

@@ -138,6 +138,56 @@ test('splits multiline titles into siblings or children from the same folded bra
     }
 });
 
+test('merges adjacent branches from the bottom up and restores the original branches from the notice', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const selected = host.locator('.mindmap-node.is-selected');
+    const original = await data(page);
+    const first = node(page, '测试发布');
+    const last = node(page, '后续迭代');
+    await last.click();
+    await first.click({modifiers: ['Shift']});
+    await expect(selected).toHaveCount(2);
+    await last.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '合并节点'}).click();
+    await expect(selected).toHaveCount(1);
+    await expect(host.getByRole('status')).toContainText('已合并 2 个节点');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    const saved = await data(page);
+    const [a, b] = original.children!.slice(-2);
+    expect(saved.children).toEqual([...original.children!.slice(0, -2), {
+        ...a, text: '测试发布\n后续迭代', children: [...a.children!, ...b.children!],
+    }]);
+    for (const title of ['回归测试', '发布 v1.0', '日历视图', '批量修改负责人']) {
+        await checkConnection(selected, node(page, title));
+    }
+    await host.getByRole('button', {name: '撤销'}).click();
+    await expect(host.getByRole('tree')).toBeFocused();
+    await expect(selected).toHaveCount(2);
+    await expect(last).toHaveAttribute('aria-expanded', 'false');
+    expect(await data(page)).toEqual(original);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+});
+
+test('round trips plain siblings through the selection menu and a multiline title', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await node(page, '待办').click();
+    await node(page, '已完成').click({modifiers: ['Shift']});
+    const original = await data(page);
+    await host.getByRole('button', {name: '已选 3 项'}).click();
+    await page.getByRole('menuitem', {name: '合并节点'}).click();
+    const merged = host.locator('.mindmap-node.is-selected');
+    await expect(merged).toHaveAccessibleName('待办 进行中 已完成');
+    await merged.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '拆分为同级节点'}).click();
+    const siblings = host.locator('.mindmap-node[aria-level="4"][data-side="left"] .mindmap-title');
+    await expect(siblings).toHaveText(['待办', '进行中', '已完成']);
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(original);
+    await expect(host.locator('.mindmap-node.is-selected')).toHaveCount(3);
+});
+
 test('inserts a common parent with Shift+Tab, selects its title and restores the previous selection in one undo', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

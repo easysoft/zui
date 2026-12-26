@@ -41,6 +41,7 @@
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `splitNode(id, mode)` | 传字符串 ID 和 `'siblings'` 或 `'children'`，将多行标题拆成同级或子节点，返回是否成功。中心主题和当前聚焦根只支持子节点 |
+| `mergeNodes(ids)` | 传 `readonly string[]`，合并同一父节点下、当前布局同侧连续的至少两个兄弟节点，返回是否成功。父节点、合并的节点和被移动的直接子节点须可编辑 |
 | `removeNode(id, options?)` | 默认删除子树，保护根、只读子树和只读父级。传 `{keepChildren: true}` 将直接子节点按树序提升到原位置，继承一级分支方向。要求自身、父节点和直接子节点可编辑，且不能删除聚焦根 |
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
@@ -302,6 +303,8 @@ export function applyTheme(map: Mindmap) {
 批量移动、删除和剪切移入只触发一次 `batch`，一次拦截、提交和撤销。只剩一个独立分支时使用对应单节点事件。批量复制后粘贴使用 `addMany`，自动选中全部副本。
 
 右击至少有两条非空行的标题可按行拆分，忽略空白行和行首尾空白。第一行保留原节点 ID、字段和子树，后续行插在同级下方或追加到原有子项末尾。一次 `batch` 包含原节点的 `update` 和每个新节点的 `add`。拆成子节点时自动展开，撤销恢复折叠。
+
+多选后右击「合并节点」按画布从上到下的顺序用换行符拼接标题。首项保留 ID、方向、样式和业务字段，其余节点的附加字段不并入首项，各子树按原序追加。一次 `batch` 首项是标题的 `update`，随后是被合并节点自身的 `remove` 和直接子节点的 `move`。撤销恢复节点、字段、折叠和原选区。
 
 插入父节点触发一次 `batch`，首项 `add` 只含新父节点自身，随后按树序记录原选区各项的 `move`。保留原分支 ID 和折叠状态。菜单和快捷键会选中新父节点并编辑标题，提交改名单独记录。
 
