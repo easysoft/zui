@@ -69,6 +69,38 @@ function clipboard(page: Page) {
     });
 }
 
+test('inserts above the first sibling with Shift+Enter and still breaks lines while editing', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const before = await data(page);
+    const first = node(page, '产品设计');
+    await first.click();
+    await page.keyboard.press('Shift+Enter');
+    await expect(editor).toBeFocused();
+    await page.keyboard.insertText('产品');
+    await editor.press('Shift+Enter');
+    await page.keyboard.insertText('调研');
+    await expect(editor).toHaveValue('产品\n调研');
+    await editor.press('Enter');
+    await expect(editor).toHaveValue('分支主题');
+    await editor.press('Escape');
+    const saved = await data(page);
+    expect(saved.children![0]).toMatchObject({side: 'left', text: '产品\n调研'});
+    expect(saved.children!.slice(1)).toEqual(before.children);
+    expect((await center(host.locator('.mindmap-node.is-selected'))).y).toBeLessThan((await center(first)).y);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await node(page, '回归测试').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '在上方插入同级节点'}).click();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('子主题');
+    await editor.press('Escape');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+});
+
 test('inserts a common parent with Shift+Tab, selects its title and restores the previous selection in one undo', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

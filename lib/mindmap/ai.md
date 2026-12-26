@@ -220,6 +220,7 @@ console.log(ref.current?.getData());
 | `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
 | `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `insertBefore` | Shift + Enter 在单选节点上方插入同级并编辑。中心主题和聚焦分支的根不可用。标题编辑框中仍为换行 |
 | `insertParent` | Shift + Tab 插入共同父节点并编辑标题。清除选择后可用 Shift + Tab 离开画布 |
 | `undo`、`redo` | Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 或 Ctrl + Y 重做 |
 | `toggleNode` | + 或 - |

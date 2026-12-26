@@ -437,6 +437,70 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('inserts at the selected index on its stored side and respects remapping, grants and undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {map, tree, item, input} = await mount({beforeChange, layout: 'right', lang: 'en', hotkeys: {insertBefore: 'F6'}, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'left'},
+                {id: 'b', text: 'B', side: 'right'},
+                {id: 'c', text: 'C', side: 'left', readonly: true},
+            ],
+        }});
+        const before = map.getData()!;
+        fireEvent.click(item('c'));
+        expect(fireEvent.keyDown(tree, {key: 'Enter', shiftKey: true})).toBe(true);
+        fireEvent.keyDown(tree, {key: 'F6'});
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', index: 2, parentId: 'r'}));
+        expect(map.getData()).toEqual(before);
+        expect(input()).toBeNull();
+        await open(item('c'));
+        expect(command('Insert sibling above')).toHaveTextContent('F6');
+        fireEvent.click(command('Insert sibling above'));
+        expect(input()).toHaveFocus();
+        const added = map.getData()!.children![2];
+        expect(added.side).toBe('left');
+        expect(item(added.id)).toHaveAttribute('data-side', 'right');
+        fireEvent.input(input(), {target: {value: 'New'}});
+        fireEvent.keyDown(input(), {key: 'Enter', ctrlKey: true});
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['c']);
+    });
+
+    it('does not insert before a view root, a multi-selection or a child of a readonly parent', async () => {
+        const beforeChange = vi.fn();
+        const {map, tree, item, input} = await mount({lang: 'zh-TW', beforeChange, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', readonly: true, children: [{id: 'b', text: 'B'}]},
+                {id: 'c', text: 'C'},
+            ],
+        }});
+        const insert = () => fireEvent.keyDown(tree, {key: 'Enter', shiftKey: true});
+        expect(insert()).toBe(true);
+        for (const id of ['r', 'b']) {
+            fireEvent.click(item(id));
+            expect(insert()).toBe(true);
+            await open(item(id));
+            expect(command('在上方插入同層節點')).toBeNull();
+            fireEvent.keyDown(menu()!, {key: 'Escape'});
+        }
+        await open(item('c'));
+        expect(command('在上方插入同層節點')).toHaveTextContent('Shift+Enter');
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        act(() => {
+            map.selectNodes(['a', 'c']);
+        });
+        expect(insert()).toBe(true);
+        act(() => {
+            map.focusBranch('a');
+        });
+        expect(insert()).toBe(true);
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(input()).toBeNull();
+    });
+
     it('wraps a range from the menu or shortcut, edits the new title and restores the original range on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

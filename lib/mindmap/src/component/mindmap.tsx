@@ -715,7 +715,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._layoutChange = {id: editor.id, from: this._layout.peek(), title: true};
         }
         if (next && node === this._model.nodes.get(editor.id) && !this._editor.peek()) {
-            this._add(node, next === 'addBrother');
+            this._add(node, next);
         }
     };
 
@@ -1040,13 +1040,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _add(node: MindmapNode, sibling = false) {
+    private _add(node: MindmapNode, action: 'addChild' | 'addBrother' | 'insertBefore' = 'addChild') {
         const {root, parents} = this._model;
-        const owner = (sibling && node !== this._viewRoot && parents.get(node.id)) || node;
+        const parent = action !== 'addChild' && node !== this._viewRoot ? parents.get(node.id) : undefined;
+        if (!parent && action === 'insertBefore') {
+            return false;
+        }
+        const owner = parent ?? node;
         const op = this._model.add(owner.id, {
             text: this._translate(owner === root ? 'branch' : 'node'),
-            side: sibling && owner === root ? node.side : undefined,
-        }, owner === node ? undefined : owner.children!.indexOf(node) + 1);
+            side: parent === root ? node.side : undefined,
+        }, parent ? parent.children!.indexOf(node) + Number(action === 'addBrother') : undefined);
         if (!op) {
             return false;
         }
@@ -1107,8 +1111,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             return true;
         }
-        if (action === 'addChild' || action === 'addBrother') {
-            return selection.length === 1 && this._add(item.node, action === 'addBrother');
+        if (action === 'addChild' || action === 'addBrother' || action === 'insertBefore') {
+            return selection.length === 1 && this._add(item.node, action);
         }
         if (action === 'insertParent') {
             if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection, !!layout.branchSide)) {
@@ -1191,7 +1195,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             const hint = this._insertHint.peek();
             this._hideInsert();
             if (hint && hint.view === this._view.peek() && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                this._add(hint.above, true);
+                this._add(hint.above, 'addBrother');
             }
             return;
         }
@@ -1278,7 +1282,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             clip.push({text: label('paste'), shortcut: shortcut('paste'), run: () => this._pasteFromMenu(node)});
         }
         if (sibling) {
-            edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, true)});
+            edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
+            edit.push({text: label('insertBefore'), shortcut: shortcut('insertBefore'), run: () => this._add(node, 'insertBefore')});
         }
         if (this._canMove(nodes)) {
             if (this._model.parentGroup(ids, !!this._layout.peek().branchSide)) {
