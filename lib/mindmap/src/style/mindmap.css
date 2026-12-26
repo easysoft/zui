@@ -77,7 +77,8 @@
   stroke-dasharray: none;
 }
 
-.mindmap-node {
+.mindmap-node,
+.mindmap-draft {
   @apply -absolute -flex -items-center -box-border -cursor-default;
   --mindmap-node-border: 0px;
   width: max-content;
@@ -122,7 +123,8 @@
   color: var(--mindmap-bg);
 }
 
-.mindmap-node[data-depth="1"] {
+.mindmap-node[data-depth="1"],
+.mindmap-draft[data-depth="1"] {
   @apply -font-semibold;
   --mindmap-node-border: 2px;
   padding: 7px 12px;
@@ -608,8 +610,8 @@
   opacity: .64;
 }
 
-.mindmap-viewport.is-copying,
-.mindmap-viewport.is-copying * {
+.mindmap-viewport:is(.is-copying, .is-creating),
+.mindmap-viewport:is(.is-copying, .is-creating) * {
   cursor: copy;
 }
 
@@ -640,6 +642,17 @@
   box-shadow: 0 0 0 2px var(--mindmap-bg);
   font-size: 14px;
   line-height: 1;
+}
+
+.mindmap-draft {
+  @apply -pointer-events-none -z-20;
+  --mindmap-color: var(--mindmap-accent);
+  outline: 1px dashed var(--mindmap-accent);
+  outline-offset: 2px;
+}
+
+.mindmap-draft[hidden] {
+  @apply -hidden;
 }
 
 .mindmap-drop {

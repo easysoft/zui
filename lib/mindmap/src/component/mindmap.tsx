@@ -1062,16 +1062,20 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _add(node: MindmapNode, action: 'addChild' | 'addBrother' | 'insertBefore' = 'addChild') {
-        const {root, parents} = this._model;
-        const parent = action !== 'addChild' && node !== this._viewRoot ? parents.get(node.id) : undefined;
+        const parent = action !== 'addChild' && node !== this._viewRoot ? this._model.parents.get(node.id) : undefined;
         if (!parent && action === 'insertBefore') {
             return false;
         }
-        const owner = parent ?? node;
-        const op = this._model.add(owner.id, {
-            text: this._translate(owner === root ? 'branch' : 'node'),
-            side: parent === root ? node.side : undefined,
-        }, parent ? parent.children!.indexOf(node) + Number(action === 'addBrother') : undefined);
+        return this._create({
+            parentId: (parent ?? node).id,
+            index: parent ? parent.children!.indexOf(node) + Number(action === 'addBrother') : undefined,
+            side: parent === this._model.root ? node.side : undefined,
+        });
+    }
+
+    private _create = ({parentId, index, side}: MindmapPosition) => {
+        const text = this._translate(parentId === this._model.root.id ? 'branch' : 'node');
+        const op = this._model.add(parentId, {text, side}, index);
         if (!op) {
             return false;
         }
@@ -1082,7 +1086,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._startEdit({id: op.change.id, creation});
         return true;
-    }
+    };
 
     private _action = (action: MindmapAction) => {
         if (action === 'showMenu') {
@@ -1488,7 +1492,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         if (changed) {
-            if (!this._drag?.waiting) {
+            if (this._drag?.creating && this._layoutChange?.title) {
+                // Pressing the add handle blurs the last editor. Use its new size before the first preview.
+                this._layoutChange = undefined;
+            } else if (!this._drag?.waiting) {
                 this._drag?.cancel();
             }
             this._layout.value = this._compute();
@@ -1629,6 +1636,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             boxCount: this._boxCount,
             select: ids => this._selectMany(ids, ids.at(-1), false),
             relayout: () => {this._layout.value = this._compute();},
+            create: this._create,
             drop: this._drop,
         });
         super.componentDidMount();
@@ -1684,7 +1692,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.wheelZoom !== props.wheelZoom || previous.trackpadPan !== props.trackpadPan) {
             this._bindWheel();
         }
-        if (previous.readonly !== props.readonly || previous.draggable !== props.draggable) {
+        if (previous.readonly !== props.readonly || previous.draggable !== props.draggable || (this._drag?.creating && props.showAddButton === false)) {
             this._drag?.cancel();
             if (props.readonly) {
                 this._cut.value = null;
@@ -1761,7 +1769,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const multiple = ids.length > 1;
         const cut = this._cut.value;
         const editor = this._editor.value;
-        const canInsert = !props.readonly && props.showAddButton !== false && !editor && !multiple;
+        const canAdd = !props.readonly && props.showAddButton !== false && !multiple;
+        const canInsert = canAdd && !editor;
         const showFocus = !!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected));
         if (props.nodeRender) {
             this._renderNodes ??= this._model.snapshotNodes();
@@ -1824,6 +1833,12 @@ export class Mindmap extends HElement<MindmapOptions> {
                             />
                         ))}
                         {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
+                        {canAdd && props.draggable !== false && (
+                            <>
+                                <span className="mindmap-draft" data-depth="1" style={this._theme.branch} hidden aria-hidden="true">{this._translate(this._focus ? 'node' : 'branch')}</span>
+                                <span className="mindmap-draft" data-depth="2" style={this._theme.node} hidden aria-hidden="true">{this._translate('node')}</span>
+                            </>
+                        )}
                         <div className="mindmap-drop" hidden />
                     </Stage>
                     <div className="mindmap-selection-box" hidden aria-hidden="true" />

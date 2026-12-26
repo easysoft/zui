@@ -2,7 +2,7 @@ import {Moveable} from '@zui/dnd';
 import {dropIndex} from '../layout';
 import {isProtected} from '../model';
 import {edgeVelocity, panByEdge, toWorld} from '../viewport';
-import {ReorderPreview} from './reorder';
+import {ReorderPreview, type PreviewSource} from './reorder';
 
 import type {Signal} from '@zui/core';
 import type {Layout, LayoutNode, Point, Rect} from '../layout';
@@ -11,6 +11,7 @@ import type {MindmapPosition} from '../types';
 import type {Viewport} from '../viewport';
 
 export const interactive = 'a, button, input, select, textarea, [contenteditable], [role="button"], [data-mindmap-control]';
+const dragThreshold = 4;
 
 /** Only the current drag owns Escape. The normal selection stays intact. */
 export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean) => void) {
@@ -49,6 +50,7 @@ interface DragOptions {
     boxCount: Signal<number | null>;
     select: (ids: readonly string[]) => void;
     relayout: () => void;
+    create: (position: MindmapPosition) => boolean;
     drop: (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => boolean;
 }
 
@@ -79,12 +81,9 @@ function highlightBox(box: SelectionBox, ids: Set<string>) {
     box.selected = ids;
 }
 
-interface Drag extends Point {
+interface Drag extends Point, PreviewSource {
     id?: string;
-    copy: boolean;
-    ids: Set<string>;
     origin: Viewport;
-    initial: Layout;
     moved: boolean;
     unbind: () => void;
     box?: SelectionBox;
@@ -127,6 +126,10 @@ export class MindmapDrag {
         return !!this._drag;
     }
 
+    get creating() {
+        return !!this._drag?.draft;
+    }
+
     get opened() {
         return this._drag?.opened;
     }
@@ -145,17 +148,29 @@ export class MindmapDrag {
     private _start = (event: MouseEvent) => {
         this.suppressClick = false;
         const element = event.target as Element;
-        if (event.button !== 0 || element.closest(interactive)) {
+        const creating = !!element.closest('.mindmap-node > .mindmap-add');
+        if (event.button !== 0 || (!creating && element.closest(interactive))) {
             return false;
         }
         const pressed = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
         const model = this._options.model();
         const ids = new Set<string>();
         let id: string | undefined;
-        if (pressed) {
-            if (!this._options.enabled() || event.metaKey || event.ctrlKey || event.shiftKey) {
+        let draft: HTMLElement | undefined;
+        if (pressed && (!this._options.enabled() || event.metaKey || event.ctrlKey || event.shiftKey)) {
+            return false;
+        }
+        if (creating) {
+            const parent = pressed && this._options.layout().items.get(pressed);
+            if (!parent || parent.node.readonly) {
                 return false;
             }
+            draft = this._host.querySelector<HTMLElement>(`.mindmap-draft[data-depth="${parent.depth ? 2 : 1}"]`) ?? undefined;
+            if (!draft) {
+                return false;
+            }
+            id = pressed;
+        } else if (pressed) {
             const selection = this._options.selection();
             const roots = model.branches(selection.includes(pressed) ? selection : [pressed]);
             if (!model.canMove(roots) || roots.some(node => !this._options.layout().items.get(node.id)?.depth) || (event.altKey && roots.some(isProtected))) {
@@ -178,10 +193,10 @@ export class MindmapDrag {
                 this._options.view.value = origin;
             }
             this.cancel();
-        }, id ? this._setCopy : undefined);
+        }, id && !creating ? this._setCopy : undefined);
         this._drag = {
             id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false,
-            unbind, opened: [], regions: [], copy: !!id && event.altKey,
+            unbind, opened: [], regions: [], draft, copy: !!id && !creating && event.altKey,
         };
         if (!pressed && event.shiftKey) {
             const selected = new Set(this._options.selection());
@@ -219,12 +234,15 @@ export class MindmapDrag {
         }
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) < 4) {
+        if (!drag.moved && Math.hypot(dx, dy) < dragThreshold) {
             return;
         }
         if (!drag.moved) {
             drag.moved = true;
             this._host.classList.add('is-moving');
+            if (drag.draft) {
+                this._host.classList.add('is-creating');
+            }
             if (drag.box) {
                 this._host.classList.add('is-selecting');
                 drag.box.element.hidden = false;
@@ -340,22 +358,46 @@ export class MindmapDrag {
 
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {
         drag.pointer = pointer;
+        const outsideCanvas = pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom;
+        if (drag.draft && (outsideCanvas || Math.hypot(pointer.x - drag.x, pointer.y - drag.y) < dragThreshold || !this._host.contains(drag.draft))) {
+            drag.position = undefined;
+            drag.preview?.hide();
+            return;
+        }
         if (drag.waiting) {
             return;
         }
-        const model = this._options.model();
         const layout = this._options.layout();
         const {items} = layout;
-        const parent = model.parents.get(id);
         const source = items.get(id);
-        const parentItem = parent && items.get(parent.id);
-        if (!parentItem || !source) {
+        if (!source) {
             return;
         }
         const view = this._options.view.peek();
+        const point = toWorld(pointer, view, frame);
+        if (drag.draft && source.collapsed) {
+            // A quick release can precede measurement of the temporarily revealed children.
+            drag.position = {parentId: id, index: point.y < source.y ? 0 : source.node.children?.length};
+            this._open(drag, [id]);
+            return;
+        }
+        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag, this._options.animation());
+        if (drag.draft) {
+            // The handle fixes the parent. Only a two-sided root can choose a direction.
+            const side = source.side ?? layout.branchSide ?? (point.x < source.x ? 'left' : 'right');
+            const index = dropIndex(items, source.node.children ?? [], undefined, side, point.y, preview.positions);
+            drag.position = {parentId: id, index, side: !source.depth && !layout.branchSide ? side : undefined};
+            preview.show(source, index, side, true);
+            return;
+        }
+        const model = this._options.model();
+        const parent = model.parents.get(id);
+        const parentItem = parent && items.get(parent.id);
+        if (!parentItem) {
+            return;
+        }
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial, drag.copy, this._options.animation());
         const badge = drag.copy ? {x: pointer.x - frame.left, y: pointer.y - frame.top} : undefined;
         if (!preview.move(dx / view.zoom, dy / view.zoom, badge)) {
             return;
@@ -364,7 +406,7 @@ export class MindmapDrag {
         drag.target = undefined;
         const previous = drag.position;
         drag.position = undefined;
-        if (pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom) {
+        if (outsideCanvas) {
             preview.hide();
             this._hover(drag);
             if (drag.opened.length) {
@@ -372,7 +414,6 @@ export class MindmapDrag {
             }
             return;
         }
-        const point = toWorld(pointer, view, frame);
         let hit: LayoutNode | undefined;
         let folded: LayoutNode | undefined;
         let offset = 0;
@@ -450,12 +491,19 @@ export class MindmapDrag {
     private _end = () => {
         const drag = this._drag;
         const selection = drag?.box && drag.moved ? [...drag.box.selected] : null;
+        if (drag?.draft && drag.moved && !drag.position) {
+            this._options.view.value = drag.origin;
+        }
         this._clear();
         if (selection) {
             this._options.select(selection);
             return;
         }
         if (!drag?.id || !drag.position || !this._options.enabled()) {
+            return;
+        }
+        if (drag.draft) {
+            this._options.create(drag.position);
             return;
         }
         const changed = this._options.drop([...drag.ids], drag.position, drag.opened, drag.copy);
@@ -482,7 +530,7 @@ export class MindmapDrag {
             cancelAnimationFrame(drag.pan.frame);
         }
         drag?.unbind();
-        this._host.classList.remove('is-panning', 'is-moving');
+        this._host.classList.remove('is-panning', 'is-moving', 'is-creating');
         drag?.target?.classList.remove('is-target');
         drag?.preview?.clear();
         this._drag = undefined;

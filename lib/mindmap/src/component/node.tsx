@@ -132,7 +132,7 @@ export function MindmapItem({item, themeStyle, hiddenCount, branchSide, renderNo
                     data-side={side ?? branchSide ?? nextSide(node.children ?? [])}
                     tabIndex={-1}
                     aria-label={`${add} · ${node.text}`}
-                    title={add}
+                    title={options.draggable === false ? add : translate('addChildHint')}
                 />
             )}
         </div>

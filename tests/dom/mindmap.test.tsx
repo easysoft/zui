@@ -3020,6 +3020,96 @@ describe('Mindmap keyboard and editing', () => {
         expect(host.querySelector('.mindmap-add')).toBeNull();
     });
 
+    it('previews child positions without editing or rendering nodes and guards only the release', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onNodeClick = vi.fn();
+        const nodeRender = vi.fn(node => node.text);
+        const {map, tree, item, input} = await mount({beforeChange, onChange, onNodeClick, nodeRender, hotkeys: false, lang: 'en', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'p', text: 'Parent', side: 'right', children: [{id: 'c', text: 'Existing', readonly: true}]},
+            ],
+        }});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const initial = map.getData();
+        const add = () => item('p').querySelector<HTMLButtonElement>('.mindmap-add')!;
+        const draft = () => tree.querySelector('.mindmap-draft:not([hidden])');
+        expect(add()).toHaveAttribute('title', 'Click to append a child or drag to choose its position');
+        fireEvent.click(item('c'));
+        onNodeClick.mockClear();
+        const drag = async (y: number) => {
+            nodeRender.mockClear();
+            fireEvent.mouseDown(add(), {buttons: 1, clientX: 595, clientY: 319, altKey: true});
+            for (const clientY of [260, 355, y]) {
+                fireEvent.mouseMove(document, {buttons: 1, clientX: 680, clientY});
+                await flushAnimationFrame();
+                expect(draft()).toHaveTextContent('Subtopic');
+            }
+            expect(tree).not.toHaveClass('is-copying');
+            expect(nodeRender).not.toHaveBeenCalled();
+            expect(beforeChange).not.toHaveBeenCalled();
+            expect(onChange).not.toHaveBeenCalled();
+            expect(map.getData()).toEqual(initial);
+            expect(map.canUndo()).toBe(false);
+            fireEvent.mouseUp(document, {clientX: 680, clientY: y});
+            fireEvent.click(add(), {detail: 1});
+            expect(onNodeClick).not.toHaveBeenCalled();
+            expect(draft()).toBeNull();
+            expect(tree.querySelector('.mindmap-drop-edge')).not.toHaveAttribute('d');
+        };
+        await drag(260);
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'p', index: 0}));
+        expect(map.getData()).toEqual(initial);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(input()).toBeNull();
+        beforeChange.mockClear();
+        await drag(355);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'p', index: 1}));
+        expect(input()).toHaveFocus();
+        expect(input()).toHaveValue('Subtopic');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo() || map.canRedo()).toBe(false);
+    });
+
+    it('discards a child preview on blur or option changes and keeps click-to-add when dragging is off', async () => {
+        const beforeChange = vi.fn();
+        const {map, tree, item, input} = await mount({beforeChange, lang: 'en'});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const initial = map.getData()!;
+        const parentId = initial.children![0].id;
+        const add = () => item(parentId).querySelector<HTMLButtonElement>('.mindmap-add')!;
+        const start = async () => {
+            await flushAnimationFrame();
+            fireEvent.mouseDown(add(), {buttons: 1, clientX: 210, clientY: 251});
+            fireEvent.mouseMove(document, {buttons: 1, clientX: 120, clientY: 185});
+            await flushAnimationFrame();
+        };
+        for (const cancel of [() => fireEvent.blur(window), () => map.render({showAddButton: false}), () => map.render({draggable: false})]) {
+            act(() => {
+                map.render({showAddButton: true});
+            });
+            await start();
+            expect(tree).toHaveClass('is-creating');
+            act(() => {
+                cancel();
+            });
+            fireEvent.mouseUp(document, {clientX: 120, clientY: 185});
+            expect(tree).not.toHaveClass('is-creating');
+            expect(tree.querySelector('.mindmap-draft:not([hidden])')).toBeNull();
+            expect(tree.querySelector('.mindmap-drop-edge')).not.toHaveAttribute('d');
+        }
+        expect(add()).toHaveAttribute('title', 'Add child');
+        await start();
+        expect(tree).not.toHaveClass('is-moving');
+        fireEvent.mouseUp(document, {clientX: 120, clientY: 185});
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(initial);
+        fireEvent.click(add());
+        expect(input()).toHaveFocus();
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId, index: 2}));
+    });
+
     it('offers a single guarded sibling insertion without re-rendering the nodes on hover', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

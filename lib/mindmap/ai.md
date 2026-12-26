@@ -173,13 +173,13 @@ console.log(ref.current?.getData());
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
 | `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
-| `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
+| `draggable` | `boolean` | `true` | 控制拖动节点和拖动加号创建子节点。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
 | `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。启用节点菜单时可从多选计数打开批量操作。单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
-| `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时点击 `.mindmap-add` 追加子节点。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |
+| `showAddButton` | `boolean` | `true` | 在可编辑节点旁单击 `.mindmap-add` 追加子节点，拖动可选择插入位置。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `autoFit` | `boolean` | `false` | 首次渲染、载入新数据、可见内容或容器尺寸变化时自动适应画布。显式缩放限制仍生效 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
@@ -371,6 +371,7 @@ const map = new Mindmap(host, {
 - 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。
+- 拖动 `.mindmap-add` 只在原节点的直接子项中预览插入位置。双侧布局的根节点可左右换边，折叠节点临时展开。按 Esc 或在画布外松手取消，预览和取消不写入历史。有效松手时才发起一次 `add`，通过 `beforeChange` 后进入标题编辑。
 - 拖到同级空白处可预览排序，一级分支可以跨中心换边。拖到非中心节点的上、下四分之一区域，可跨分支插入其前后，按目标父节点权限判断。中间区域追加为子项。虚线标出新位置，其他分支随连线让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。
 - 拖到可编辑的折叠节点中间停留 500 毫秒，临时展开一层，支持逐层深入。移出分支或取消后恢复折叠，预览不触发 `onToggle`。放入分支时仅保存通往新父节点的展开路径，与本次操作一起撤销。
 - Alt / Option + 拖动复制一个或多个可移动分支，拖动中按下或松开该键可切换复制和移动。加号表示复制，放下后选中新分支。保留业务字段、折叠状态和树顺序，为全部副本生成新 ID，不读写剪贴板。单次触发 `add` 或 `addMany`，一次撤销。含只读节点的分支不支持拖动复制。

@@ -12,8 +12,16 @@ interface Pose extends Rect {
     dragged: boolean;
 }
 
+export interface PreviewSource {
+    initial: Layout;
+    ids: ReadonlySet<string>;
+    copy: boolean;
+    draft?: HTMLElement;
+}
+
 /** World positions during a drag. The layout and data stay unchanged until release. */
 export class ReorderPreview {
+    private _initial: Layout;
     private _nodes = new Map<string, Pose>();
     private _dragged: Pose[] = [];
     private _sources = new Set<LayoutNode>();
@@ -29,7 +37,8 @@ export class ReorderPreview {
     positions?: Map<LayoutNode, number>;
     readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout, copy = false, animation = true) {
+    constructor(host: HTMLElement, private _layout: Layout, {initial, ids, copy, draft}: PreviewSource, animation: boolean) {
+        this._initial = initial;
         this._reducedMotion = !motionEnabled(animation);
         const elements = new Map<string, HTMLElement>();
         for (const el of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
@@ -62,9 +71,18 @@ export class ReorderPreview {
                 edge.classList.add('is-dragging');
             }
         }
-        const owner = this._dragged[0].parent!.item;
-        this.parent = [...this._sources].every(item => this._nodes.get(item.node.id)!.parent?.item === owner) ? owner : undefined;
-        this._marker = host.querySelector<HTMLElement>('.mindmap-drop')!;
+        if (draft) {
+            // Measure the themed placeholder once. Only its geometry enters the projected tree.
+            this._marker = draft;
+            draft.hidden = false;
+            const width = draft.offsetWidth || 80;
+            const height = draft.offsetHeight || 32;
+            this._sources.add({..._layout.center, width, height, span: height, children: []});
+        } else {
+            const owner = this._dragged[0].parent!.item;
+            this.parent = [...this._sources].every(item => this._nodes.get(item.node.id)!.parent?.item === owner) ? owner : undefined;
+            this._marker = host.querySelector<HTMLElement>('.mindmap-drop')!;
+        }
         this._guide = host.querySelector<SVGPathElement>('.mindmap-drop-edge')!;
         if (copy) {
             this._copy = this._createCopy(host);
@@ -170,8 +188,10 @@ export class ReorderPreview {
         const width = sources.reduce((max, item) => Math.max(max, item.width), 0);
         const x = parent.x + (side === 'right' ? 1 : -1) * ((parent.width + width) / 2 + this._layout.hSpace);
         const slot = {x, y: (top + bottom) / 2, width, height: bottom - top};
-        marker.style.width = `${width}px`;
-        marker.style.height = `${slot.height}px`;
+        if (this._dragged.length) {
+            marker.style.width = `${width}px`;
+            marker.style.height = `${slot.height}px`;
+        }
         marker.style.left = `${x}px`;
         marker.style.top = `${slot.y}px`;
         this._slot = precise ? slot : undefined;

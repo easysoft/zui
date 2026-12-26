@@ -1509,6 +1509,196 @@ test('continues a multiline insertion from the line in a single-sided layout and
     expect(await data(page)).toEqual(saved);
 });
 
+test('drags quick add into a live child slot and edits exactly the previewed node', async ({page}, testInfo) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const parent = node(page, '产品设计');
+    const first = node(page, '任务看板');
+    const last = node(page, '任务详情页');
+    const before = await data(page);
+    await parent.click();
+    const add = parent.locator('.mindmap-add');
+    const a = await center(first);
+    const b = await center(last);
+    await startDrag(page, add, {x: a.x, y: a.y - 50});
+    const draft = host.locator('.mindmap-draft:visible');
+    await expect(draft).toHaveText('子主题');
+    expect((await center(draft)).y).toBeLessThan((await center(first)).y);
+    await page.mouse.move(a.x, (a.y + b.y) / 2, {steps: 6});
+    await expect.poll(async () => (await center(draft)).y).toBeGreaterThan((await center(first)).y);
+    const preview = await center(draft);
+    expect(preview.y).toBeLessThan((await center(last)).y);
+    expect((await center(last)).y).toBeGreaterThan(b.y);
+    await checkConnection(parent, draft);
+    await expect(host.getByRole('treeitem')).toHaveCount(21);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+    expect(await data(page)).toEqual(before);
+    if (testInfo.project.name === 'chromium') {
+        await host.screenshot({path: testInfo.outputPath('child-slot.png')});
+    }
+    await page.mouse.up();
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('子主题');
+    await expect(draft).toHaveCount(0);
+    const created = host.locator('.mindmap-node.is-editing');
+    await checkConnection(parent, created);
+    const final = await center(created);
+    expect(Math.abs(final.x - preview.x)).toBeLessThan(1);
+    expect(Math.abs(final.y - preview.y)).toBeLessThan(1);
+    await editor.fill('工作台');
+    await editor.press('ControlOrMeta+Enter');
+    const saved = await data(page);
+    expect(saved.children![0].children!.map(n => n.text)).toEqual(['任务看板', '工作台', '任务详情页']);
+    expect(saved.children!.slice(1)).toEqual(before.children!.slice(1));
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(parent).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+});
+
+test('switches a new root branch across sides at reduced zoom and respects the painted slot', async ({page}) => {
+    await page.locator('#mindmapTheme').selectOption('forest');
+    await page.locator('#mindmapDensity').selectOption('compact');
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '新项目开发');
+    const before = await data(page);
+    await root.click();
+    const a = await center(node(page, '产品设计'));
+    const b = await center(node(page, '功能开发'));
+    await startDrag(page, root.locator('.mindmap-add'), {x: a.x, y: a.y - 60});
+    const preview = host.locator('.mindmap-draft:visible');
+    await expect(preview).toHaveText('分支主题');
+    await checkConnection(root, preview);
+    const origin = await center(root);
+    expect((await center(preview)).x).toBeLessThan(origin.x);
+    await page.mouse.move(b.x, b.y - 65, {steps: 6});
+    await expect.poll(async () => (await center(preview)).x).toBeGreaterThan(origin.x);
+    await checkConnection(root, preview);
+    const slot = await preview.boundingBox();
+    expect(await data(page)).toEqual(before);
+    await page.mouse.up();
+    const editor = host.getByRole('textbox');
+    await expect(editor).toHaveValue('分支主题');
+    const created = host.locator('.mindmap-node.is-editing');
+    await checkConnection(root, created);
+    const final = (await created.boundingBox())!;
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(final[key] - slot![key])).toBeLessThan(1);
+    }
+    const saved = await data(page);
+    expect(saved.children![2]).toMatchObject({side: 'right', text: '分支主题'});
+    expect(saved.children!.filter((_, i) => i !== 2)).toEqual(before.children);
+    await editor.press('Escape');
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('continues a quick add drag while the previous title is saved and measured', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const parent = node(page, '功能开发');
+    const before = await data(page);
+    await node(page, '按负责人筛选').dblclick();
+    await editor.fill('按负责人和状态筛选');
+    await parent.hover();
+    const last = await center(node(page, '消息提醒'));
+    await startDrag(page, parent.locator('.mindmap-add'), {x: last.x, y: last.y + 55});
+    const preview = host.locator('.mindmap-draft:visible');
+    await expect(preview).toHaveText('子主题');
+    await checkConnection(parent, preview);
+    await page.mouse.up();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('子主题');
+    expect((await data(page)).children![2].children!.map(n => n.text)).toEqual(['拖拽排序', '按负责人和状态筛选', '消息提醒', '子主题']);
+    await editor.press('Escape');
+    await expect(node(page, '按负责人和状态筛选')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
+test('keeps quick add attached to a focused branch or leaf when dragging across the center', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '产品设计');
+    const leaf = node(page, '任务详情页');
+    const before = await data(page);
+    await root.click();
+    await page.keyboard.press('Alt+Enter');
+    await expect(root).toHaveAttribute('aria-level', '1');
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const origin = await center(root);
+    for (const parent of [root, leaf]) {
+        await parent.hover();
+        const add = parent.locator('.mindmap-add');
+        await expect(add).toBeVisible();
+        await startDrag(page, add, {x: origin.x + 110, y: origin.y + 145});
+        const preview = host.locator('.mindmap-draft:visible');
+        await expect(preview).toHaveText('子主题');
+        await checkConnection(parent, preview);
+        const slot = await center(preview);
+        expect(slot.x).toBeLessThan((await center(parent)).x);
+        await page.mouse.up();
+        const editor = host.getByRole('textbox');
+        await expect(editor).toBeFocused();
+        const created = host.locator('.mindmap-node.is-editing');
+        await checkConnection(parent, created);
+        await expect(created).toHaveAttribute('aria-level', parent === root ? '2' : '3');
+        const position = await center(created);
+        expect(Math.abs(position.x - slot.x)).toBeLessThan(1);
+        expect(Math.abs(position.y - slot.y)).toBeLessThan(1);
+        const branch = (await data(page)).children![0];
+        expect((parent === root ? branch : branch.children![1]).children!.at(-1)!.text).toBe('子主题');
+        await editor.press('Escape');
+        expect(await data(page)).toEqual(before);
+    }
+});
+
+test('reveals folded children for quick add, cancels without effects and inserts before the first child', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const parent = node(page, '后续迭代');
+    const first = node(page, '日历视图');
+    const preview = host.locator('.mindmap-draft:visible');
+    const before = await data(page);
+    await parent.click();
+    for (const release of ['escape', 'outside', 'insert']) {
+        const point = await center(parent);
+        await startDrag(page, parent.locator('.mindmap-add'), {x: point.x + 140, y: point.y - 90});
+        await expect(first).toBeVisible();
+        await expect(preview).toHaveText('子主题');
+        await checkConnection(parent, preview);
+        expect((await center(preview)).y).toBeLessThan((await center(first)).y);
+        expect(await data(page)).toEqual(before);
+        await expect(page.locator('#mindmapUndo')).toBeDisabled();
+        if (release === 'escape') {
+            await page.keyboard.press('Escape');
+        } else if (release === 'outside') {
+            await page.mouse.move((await host.boundingBox())!.x - 5, point.y);
+            await expect(preview).toHaveCount(0);
+        }
+        await page.mouse.up();
+        await expect(preview).toHaveCount(0);
+        await expect(host.locator('.mindmap-drop-edge')).not.toHaveAttribute('d', /./);
+        if (release === 'insert') {
+            const editor = host.getByRole('textbox');
+            await expect(editor).toBeFocused();
+            await editor.fill('待评审');
+            await editor.press('ControlOrMeta+Enter');
+            expect((await data(page)).children!.at(-1)!.children!.map(n => n.text)).toEqual(['待评审', '日历视图', '批量修改负责人']);
+            await page.keyboard.press('ControlOrMeta+z');
+        }
+        await expect(parent).toHaveAttribute('aria-expanded', 'false');
+        await expect(parent).toHaveAttribute('aria-selected', 'true');
+        await expect(host.getByRole('textbox')).toHaveCount(0);
+        await expect(first).toHaveCount(0);
+        await expect(page.locator('#mindmapUndo')).toBeDisabled();
+        expect(await data(page)).toEqual(before);
+    }
+});
+
 test('reaches quick add on hover on both sides without moving the nodes or toggling the branch', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     await page.locator('#mindmapDensity').selectOption('compact');
@@ -1559,7 +1749,7 @@ async function checkConnection(parent: Locator, child: Locator, directlyAbove = 
         const stage = element.closest('.mindmap-stage')!;
         const owner = stage.querySelector(`.mindmap-node[data-id="${id}"]`)!.getBoundingClientRect();
         const box = element.getBoundingClientRect();
-        const edge = stage.querySelector<SVGPathElement>(`.mindmap-edge[data-id="${element.getAttribute('data-id')}"]`)!;
+        const edge = stage.querySelector<SVGPathElement>(element.classList.contains('mindmap-draft') ? '.mindmap-drop-edge' : `.mindmap-edge[data-id="${element.getAttribute('data-id')}"]`)!;
         const matrix = edge.getScreenCTM()!;
         const start = edge.getPointAtLength(0).matrixTransform(matrix);
         const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(matrix);
