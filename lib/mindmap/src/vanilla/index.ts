@@ -85,6 +85,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
     center() {
         return this.$?.center() ?? false;
     }
+
+    fit() {
+        return this.$?.fit() ?? false;
+    }
 }
 
 Mindmap.register();

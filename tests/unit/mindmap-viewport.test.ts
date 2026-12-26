@@ -1,7 +1,28 @@
 import {expect, it} from 'vitest';
-import {clampZoom, minimapBounds, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
+import {clampZoom, fitViewport, minimapBounds, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
 
 const frame = {x: 100, y: 50, width: 1000, height: 600};
+
+it('fits asymmetric bounds, avoids enlarging a small map and respects explicit limits', () => {
+    const small = {x: -60, y: -20, width: 200, height: 70};
+    expect(fitViewport(small, frame)).toEqual({x: -40, y: -15, zoom: 1});
+    expect(fitViewport(small, frame, undefined, undefined, 0.5)).toEqual({x: -20, y: -7.5, zoom: 0.5});
+    const tall = {...small, height: 20000};
+    expect(fitViewport(tall, frame).zoom).toBeCloseTo(552 / 20000);
+    expect(fitViewport(tall, frame, undefined, 0.25).zoom).toBe(0.25);
+});
+
+it('places wide maps above the controls and tall ones beside them', () => {
+    const controls = {x: 14, y: 450, width: 176, height: 136};
+    const wide = {x: -100, y: -200, width: 1000, height: 480};
+    const above = fitViewport(wide, frame, controls);
+    expect(above.zoom).toBeCloseTo(418 / 480);
+    expect(frame.height / 2 + above.y + (wide.y + wide.height) * above.zoom).toBeCloseTo(442);
+    const tall = {...wide, width: 760, height: 560};
+    const beside = fitViewport(tall, frame, controls);
+    expect(beside.zoom).toBeCloseTo(552 / 560);
+    expect(frame.width / 2 + beside.x + tall.x * beside.zoom).toBeCloseTo(198);
+});
 
 it.each([[0.2, 652, 356], [1, 700, 340], [4, 880, 280]])('maps client and world coordinates at %sx', (zoom, x, y) => {
     const view = {x: 40, y: 10, zoom};

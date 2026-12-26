@@ -495,6 +495,53 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await expect(slider).toHaveAttribute('aria-valuetext', '120%');
 });
 
+test('fits measured visible nodes above or beside the controls, including the full 1000-node example', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const fit = host.getByRole('button', {name: '适应画布'});
+    const fits = () => host.evaluate((el) => {
+        const frame = el.getBoundingClientRect();
+        const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
+        return [...el.querySelectorAll('.mindmap-node')].every((item) => {
+            const box = item.getBoundingClientRect();
+            return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
+                && (!panel || box.left > panel.right || box.bottom < panel.top);
+        });
+    });
+    await host.evaluate((el) => {
+        el.style.width = '510px';
+        el.style.height = '380px';
+    });
+    const branch = node(page, '后续迭代');
+    await branch.click();
+    await page.keyboard.press('Shift+Digit1');
+    await expect.poll(fits).toBe(true);
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#mindmapExample').selectOption('large');
+    await expect(host.locator('.mindmap-node')).toHaveCount(1000);
+    await page.locator('#mindmapReadonly').check();
+    await fit.click();
+    await expect.poll(fits).toBe(true);
+    const percent = parseFloat((await host.locator('.mindmap-percent').textContent())!);
+    expect(percent).toBeGreaterThan(0);
+    expect(percent).toBeLessThan(20);
+    await expect(host.getByRole('button', {name: '缩小'})).toBeDisabled();
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.fit())).toBe(false);
+    await host.getByRole('button', {name: '放大'}).click();
+    await expect.poll(fits).toBe(false);
+    await page.locator('#mindmapToolbar').uncheck();
+    await page.locator('#mindmapOverview').uncheck();
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setData({id: 'r', text: 'Root', children: [{text: 'One long branch'.repeat(8), side: 'right'}]});
+        map.fit();
+    });
+    await expect.poll(fits).toBe(true);
+    const layout = await host.locator('.mindmap-node').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+    expect((layout[0].left + layout[1].right) / 2).toBeCloseTo((await center(host)).x, 0);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
 test('anchors modified wheel zoom on a panned branch and keeps ordinary page scrolling available', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     const host = page.locator('#mindmapHost');

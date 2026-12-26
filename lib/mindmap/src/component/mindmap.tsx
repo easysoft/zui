@@ -3,7 +3,7 @@ import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {MindmapModel, reverseChange, snapshot} from '../model';
 import {createBranchPalette, layoutMindmap} from '../layout';
-import {clampZoom, reveal, wheelZoom, zoomAt} from '../viewport';
+import {clampZoom, fitViewport, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {Toolbar} from './toolbar';
 import {Minimap} from './minimap';
@@ -39,6 +39,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle'];
 
     private _host = createRef<HTMLDivElement>();
+    private _controls = createRef<HTMLDivElement>();
+    private _fitPending = false;
     private _model: MindmapModel;
     private _renderNodes?: Map<string, MindmapNode>;
     private _sizes = new Map<string, Size>();
@@ -92,6 +94,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         const model = new MindmapModel(input);
+        this._fitPending = false;
         this._titleChange = undefined;
         this._drag?.cancel();
         this._model = model;
@@ -323,7 +326,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _setZoom(value: number, pointer?: Point) {
         const view = this._view.peek();
-        const zoom = clampZoom(value, this.props.zoomMin, this.props.zoomMax);
+        const zoom = clampZoom(value, this.props.zoomMin ?? Math.min(view.zoom, 0.2), this.props.zoomMax);
         if (!Number.isFinite(value) || zoom === view.zoom) {
             return false;
         }
@@ -371,6 +374,30 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    fit() {
+        const host = this._host.current;
+        if (!host?.clientWidth || !host.clientHeight) {
+            return false;
+        }
+        this._drag?.cancel();
+        this._finishMotion?.();
+        const layout = this._layout.peek();
+        if (layout !== this._lastLayout) {
+            // setData(), expansion and title edits can still be waiting for DOM measurements.
+            this._fitPending = true;
+            return true;
+        }
+        const panel = this._controls.current;
+        const controls = panel ? {x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight} : undefined;
+        const next = fitViewport(layout.bounds, {width: host.clientWidth, height: host.clientHeight}, controls, this.props.zoomMin, this.props.zoomMax);
+        const current = this._view.peek();
+        if (next.x === current.x && next.y === current.y && next.zoom === current.zoom) {
+            return false;
+        }
+        this._view.value = next;
+        return true;
+    }
+
     private _add(node: MindmapNode, sibling = false) {
         const {root, parents} = this._model;
         const owner = (sibling && parents.get(node.id)) || node;
@@ -385,6 +412,10 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _action = (action: MindmapAction) => {
+        if (action === 'fitCanvas') {
+            this.fit();
+            return true;
+        }
         if (action === 'undo' || action === 'redo') {
             return this[action]();
         }
@@ -545,6 +576,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._finishMotion = undefined;
             });
         }
+        if (this._fitPending && this._layout.peek() === layout) {
+            this._fitPending = false;
+            this.fit();
+        }
     }
 
     componentDidMount() {
@@ -694,7 +729,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     }}
                 />
                 {(props.minimap || showToolbar) && (
-                    <div className="mindmap-controls">
+                    <div className="mindmap-controls" ref={this._controls}>
                         {props.minimap && <Minimap view={this._view} layout={layout} size={this._size} onPan={(view) => {this._view.value = view;}} />}
                         {showToolbar && (
                             <Toolbar
@@ -706,6 +741,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onZoomIn={() => this.zoomIn()}
                                 onZoomOut={() => this.zoomOut()}
                                 onCenter={() => this.center()}
+                                onFit={() => this.fit()}
                             />
                         )}
                     </div>

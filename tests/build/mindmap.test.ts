@@ -41,6 +41,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
             for (let i = 0; i < 2; i++) {
                 const map = new MapClass(host, {data: project, toolbar: false});
                 map.render();
+                expect(map.fit()).toBe(false);
                 expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
                 expect(map.updateNode('backlog', {text: 'Release'})).toBe(true);
                 const tree = map.getData()!;

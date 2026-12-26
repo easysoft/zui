@@ -8,7 +8,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
-    zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'],
+    zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
 };
 
 export function bindKeyboard(host: HTMLElement, settings: MindmapOptions['hotkeys'], run: (action: MindmapAction) => boolean, type: (char: string) => boolean, escape: () => void) {

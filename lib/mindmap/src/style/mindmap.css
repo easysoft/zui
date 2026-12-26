@@ -321,7 +321,7 @@
 
 .mindmap-toolbar button {
   @apply -flex-none;
-  min-width: 24px;
+  min-width: 22px;
   height: 28px;
   border-radius: 4px;
   font: inherit;
@@ -344,7 +344,7 @@
 
 .mindmap-toolbar input {
   @apply -min-w-0 -m-0 -cursor-pointer;
-  width: 56px;
+  width: 40px;
   accent-color: var(--mindmap-accent);
 }
 

@@ -51,6 +51,7 @@
 | `undo()`、`redo()` | 撤销或重做一步，恢复对应的选择、分支位置和折叠状态 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
+| `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 
 browser 示例需要包含本库的 ZUI JS 与 CSS。用 `onChange` 接收提交后的差异，按需取完整快照。页面卸载时销毁实例。
 
@@ -159,7 +160,7 @@ console.log(ref.current?.getData());
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
-| `toolbar` | `boolean` | `true` | 缩放、复位和居中工具栏 |
+| `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
@@ -185,6 +186,7 @@ console.log(ref.current?.getData());
 | `undo`、`redo` | Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 或 Ctrl + Y 重做 |
 | `toggleNode` | + 或 - |
 | `centerCanvas` | Space 或 Control+1 |
+| `fitCanvas` | Shift+Digit1 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
 
 ### types-node

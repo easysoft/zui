@@ -9,6 +9,39 @@ export function clampZoom(zoom: number, min = 0.2, max = 4) {
     return Math.max(lower, Math.min(Number.isFinite(max) ? max : 4, Number.isFinite(zoom) ? zoom : 1));
 }
 
+/** Choose the larger unobstructed area above or beside the bottom-left controls. */
+export function fitViewport(bounds: Rect, size: Size, controls?: Rect, min?: number, max?: number): Viewport {
+    const padding = Math.min(24, size.width / 8, size.height / 8);
+    const width = size.width - 2 * padding;
+    const height = size.height - 2 * padding;
+    const scale = (w: number, h: number) => Math.min(w / bounds.width, h / bounds.height, 1);
+    let zoom = scale(width, height);
+    let x = size.width / 2;
+    let y = size.height / 2;
+    if (controls) {
+        const left = controls.x + controls.width + 8;
+        const bottom = controls.y - 8;
+        if (x - bounds.width * zoom / 2 < left && y + bounds.height * zoom / 2 > bottom) {
+            const above = scale(width, bottom - padding);
+            const beside = scale(size.width - left - padding, height);
+            if (above > 0 && above >= beside) {
+                zoom = above;
+                y = Math.min(y, bottom - bounds.height * zoom / 2);
+            } else if (beside > 0) {
+                zoom = beside;
+                x = Math.max(x, left + bounds.width * zoom / 2);
+            }
+        }
+    }
+    // Fitting large trees may require a scale below the default manual zoom range.
+    zoom = clampZoom(zoom, min ?? Math.min(zoom, 0.2), max);
+    return {
+        x: x - size.width / 2 - (bounds.x + bounds.width / 2) * zoom,
+        y: y - size.height / 2 - (bounds.y + bounds.height / 2) * zoom,
+        zoom,
+    };
+}
+
 export function toScreen(point: Point, view: Viewport, frame: Rect): Point {
     return {
         x: frame.x + frame.width / 2 + view.x + point.x * view.zoom,

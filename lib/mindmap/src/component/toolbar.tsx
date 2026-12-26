@@ -11,9 +11,10 @@ interface ToolbarProps {
     onZoomIn: () => void;
     onZoomOut: () => void;
     onCenter: () => void;
+    onFit: () => void;
 }
 
-export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter}: ToolbarProps) {
+export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: ToolbarProps) {
     const {zoom} = view.value;
     const percent = Math.round(zoom * 100);
     return (
@@ -25,7 +26,7 @@ export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut,
                 type="range"
                 aria-label={translate('zoom')}
                 aria-valuetext={`${percent}%`}
-                min={min * 100}
+                min={Math.min(min * 100, percent)}
                 max={max * 100}
                 step="1"
                 value={percent}
@@ -44,6 +45,9 @@ export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut,
                     <path d="M8 1v3m0 8v3M1 8h3m8 0h3" />
                     <circle cx="8" cy="8" r="1" />
                 </svg>
+            </button>
+            <button type="button" aria-label={translate('fit')} title={translate('fit')} onClick={onFit}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" /></svg>
             </button>
         </div>
     );
