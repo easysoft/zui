@@ -177,6 +177,20 @@ export class MindmapModel {
         return nodes;
     }
 
+    /** The node index retains insertion order after moves. Search in current tree order instead. */
+    findTitles(query: string) {
+        const text = query.trim().toLowerCase();
+        const ids: string[] = [];
+        if (text) {
+            walk(this.root, (node) => {
+                if (node.text.toLowerCase().includes(text)) {
+                    ids.push(node.id);
+                }
+            });
+        }
+        return ids;
+    }
+
     private _index(node: MindmapNode, parent?: MindmapNode) {
         walk(node, (child, owner) => {
             this.nodes.set(child.id, child);

@@ -10,11 +10,11 @@ export function clampZoom(zoom: number, min = 0.2, max = 4) {
 }
 
 /** Choose the larger unobstructed area above or beside the bottom-left controls. */
-export function fitViewport(bounds: Rect, size: Size, controls?: Rect, min?: number, max?: number): Viewport {
+export function fitViewport(bounds: Rect, size: Size, controls?: Rect, min?: number, max?: number, preferred = 1): Viewport {
     const padding = Math.min(24, size.width / 8, size.height / 8);
     const width = size.width - 2 * padding;
     const height = size.height - 2 * padding;
-    const scale = (w: number, h: number) => Math.min(w / bounds.width, h / bounds.height, 1);
+    const scale = (w: number, h: number) => Math.min(w / bounds.width, h / bounds.height, preferred);
     let zoom = scale(width, height);
     let x = size.width / 2;
     let y = size.height / 2;

@@ -70,6 +70,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.editNode(id) ?? false;
     }
 
+    openSearch(query?: string) {
+        return this.$?.openSearch(query) ?? false;
+    }
+
+    closeSearch() {
+        return this.$?.closeSearch() ?? false;
+    }
+
     setZoom(value: number) {
         return this.$?.setZoom(value) ?? false;
     }

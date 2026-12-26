@@ -106,6 +106,14 @@
   background: color-mix(in srgb, var(--mindmap-color) 8%, var(--mindmap-bg));
 }
 
+.mindmap-node[data-match] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-warning-500, #f97316) 56%, transparent);
+}
+
+.mindmap-node[data-match="current"] {
+  box-shadow: 0 0 0 2px var(--color-warning-500, #f97316), 0 0 0 6px color-mix(in srgb, var(--color-warning-500, #f97316) 22%, transparent);
+}
+
 .mindmap-node.is-selected:not(.is-editing),
 .mindmap-edit-box,
 .mindmap-node.is-target {
@@ -183,6 +191,7 @@
 }
 
 .mindmap-toggle,
+.mindmap-search button,
 .mindmap-toolbar button {
   @apply -inline-flex -items-center -justify-center -cursor-pointer -p-0 -m-0 -box-border;
   color: inherit;
@@ -276,6 +285,7 @@
   filter: brightness(.9);
 }
 
+.mindmap-search,
 .mindmap-notice,
 .mindmap-controls {
   @apply -absolute -box-border;
@@ -284,6 +294,32 @@
   border: 1px solid var(--mindmap-border);
   border-radius: 8px;
   box-shadow: 0 2px 7px rgb(0 0 0 / 7%);
+}
+
+.mindmap-search {
+  @apply -flex -items-center;
+  top: 14px;
+  right: 14px;
+  width: 300px;
+  padding: 3px;
+}
+
+.mindmap-search:focus-within {
+  border-color: var(--mindmap-accent);
+}
+
+.mindmap-search input {
+  @apply -min-w-0 -flex-1 -border-0 -outline-none -bg-transparent;
+  color: inherit;
+  font: inherit;
+  padding: 4px 6px;
+}
+
+.mindmap-search [role="status"] {
+  @apply -whitespace-nowrap;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
 }
 
 .mindmap-notice {
@@ -319,6 +355,7 @@
   border-top: 1px solid var(--mindmap-border);
 }
 
+.mindmap-search button,
 .mindmap-toolbar button {
   @apply -flex-none;
   min-width: 22px;
@@ -327,16 +364,22 @@
   font: inherit;
 }
 
+.mindmap-search button {
+  width: 26px;
+}
+
 .mindmap-toolbar .mindmap-percent {
   min-width: 40px;
   font-variant-numeric: tabular-nums;
 }
 
+.mindmap-search button:not(:disabled):hover,
 .mindmap-toolbar button:not(:disabled):hover {
   background: var(--color-surface, #f0f3f7);
   color: var(--mindmap-accent);
 }
 
+.mindmap-search button:disabled,
 .mindmap-toolbar button:disabled {
   @apply -cursor-default;
   opacity: .38;
@@ -348,6 +391,7 @@
   accent-color: var(--mindmap-accent);
 }
 
+.mindmap-search svg,
 .mindmap-toolbar svg,
 .mindmap-toggle svg {
   width: 16px;

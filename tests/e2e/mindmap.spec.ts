@@ -38,6 +38,100 @@ async function startDrag(page: Page, source: Locator, target: Locator | {x: numb
 
 const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
 
+test('finds titles from the focused canvas, wraps results and returns to the previous view', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const input = host.getByRole('searchbox', {name: '搜索节点'});
+    const branch = node(page, '产品设计');
+    const before = await data(page);
+    await branch.click();
+    await host.getByRole('button', {name: '缩小'}).click();
+    await tree.focus();
+    const start = await center(branch);
+    await page.keyboard.press('Control+f');
+    await expect(input).toBeFocused();
+    await input.fill('任务');
+    await expect(host.getByRole('status')).toHaveText('1 / 3');
+    await expect(host.locator('[data-match]')).toHaveCount(3);
+    await expect(node(page, '任务看板')).toHaveAttribute('data-match', 'current');
+    const audit = await new AxeBuilder({page}).include('#mindmapHost .mindmap-search').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(audit.violations).toEqual([]);
+    await input.press('Shift+Enter');
+    await expect(node(page, '分配任务时')).toHaveAttribute('data-match', 'current');
+    await host.getByRole('button', {name: '下一个结果'}).click();
+    await expect(input).toBeFocused();
+    await expect(node(page, '任务看板')).toHaveAttribute('data-match', 'current');
+    await input.press('Enter');
+    await expect(node(page, '任务详情页')).toHaveAttribute('data-match', 'current');
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await input.fill('日历视图');
+    const hidden = node(page, '日历视图');
+    await expect(hidden).toHaveAttribute('data-match', 'current');
+    await expect.poll(async () => {
+        const [item, canvas] = await Promise.all([center(hidden), center(tree)]);
+        return Math.hypot(canvas.x - item.x, canvas.y - item.y);
+    }).toBeLessThan(1.5);
+    await expect(host.locator('.mindmap-percent')).toHaveText('100%');
+    expect(await data(page)).toEqual(before);
+    await input.press('Escape');
+    await expect(tree).toBeFocused();
+    await expect(hidden).toHaveCount(0);
+    await expect(host.locator('[data-match], .mindmap-search')).toHaveCount(0);
+    await expect.poll(() => center(branch)).toEqual(start);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+    await page.keyboard.press('Meta+f');
+    await expect(input).toBeFocused();
+    await input.fill('not in this map');
+    await expect(host.getByRole('status')).toHaveText('无匹配节点');
+    await expect(host.getByRole('button', {name: '上一个结果'})).toBeDisabled();
+    await host.getByRole('button', {name: '关闭搜索'}).click();
+    await expect(input).toHaveCount(0);
+    await expect(tree).toBeFocused();
+});
+
+test('locates folded results in a narrow thousand-node map without persisting the search path', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((element) => {
+        element.style.width = '280px';
+        element.style.height = '360px';
+    });
+    await page.locator('#mindmapExample').selectOption('folded');
+    await page.locator('#mindmapReadonly').check();
+    await expect(host.locator('.mindmap-node')).toHaveCount(10);
+    const before = await data(page);
+    await page.locator('#mindmapSearch').click();
+    const input = host.getByRole('searchbox');
+    await expect(input).toBeFocused();
+    await input.fill('任务 9.10.10');
+    const target = node(page, '任务 9.10.10');
+    await expect(target).toBeInViewport({ratio: 1});
+    await expect(host.locator('.mindmap-node')).toHaveCount(120);
+    await expect(target).toHaveAttribute('data-match', 'current');
+    await expect(host.getByRole('status')).toHaveText('1 / 1');
+    const rect = (await host.boundingBox())!;
+    const panel = (await host.getByRole('search').boundingBox())!;
+    expect(panel.x).toBeGreaterThan(rect.x);
+    expect(panel.x + panel.width).toBeLessThan(rect.x + rect.width);
+    expect((await center(target)).y).toBeGreaterThan(panel.y + panel.height);
+    expect(await data(page)).toEqual(before);
+    await input.fill('');
+    await expect(host.locator('.mindmap-node')).toHaveCount(10);
+    await input.press('Escape');
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setZoom(4);
+        map.openSearch('任务 9.10.10');
+    });
+    await expect(target).toBeInViewport({ratio: 1});
+    const box = (await target.boundingBox())!;
+    const controls = (await host.locator('.mindmap-controls').boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(controls.y);
+    expect(box.y).toBeGreaterThan(panel.y + panel.height);
+    await input.press('Escape');
+    await expect(host.locator('.mindmap-percent')).toHaveText('400%');
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
 test('undoes a branch deletion from the notice and replays it using canvas shortcuts', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

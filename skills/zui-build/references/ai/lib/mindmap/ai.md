@@ -40,7 +40,7 @@
 | 方法 | 参数与结果 |
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
-| `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
+| `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
@@ -51,6 +51,8 @@
 | `undo()`、`redo()` | 撤销或重做一步，恢复对应的选择、分支位置和折叠状态 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
+| `openSearch(query?: string)` | 打开并聚焦搜索框。按树中顺序查找包含关键词的标题，忽略大小写，包含折叠分支。传入关键词可直接定位，例如 `map.openSearch('日历')` |
+| `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 
 browser 示例需要包含本库的 ZUI JS 与 CSS。用 `onChange` 接收提交后的差异，按需取完整快照。页面卸载时销毁实例。
@@ -188,6 +190,7 @@ console.log(ref.current?.getData());
 | `toggleNode` | + 或 - |
 | `centerCanvas` | Space 或 Control+1 |
 | `fitCanvas` | Shift+Digit1 |
+| `search` | Control+f 或 Meta+f |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
 
 ### types-node
@@ -260,6 +263,7 @@ const map = new Mindmap(host, {
 - 传入 JSON 兼容的单根树。旧 `exportJSON()` 字符串需先解析，`exportArray()` 丢失方向，需自行重建树。重复 ID、环、共享节点和非法结构会抛出含路径的异常，载入失败保留原图。
 - 仅渲染展开路径，未做视口虚拟化。宿主高度要可测量，业务内容高度变化由 ResizeObserver 处理。全量导出会拷贝整棵树，避免在每帧调用。
 - 单击选择，再次单击编辑标题。Enter 或失焦提交，Esc 取消编辑或拖动。新增后取消标题编辑会保留新增节点。清除选择后用 Tab 离开画布。快捷键限于焦点所在的脑图，输入法合成期间保留原生行为。
+- 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 拖到同级空白处可预览排序，一级分支可以跨中心换边。其他分支随连线一起让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。拖动到合法节点上追加子项。
 - 平移、缩放和选择均不触发 `onChange`。移除宿主前销毁实例或卸载 Preact 子树。
 

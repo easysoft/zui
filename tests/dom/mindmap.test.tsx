@@ -86,6 +86,132 @@ describe('Mindmap lifecycle and data', () => {
         expect(host.querySelector('.mindmap-stage')).toHaveStyle({transform: 'translate(0px, 0px) scale(1)'});
     });
 
+    it('reveals only the current search path and restores readonly browsing without editing the tree', async () => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const onSelect = vi.fn();
+        const {map, host, tree, item} = await mount({
+            onChange, onToggle, onSelect, lang: 'en', readonly: true, toolbar: false, zoom: 0.3, zoomMax: 0.8,
+            data: {text: 'Root', children: [
+                {id: 'a', text: 'A', collapsed: true, children: [
+                    {id: 'b', text: 'B', collapsed: true, children: [{id: 'aa', text: 'Match A'}]},
+                ]},
+                {id: 'c', text: 'C', children: [{id: 'cc', text: 'Match B'}]},
+            ]},
+        });
+        const before = map.getData();
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const start = stage.style.transform;
+        act(() => {
+            map.toggleNode('c', true);
+            map.openSearch('match');
+        });
+        const input = host.querySelector<HTMLInputElement>('[type=search]')!;
+        expect(input).toHaveAccessibleName('Find nodes');
+        expect(input).toHaveFocus();
+        expect(input.value).toBe('match');
+        expect(item('a')).toHaveAttribute('aria-expanded', 'true');
+        expect(item('b')).toHaveAttribute('aria-expanded', 'true');
+        expect(item('aa')).toHaveAttribute('data-match', 'current');
+        expect(item('cc')).toBeNull();
+        expect(stage.style.transform).toContain('scale(0.8)');
+        fireEvent.keyDown(input, {key: 'Enter', isComposing: true});
+        expect(item('aa')).toHaveAttribute('data-match', 'current');
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(item('aa')).toBeNull();
+        expect(item('cc')).toHaveAttribute('data-match', 'current');
+        expect(host.querySelector('[role=status]')).toHaveTextContent('2 / 2');
+        expect(map.getData()).toEqual(before);
+        fireEvent.keyDown(input, {key: 'Escape'});
+        expect(tree).toHaveFocus();
+        expect(input).not.toBeInTheDocument();
+        expect(item('aa')).toBeNull();
+        expect(item('cc')).toBeNull();
+        expect(stage.style.transform).toBe(start);
+        expect(map.closeSearch()).toBe(false);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('keeps search paths separate from readonly overrides and edits to a located branch', async () => {
+        const onChange = vi.fn();
+        const {map, item, tree, host} = await mount({readonly: true, lang: 'zh-TW', onChange});
+        act(() => {
+            map.toggleNode('backlog', false);
+            map.openSearch('日历');
+        });
+        expect(host.querySelector('[type=search]')).toHaveAccessibleName('搜尋節點');
+        act(() => {
+            map.render({readonly: false});
+        });
+        expect(item('calendar')).toHaveAttribute('data-match', 'current');
+        act(() => {
+            map.removeNode('calendar');
+        });
+        expect(tree.querySelector('[data-match]')).toBeNull();
+        expect(item('backlog')).toHaveAttribute('aria-expanded', 'false');
+        act(() => {
+            map.undo();
+        });
+        expect(item('calendar')).toHaveAttribute('data-match', 'current');
+        fireEvent.click(item('backlog').querySelector('.mindmap-toggle')!);
+        expect(item('calendar')).toBeNull();
+        expect(host.querySelector('.mindmap-search')).toBeNull();
+        expect(map.getData()!.children![4].collapsed).toBe(true);
+        expect(map.canRedo()).toBe(true);
+        expect(onChange).toHaveBeenCalledTimes(2);
+    });
+
+    it('isolates search from custom rendering, shortcuts, IME and history and clears stale results', async () => {
+        const nodeRender = vi.fn(() => undefined);
+        const {map, host, tree, item} = await mount({
+            lang: 'zh-CN', nodeRender, hotkeys: {search: 'F3'},
+            data: {id: 'root', text: 'Task', children: [{id: 'a', text: 'task a'}, {id: 'b', text: 'task b'}]},
+        });
+        act(() => {
+            map.selectNode('a');
+        });
+        nodeRender.mockClear();
+        expect(fireEvent.keyDown(tree, {key: 'f', ctrlKey: true})).toBe(true);
+        expect(fireEvent.keyDown(tree, {key: 'F3'})).toBe(false);
+        const input = host.querySelector<HTMLInputElement>('[type=search]')!;
+        fireEvent.input(input, {target: {value: 'ta'}, isComposing: true});
+        expect(tree.querySelector('[data-match]')).toBeNull();
+        fireEvent.compositionEnd(input, {target: {value: 'task'}});
+        expect(tree.querySelectorAll('[data-match]')).toHaveLength(3);
+        expect(item('root')).toHaveAttribute('data-match', 'current');
+        fireEvent.keyDown(input, {key: 'Enter', shiftKey: true});
+        expect(item('b')).toHaveAttribute('data-match', 'current');
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.input(input, {target: {value: 'missing'}});
+        expect(host.querySelector('[role=status]')).toHaveTextContent('无匹配节点');
+        expect(tree.querySelector('[data-match]')).toBeNull();
+        expect(nodeRender).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            map.updateNode('b', {text: 'missing'});
+        });
+        expect(item('b')).toHaveAttribute('data-match', 'current');
+        act(() => {
+            map.undo();
+        });
+        expect(tree.querySelector('[data-match]')).toBeNull();
+        act(() => {
+            map.closeSearch();
+        });
+        expect(map.canRedo()).toBe(true);
+        act(() => {
+            map.openSearch('task');
+        });
+        act(() => {
+            map.setData({id: 'root', text: 'new document'});
+        });
+        expect(host.querySelector('.mindmap-search, [data-match]')).toBeNull();
+        map.destroy();
+        expect(map.openSearch()).toBe(false);
+    });
+
     it('cleans up document listeners, observers and pending frames when destroyed mid-drag', async () => {
         const add = vi.spyOn(document, 'addEventListener');
         const remove = vi.spyOn(document, 'removeEventListener');

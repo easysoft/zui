@@ -4,6 +4,19 @@ import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap data', () => {
+    it('finds literal title substrings in the current tree order including hidden nodes', () => {
+        const model = new MindmapModel({
+            id: 'root', text: 'A.[1]', children: [
+                {id: 'a', text: 'one', caption: 'a.[1]', collapsed: true, children: [{id: 'b', text: 'Task A.[1]'}]},
+                {id: 'c', text: 'a.[1]'},
+            ],
+        });
+        expect(model.findTitles('   ')).toEqual([]);
+        expect(model.findTitles(' A.[1] ')).toEqual(['root', 'b', 'c']);
+        model.move('c', {parentId: 'root', index: 0})!.apply();
+        expect(model.findTitles('a.[1]')).toEqual(['root', 'c', 'b']);
+    });
+
     it('round trips the entire ZUI 1 example including the hidden nodes', () => {
         const tree = new MindmapModel(project);
         expect(tree.nodes.size).toBe(23);

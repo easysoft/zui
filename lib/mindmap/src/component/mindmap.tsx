@@ -8,6 +8,7 @@ import {MindmapItem} from './node';
 import {Toolbar} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
+import {markResults, SearchBar, type SearchResults} from './search';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard} from './keyboard';
 import {animateTitleChange} from './title-motion';
@@ -17,6 +18,7 @@ import type {RenderableProps} from 'preact';
 import type {Translate} from '../i18n';
 import type {Layout, Point, Size} from '../layout';
 import type {Mutation} from '../model';
+import type {Viewport} from '../viewport';
 import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
 
 interface HistoryEntry {
@@ -40,7 +42,11 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
-    private _fitPending = false;
+    private _pendingView?: 'fit' | 'search';
+    private _search = signal<SearchResults | null>(null);
+    private _searchInput?: HTMLInputElement;
+    private _searchOrigin?: Viewport;
+    private _searchPath: string[] = [];
     private _model: MindmapModel;
     private _renderNodes?: Map<string, MindmapNode>;
     private _sizes = new Map<string, Size>();
@@ -82,7 +88,11 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _compute(props: MindmapOptions = this.props) {
-        return layoutMindmap(this._model.root, this._sizes, this._temporary, props.hSpace, props.vSpace, this._branchColor);
+        const temporary = this._searchPath.length ? new Map(this._temporary) : this._temporary;
+        for (const id of this._searchPath) {
+            temporary.set(id, false);
+        }
+        return layoutMindmap(this._model.root, this._sizes, temporary, props.hSpace, props.vSpace, this._branchColor);
     }
 
     getData(): MindmapNode {
@@ -94,7 +104,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         const model = new MindmapModel(input);
-        this._fitPending = false;
+        this._pendingView = undefined;
+        this._searchOrigin = undefined;
+        this._searchPath = [];
+        if (this._search.peek()) {
+            markResults(this._observed, null);
+            this._search.value = null;
+        }
         this._titleChange = undefined;
         this._drag?.cancel();
         this._model = model;
@@ -186,6 +202,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             expand.collapsed = undo;
         }
         this._notice(change.type === 'remove' && !undo ? size - this._model.nodes.size : 0);
+        const search = this._search.peek();
+        if (search && change.type !== 'toggle') {
+            const ids = this._model.findTitles(search.query);
+            const index = Math.max(0, ids.indexOf(search.ids[search.index]));
+            this._search.value = {query: search.query, ids, index};
+            this._searchPath = this._collapsedParents(ids[index]);
+        }
         const layout = this._compute();
         batch(() => {
             this._layout.value = layout;
@@ -241,6 +264,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!node?.children?.length || node === this._model.root || this._checking) {
             return false;
         }
+        if (this._searchPath.includes(id) && collapsed !== false) {
+            return this.closeSearch();
+        }
         const current = this._temporary.get(id) ?? !!node.collapsed;
         if (current === collapsed) {
             return false;
@@ -281,6 +307,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    private _selectVisibleAncestor() {
+        let selected = this._selected.peek();
+        while (selected && !this._layout.peek().items.has(selected)) {
+            selected = this._model.parents.get(selected)?.id ?? null;
+        }
+        this._select(selected);
+    }
+
     selectNode(id: string | null) {
         if (id !== null && !this._layout.peek().items.has(id)) {
             return false;
@@ -319,6 +353,101 @@ export class Mindmap extends HElement<MindmapOptions> {
             host?.focus({preventScroll: true});
         }
     };
+
+    private _setSearchInput = (input: HTMLInputElement | null) => {
+        this._searchInput = input ?? undefined;
+        input?.focus({preventScroll: true});
+        input?.select();
+    };
+
+    openSearch(query?: string) {
+        if (!this._host.current) {
+            return false;
+        }
+        this._drag?.cancel();
+        this._finish(true, false);
+        this._notice();
+        if (query !== undefined || !this._search.peek()) {
+            this._query(query ?? '');
+        }
+        this._searchInput?.focus({preventScroll: true});
+        this._searchInput?.select();
+        return true;
+    }
+
+    closeSearch() {
+        if (!this._search.peek()) {
+            return false;
+        }
+        this._host.current?.focus({preventScroll: true});
+        this._showResult(null);
+        return true;
+    }
+
+    private _query = (query: string) => {
+        if (query !== this._search.peek()?.query) {
+            this._showResult({query, ids: this._model.findTitles(query), index: 0});
+        }
+    };
+
+    private _step = (direction: number) => {
+        const search = this._search.peek();
+        if (search?.ids.length) {
+            const count = search.ids.length;
+            this._showResult({...search, index: (search.index + direction + count) % count});
+            this._searchInput?.focus({preventScroll: true});
+        }
+    };
+
+    private _collapsedParents(id?: string) {
+        const path: string[] = [];
+        for (let parent = id ? this._model.parents.get(id) : undefined; parent; parent = this._model.parents.get(parent.id)) {
+            if (this._temporary.get(parent.id) ?? parent.collapsed) {
+                path.push(parent.id);
+            }
+        }
+        return path;
+    }
+
+    private _showResult(search: SearchResults | null) {
+        this._drag?.cancel();
+        this._finishMotion?.();
+        this._search.value = search;
+        const id = search?.ids[search.index];
+        const path = this._collapsedParents(id);
+        if (path.length !== this._searchPath.length || path.some((part, i) => part !== this._searchPath[i])) {
+            this._searchPath = path;
+            this._layout.value = this._compute();
+            this._selectVisibleAncestor();
+        }
+        markResults(this._observed, search);
+        this._pendingView = undefined;
+        if (id) {
+            this._searchOrigin ??= this._view.peek();
+            this._locate();
+        } else if (this._searchOrigin) {
+            this._view.value = this._searchOrigin;
+            this._searchOrigin = undefined;
+        }
+    }
+
+    private _locate() {
+        const layout = this._layout.peek();
+        if (layout !== this._lastLayout) {
+            this._pendingView = 'search';
+            return;
+        }
+        const search = this._search.peek();
+        const item = search && layout.items.get(search.ids[search.index]);
+        if (item) {
+            const size = this._size.peek();
+            const preferred = clampZoom(Math.max(1, this._view.peek().zoom), this.props.zoomMin, this.props.zoomMax);
+            const bounds = {x: item.x - item.width / 2, y: item.y - item.height / 2, width: item.width, height: item.height};
+            this._view.value = size.width && size.height
+                ? fitViewport(bounds, size, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, preferred)
+                : {x: -item.x * preferred, y: -item.y * preferred, zoom: preferred};
+        }
+    }
 
     setZoom(value: number) {
         return this._setZoom(value);
@@ -374,6 +503,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    private _panelBounds() {
+        const panel = this._controls.current;
+        return panel ? {x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight} : undefined;
+    }
+
     fit() {
         const host = this._host.current;
         if (!host?.clientWidth || !host.clientHeight) {
@@ -384,12 +518,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         const layout = this._layout.peek();
         if (layout !== this._lastLayout) {
             // setData(), expansion and title edits can still be waiting for DOM measurements.
-            this._fitPending = true;
+            this._pendingView = 'fit';
             return true;
         }
-        const panel = this._controls.current;
-        const controls = panel ? {x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight} : undefined;
-        const next = fitViewport(layout.bounds, {width: host.clientWidth, height: host.clientHeight}, controls, this.props.zoomMin, this.props.zoomMax);
+        const next = fitViewport(layout.bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax);
         const current = this._view.peek();
         if (next.x === current.x && next.y === current.y && next.zoom === current.zoom) {
             return false;
@@ -412,6 +544,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _action = (action: MindmapAction) => {
+        if (action === 'search') {
+            return this.openSearch();
+        }
         if (action === 'fitCanvas') {
             this.fit();
             return true;
@@ -510,7 +645,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._unbindKeys = bindKeyboard(this._host.current!, this.props.hotkeys, this._action, (char) => {
             const id = this._selected.peek();
             return !!id && this.editNode(id, char);
-        }, () => this.selectNode(null));
+        }, () => this.closeSearch() || this.selectNode(null));
     }
 
     private _measure = (elements: Iterable<Element>) => {
@@ -564,6 +699,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         this._observed = nodes;
+        const search = this._search.peek();
+        if (search) {
+            markResults(nodes, search);
+        }
         this._measure(added);
         // A changed title can schedule another layout. Start only once the DOM matches it.
         const change = this._titleChange;
@@ -576,9 +715,14 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._finishMotion = undefined;
             });
         }
-        if (this._fitPending && this._layout.peek() === layout) {
-            this._fitPending = false;
-            this.fit();
+        if (this._pendingView && this._layout.peek() === layout) {
+            const action = this._pendingView;
+            this._pendingView = undefined;
+            if (action === 'fit') {
+                this.fit();
+            } else {
+                this._locate();
+            }
         }
     }
 
@@ -621,12 +765,12 @@ export class Mindmap extends HElement<MindmapOptions> {
                     this._temporary.delete(id);
                 }
             }
-            this._layout.value = this._compute();
-            let selected = this._selected.peek();
-            while (selected && !this._layout.peek().items.has(selected)) {
-                selected = this._model.parents.get(selected)?.id ?? null;
+            const search = this._search.peek();
+            if (search) {
+                this._searchPath = this._collapsedParents(search.ids[search.index]);
             }
-            this._select(selected);
+            this._layout.value = this._compute();
+            this._selectVisibleAncestor();
         } else if (previous.hSpace !== props.hSpace || previous.vSpace !== props.vSpace) {
             this._drag?.cancel();
             this._layout.value = this._compute();
@@ -720,6 +864,14 @@ export class Mindmap extends HElement<MindmapOptions> {
                         <div className="mindmap-drop" hidden />
                     </Stage>
                 </div>
+                <SearchBar
+                    results={this._search}
+                    translate={this._translate}
+                    inputRef={this._setSearchInput}
+                    onQuery={this._query}
+                    onStep={this._step}
+                    onClose={() => this.closeSearch()}
+                />
                 <RemovalNotice
                     count={this._removed}
                     translate={this._translate}

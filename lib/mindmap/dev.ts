@@ -39,6 +39,7 @@ function setup() {
         undo.disabled = !map?.canUndo();
         redo.disabled = !map?.canRedo();
     };
+    document.getElementById('mindmapSearch')!.addEventListener('click', () => map!.openSearch(), {signal});
     undo.addEventListener('click', () => map!.undo(), {signal});
     redo.addEventListener('click', () => map!.redo(), {signal});
     const load = document.querySelector<HTMLButtonElement>('#mindmapLoad')!;
