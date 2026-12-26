@@ -323,6 +323,90 @@ test('dismisses the move chooser with the cancel button and ignores delayed scro
     expect(await data(page)).toEqual(before);
 });
 
+test('balances measured branch heights from the root menu, animates the transfer and skips repeated edits', async ({page, browserName}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '新项目开发');
+    const target = node(page, '后续迭代');
+    const command = page.getByRole('menuitem', {name: '自动平衡左右分支'});
+    const gap = () => host.evaluate((el) => {
+        const height = (side: string) => {
+            const boxes = [...el.querySelectorAll(`.mindmap-node[data-side="${side}"]`)].map(item => item.getBoundingClientRect());
+            return Math.max(...boxes.map(box => box.bottom)) - Math.min(...boxes.map(box => box.top));
+        };
+        return Math.abs(height('left') - height('right'));
+    });
+    const before = await data(page);
+    const difference = await gap();
+    const color = await target.evaluate(el => el.style.getPropertyValue('--mindmap-color'));
+    await root.click({button: 'right'});
+    await expect(command).toBeVisible();
+    const motion = await target.evaluateHandle((element) => {
+        const samples: string[] = [];
+        const observer = new MutationObserver(() => {
+            if (element.style.translate) {
+                samples.push(element.style.translate);
+                observer.disconnect();
+            }
+        });
+        observer.observe(element, {attributes: true, attributeFilter: ['style']});
+        return samples;
+    });
+    await command.click();
+    await expect(target).toHaveAttribute('data-side', 'left');
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => target.evaluate(el => el.style.translate)).toBe('');
+    expect(await motion.jsonValue()).toHaveLength(1);
+    await motion.dispose();
+    expect(await gap()).toBeLessThan(difference);
+    expect(await target.evaluate(el => el.style.getPropertyValue('--mindmap-color'))).toBe(color);
+    await checkConnection(root, target);
+    await expect(root).toHaveAttribute('aria-selected', 'true');
+    const after = await data(page);
+    expect(after.children!.map(n => n.id)).toEqual(before.children!.map(n => n.id));
+    expect(after.children![4]).toEqual({...before.children![4], side: 'left'});
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/balance.png'});
+    }
+    await root.click({button: 'right'});
+    await command.click();
+    await expect(host.getByRole('status')).toContainText('左右分支无需调整');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(target).toHaveAttribute('data-side', 'right');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(after);
+    await page.locator('#mindmapReadonly').check();
+    await root.click({button: 'right'});
+    await expect(page.getByRole('menu', {name: '节点操作'})).toBeVisible();
+    await expect(command).toHaveCount(0);
+});
+
+test('balances a one-sided tree with pinned branches and respects reduced motion and programmatic selection', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setData({id: 'r', text: 'R', children: ['A', 'B', 'C', 'D', 'E', 'F'].map(id => ({
+            id, text: id, side: 'left', readonly: id === 'F',
+        }))});
+        map.selectNodes(['B', 'D']);
+    });
+    const tree = page.locator('#mindmapHost').getByRole('tree');
+    await expect(tree.getByRole('treeitem')).toHaveCount(7);
+    const original = await data(page);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.balanceBranches())).toBe(true);
+    await expect(tree.locator('.mindmap-node[data-side="right"]')).toHaveCount(3);
+    await expect(node(page, 'F')).toHaveAttribute('data-side', 'left');
+    expect(await tree.locator('.mindmap-node').evaluateAll(nodes => nodes.every(el => !(el as HTMLElement).style.translate))).toBe(true);
+    await expect(tree.locator('[aria-selected="true"]')).toHaveText(['B', 'D']);
+    await checkConnection(node(page, 'R'), node(page, 'D'));
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(original);
+    await expect(tree.locator('[aria-selected="true"]')).toHaveText(['B', 'D']);
+});
+
 test('opens the node menu by pointer and keyboard, preserves native controls and respects readonly mode', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
@@ -1598,7 +1682,7 @@ test('inserts at the top or bottom of a node across branches with a live, stable
         const children = (await data(page)).children![2].children!.map(n => n.text);
         expect(children.indexOf('任务详情页')).toBe(edge === 'top' ? 1 : 2);
         await expect.poll(async () => (await center(source)).y).toBeCloseTo(slot.y, 0);
-        expect((await center(source)).x).toBeCloseTo(slot.x, 0);
+        await expect.poll(async () => (await center(source)).x).toBeCloseTo(slot.x, 0);
         await checkConnection(parent, source);
         await page.keyboard.press('ControlOrMeta+z');
         expect(await data(page)).toEqual(original);

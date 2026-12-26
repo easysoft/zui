@@ -742,6 +742,85 @@ describe('Mindmap node menu', () => {
         expect(map.canUndo()).toBe(true);
     });
 
+    it('balances from the central topic, respects vetoes and never records an unchanged layout', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, host, tree, item} = await mount({lang: 'en', beforeChange, onChange, data: {
+            id: 'r', text: 'Root', children: ['a', 'b', 'c', 'd'].map(id => ({id, text: id, side: 'right', readonly: id === 'd'})),
+        }});
+        const original = map.getData()!;
+        const balance = () => command('Balance branches');
+        await open(item('a'));
+        expect(balance()).toBeNull();
+        await open(item('r'));
+        fireEvent.click(balance());
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        await open(item('r'));
+        fireEvent.click(balance());
+        expect(tree).toHaveFocus();
+        const after = map.getData()!;
+        expect(after.children!.map(node => node.side)).toEqual(['right', 'left', 'left', 'right']);
+        expect(map.getSelectedIds()).toEqual(['r']);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'b'}));
+        await open(item('r'));
+        fireEvent.click(balance());
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('No adjustment needed');
+        expect(beforeChange).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(after);
+        expect(map.canRedo()).toBe(false);
+    });
+
+    it('preserves a selection on balance and protects focused or readonly views', async () => {
+        const {map, item} = await mount({lang: 'zh_tw', data: {id: 'r', text: 'R', children: [
+            {id: 'a', text: 'A', side: 'left', collapsed: true, children: [{id: 'a1', text: 'A1'}]},
+            {id: 'b', text: 'B', side: 'left'},
+        ]}});
+        const original = map.getData()!;
+        act(() => {
+            map.focusBranch('a');
+        });
+        expect(map.balanceBranches()).toBe(false);
+        await open(item('a'));
+        expect(command('自動平衡左右分支')).toBeNull();
+        act(() => {
+            map.exitFocus();
+            map.render({readonly: true});
+        });
+        await open(item('r'));
+        expect(command('自動平衡左右分支')).toBeNull();
+        expect(map.balanceBranches()).toBe(false);
+        act(() => {
+            map.render({readonly: false});
+        });
+        await open(item('r'));
+        expect(command('自動平衡左右分支')).toBeVisible();
+        act(() => {
+            map.selectNodes(['b', 'a']);
+            expect(map.balanceBranches()).toBe(true);
+        });
+        expect(map.getSelectedIds()).toEqual(['b', 'a']);
+        expect(map.getData()!.children![0]).toEqual(original.children![0]);
+        expect(map.getData()!.children![1].side).toBe('right');
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(original);
+        expect(map.getSelectedIds()).toEqual(['b', 'a']);
+        act(() => {
+            map.setData({...original, readonly: true});
+        });
+        expect(map.balanceBranches()).toBe(false);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('uses configured shortcuts and guards, and releases the popup when disabled or unmounted', async () => {
         const beforeChange = vi.fn(() => false);
         const {map, item, tree} = await mount({lang: 'en', hotkeys: {addChild: 'F8', deleteNode: false}, beforeChange, data: {

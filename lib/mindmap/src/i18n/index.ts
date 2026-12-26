@@ -12,6 +12,7 @@ const zh_cn = {
     insertParent: '插入父节点', parentTopic: '父主题',
     keepChildren: '删除并保留子节点',
     moveTo: '移动到…', destination: '搜索目标节点', cancelMove: '取消移动',
+    balanceBranches: '自动平衡左右分支', balanced: '左右分支无需调整',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -28,6 +29,7 @@ const zh_tw: typeof zh_cn = {
     insertParent: '插入父節點', parentTopic: '父主題',
     keepChildren: '刪除並保留子節點',
     moveTo: '移動到…', destination: '搜尋目標節點', cancelMove: '取消移動',
+    balanceBranches: '自動平衡左右分支', balanced: '左右分支無需調整',
 };
 
 const en: typeof zh_cn = {
@@ -44,6 +46,7 @@ const en: typeof zh_cn = {
     insertParent: 'Insert parent', parentTopic: 'Parent topic',
     keepChildren: 'Delete and keep children',
     moveTo: 'Move to…', destination: 'Find destination', cancelMove: 'Cancel move',
+    balanceBranches: 'Balance branches', balanced: 'No adjustment needed',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

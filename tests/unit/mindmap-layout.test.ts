@@ -1,7 +1,75 @@
 import {expect, it} from 'vitest';
-import {connectionPath, dropIndex, layoutMindmap, previewOrder} from '../../lib/mindmap/src/layout';
+import {balanceSides, connectionPath, dropIndex, layoutMindmap, previewOrder} from '../../lib/mindmap/src/layout';
 import {MindmapModel, normalizeTree} from '../../lib/mindmap/src/model';
 import {largeProject, project} from '../../lib/mindmap/example-data';
+
+it('balances visible spans with custom spacing, changing only one side and preserving the original tree order', () => {
+    const model = new MindmapModel({id: 'r', text: 'Root', children: [
+        {id: 'a', side: 'left', text: 'A', children: [{text: '1'}, {text: '2'}, {text: '3'}]},
+        {id: 'b', side: 'right', text: 'B'},
+        {id: 'c', side: 'right', text: 'C'},
+        {id: 'd', side: 'right', text: 'D', data: {id: 123}},
+    ]});
+    const temporary = new Map<string, boolean>();
+    const plan = () => balanceSides(layoutMindmap(model.root, new Map(), temporary, 50, 6.5));
+    expect(plan().size).toBe(0);
+    temporary.set('a', true);
+    const original = structuredClone(model.root);
+    const move = model.flipSides(plan())!;
+    expect(model.root).toEqual(original);
+    expect(move.change).toEqual({
+        type: 'move', id: 'd',
+        from: {parentId: 'r', index: 3, side: 'right'}, to: {parentId: 'r', index: 3, side: 'left'},
+    });
+    move.apply();
+    expect(model.root.children![3]).toMatchObject({id: 'd', side: 'left', data: {id: 123}});
+    expect(plan().size).toBe(0);
+    move.revert!();
+    expect(model.root).toEqual(original);
+});
+
+it('swaps branches of different heights when a single transfer would increase the imbalance', () => {
+    const model = new MindmapModel({id: 'r', text: 'Root', children: [
+        {id: 'a', text: 'A', side: 'left', readonly: true}, {id: 'b', text: 'B', side: 'left'},
+        {id: 'c', text: 'C', side: 'right'}, {id: 'd', text: 'D', side: 'right'},
+    ]});
+    const children = model.root.children!;
+    const original = structuredClone(model.root);
+    const sizes = new Map(children.map(({id}, i) => [id, {width: 60, height: [100, 80, 70, 50][i]}]));
+    const plan = () => balanceSides(layoutMindmap(model.root, sizes, new Map()));
+    expect([...plan()].map(node => node.id).sort()).toEqual(['b', 'd']);
+    expect(model.flipSides(new Set([children[0], children[1]]))).toBeUndefined();
+    expect(model.flipSides(new Set([model.root]))).toBeUndefined();
+    const op = model.flipSides(plan())!;
+    expect(op.change).toMatchObject({type: 'batch', id: 'b', changes: [
+        {id: 'b', from: {index: 1, side: 'left'}, to: {index: 1, side: 'right'}},
+        {id: 'd', from: {index: 3, side: 'right'}, to: {index: 3, side: 'left'}},
+    ]});
+    op.apply();
+    expect(children.map(node => node.side)).toEqual(['left', 'right', 'right', 'left']);
+    expect(model.flipSides(plan())).toBeUndefined();
+    op.revert!();
+    expect(model.root).toEqual(original);
+    op.apply();
+    expect(children.map(node => node.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(plan().size).toBe(0);
+});
+
+it('balances a thousand equal branches deterministically without touching pinned branches', () => {
+    const model = new MindmapModel({text: 'Root', children: Array.from({length: 1000}, (_, index) => ({
+        text: String(index), side: 'right', readonly: index === 999,
+    }))});
+    const plan = () => balanceSides(layoutMindmap(model.root, new Map(), new Map()));
+    const changes = plan();
+    expect(changes.size).toBe(500);
+    expect(changes.has(model.root.children![0])).toBe(false);
+    expect(changes.has(model.root.children![999])).toBe(false);
+    const op = model.flipSides(changes)!;
+    op.apply();
+    expect(plan().size).toBe(0);
+    op.revert!();
+    expect(model.root.children!.every(node => node.side === 'right')).toBe(true);
+});
 
 it('keeps the moving edge on facing borders when a branch crosses its parent', () => {
     const parent = {x: 10, y: 20, width: 80, height: 40};

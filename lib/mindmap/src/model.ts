@@ -614,6 +614,31 @@ export class MindmapModel {
         };
     }
 
+    flipSides(branches: ReadonlySet<MindmapNode>): Mutation | undefined {
+        const {root} = this;
+        if (!branches.size || root.readonly || !root.children) {
+            return;
+        }
+        const moves: MindmapBranchChange[] = [];
+        for (const [index, node] of root.children.entries()) {
+            if (!branches.has(node) || node.readonly) {
+                continue;
+            }
+            const from = {parentId: root.id, index, side: node.side};
+            moves.push({type: 'move', id: node.id, from, to: {...from, side: node.side === 'left' ? 'right' : 'left'}});
+        }
+        if (moves.length !== branches.size) {
+            return;
+        }
+        const flip = () => {
+            for (const {id} of moves) {
+                const node = this.nodes.get(id)!;
+                node.side = node.side === 'left' ? 'right' : 'left';
+            }
+        };
+        return {change: groupChanges(moves), animate: true, apply: flip, revert: flip};
+    }
+
     move(id: string, position: MindmapPosition): Mutation | undefined {
         return this.moveNodes([id], position);
     }

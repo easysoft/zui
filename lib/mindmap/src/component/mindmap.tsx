@@ -2,7 +2,7 @@ import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
-import {createBranchPalette, layoutMindmap} from '../layout';
+import {balanceSides, createBranchPalette, layoutMindmap} from '../layout';
 import {clampZoom, fitViewport, isTrackpadPan, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {SelectionButton, Toolbar} from './toolbar';
@@ -37,11 +37,13 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-function MapNotice({message, translate, onUndo}: {message: Signal<number | 'pasteHint'>; translate: Translate; onUndo: () => void}) {
+type Notice = number | 'pasteHint' | 'balanced';
+
+function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
     return value ? (
         <div className="mindmap-notice" role="status">
-            {value === 'pasteHint' ? translate(value) : translate('removed', [value])}
+            {typeof value === 'number' ? translate('removed', [value]) : translate(value)}
             {typeof value === 'number' && <button type="button" onClick={onUndo}>{translate('undo')}</button>}
         </div>
     ) : null;
@@ -88,7 +90,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _checking = false;
     private _past: HistoryEntry[] = [];
     private _future: HistoryEntry[] = [];
-    private _message = signal<number | 'pasteHint'>(0);
+    private _message = signal<Notice>(0);
     private _closeMenu?: () => void;
     private _noticeTimer?: number;
 
@@ -178,7 +180,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this.canRedo() && this._commit(this._future.at(-1)?.op, 'redo');
     }
 
-    private _notice(message: number | 'pasteHint' = 0) {
+    private _notice(message: Notice = 0) {
         window.clearTimeout(this._noticeTimer);
         this._message.value = message;
         if (message) {
@@ -345,6 +347,18 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     moveNodes(ids: readonly string[], position: MindmapPosition) {
         return this._commit(this._model.moveNodes(ids, position));
+    }
+
+    balanceBranches() {
+        if (this.props.readonly || this._focus || this._model.root.readonly || this._editor.peek() || this._drag?.active || this._checking) {
+            return false;
+        }
+        const branches = balanceSides(this._layout.peek());
+        if (!branches.size) {
+            this._notice('balanced');
+            return false;
+        }
+        return this._commit(this._model.flipSides(branches));
     }
 
     openMoveTo() {
@@ -1075,6 +1089,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (!nodes.some(isProtected)) {
                 remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
             }
+        }
+        if (editable && node === this._model.root && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
+            view.push({text: label('balanceBranches'), run: () => this.balanceBranches()});
         }
         if (single && depth && node.children?.length) {
             view.push({text: label('focusBranch'), shortcut: shortcut('focusBranch'), run: () => this.focusBranch(id)});

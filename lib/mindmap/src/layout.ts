@@ -32,6 +32,75 @@ export interface Layout {
     gap: number;
 }
 
+/** Each non-empty side drops one trailing gap, so compare signed branch spans including that gap. */
+export function balanceSides({center, gap}: Layout) {
+    const groups = new Map<number, MindmapNode[]>();
+    let difference = 0;
+    for (const {node, side, span} of center.children) {
+        const weight = (side === 'left' ? 1 : -1) * (span + gap);
+        difference += weight;
+        if (!node.readonly && weight) {
+            if (!groups.has(weight)) {
+                groups.set(weight, []);
+                groups.set(-weight, []);
+            }
+            groups.get(weight)!.push(node);
+        }
+    }
+
+    // Equal-height branches are interchangeable. Transfer the last one to keep earlier branches stable.
+    const sizes = [...groups.keys()].sort((a, b) => a - b);
+    const changed = new Set<MindmapNode>();
+    const flip = (weight: number) => {
+        const node = groups.get(weight)!.pop()!;
+        groups.get(-weight)!.push(node);
+        if (!changed.delete(node)) {
+            changed.add(node);
+        }
+    };
+    const epsilon = 0.001;
+    while (Math.abs(difference) > epsilon) {
+        const choices = sizes.filter(size => groups.get(size)!.length);
+        let best = difference;
+        let first = 0;
+        let second = 0;
+        for (const weight of choices) {
+            const next = difference - 2 * weight;
+            if (Math.abs(next) + epsilon < Math.abs(best)) {
+                best = next;
+                first = weight;
+            }
+        }
+        // Scan pairs in linear time. Opposite signs exchange two branches. Prefer a single move on ties.
+        let low = 0;
+        let high = choices.length - 1;
+        while (low <= high && Math.abs(best) > epsilon) {
+            const a = choices[low];
+            const b = choices[high];
+            const next = difference - 2 * (a + b);
+            if ((low !== high || groups.get(a)!.length > 1) && Math.abs(next) + epsilon < Math.abs(best)) {
+                best = next;
+                first = a;
+                second = b;
+            }
+            if (next > 0) {
+                low++;
+            } else {
+                high--;
+            }
+        }
+        if (!first) {
+            break;
+        }
+        flip(first);
+        if (second) {
+            flip(second);
+        }
+        difference = best;
+    }
+    return changed;
+}
+
 const colors = ['#3977dd', '#8a5ac9', '#079583', '#db8132', '#d55877', '#4588ab'];
 
 /** Default colors belong to branches for the lifetime of a document, independent of sibling order. */

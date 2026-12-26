@@ -50,6 +50,10 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.canUndo()).toBe(false);
                 expect(map.exitFocus()).toBe(true);
                 const beforeLevels = map.getData();
+                expect(map.balanceBranches()).toBe(true);
+                expect(map.getData()!.children![4].side).toBe('left');
+                expect(map.undo()).toBe(true);
+                expect(map.getData()).toEqual(beforeLevels);
                 expect(map.expandToLevel(1)).toBe(true);
                 expect(map.collapseAll()).toBe(true);
                 expect(map.expandAll()).toBe(true);

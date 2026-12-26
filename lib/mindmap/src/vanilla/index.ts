@@ -54,6 +54,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.moveNodes(ids, position) ?? false;
     }
 
+    balanceBranches() {
+        return this.$?.balanceBranches() ?? false;
+    }
+
     openMoveTo() {
         return this.$?.openMoveTo() ?? false;
     }

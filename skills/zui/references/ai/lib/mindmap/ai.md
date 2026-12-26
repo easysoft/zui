@@ -48,6 +48,7 @@
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
 | `openMoveTo()`、`closeMoveTo()` | 为当前选区打开目标选择器，或关闭它并将焦点移回画布。没有可移动的选区、只读或正在编辑时不能打开。已知目标 ID 时可直接用 `moveNodes(ids, {parentId})` |
+| `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。只读、聚焦、编辑、拖动或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
@@ -244,6 +245,8 @@ console.log(ref.current?.getData());
 插入父节点触发一次 `batch`，首项 `add` 只含新父节点自身，随后按树序记录原选区各项的 `move`。保留原分支 ID 和折叠状态。菜单和快捷键会选中新父节点并编辑标题，提交改名单独记录。
 
 单选有子项的分支时，菜单的「删除并保留子节点」触发一次 `batch`。首项 `remove` 只含父节点自身，随后逐项 `move`。默认选中第一个提升的子节点。对叶节点调用 `removeNode(id, {keepChildren: true})` 仍为单次 `remove`。Delete、Backspace 和 `removeNodes` 始终删除整条分支。
+
+中心主题菜单的「自动平衡左右分支」按需执行。只读的一级分支保持原位。每轮比较单个或两个分支换边后的高度差，只接受能缩小差距的调整。单个分支换边触发 `move`，多个触发一次 `batch`，各项 `from` 和 `to` 仅方向不同。没有调整时不触发变更事件，也不写入历史。
 
 调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 
