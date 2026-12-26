@@ -46,6 +46,18 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.toggleNode(id, collapsed) ?? false;
     }
 
+    expandToLevel(level: number) {
+        return this.$?.expandToLevel(level) ?? false;
+    }
+
+    expandAll() {
+        return this.$?.expandAll() ?? false;
+    }
+
+    collapseAll() {
+        return this.$?.collapseAll() ?? false;
+    }
+
     canUndo() {
         return this.$?.canUndo() ?? false;
     }

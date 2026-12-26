@@ -401,7 +401,7 @@
 .mindmap-search button,
 .mindmap-toolbar button {
   @apply -flex-none;
-  min-width: 22px;
+  min-width: 20px;
   height: 28px;
   border-radius: 4px;
   font: inherit;
@@ -412,7 +412,8 @@
 }
 
 .mindmap-toolbar .mindmap-percent {
-  min-width: 40px;
+  min-width: 36px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -431,7 +432,7 @@
 
 .mindmap-toolbar input {
   @apply -min-w-0 -m-0 -cursor-pointer;
-  width: 40px;
+  width: 34px;
   accent-color: var(--mindmap-accent);
 }
 

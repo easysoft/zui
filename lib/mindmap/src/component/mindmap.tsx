@@ -199,7 +199,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _commit(op?: Mutation, history?: MindmapChange['history']): boolean {
-        if (!op || this.props.readonly || this._checking) {
+        const viewOnly = op?.change.type === 'toggleMany' && !op.change.toggles.length;
+        if (!op || (this.props.readonly && !viewOnly) || this._checking) {
             return false;
         }
         // Editing children of a temporarily expanded root must not unfold it in the full map.
@@ -209,7 +210,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const {expand} = op;
         const undo = history === 'undo';
         const change = history ? {...(undo ? reverseChange(op.change) : op.change), history} : op.change;
-        if (this.props.beforeChange) {
+        if (!viewOnly && this.props.beforeChange) {
             this._checking = true;
             try {
                 if (this.props.beforeChange(structuredClone(change)) === false) {
@@ -223,13 +224,18 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu?.();
         const selection = this._selected.peek();
         const size = this._model.nodes.size;
-        const restore = this._record(op, selection, history);
+        const restore = !viewOnly && this._record(op, selection, history);
         if (undo) {
             op.revert!();
         } else {
             op.apply();
         }
-        this._renderNodes = undefined;
+        if (!viewOnly) {
+            this._renderNodes = undefined;
+        }
+        const temporary = op.temporary?.map(({id, collapsed}) => ({id, collapsed: undo ? !collapsed : collapsed}))
+            .filter(({id, collapsed}) => (this._temporary.get(id) ?? !!this._model.nodes.get(id)?.collapsed) !== collapsed);
+        temporary?.forEach(({id, collapsed}) => this._setTemporary(id, collapsed));
         if (expand) {
             expand.collapsed = undo;
         }
@@ -241,7 +247,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = undefined;
             this._sizes.clear();
         }
-        if (change.type !== 'toggle') {
+        if (change.type !== 'toggle' && change.type !== 'toggleMany') {
             this._cut.value = null;
         }
         this._notice(change.type === 'remove' && !undo ? size - this._model.nodes.size : 0);
@@ -268,6 +274,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (change.type === 'remove') {
                     const siblings = this._model.nodes.get(change.parentId)?.children;
                     this._selectVisibleAncestor(siblings?.[change.index]?.id ?? siblings?.[change.index - 1]?.id ?? change.parentId);
+                } else if (change.type === 'toggleMany') {
+                    this._selectVisibleAncestor();
                 } else {
                     this._select(layout.items.has(change.id) ? change.id : null);
                 }
@@ -278,10 +286,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         });
         if (change.type === 'toggle') {
             this.props.onToggle?.({id: change.id, collapsed: change.collapsed, temporary: false});
+        } else if (change.type === 'toggleMany') {
+            change.toggles.forEach(toggle => this.props.onToggle?.({...toggle, temporary: false}));
+            temporary?.forEach(toggle => this.props.onToggle?.({...toggle, temporary: true}));
         } else if (expand) {
             this.props.onToggle?.({id: expand.id, collapsed: undo, temporary: false});
         }
-        this.props.onChange?.(structuredClone(change));
+        if (!viewOnly) {
+            this.props.onChange?.(structuredClone(change));
+        }
         return true;
     }
 
@@ -302,6 +315,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit(this._model.move(id, position));
     }
 
+    private _setTemporary(id: string, collapsed: boolean) {
+        if (collapsed === !!this._model.nodes.get(id)?.collapsed) {
+            this._temporary.delete(id);
+        } else {
+            this._temporary.set(id, collapsed);
+        }
+    }
+
     toggleNode(id: string, collapsed?: boolean) {
         const node = this._model.nodes.get(id);
         if (!node?.children?.length || node === this._model.root || node === this._focus?.node || this._checking) {
@@ -317,11 +338,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         collapsed = !current;
         if (this.props.readonly || node.readonly) {
             this._drag?.cancel();
-            if (collapsed === !!node.collapsed) {
-                this._temporary.delete(id);
-            } else {
-                this._temporary.set(id, collapsed);
-            }
+            this._setTemporary(id, collapsed);
             this._layout.value = this._compute();
             if (collapsed && this._model.contains(id, this._selected.peek())) {
                 this._editor.value = null;
@@ -332,6 +349,46 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         return this._commit(this._model.toggle(node, collapsed));
     }
+
+    private _setLevel(level: number | 'expand' | 'collapse') {
+        if (this._checking) {
+            return false;
+        }
+        this._finish(true, false);
+        this.closeSearch();
+        return this._commit(this._model.levels(this._viewRoot, level, !!this.props.readonly, this._temporary));
+    }
+
+    expandToLevel(level: number) {
+        return Number.isInteger(level) && level > 0 && this._setLevel(level);
+    }
+
+    expandAll() {
+        return this._setLevel('expand');
+    }
+
+    collapseAll() {
+        return this._setLevel('collapse');
+    }
+
+    private _showLevels = (button: HTMLButtonElement) => {
+        const open = button.getAttribute('aria-expanded') === 'true';
+        this._closeMenu?.();
+        if (open) {
+            return;
+        }
+        const label = this._translate;
+        const levels = [1, 2, 3].map(level => ({text: label('level', [level]), run: () => this.expandToLevel(level)}));
+        const all = [
+            {text: label('expandAll'), run: () => this.expandAll()},
+            {text: label('collapseAll'), run: () => this.collapseAll()},
+        ];
+        button.setAttribute('aria-expanded', 'true');
+        this._closeMenu = showMenu(this._host.current!, button, label('levels'), [levels, all], () => {
+            button.setAttribute('aria-expanded', 'false');
+            this._closeMenu = undefined;
+        });
+    };
 
     private _reveal(id: string | null | undefined) {
         const item = id && this._layout.peek().items.get(id);
@@ -1001,7 +1058,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     componentDidUpdate(previous: MindmapOptions) {
         const props = this.props;
-        if (previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys) {
+        if (previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
             this._closeMenu?.();
         }
         if (previous.hotkeys !== props.hotkeys) {
@@ -1173,6 +1230,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onZoomOut={() => this.zoomOut()}
                                 onCenter={() => this.center()}
                                 onFit={() => this.fit()}
+                                onLevels={this._showLevels}
                             />
                         )}
                     </div>

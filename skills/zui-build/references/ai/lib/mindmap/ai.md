@@ -47,6 +47,8 @@
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
+| `expandToLevel(level: number)` | 从当前中心向外展开到指定正整数层级并收起这一层。直接子项为第 1 层，更深的折叠状态保留 |
+| `expandAll()`、`collapseAll()` | 全部展开或折叠，包含隐藏分支。聚焦时作用于当前分支，当前中心保持展开 |
 | `canUndo()`、`canRedo()` | 查询是否可撤销或重做。全图只读或标题编辑期间返回 `false` |
 | `undo()`、`redo()` | 撤销或重做一步，恢复对应的选择、分支位置和折叠状态 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
@@ -166,7 +168,7 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
+| `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
@@ -228,6 +230,9 @@ console.log(ref.current?.getData());
 | `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
 | `move` | `from: MindmapPosition`、`to: MindmapPosition` |
 | `toggle` | `collapsed: boolean` |
+| `toggleMany` | 层级操作的 `id` 指向当前中心。`toggles: MindmapToggle[]` 按树序记录持久化的 `{id: string, collapsed: boolean}` |
+
+调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 
 新增和移入折叠分支会同时展开目标，只提交一条结构变更。标题改名为独立的 `update`。可持久化的折叠依次调用 `beforeChange`、`onToggle`、`onChange`。只读展开的 `temporary` 为 `true`，导出不受影响。被拒绝或未改变时没有提交通知。
 

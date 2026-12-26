@@ -40,12 +40,18 @@ export interface MindmapPosition {
     side?: MindmapSide;
 }
 
+export interface MindmapToggle {
+    id: string;
+    collapsed: boolean;
+}
+
 export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
     | {type: 'add' | 'remove'; parentId: string; index: number; node: MindmapNode}
     | {type: 'addMany' | 'removeMany'; parentId: string; index: number; nodes: MindmapNode[]}
     | {type: 'update'; previous: MindmapNodePatch; patch: MindmapNodePatch}
     | {type: 'move'; from: MindmapPosition; to: MindmapPosition}
     | {type: 'toggle'; collapsed: boolean}
+    | {type: 'toggleMany'; toggles: MindmapToggle[]}
 );
 
 export interface MindmapNodeRenderContext {
@@ -82,7 +88,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     nodeRender?: (node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content'] | undefined;
     beforeChange?: (change: MindmapChange) => boolean | void;
     onChange?: (change: MindmapChange) => void;
-    onToggle?: (info: {id: string; collapsed: boolean; temporary: boolean}) => void;
+    onToggle?: (info: MindmapToggle & {temporary: boolean}) => void;
     onSelect?: (id: string | null) => void;
     onNodeClick?: (id: string, event: MouseEvent) => void;
 };

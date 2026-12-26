@@ -940,6 +940,53 @@ test('toggles compact spacing without resetting edits or zoom', async ({page}) =
     expect(await data(page)).toEqual(before);
 });
 
+test('switches visible levels from the compact toolbar, including focused and readonly maps', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const levels = host.getByRole('button', {name: '显示层级'});
+    const popup = page.getByRole('menu', {name: '显示层级'});
+    const select = async (name: string, count: number) => {
+        await levels.click();
+        await expect(levels).toHaveAttribute('aria-expanded', 'true');
+        await popup.getByRole('menuitem', {name}).click();
+        await expect(popup).toHaveCount(0);
+        await expect(levels).toHaveAttribute('aria-expanded', 'false');
+        await expect(tree.getByRole('treeitem')).toHaveCount(count);
+    };
+    const before = await data(page);
+    await levels.click();
+    await expect(popup).toBeVisible();
+    await expect(popup.getByRole('menuitem')).toHaveCount(5);
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/levels.png', animations: 'disabled'});
+    }
+    await levels.click();
+    await expect(popup).toHaveCount(0);
+    await select('展开到第 1 层', 6);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(tree.getByRole('treeitem')).toHaveCount(21);
+    expect(await data(page)).toEqual(before);
+    await select('展开到第 2 层', 18);
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-expanded', 'false');
+    await select('展开到第 3 层', 23);
+    await checkConnection(node(page, '任务看板'), node(page, '进行中'));
+    await node(page, '产品设计').click();
+    await page.keyboard.press('Alt+Enter');
+    await select('全部折叠', 3);
+    await select('全部展开', 6);
+    await page.keyboard.press('Escape');
+    await expect(tree.getByRole('treeitem')).toHaveCount(23);
+    await page.locator('#mindmapExample').selectOption('folded');
+    await page.locator('#mindmapReadonly').check();
+    const folded = await data(page);
+    await select('展开到第 2 层', 100);
+    await select('全部展开', 1000);
+    await select('全部折叠', 10);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    expect(await data(page)).toEqual(folded);
+});
+
 test('stacks the minimap above the zoom toolbar and supports either control on its own', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const panel = host.locator('.mindmap-controls');

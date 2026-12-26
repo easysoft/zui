@@ -295,6 +295,113 @@ describe('Mindmap clipboard', () => {
     });
 });
 
+describe('Mindmap levels', () => {
+    it('sets an exact depth in one guarded edit and restores folds and selection on undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, item, tree} = await mount({onChange, beforeChange, onToggle, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', children: [{id: 'b', text: 'B', children: [{id: 'c', text: 'C'}]}]},
+                {id: 'd', text: 'D', collapsed: false, children: [{id: 'e', text: 'E'}]},
+                {id: 'f', text: 'F', readonly: true, children: [{id: 'g', text: 'G'}]},
+            ],
+        }});
+        const before = map.getData()!;
+        fireEvent.click(item('c'));
+        for (const level of [0, -1, NaN, Infinity, 1.5]) {
+            expect(map.expandToLevel(level)).toBe(false);
+        }
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.expandToLevel(1)).toBe(false);
+        expect(item('g')).not.toBeNull();
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(onToggle).not.toHaveBeenCalled();
+        act(() => {
+            expect(map.expandToLevel(1)).toBe(true);
+        });
+        expect(tree.querySelectorAll('.mindmap-node')).toHaveLength(4);
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({
+            id: 'r', type: 'toggleMany', toggles: [{id: 'a', collapsed: true}, {id: 'd', collapsed: true}],
+        });
+        expect(onToggle).toHaveBeenCalledTimes(3);
+        expect(onToggle).toHaveBeenCalledWith({id: 'f', collapsed: true, temporary: true});
+        const after = map.getData()!;
+        expect(after.children![0].children![0].collapsed).toBeUndefined();
+        expect(after.children![2].collapsed).toBeUndefined();
+        expect(map.expandToLevel(1)).toBe(false);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        expect(item('c')).toHaveAttribute('aria-selected', 'true');
+        expect(item('g')).not.toBeNull();
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).toHaveBeenLastCalledWith({
+            id: 'r', type: 'toggleMany', history: 'undo', toggles: [{id: 'a', collapsed: false}, {id: 'd', collapsed: false}],
+        });
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(after);
+        expect(item('g')).toBeNull();
+        act(() => {
+            expect(map.collapseAll()).toBe(true);
+        });
+        expect(map.getData()!.children![0].children![0].collapsed).toBe(true);
+        act(() => {
+            expect(map.expandToLevel(2)).toBe(true);
+        });
+        expect(item('b')).toHaveAttribute('aria-expanded', 'false');
+        expect(item('c')).toBeNull();
+        act(() => {
+            expect(map.expandAll()).toBe(true);
+        });
+        expect(item('c')).not.toBeNull();
+        expect(map.expandAll()).toBe(false);
+    });
+
+    it('keeps level changes temporary in readonly mode and relative to the focused root', async () => {
+        const beforeChange = vi.fn();
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, host, tree, item} = await mount({readonly: true, beforeChange, onChange, onToggle, toolbar: false});
+        const before = map.getData()!;
+        const design = before.children![0];
+        const count = () => tree.querySelectorAll('.mindmap-node').length;
+        act(() => {
+            map.openSearch('日历');
+            map.collapseAll();
+        });
+        expect(count()).toBe(6);
+        expect(host.querySelector('.mindmap-search')).toBeNull();
+        expect(onToggle.mock.calls.every(([value]) => value.temporary)).toBe(true);
+        act(() => {
+            map.focusBranch(design.id);
+        });
+        expect(count()).toBe(3);
+        act(() => {
+            map.expandToLevel(2);
+        });
+        expect(count()).toBe(6);
+        act(() => {
+            map.exitFocus();
+        });
+        expect(count()).toBe(6);
+        expect(item(design.id)).toHaveAttribute('aria-expanded', 'false');
+        act(() => {
+            map.expandAll();
+        });
+        expect(count()).toBe(23);
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            map.render({readonly: false});
+        });
+        expect(count()).toBe(21);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(beforeChange).not.toHaveBeenCalled();
+    });
+});
+
 describe('Mindmap branch focus', () => {
     it('temporarily opens a folded branch, scopes search and restores the readonly viewport and selection', async () => {
         const onChange = vi.fn();

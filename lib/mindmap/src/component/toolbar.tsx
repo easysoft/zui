@@ -12,9 +12,10 @@ interface ToolbarProps {
     onZoomOut: () => void;
     onCenter: () => void;
     onFit: () => void;
+    onLevels: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: ToolbarProps) {
+export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit, onLevels}: ToolbarProps) {
     const {zoom} = view.value;
     const percent = Math.round(zoom * 100);
     return (
@@ -48,6 +49,9 @@ export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut,
             </button>
             <button type="button" aria-label={translate('fit')} title={translate('fit')} onClick={onFit}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" /></svg>
+            </button>
+            <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
             </button>
         </div>
     );

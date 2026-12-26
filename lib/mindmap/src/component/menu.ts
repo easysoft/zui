@@ -8,7 +8,8 @@ export interface MenuCommand {
 }
 
 /** Keep the popup outside the transformed canvas and release it along with its owner. */
-export function showMenu(host: HTMLElement, event: MouseEvent, label: string, groups: MenuCommand[][], onClose: () => void) {
+export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElement, label: string, groups: MenuCommand[][], onClose: () => void) {
+    const button = trigger instanceof HTMLButtonElement ? trigger : undefined;
     const controller = new AbortController();
     const {signal} = controller;
     signal.addEventListener('abort', onClose, {once: true});
@@ -44,7 +45,8 @@ export function showMenu(host: HTMLElement, event: MouseEvent, label: string, gr
     };
     let focused = false;
     const menu = new ContextMenu(host, {
-        trigger: 'manual', triggerEvent: event, show: true, animation: false, destroyOnHide: true,
+        trigger: 'manual', show: true, animation: false, destroyOnHide: true,
+        element: button, triggerEvent: trigger instanceof MouseEvent ? trigger : undefined, placement: button ? 'top-end' : 'bottom-start',
         strategy: 'fixed', shift: true, limitInScreen: true, elementShowClass: '',
         menu: {
             className: 'mindmap-menu',
@@ -73,7 +75,7 @@ export function showMenu(host: HTMLElement, event: MouseEvent, label: string, gr
         onHide: () => controller.abort(),
     });
     const outside = (e: Event) => {
-        if (!menu.target?.contains(e.target as Node)) {
+        if (!menu.target?.contains(e.target as Node) && !button?.contains(e.target as Node)) {
             close();
         }
     };

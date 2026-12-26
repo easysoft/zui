@@ -1,4 +1,4 @@
-import type {MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide} from './types';
+import type {MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapToggle} from './types';
 
 const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
 
@@ -144,6 +144,7 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
 export interface Mutation {
     change: MindmapChange;
     expand?: MindmapNode;
+    temporary?: MindmapToggle[];
     apply: () => void;
     /** Introducing readonly nodes establishes a new history boundary. */
     revert?: () => void;
@@ -158,6 +159,7 @@ export function reverseChange(change: MindmapChange): MindmapChange {
         case 'update': return {...change, previous: change.patch, patch: change.previous};
         case 'move': return {...change, from: change.to, to: change.from};
         case 'toggle': return {...change, collapsed: !change.collapsed};
+        case 'toggleMany': return {...change, toggles: change.toggles.map(({id, collapsed}) => ({id, collapsed: !collapsed}))};
     }
 }
 
@@ -371,6 +373,41 @@ export class MindmapModel {
             change: {type: 'toggle', id: node.id, collapsed},
             apply: () => {node.collapsed = collapsed;},
             revert: () => patchNode(node, {collapsed: previous}),
+        };
+    }
+
+    /** A depth limit leaves folds below the boundary alone. Collapse all also folds hidden branches. */
+    levels(root: MindmapNode, level: number | 'expand' | 'collapse', readonly: boolean, overrides: ReadonlyMap<string, boolean>): Mutation | undefined {
+        const toggles: MindmapToggle[] = [];
+        const temporary: MindmapToggle[] = [];
+        const previous: (boolean | undefined)[] = [];
+        const visit = (node: MindmapNode, depth: number) => {
+            if (!node.children?.length) {
+                return;
+            }
+            const collapsed = level === 'collapse' || level === depth;
+            if ((overrides.get(node.id) ?? !!node.collapsed) !== collapsed) {
+                const toggle = {id: node.id, collapsed};
+                if (readonly || node.readonly) {
+                    temporary.push(toggle);
+                } else {
+                    toggles.push(toggle);
+                    previous.push(node.collapsed);
+                }
+            }
+            if (depth !== level) {
+                node.children.forEach(child => visit(child, depth + 1));
+            }
+        };
+        root.children?.forEach(child => visit(child, 1));
+        if (!toggles.length && !temporary.length) {
+            return;
+        }
+        return {
+            change: {type: 'toggleMany', id: root.id, toggles},
+            temporary,
+            apply: () => toggles.forEach(({id, collapsed}) => {this.nodes.get(id)!.collapsed = collapsed;}),
+            revert: () => toggles.forEach(({id}, i) => patchNode(this.nodes.get(id)!, {collapsed: previous[i]})),
         };
     }
 
