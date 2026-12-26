@@ -16,6 +16,7 @@ export class ReorderPreview {
     private _nodes = new Map<string, Pose>();
     private _dragged: Pose[] = [];
     private _sources = new Set<LayoutNode>();
+    private _copy?: {layer: HTMLElement; badge: HTMLElement};
     private _marker: HTMLElement;
     private _guide: SVGPathElement;
     private _slot?: Rect;
@@ -27,7 +28,7 @@ export class ReorderPreview {
     positions?: Map<LayoutNode, number>;
     readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout) {
+    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout, copy = false) {
         const elements = new Map<string, HTMLElement>();
         for (const el of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
             elements.set(el.dataset.id!, el);
@@ -40,11 +41,14 @@ export class ReorderPreview {
             const pose = {item, parent, element, dragged, x, y, width, height};
             this._nodes.set(node.id, pose);
             if (source) {
-                this._sources.add(item);
+                // A distinct slot lets the projected layout keep the original branch in place.
+                this._sources.add(copy ? {...item} : item);
             }
             if (dragged) {
                 this._dragged.push(pose);
-                element.classList.add('is-dragging');
+                if (!copy) {
+                    element.classList.add('is-dragging');
+                }
             }
             item.children.forEach(child => collect(child, pose));
         };
@@ -52,7 +56,7 @@ export class ReorderPreview {
         for (const edge of host.querySelectorAll<SVGPathElement>('.mindmap-lines > .mindmap-edge')) {
             const pose = this._nodes.get(edge.dataset.id!)!;
             pose.edge = edge;
-            if (pose.dragged) {
+            if (pose.dragged && !copy) {
                 edge.classList.add('is-dragging');
             }
         }
@@ -60,6 +64,50 @@ export class ReorderPreview {
         this.parent = [...this._sources].every(item => this._nodes.get(item.node.id)!.parent?.item === owner) ? owner : undefined;
         this._marker = host.querySelector<HTMLElement>('.mindmap-drop')!;
         this._guide = host.querySelector<SVGPathElement>('.mindmap-drop-edge')!;
+        if (copy) {
+            this._copy = this._createCopy(host);
+        }
+    }
+
+    /** Keep the real nodes in the tree and move an inert visual copy with its own edges. */
+    private _createCopy(host: HTMLElement) {
+        const layer = document.createElement('div');
+        layer.className = 'mindmap-copy-preview';
+        layer.inert = true;
+        layer.setAttribute('aria-hidden', 'true');
+        const lines = this._guide.ownerSVGElement!.cloneNode(false);
+        layer.append(lines);
+        const copies = new Map<Pose, Pose>();
+        this._dragged = this._dragged.map((pose) => {
+            pose.dragged = false;
+            const element = pose.element.cloneNode(true) as HTMLElement;
+            element.classList.remove('is-cut', 'is-selected');
+            element.classList.add('is-dragging');
+            element.removeAttribute('role');
+            element.removeAttribute('aria-selected');
+            element.removeAttribute('aria-labelledby');
+            for (const item of [element, ...element.querySelectorAll('[id], [data-id], [name]')]) {
+                item.removeAttribute('id');
+                item.removeAttribute('data-id');
+                item.removeAttribute('name');
+            }
+            layer.append(element);
+            const edge = pose.edge!.cloneNode(false) as SVGPathElement;
+            edge.removeAttribute('data-id');
+            edge.classList.add('is-dragging');
+            lines.appendChild(edge);
+            const copy = {...pose, parent: copies.get(pose.parent!) ?? pose.parent, element, edge, dragged: true};
+            copies.set(pose, copy);
+            return copy;
+        });
+        this._marker.parentElement!.append(layer);
+        const badge = document.createElement('span');
+        badge.className = 'mindmap-copy-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.textContent = '+';
+        host.append(badge);
+        host.classList.add('is-copying');
+        return {layer, badge};
     }
 
     private _draw(pose: Pose) {
@@ -74,7 +122,10 @@ export class ReorderPreview {
         }
     }
 
-    move(dx: number, dy: number) {
+    move(dx: number, dy: number, pointer?: Point) {
+        if (this._copy && pointer) {
+            this._copy.badge.style.transform = `translate(${pointer.x + 12}px, ${pointer.y + 12}px)`;
+        }
         // Moveable repeats the last position on mouseup. Keep a stationary pointer's visible slot.
         const first = this._dragged[0];
         const origin = this._initial.items.get(first.item.node.id)!;
@@ -115,7 +166,7 @@ export class ReorderPreview {
             this._index = index;
             this._side = side;
             const {gap, center} = this._layout;
-            this.positions = previewOrder(parent, this._sources, index, side, gap, parent === this.parent ? parent : center);
+            this.positions = previewOrder(parent, this._sources, index, side, gap, !this._copy && parent === this.parent ? parent : center);
         }
         const positions = this.positions!;
         const sources = [...this._sources];
@@ -196,6 +247,9 @@ export class ReorderPreview {
             return;
         }
         const edges = [...this._nodes.values()].filter(pose => pose.parent && (moving.has(pose) || moving.has(pose.parent)));
+        if (this._copy) {
+            edges.push(...this._dragged.filter(pose => pose.parent && moving.has(pose.parent)));
+        }
         const start = performance.now();
         const duration = done ? 120 : 160;
         const tick = (time: number) => {
@@ -220,6 +274,11 @@ export class ReorderPreview {
     }
 
     clear() {
+        if (this._copy) {
+            this._copy.layer.remove();
+            this._copy.badge.parentElement?.classList.remove('is-copying');
+            this._copy.badge.remove();
+        }
         if (this._frame !== undefined) {
             cancelAnimationFrame(this._frame);
             this._frame = undefined;

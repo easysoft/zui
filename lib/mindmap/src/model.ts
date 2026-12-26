@@ -365,13 +365,18 @@ export class MindmapModel {
         return this.addMany(parentId, parseOutline(text));
     }
 
-    addMany(parentId: string, input: MindmapNodeInput[]): Mutation | undefined {
+    addMany(parentId: string, input: MindmapNodeInput[], at?: number): Mutation | undefined {
         const parent = this.nodes.get(parentId);
         if (!parent || parent.readonly) {
             return;
         }
         if (input.length < 2) {
-            return input.length ? this.add(parentId, input[0]) : undefined;
+            return input.length ? this.add(parentId, input[0], at) : undefined;
+        }
+        const siblings = parent.children ?? [];
+        const index = at ?? siblings.length;
+        if (!Number.isInteger(index) || index < 0 || index > siblings.length) {
+            return;
         }
         let nodes: MindmapNode[];
         try {
@@ -380,8 +385,6 @@ export class MindmapModel {
         } catch {
             return;
         }
-        const siblings = parent.children ?? [];
-        const index = siblings.length;
         if (parent === this.root) {
             let balance = branchBalance(siblings);
             for (const [i, node] of nodes.entries()) {

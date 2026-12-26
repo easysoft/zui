@@ -28,16 +28,22 @@ export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardE
     };
 }
 
-/** Keep business fields in the instance. Other apps only receive the indented titles. */
-export function copyBranches(nodes: MindmapNode[], data?: DataTransfer) {
+/** Copy all business fields but let normalization assign fresh IDs to the entire forest. */
+export function cloneBranches(nodes: MindmapNode[], lines?: string[]) {
     const branches: MindmapNodeInput[] = snapshot(nodes);
-    const lines: string[] = [];
     const visit = (child: MindmapNodeInput, indent: string) => {
         delete child.id;
-        lines.push(indent + child.text.replace(/[\r\n\t]+/g, ' '));
-        child.children?.forEach(item => visit(item, indent + '\t'));
+        lines?.push(indent + child.text.replace(/[\r\n\t]+/g, ' '));
+        child.children?.forEach(item => visit(item, lines ? indent + '\t' : ''));
     };
     branches.forEach(branch => visit(branch, ''));
+    return branches;
+}
+
+/** Keep business fields in the instance. Other apps only receive the indented titles. */
+export function copyBranches(nodes: MindmapNode[], data?: DataTransfer) {
+    const lines: string[] = [];
+    const branches = cloneBranches(nodes, lines);
     const text = lines.join('\n');
     const token = String(nextGid());
     if (data) {

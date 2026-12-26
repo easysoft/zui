@@ -12,7 +12,7 @@ import {markResults, SearchBar, type SearchResults} from './search';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
-import {bindClipboard, copyBranches, matchesCopy} from './clipboard';
+import {bindClipboard, cloneBranches, copyBranches, matchesCopy} from './clipboard';
 import {animateLayoutChange} from './layout-motion';
 
 import type {Signal} from '@zui/core';
@@ -323,14 +323,34 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit(this._model.moveNodes(ids, position));
     }
 
-    private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[]) => {
-        const op = this._model.moveNodes(ids, position);
-        if (op && opened.length) {
-            // Persist only the path to the actual destination, together with the move.
+    private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => {
+        let op: Mutation | undefined;
+        if (copy) {
+            const branches = cloneBranches(this._model.branches(ids));
+            if (position.side) {
+                for (const branch of branches) {
+                    branch.side = position.side;
+                }
+            }
+            op = this._model.addMany(position.parentId, branches, position.index);
+        } else {
+            op = this._model.moveNodes(ids, position);
+        }
+        if (!op) {
+            return false;
+        }
+        if (opened.length) {
+            // Persist only the path to the actual destination, together with the drop.
             const path = opened.filter(id => this._model.contains(id, position.parentId)).map(id => this._model.nodes.get(id)!);
             op.expand = [...new Set([...path, ...(op.expand ?? [])])];
         }
-        return this._commit(op);
+        if (!this._commit(op)) {
+            return false;
+        }
+        if (copy) {
+            this.selectNodes(op.change.type === 'addMany' ? op.change.nodes.map(node => node.id) : [op.change.id]);
+        }
+        return true;
     };
 
     private _setTemporary(id: string, collapsed: boolean) {
@@ -1171,7 +1191,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             boxCount: this._boxCount,
             select: ids => this._selectMany(ids, ids.at(-1), false),
             relayout: () => {this._layout.value = this._compute();},
-            move: this._drop,
+            drop: this._drop,
         });
         super.componentDidMount();
     }

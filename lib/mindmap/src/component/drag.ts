@@ -1,5 +1,6 @@
 import {Moveable} from '@zui/dnd';
 import {dropIndex} from '../layout';
+import {isProtected} from '../model';
 import {edgeVelocity, panByEdge, toWorld} from '../viewport';
 import {ReorderPreview} from './reorder';
 
@@ -12,19 +13,26 @@ import type {Viewport} from '../viewport';
 export const interactive = 'a, button, input, select, textarea, [contenteditable], [role="button"], [data-mindmap-control]';
 
 /** Only the current drag owns Escape. The normal selection stays intact. */
-export function listenForDragCancel(cancel: () => void) {
-    const escape = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
+export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean) => void) {
+    const key = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && event.type === 'keydown') {
             event.preventDefault();
             event.stopPropagation();
             cancel();
+        } else if (setCopy && event.key === 'Alt') {
+            event.preventDefault();
+            setCopy(event.type === 'keydown');
         }
     };
     window.addEventListener('blur', cancel);
-    document.addEventListener('keydown', escape, true);
+    document.addEventListener('keydown', key, true);
+    if (setCopy) {
+        document.addEventListener('keyup', key, true);
+    }
     return () => {
         window.removeEventListener('blur', cancel);
-        document.removeEventListener('keydown', escape, true);
+        document.removeEventListener('keydown', key, true);
+        document.removeEventListener('keyup', key, true);
     };
 }
 
@@ -38,7 +46,7 @@ interface DragOptions {
     boxCount: Signal<number | null>;
     select: (ids: readonly string[]) => void;
     relayout: () => void;
-    move: (ids: string[], position: MindmapPosition, opened: readonly string[]) => boolean;
+    drop: (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => boolean;
 }
 
 interface SelectionBox {
@@ -70,6 +78,7 @@ function highlightBox(box: SelectionBox, ids: Set<string>) {
 
 interface Drag extends Point {
     id?: string;
+    copy: boolean;
     ids: Set<string>;
     origin: Viewport;
     initial: Layout;
@@ -146,7 +155,7 @@ export class MindmapDrag {
             }
             const selection = this._options.selection();
             const roots = model.branches(selection.includes(pressed) ? selection : [pressed]);
-            if (!model.canMove(roots) || roots.some(node => !this._options.layout().items.get(node.id)?.depth)) {
+            if (!model.canMove(roots) || roots.some(node => !this._options.layout().items.get(node.id)?.depth) || (event.altKey && roots.some(isProtected))) {
                 return false;
             }
             for (const node of roots) {
@@ -166,8 +175,11 @@ export class MindmapDrag {
                 this._options.view.value = origin;
             }
             this.cancel();
-        });
-        this._drag = {id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false, unbind, opened: [], regions: []};
+        }, id ? this._setCopy : undefined);
+        this._drag = {
+            id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false,
+            unbind, opened: [], regions: [], copy: !!id && event.altKey,
+        };
         if (!pressed && event.shiftKey) {
             const selected = new Set(this._options.selection());
             this._drag.box = {
@@ -176,6 +188,24 @@ export class MindmapDrag {
                 base: event.ctrlKey || event.metaKey ? selected : new Set(),
                 selected,
             };
+        }
+    };
+
+    private _setCopy = (copy: boolean) => {
+        const drag = this._drag;
+        if (!drag?.id || drag.copy === copy) {
+            return;
+        }
+        // Adding a protected descendant would clear undo history. Never fall back to moving it.
+        if (copy && [...drag.ids].some(id => isProtected(this._options.model().nodes.get(id)!))) {
+            this.cancel();
+            return;
+        }
+        drag.copy = copy;
+        drag.preview?.clear();
+        drag.preview = undefined;
+        if (drag.pointer) {
+            this._preview(drag, drag.id, drag.pointer, this._host.getBoundingClientRect());
         }
     };
 
@@ -322,8 +352,9 @@ export class MindmapDrag {
         const view = this._options.view.peek();
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial);
-        if (!preview.move(dx / view.zoom, dy / view.zoom)) {
+        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial, drag.copy);
+        const badge = drag.copy ? {x: pointer.x - frame.left, y: pointer.y - frame.top} : undefined;
+        if (!preview.move(dx / view.zoom, dy / view.zoom, badge)) {
             return;
         }
         drag.target?.classList.remove('is-target');
@@ -388,14 +419,14 @@ export class MindmapDrag {
                     preview.hide();
                     return;
                 }
-                const siblings = owner.children!.filter(node => !drag.ids.has(node.id));
+                const siblings = drag.copy ? owner.children! : owner.children!.filter(node => !drag.ids.has(node.id));
                 const index = siblings.indexOf(target) + Number(offset > 0);
                 drag.position = {parentId: owner.id, index, side: owner === model.root ? item.side : undefined};
                 preview.show(items.get(owner.id)!, index, item.side, true);
                 return;
             }
             preview.hide(target.id);
-            if (item !== preview.parent && !target.readonly) {
+            if ((drag.copy || item !== preview.parent) && !target.readonly) {
                 drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
                 drag.target?.classList.add('is-target');
                 drag.position = {parentId: target.id};
@@ -408,7 +439,7 @@ export class MindmapDrag {
             return;
         }
         const side = parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!;
-        const index = dropIndex(items, parent.children!, id, side, point.y, preview.positions, drag.ids);
+        const index = dropIndex(items, parent.children!, drag.copy ? undefined : id, side, point.y, preview.positions, drag.copy ? undefined : drag.ids);
         drag.position = {parentId: parent.id, index, side: parent === model.root ? side : undefined};
         preview.show(parentItem, index, side);
     }
@@ -424,8 +455,8 @@ export class MindmapDrag {
         if (!drag?.id || !drag.position || !this._options.enabled()) {
             return;
         }
-        const moved = this._options.move([...drag.ids], drag.position, drag.opened);
-        if (moved && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
+        const changed = this._options.drop([...drag.ids], drag.position, drag.opened, drag.copy);
+        if (changed && !drag.copy && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
             this._settling = drag.preview;
             this._settling.settle(this._options.layout(), () => {
                 this._settling = undefined;

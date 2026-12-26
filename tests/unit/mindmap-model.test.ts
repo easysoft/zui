@@ -13,6 +13,30 @@ describe('Mindmap batch edits', () => {
         {id: 'd', text: 'D', side: 'left', children: [{id: 'd1', text: 'D1', readonly: true}]},
     ]});
 
+    it('inserts a fresh forest at the requested index without displacing the source or losing the undo position', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        const inputs = [{text: 'X', children: [{text: 'nested'}]}, {text: 'Y'}];
+        for (const index of [-1, 1.2, 4, NaN]) {
+            expect(model.addMany('a', inputs, index)).toBeUndefined();
+            expect(model.addMany('a', [inputs[0]], index)).toBeUndefined();
+        }
+        const op = model.addMany('a', inputs, 1)!;
+        expect(model.root).toEqual(before);
+        expect(op.change).toMatchObject({type: 'addMany', index: 1, parentId: 'a'});
+        op.apply();
+        const siblings = model.nodes.get('a')!.children!;
+        expect(siblings.map(node => node.text)).toEqual(['A1', 'X', 'Y', 'A2', 'A3']);
+        const child = siblings[1].children![0];
+        expect(model.parents.get(child.id)).toBe(siblings[1]);
+        const after = snapshot(model.root);
+        op.revert!();
+        expect(model.nodes.has(child.id)).toBe(false);
+        expect(model.root).toEqual(before);
+        op.apply();
+        expect(model.root).toEqual(after);
+    });
+
     it('removes disjoint branches once in tree order and recovers exact positions and nested folds', () => {
         const model = create();
         const before = snapshot(model.root);

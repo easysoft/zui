@@ -156,7 +156,7 @@ export function layoutMindmap(
 }
 
 /** Insertion is relative to the next (or last) visible sibling on the chosen side. */
-export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[], id: string, side: MindmapSide, y: number, positions?: Map<LayoutNode, number>, moving?: ReadonlySet<string>) {
+export function dropIndex(items: Map<string, LayoutNode>, siblings: MindmapNode[], id: string | undefined, side: MindmapSide, y: number, positions?: Map<LayoutNode, number>, moving?: ReadonlySet<string>) {
     let index = 0;
     let after: number | undefined;
     let original: number | undefined;

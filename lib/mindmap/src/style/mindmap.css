@@ -529,6 +529,36 @@
   opacity: .64;
 }
 
+.mindmap-viewport.is-copying,
+.mindmap-viewport.is-copying * {
+  cursor: copy;
+}
+
+/* Keep the destination title legible when the copy sits directly over it. */
+.mindmap-viewport.is-copying .mindmap-node.is-target {
+  @apply -z-30;
+}
+
+.mindmap-copy-preview,
+.mindmap-copy-badge {
+  @apply -absolute -left-0 -top-0 -pointer-events-none -z-20;
+}
+
+.mindmap-copy-preview {
+  @apply -w-0 -h-0;
+}
+
+.mindmap-copy-badge {
+  @apply -flex -items-center -justify-center -rounded-full -font-bold;
+  width: 16px;
+  height: 16px;
+  background: var(--mindmap-accent);
+  color: var(--color-white, #fff);
+  box-shadow: 0 0 0 2px var(--mindmap-bg);
+  font-size: 14px;
+  line-height: 1;
+}
+
 .mindmap-drop {
   @apply -absolute -pointer-events-none -box-border;
   border: 1px dashed var(--mindmap-accent);

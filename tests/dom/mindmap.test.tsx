@@ -49,6 +49,148 @@ describe('Mindmap multiple selection', () => {
         {id: 'e', text: 'E', side: 'left', readonly: true},
     ]};
 
+    it('copies disjoint roots to the indicated slot with fresh IDs, one guard and no clipboard writes', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({data, beforeChange, onChange});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData()!;
+        const clip = clipboard();
+        fireEvent.click(item('b'));
+        fireEvent.copy(tree, clip);
+        const original = ['d', 'a1', 'a'];
+        act(() => {
+            map.selectNodes(original);
+        });
+        const copy = async () => {
+            fireEvent.mouseDown(item('a'), {buttons: 1, altKey: true, clientX: 540, clientY: 260});
+            fireEvent.mouseMove(document, {buttons: 1, altKey: true, clientX: 540, clientY: 313});
+            await flushAnimationFrame();
+            expect(tree).toHaveClass('is-copying');
+            expect(tree.querySelectorAll('.mindmap-copy-preview .mindmap-node')).toHaveLength(3);
+            expect(tree.querySelector('.mindmap-copy-preview [id], .mindmap-copy-preview [data-id], .mindmap-copy-preview [role=treeitem]')).toBeNull();
+            expect(tree.querySelector('.mindmap-copy-badge')).toHaveTextContent('+');
+            expect(item('a')).not.toHaveClass('is-dragging');
+            expect(map.getData()).toEqual(before);
+            fireEvent.mouseUp(document, {altKey: true, clientX: 540, clientY: 313});
+            expect(tree.querySelector('.mindmap-copy-preview, .mindmap-copy-badge')).toBeNull();
+            expect(tree).not.toHaveClass('is-copying');
+        };
+        await copy();
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'addMany', parentId: 'r', index: 3}));
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        await copy();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'addMany', parentId: 'r', index: 3}));
+        const result = map.getData()!;
+        expect(result.children!.map(node => node.text)).toEqual(['A', 'B', 'C', 'A', 'D', 'D', 'E']);
+        const [one, two] = result.children!.slice(3, 5);
+        expect(one).toMatchObject({side: 'right', data: {owner: 'private'}, children: [{text: 'A1'}]});
+        expect(one.children![0].id).not.toBe('a1');
+        expect(one.id).not.toBe('a');
+        expect(two.id).not.toBe('d');
+        expect(map.getSelectedIds()).toEqual([one.id, two.id]);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getSelectedIds()).toEqual(original);
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(result);
+        expect(map.getSelectedIds()).toEqual([one.id, two.id]);
+        expect(clip.clipboardData.getData('text/plain')).toBe('B\n\tB1');
+        fireEvent.click(item('c'));
+        fireEvent.paste(tree, clip);
+        expect(map.getData()!.children![2].children![0]).toMatchObject({text: 'B', collapsed: true, children: [{text: 'B1'}]});
+    });
+
+    it('counts the original sibling in copy slots and keeps folded copies independent when switching sides', async () => {
+        const {map, tree, item} = await mount({data});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData()!;
+        for (const id of ['a', 'b']) {
+            const left = id === 'b';
+            fireEvent.mouseDown(item(id), {buttons: 1, altKey: true, clientX: left ? 260 : 540, clientY: left ? 280 : 260});
+            fireEvent.mouseMove(document, {buttons: 1, altKey: true, clientX: 610, clientY: 333});
+            await flushAnimationFrame();
+            expect(tree.querySelector('.mindmap-drop')).toBeVisible();
+            fireEvent.mouseUp(document, {altKey: true, clientX: 610, clientY: 333});
+            const children = map.getData()!.children!;
+            expect(children.map(child => child.text)).toEqual(['A', 'B', 'C', id.toUpperCase(), 'D', 'E']);
+            const added = children[3];
+            expect(added.side).toBe('right');
+            expect(added.id).not.toBe(id);
+            expect(added.children![0].id).not.toBe(`${id}1`);
+            expect(!!added.collapsed).toBe(left);
+            expect(map.getSelectedIds()).toEqual([added.id]);
+            act(() => {
+                expect(map.undo()).toBe(true);
+            });
+            expect(map.getData()).toEqual(before);
+        }
+    });
+
+    it('refuses to copy a branch containing a protected descendant and keeps the existing undo step', async () => {
+        const {map, tree, item} = await mount({data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', side: 'left', children: [{id: 'locked', text: 'Locked', readonly: true}]},
+            {id: 'b', text: 'B', side: 'right'},
+        ]}});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        act(() => {
+            map.updateNode('b', {text: 'Edited'});
+        });
+        const before = map.getData();
+        for (const altKey of [true, false]) {
+            fireEvent.mouseDown(item('a'), {buttons: 1, altKey, clientX: 260, clientY: 300});
+            fireEvent.mouseMove(document, {buttons: 1, altKey, clientX: 540, clientY: 300});
+            await flushAnimationFrame();
+            if (!altKey) {
+                expect(item('a')).toHaveClass('is-dragging');
+                fireEvent.keyDown(tree, {key: 'Alt', altKey: true});
+            }
+            expect(tree.querySelector('.mindmap-copy-preview, .is-dragging')).toBeNull();
+            fireEvent.mouseUp(document, {altKey: true, clientX: 540, clientY: 300});
+            expect(map.getData()).toEqual(before);
+        }
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(item('b')).toHaveTextContent('B');
+    });
+
+    it('cancels copy previews on Escape, replacement and protected targets without moving the originals', async () => {
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({data, onChange});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const before = map.getData()!;
+        const drag = async (y: number) => {
+            await flushAnimationFrame();
+            fireEvent.mouseDown(item('c'), {buttons: 1, altKey: true, clientX: 540, clientY: 300});
+            fireEvent.mouseMove(document, {buttons: 1, altKey: true, clientX: 260, clientY: y});
+            await flushAnimationFrame();
+            expect(tree).toHaveClass('is-copying');
+        };
+        await drag(320);
+        fireEvent.mouseUp(document, {altKey: true, clientX: 260, clientY: 320});
+        expect(map.getData()).toEqual(before);
+        await drag(280);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        fireEvent.mouseUp(document);
+        expect(map.getData()).toEqual(before);
+        await drag(280);
+        act(() => {
+            map.setData({id: 'new', text: 'New'});
+        });
+        fireEvent.mouseUp(document);
+        expect(map.getData()).toEqual({id: 'new', text: 'New'});
+        expect(tree.querySelector('.mindmap-copy-preview, .mindmap-copy-badge, .is-dragging')).toBeNull();
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('previews intersecting nodes in a box without changing the selection or history until release', async () => {
         const onSelect = vi.fn();
         const onChange = vi.fn();

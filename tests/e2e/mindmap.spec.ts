@@ -145,6 +145,111 @@ test('cuts, pastes and undoes from the node menu without changing the real clipb
     expect(await data(page)).toEqual(before);
 });
 
+test('switches between moving and copying a full branch under a stationary pointer without touching the clipboard', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const transfer = await clipboard(page);
+    const before = await data(page);
+    const source = node(page, '任务看板');
+    const target = node(page, '测试发布');
+    const copy = host.locator('.mindmap-copy-preview');
+    const badge = host.locator('.mindmap-copy-badge');
+    await node(page, '待办').click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await expect.poll(() => transfer.evaluate(clip => clip.getData('text/plain'))).toBe('待办');
+    await source.click();
+    const id = await source.getAttribute('data-id');
+    const original = tree.locator(`.mindmap-node[data-id="${id}"]`);
+    const origin = await center(source);
+    await startDrag(page, source, target);
+    await expect(original).toHaveClass(/is-dragging/);
+    await expect(target).toHaveClass(/is-target/);
+    await page.keyboard.down('Alt');
+    await expect(copy.locator('.mindmap-node')).toHaveCount(4);
+    await expect(copy.locator('.mindmap-edge')).toHaveCount(4);
+    await expect(badge).toBeVisible();
+    await expect(tree).toHaveCSS('cursor', 'copy');
+    await expect(tree.getByRole('treeitem')).toHaveCount(21);
+    expect(await center(original)).toEqual(origin);
+    await checkConnection(node(page, '产品设计'), original);
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.up('Alt');
+    await expect(copy).toHaveCount(0);
+    await expect(original).toHaveClass(/is-dragging/);
+    await page.keyboard.down('Alt');
+    await expect(badge).toBeVisible();
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/copy.png'});
+    }
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await expect(copy).toHaveCount(0);
+    await expect(badge).toHaveCount(0);
+    const after = await data(page);
+    const added = after.children![3].children!.at(-1)!;
+    const first = before.children![0].children![0];
+    expect(after.children![0]).toEqual(before.children![0]);
+    expect(added.text).toBe(first.text);
+    expect(added.id).not.toBe(id);
+    expect(added.children!.map(n => n.text)).toEqual(first.children!.map(n => n.text));
+    for (const child of added.children!) {
+        expect(first.children!.some(n => n.id === child.id)).toBe(false);
+    }
+    const newNode = tree.locator(`.mindmap-node[data-id="${added.id}"]`);
+    await expect(newNode).toHaveAttribute('aria-selected', 'true');
+    await expect(original).toHaveAttribute('aria-selected', 'false');
+    await checkConnection(target, newNode);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect(await transfer.evaluate(clip => clip.getData('text/plain'))).toBe('待办');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(original).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(after);
+    await expect(newNode).toHaveAttribute('aria-selected', 'true');
+});
+
+test('copies a mixed selection into a temporarily opened branch at the previewed slot', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const a = node(page, '任务详情页');
+    const b = node(page, '按负责人筛选');
+    const parent = node(page, '后续迭代');
+    const before = await data(page);
+    await b.click();
+    await a.click({modifiers: ['ControlOrMeta']});
+    const ids = await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds());
+    await page.keyboard.down('Alt');
+    await startDrag(page, a, parent);
+    await expect(node(page, '日历视图')).toBeVisible();
+    await expect(host.locator('.mindmap-copy-preview .mindmap-node')).toHaveCount(2);
+    const slot = await rim(node(page, '日历视图'), 'bottom');
+    await page.mouse.move(slot.x, slot.y, {steps: 6});
+    await expect(host.locator('.mindmap-drop-edge')).toHaveAttribute('d', /^M/);
+    const preview = await center(host.locator('.mindmap-drop'));
+    expect(await data(page)).toEqual(before);
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    const result = await data(page);
+    const branch = result.children!.at(-1)!;
+    expect(result.children!.slice(0, -1)).toEqual(before.children!.slice(0, -1));
+    expect(branch.collapsed).toBe(false);
+    expect(branch.children!.map(n => n.text)).toEqual(['日历视图', '任务详情页', '按负责人筛选', '批量修改负责人']);
+    const selected = host.locator('.mindmap-node.is-selected');
+    await expect(selected).toHaveCount(2);
+    const one = await center(selected.first());
+    const two = await center(selected.last());
+    expect((one.y + two.y) / 2).toBeCloseTo(preview.y, 0);
+    await checkConnection(parent, selected.first());
+    await checkConnection(parent, selected.last());
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(parent).toHaveAttribute('aria-expanded', 'false');
+    expect(await data(page)).toEqual(before);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds())).toEqual(ids);
+});
+
 test('box-selects across a zoomed and panned viewport, previews live and restores the batch on undo', async ({page, browserName}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     const host = page.locator('#mindmapHost');
