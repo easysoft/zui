@@ -457,6 +457,32 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('copies Markdown for the current focus or a hidden node without exposing data or changing the map', async () => {
+        const {map} = await mount({readonly: true, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Branch', data: {owner: 'private'}, children: [{id: 'b', text: 'Child'}]},
+            {id: 'c', text: 'Other', collapsed: true, children: [{id: 'd', text: 'Hidden', data: {title: 'secret'}}]},
+        ]}});
+        const before = map.getData();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        vi.stubGlobal('navigator', {clipboard: {writeText}});
+        expect(map.focusBranch('a')).toBe(true);
+        const pending = map.copyAsMarkdown();
+        expect(writeText).toHaveBeenCalledWith('- Branch\n  - Child');
+        await pending;
+        await map.copyAsMarkdown({rootId: 'd'});
+        expect(writeText).toHaveBeenLastCalledWith('- Hidden');
+        await expect(map.copyAsMarkdown({rootId: 'missing'})).rejects.toThrow(RangeError);
+        expect(writeText).toHaveBeenCalledTimes(2);
+        vi.stubGlobal('navigator', {});
+        await expect(map.copyAsMarkdown()).rejects.toThrow(/clipboard/);
+        expect(map.getData()).toEqual(before);
+        expect(map.exitFocus()).toBe(true);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+        await expect(map.copyAsMarkdown()).rejects.toThrow(/mounted/);
+    });
+
     it('starts a PNG clipboard write in the initiating gesture and ignores notices for a replaced map', async () => {
         const {map, item, host} = await mount({lang: 'en', data: {id: 'r', text: 'Root'}});
         const blob = new Blob(['png'], {type: 'image/png'});

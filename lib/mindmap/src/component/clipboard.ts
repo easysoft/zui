@@ -6,6 +6,14 @@ import type {MindmapNode, MindmapNodeInput} from '../types';
 
 const format = 'application/x-zui-mindmap';
 
+/** Reject unavailable writes instead of reporting success from a silent text fallback. */
+export async function copyMarkdown(text: string) {
+    if (!document.hasFocus() || !navigator.clipboard?.writeText) {
+        throw new Error('Writing Markdown to the clipboard is unavailable.');
+    }
+    await navigator.clipboard.writeText(text);
+}
+
 /** Start writing during the user gesture. The PNG can finish encoding asynchronously. */
 export async function copyPng(render: () => Promise<Blob>) {
     // The core text fallback cannot represent a PNG and would replace the clipboard with empty text.

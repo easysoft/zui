@@ -6,6 +6,11 @@ export type MindmapLayout = 'both' | MindmapSide;
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
+export interface MindmapMarkdownOptions {
+    /** Start at this node, including all folded descendants. Defaults to the current view root. */
+    rootId?: string;
+}
+
 export interface MindmapPngOptions {
     /** Render this node as the center of the image. Defaults to the current view root. */
     rootId?: string;

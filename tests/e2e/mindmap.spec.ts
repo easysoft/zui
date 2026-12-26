@@ -1051,7 +1051,7 @@ test('opens the node menu by pointer and keyboard, preserves native controls and
     expect(await data(page)).toEqual(before);
     await page.locator('#mindmapReadonly').check();
     await target.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(5);
+    await expect(menu.getByRole('menuitem')).toHaveCount(6);
     await expect(action('复制')).toBeVisible();
     await action('聚焦分支').click();
     await expect(target).toHaveAttribute('aria-level', '1');
@@ -1297,7 +1297,7 @@ test('offers batch actions for pointer and keyboard selections, with one undo an
     await expect(selected).toHaveText(['待办', '已完成']);
     await expect(tree.locator('.mindmap-add:visible')).toHaveCount(0);
     await first.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(4);
+    await expect(menu.getByRole('menuitem')).toHaveCount(5);
     await expect(menu.getByRole('menuitem', {name: '移动到…'})).toBeVisible();
     await expect(menu.getByRole('menuitem', {name: '插入父节点'})).toHaveCount(0);
     await expect(menu.getByRole('menuitem', {name: '编辑标题'})).toHaveCount(0);
@@ -1330,8 +1330,8 @@ test('offers batch actions for pointer and keyboard selections, with one undo an
     expect(await data(page)).toEqual(before);
     await page.locator('#mindmapReadonly').check();
     await first.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(1);
-    await expect(menu.getByRole('menuitem', {name: '复制'})).toBeVisible();
+    await expect(menu.getByRole('menuitem')).toHaveCount(2);
+    await expect(menu.getByRole('menuitem', {name: '复制', exact: true})).toBeVisible();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Delete');
     expect(await data(page)).toEqual(before);
@@ -1465,6 +1465,41 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await page.keyboard.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
     await expect(host.locator('.is-selected')).toHaveCount(2);
+});
+
+test('copies Markdown for a readonly selection in tree order, including folded descendants only once', async ({page}) => {
+    await page.locator('#mindmapReadonly').check();
+    const before = await data(page);
+    const received = await page.evaluateHandle(() => {
+        const texts: string[] = [];
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            async writeText(text: string) {
+                if (texts.length === 2) {
+                    throw new Error('Denied');
+                }
+                texts.push(text);
+            },
+        }});
+        return texts;
+    });
+    const copy = async (target: Locator) => {
+        await target.click({button: 'right'});
+        await page.getByRole('menuitem', {name: '复制为 Markdown'}).click();
+    };
+    const backlog = node(page, '后续迭代');
+    await copy(backlog);
+    await expect(page.locator('.mindmap-notice')).toHaveText('已复制 Markdown');
+    const folded = '- 后续迭代\n  - 日历视图\n  - 批量修改负责人';
+    expect(await received.jsonValue()).toEqual([folded]);
+    await node(page, '待办').click({modifiers: ['ControlOrMeta']});
+    await node(page, '任务看板').click({modifiers: ['ControlOrMeta']});
+    await copy(backlog);
+    expect(await received.jsonValue()).toEqual([folded, '- 任务看板\n  - 待办\n  - 进行中\n  - 已完成\n' + folded]);
+    await copy(backlog);
+    await expect(page.locator('.mindmap-notice')).toHaveText('无法复制 Markdown，请检查剪贴板权限');
+    await expect(backlog).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#mindmapHost .mindmap-node.is-selected')).toHaveCount(3);
+    expect(await data(page)).toEqual(before);
 });
 
 test('pastes Markdown as children or siblings and keeps Markdown literal in the title editor', async ({page}) => {

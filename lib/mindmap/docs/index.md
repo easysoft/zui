@@ -186,6 +186,14 @@ await zui.downloadFile(image, 'mindmap.png');
 
 在按钮点击等用户操作中直接调用 `await map.copyAsImage({background: 'transparent'})`，参数与 `exportPng` 相同。使用 HTTPS 或本机调试地址，并保持页面有焦点。浏览器不支持图片剪贴板或拒绝写入时，Promise 会被拒绝，可改用「导出 PNG」。
 
+## 复制为 Markdown
+
+右击节点，选择「复制为 Markdown」，即可把分支粘贴到文档或聊天窗口。多选时按原树顺序复制，选区中已经包含父节点的子项不会重复。只读时也可用。
+
+复制结果是嵌套的无序列表，包含折叠的后代。只输出标题和层级，省略节点 ID、样式、副标题及业务数据。标题中的换行写为 `<br>`，粘回脑图时恢复为同一节点内的换行。
+
+在按钮点击等用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 可直接复制指定分支。省略 `rootId` 时复制当前聚焦分支或整图。页面需要焦点和剪贴板写入权限。普通 Ctrl / ⌘ + C 仍然复制可编辑的分支和 Tab 缩进大纲。
+
 ## 布局方向
 
 默认的 `layout: 'both'` 按一级分支的 `side` 分列左右。调用 `map.render({layout: 'right'})` 让所有分支从根节点向右展开，改成 `'left'` 则向左展开。Preact 直接更新 `layout` 属性。
@@ -537,6 +545,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
+| `copyAsMarkdown(options?)` | 将嵌套列表写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
 | `openExportPreview(options?)` | 以 `MindmapPngOptions` 为初始设置打开[导出预览](#导出-png)。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |

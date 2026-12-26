@@ -38,6 +38,7 @@
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
+| `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制嵌套列表，返回 `Promise<void>`。只读时可用 |
 | `openExportPreview(options?)` | 用 [MindmapPngOptions](#types-png-options) 打开导出预览，按失焦规则结束标题编辑。画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
@@ -275,6 +276,18 @@ export function applyTheme(map: Mindmap) {
 }
 ```
 
+### types-markdown-options
+
+```json
+{"name":"MindmapMarkdownOptions","summary":"将整图、聚焦分支或指定节点复制为 Markdown。","keywords":["copyAsMarkdown","Markdown","大纲","rootId"]}
+```
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `rootId` | `string` | 当前视图中心主题 ID | 可指定隐藏节点，包含折叠的所有后代。无效 ID 导致 `RangeError` |
+
+原生实例和 Preact 组件 ref 都可在用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})`。复制为嵌套列表，仅含标题和层级，特殊符号转义，手动换行以 `<br>` 表示。剪贴板写入不可用或被拒绝时 Promise 被拒绝。右键「复制为 Markdown」还可复制多个选中的分支，按树顺序去重。普通 Ctrl / ⌘ + C 仍使用原有分支复制。
+
 ### types-png-options
 
 ```json
@@ -421,6 +434,7 @@ const map = new Mindmap(host, {
 - [原生类](src/vanilla/index.ts)
 - [Preact 组件](src/component/mindmap.tsx)
 - [PNG 导出](src/component/png.ts)
+- [Markdown 与缩进大纲](src/markdown.ts)
 - [导出预览](src/component/export-preview.tsx)
 - [公开类型](src/types.ts)
 - [布局密度和间距](src/layout.ts)

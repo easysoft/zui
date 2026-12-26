@@ -1,6 +1,7 @@
 import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
+import {toMarkdown} from '../markdown';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
 import {resolveTheme} from '../theme';
@@ -14,7 +15,7 @@ import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
-import {bindClipboard, cloneBranches, copyBranches, copyPng, matchesCopy} from './clipboard';
+import {bindClipboard, cloneBranches, copyBranches, copyMarkdown, copyPng, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 import {renderPng} from './png';
 import {showExportPreview} from './export-preview';
@@ -25,7 +26,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
+import type {MindmapAction, MindmapChange, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -52,7 +53,7 @@ interface BranchFocus {
 }
 
 type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
-    | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
+    | 'markdownCopied' | 'copyMarkdownFailed' | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -166,6 +167,18 @@ export class Mindmap extends HElement<MindmapOptions> {
         return snapshot(this._model.root);
     }
 
+    private _exportRoot(rootId?: string) {
+        const root = rootId === undefined ? this._viewRoot : this._model.nodes.get(rootId);
+        if (!root) {
+            throw new RangeError('Unknown mind map export root.');
+        }
+        return root;
+    }
+
+    async copyAsMarkdown(options?: MindmapMarkdownOptions): Promise<void> {
+        await copyMarkdown(toMarkdown([this._exportRoot(options?.rootId)]));
+    }
+
     /** Export the measured diagram, including nodes outside the viewport, without moving the camera. */
     async exportPng(options?: MindmapPngOptions): Promise<Blob> {
         // A synchronous setData(), fold or title change may still need a second layout pass.
@@ -177,10 +190,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!host?.isConnected || !host.clientWidth || !host.clientHeight || layout !== this._lastLayout) {
             throw new Error('Mindmap must be mounted and visible to export a PNG.');
         }
-        const root = options?.rootId === undefined ? this._viewRoot : this._model.nodes.get(options.rootId);
-        if (!root) {
-            throw new RangeError('Unknown mind map export root.');
-        }
+        const root = this._exportRoot(options?.rootId);
         if (root === this._viewRoot && (!options?.expandAll || ![...layout.items.values()].some(item => item.collapsed))) {
             return renderPng(host, layout, options);
         }
@@ -1395,10 +1405,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         const shortcut = (action: Parameters<typeof shortcutLabel>[1]) => shortcutLabel(hotkeys, action);
         const edit: MenuCommand[] = [];
         const view: MenuCommand[] = [];
-        const clip: MenuCommand[] = [{text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)}];
+        const clip: MenuCommand[] = [
+            {text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)},
+            {text: label('copyMarkdown'), run: () => this._copyForMenu(nodes, 'markdown')},
+        ];
         const remove: MenuCommand[] = [];
         if (single) {
-            clip.push({text: label('copyImage'), run: () => this._copyImage(id)});
+            clip.push({text: label('copyImage'), run: () => this._copyForMenu(nodes, 'png')});
             clip.push({text: label('exportImage'), run: () => {
                 if (!this.openExportPreview({rootId: id})) {
                     this._notice('exportFailed');
@@ -1455,15 +1468,20 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     };
 
-    private async _copyImage(rootId: string) {
+    private async _copyForMenu(nodes: MindmapNode[], format: 'png' | 'markdown') {
         const model = this._model;
         const notice = this._noticeTimer;
         let message: Notice;
         try {
-            await this.copyAsImage({rootId});
-            message = 'imageCopied';
+            if (format === 'markdown') {
+                await copyMarkdown(toMarkdown(nodes));
+                message = 'markdownCopied';
+            } else {
+                await this.copyAsImage({rootId: nodes[0].id});
+                message = 'imageCopied';
+            }
         } catch {
-            message = 'copyImageFailed';
+            message = format === 'markdown' ? 'copyMarkdownFailed' : 'copyImageFailed';
         }
         if (this._host.current && this._model === model && this._noticeTimer === notice) {
             this._notice(message);

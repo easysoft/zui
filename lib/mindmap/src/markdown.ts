@@ -1,4 +1,25 @@
-import type {MindmapNodeInput} from './types';
+import type {MindmapNode, MindmapNodeInput} from './types';
+
+/** Serialize only titles, including folded descendants. Never pass DOM or business fields to other apps. */
+export function toMarkdown(roots: readonly MindmapNode[]) {
+    const lines: string[] = [];
+    const visit = (node: MindmapNode, indent: string) => {
+        const text = node.text.replace(/^[ \t]+/, '')
+            .replace(/[\\`*_~[\]#<>&|]/g, '\\$&')
+            .replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
+            .replace(/^[-+](?=\s|$)|^-(?=--)/, '\\$&')
+            .replace(/\r\n?|\n/g, '<br>').trimEnd();
+        lines.push(`${indent}- ${text || '&#8203;'}`);
+        node.children?.forEach(child => visit(child, `${indent}  `));
+    };
+    roots.forEach(node => visit(node, ''));
+    return lines.join('\n');
+}
+
+/** Decode explicit escapes only in Markdown titles, leaving plain outlines and code untouched. */
+function readTitle(text: string) {
+    return text === '&#8203;' ? '' : text.replace(/\\([\\`*_~[\]#<>&|.+)-])|<br>/g, (_match, escaped?: string) => escaped ?? '\n');
+}
 
 /** Headings own the indented outline below them. Missing levels never create empty nodes. */
 export function parseOutline(text: string) {
@@ -25,7 +46,7 @@ export function parseOutline(text: string) {
         let level: number;
         if (heading) {
             level = heading[1].length;
-            title = heading[2].replace(/[ \t]#+$/, '').trimEnd();
+            title = readTitle(heading[2].replace(/[ \t]#+$/, '').trimEnd());
         } else {
             // Indented text and list items start below all six possible heading levels.
             const start = line.search(/\S/);
@@ -35,7 +56,10 @@ export function parseOutline(text: string) {
             }
             level = 7 + indent;
             if (markdown) {
-                title = content.replace(/^(?:[-+*]|\d{1,9}[.)])[ \t]+/, '');
+                const item = /^(?:[-+*]|\d{1,9}[.)])[ \t]+(.+)$/.exec(content);
+                if (item) {
+                    title = readTitle(item[1]);
+                }
             }
         }
         while (stack.at(-1)!.level >= level) {
