@@ -13,7 +13,7 @@ interface EditorProps {
     view: ReadonlySignal<Viewport>;
     size: ReadonlySignal<Size>;
     initialText?: string;
-    onFinish: (commit: boolean, returnFocus: boolean) => void;
+    onFinish: (event?: KeyboardEvent) => void;
 }
 
 /** Pin the inner edge of a branch, then keep a growing draft inside the viewport. */
@@ -38,14 +38,8 @@ function TitleEditor({item, label, view, size, initialText, onFinish}: EditorPro
                 onInput={({currentTarget}) => {
                     currentTarget.parentElement!.dataset.text = currentTarget.value;
                 }}
-                onBlur={() => onFinish(true, false)}
-                onKeyDown={(event) => {
-                    if (!event.isComposing && event.keyCode !== 229 && (event.key === 'Enter' || event.key === 'Escape')) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        onFinish(event.key === 'Enter', true);
-                    }
-                }}
+                onBlur={() => onFinish()}
+                onKeyDown={onFinish}
             />
         </div>
     );

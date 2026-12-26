@@ -21,6 +21,17 @@ function bindings(settings: MindmapOptions['hotkeys'], action: MindmapAction) {
     return settings === false || !value ? [] : typeof value === 'string' ? [value] : value;
 }
 
+/** Only the two unmodified creation keys may take over a new title's editor. */
+export function continuationKey(event: KeyboardEvent, settings: MindmapOptions['hotkeys']) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+        return;
+    }
+    const action = event.key === 'Enter' ? 'addBrother' : event.key === 'Tab' ? 'addChild' : undefined;
+    if (action && bindings(settings, action).some(key => key.toLowerCase() === event.key.toLowerCase())) {
+        return action;
+    }
+}
+
 export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: MindmapAction | 'copy' | 'cut' | 'paste') {
     if (settings === false) {
         return;

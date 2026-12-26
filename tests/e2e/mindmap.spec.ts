@@ -1530,6 +1530,33 @@ test('round trips persisted expansion but does not save readonly browsing', asyn
     await expect(node(page, '日历视图')).toBeVisible();
 });
 
+test('continues entry across siblings and children and stops on a normal rename', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    await node(page, '需求分析').click();
+    await page.keyboard.press('Enter');
+    await editor.fill('范围');
+    await editor.press('Enter');
+    await expect(editor).toHaveValue('分支主题');
+    await expect(editor).toBeFocused();
+    await page.keyboard.type('Plan');
+    await editor.press('Tab');
+    await expect(editor).toHaveValue('子主题');
+    await expect(editor).toBeFocused();
+    await editor.fill('排期');
+    await editor.press('Meta+Enter');
+    await expect(host.getByRole('tree')).toBeFocused();
+    await expect(node(page, '排期')).toHaveAttribute('aria-selected', 'true');
+    expect((await data(page)).children!.slice(2, 4)).toMatchObject([
+        {text: '范围', side: 'left'}, {text: 'Plan', side: 'left', children: [{text: '排期'}]},
+    ]);
+    await node(page, '排期').click();
+    await editor.fill('里程碑');
+    await editor.press('Enter');
+    await expect(editor).toHaveCount(0);
+    await expect(node(page, '里程碑')).toHaveAttribute('aria-selected', 'true');
+});
+
 test('edits with the keyboard, preserves focus, and isolates custom controls', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
@@ -1541,7 +1568,7 @@ test('edits with the keyboard, preserves focus, and isolates custom controls', a
     await expect(editor).toBeFocused();
     expect(await editor.evaluate((input: HTMLTextAreaElement) => input.value.length === input.selectionEnd && input.selectionStart === 0)).toBe(true);
     await editor.fill('优化看板');
-    await editor.press('Enter');
+    await editor.press('Control+Enter');
     await expect(tree).toBeFocused();
     await expect(node(page, '优化看板')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 2 次');

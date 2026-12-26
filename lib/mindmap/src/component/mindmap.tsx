@@ -12,7 +12,7 @@ import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
 import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag} from './drag';
-import {bindKeyboard, keyboardPosition, shortcutLabel} from './keyboard';
+import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
@@ -28,6 +28,12 @@ import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, Mindma
 interface HistoryEntry {
     op: Mutation;
     selection: readonly string[];
+}
+
+interface TitleEdit {
+    id: string;
+    initialText?: string;
+    creating?: boolean;
 }
 
 interface BranchFocus {
@@ -79,7 +85,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _anchor?: string;
     private _cut = signal<ReadonlySet<string> | null>(null);
     private _clipboard?: ReturnType<typeof copyBranches>;
-    private _editor = signal<{id: string; initialText?: string} | null>(null);
+    private _editor = signal<TitleEdit | null>(null);
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
     private _finishMotion?: ReturnType<typeof animateLayoutChange>;
@@ -508,7 +514,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this._checking) {
             return false;
         }
-        this._finish(true, false);
+        this._finish();
         this.closeSearch();
         return this._commit(this._model.levels(this._viewRoot, level, !!this.props.readonly, this._temporary));
     }
@@ -622,6 +628,11 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     editNode(id: string, initialText?: string) {
+        return this._startEdit({id, initialText});
+    }
+
+    private _startEdit(editor: TitleEdit) {
+        const {id} = editor;
         const item = this._layout.peek().items.get(id);
         if (!item || this.props.readonly || item.node.readonly || this._editor.peek()?.id === id) {
             return false;
@@ -632,23 +643,41 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._notice();
         this._focusEditor = true;
-        this._editor.value = {id, initialText};
+        this._editor.value = editor;
         return true;
     }
 
-    private _finish = (commit: boolean, returnFocus: boolean) => {
+    private _finish = (event?: KeyboardEvent) => {
         const editor = this._editor.peek();
-        if (!editor) {
+        if (!editor || event?.isComposing || event?.keyCode === 229 || event?.defaultPrevented) {
             return;
+        }
+        const next = editor.creating && event && continuationKey(event, this.props.hotkeys);
+        if (event) {
+            if (!next && event.key !== 'Enter' && event.key !== 'Escape') {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            if (next && event.repeat) {
+                return;
+            }
         }
         const host = this._host.current;
         const input = host?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
+        const node = this._model.nodes.get(editor.id);
         this._editor.value = null;
-        if (commit && input && this.updateNode(editor.id, {text: input.value})) {
+        if (event) {
+            host?.focus({preventScroll: true});
+        }
+        if (event?.key !== 'Escape' && input && node && input.value !== node.text) {
+            if (!this.updateNode(editor.id, {text: input.value})) {
+                return;
+            }
             this._layoutChange = {id: editor.id, from: this._layout.peek(), title: true};
         }
-        if (returnFocus) {
-            host?.focus({preventScroll: true});
+        if (next && node && node === this._model.nodes.get(editor.id) && !this._editor.peek()) {
+            this._add(node, next === 'addBrother');
         }
     };
 
@@ -677,7 +706,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _changeFocus(item?: LayoutNode) {
         this._closeMenu?.();
         this._drag?.cancel();
-        this._finish(true, false);
+        this._finish();
         this.closeSearch();
         this._finishMotion?.();
         this._layoutChange = undefined;
@@ -706,7 +735,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this._drag?.cancel();
-        this._finish(true, false);
+        this._finish();
         this._notice();
         if (query !== undefined || !this._search.peek()) {
             this._query(query ?? '');
@@ -980,7 +1009,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             side: sibling && owner === root ? node.side : undefined,
         }, owner === node ? undefined : owner.children!.indexOf(node) + 1);
         if (newId) {
-            this.editNode(newId);
+            this._startEdit({id: newId, creating: true});
         }
         return !!newId;
     }

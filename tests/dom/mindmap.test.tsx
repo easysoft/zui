@@ -2616,6 +2616,54 @@ describe('Mindmap keyboard and editing', () => {
         expect(map.getData()!.text).toBe('修改');
     });
 
+    it('continues on the same side or one level deeper only during initial title entry', async () => {
+        const {map, tree, input, item} = await mount({data: {id: 'r', text: 'R', children: [
+            {id: 'a', text: 'A', side: 'left'}, {id: 'b', text: 'B', side: 'right'},
+        ]}});
+        fireEvent.click(item('a'));
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        fireEvent.input(input(), {target: {value: '一'}});
+        for (const key of ['Enter', 'Tab']) {
+            expect(fireEvent.keyDown(input(), {key, isComposing: true})).toBe(true);
+            expect(fireEvent.keyDown(input(), {key, repeat: true})).toBe(false);
+        }
+        expect(input()).toHaveValue('一');
+        expect(map.getData()!.children).toHaveLength(3);
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(input()).toHaveFocus();
+        expect(input().selectionEnd).toBe(input().value.length);
+        fireEvent.input(input(), {target: {value: '二'}});
+        fireEvent.keyDown(input(), {key: 'Tab'});
+        expect(input()).toHaveFocus();
+        fireEvent.input(input(), {target: {value: '三'}});
+        fireEvent.keyDown(input(), {key: 'Enter', ctrlKey: true});
+        expect(tree).toHaveFocus();
+        const children = map.getData()!.children!;
+        expect(children).toMatchObject([{id: 'a'}, {text: '一', side: 'left'}, {text: '二', side: 'left', children: [{text: '三'}]}, {id: 'b'}]);
+        fireEvent.click(item(children[2].children![0].id));
+        expect(fireEvent.keyDown(input(), {key: 'Tab'})).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(input()).toBeNull();
+        expect(map.getData()!.children).toEqual(children);
+    });
+
+    it('stops entry on a rejected edit and honors remapped and disabled creation keys', async () => {
+        const beforeChange = vi.fn((change: {type: string}) => change.type !== 'update');
+        const {map, tree, input, item} = await mount({beforeChange});
+        fireEvent.click(item('backlog'));
+        fireEvent.keyDown(tree, {key: 'Tab'});
+        fireEvent.input(input(), {target: {value: '驳回'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(beforeChange.mock.calls.map(([change]) => change.type)).toEqual(['add', 'update']);
+        expect(tree).toHaveFocus();
+        act(() => map.render({hotkeys: {addChild: 'F4', addBrother: false}}));
+        fireEvent.keyDown(tree, {key: 'F4'});
+        expect(fireEvent.keyDown(input(), {key: 'Tab'})).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(input()).toBeNull();
+        expect(beforeChange).toHaveBeenCalledTimes(3);
+    });
+
     it('adds, renames and deletes using the focused tree, without trapping Tab', async () => {
         const first = await mount();
         const other = await mount();
