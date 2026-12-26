@@ -1,13 +1,13 @@
 import {ComponentFromReact} from '@zui/core';
-import {Mindmap as MindmapView} from '../component';
+import {Mindmap as MindmapComponent} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
+import type {MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapView} from '../types';
 
-export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
+export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent> {
     static NAME = 'Mindmap';
-    static Component = MindmapView;
+    static Component = MindmapComponent;
 
     resetOptions(options?: Partial<ComponentOptions<MindmapOptions>>) {
         const result = super.resetOptions(options);
@@ -20,6 +20,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
 
     getData() {
         return this.$?.getData() ?? null;
+    }
+
+    getView() {
+        return this.$?.getView() ?? this.options.view ?? 'map';
+    }
+
+    setView(view: MindmapView) {
+        return this.$?.setView(view) ?? false;
     }
 
     exportMarkdown(options?: MindmapMarkdownOptions): string {
@@ -200,7 +208,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
 
     render(options?: Partial<MindmapOptions>, reset?: boolean) {
         super.render(options, reset);
-        // A manual gesture may have disabled fitting since this option was last supplied.
+        // The toolbar can change these settings without changing the last supplied props.
+        if (options && Object.hasOwn(options, 'view')) {
+            this.setView(options.view ?? 'map');
+        }
         if (options && Object.hasOwn(options, 'autoFit')) {
             this.setAutoFit(!!options.autoFit);
         }

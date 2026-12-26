@@ -94,7 +94,7 @@ import {
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
     Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
-    type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions,
+    type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions, type MindmapView,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -122,6 +122,11 @@ map.render({layout: 'down'});
 // @ts-expect-error Only named spacing presets are supported.
 map.render({density: 'dense'});
 const tree: MindmapNode | null = map.getData();
+const view: MindmapView = map.getView();
+const switched: boolean = map.setView('outline');
+map.render({view, onViewChange: current => current satisfies MindmapView});
+// @ts-expect-error View and layout direction are separate options.
+map.setView('right');
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);

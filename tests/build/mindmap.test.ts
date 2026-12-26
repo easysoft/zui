@@ -17,7 +17,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
         'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
     ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
     const css = await readFile(`${bundle}.css`, 'utf8');
-    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '--mindmap-accent', '--mindmap-line-dash', '--mindmap-node-border']) {
+    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '.mindmap-outline-item', '--mindmap-accent', '--mindmap-line-dash', '--mindmap-node-border']) {
         expect(css).toContain(name);
     }
     await withBrowserGlobals(async (dom) => {
@@ -49,6 +49,14 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.fit()).toBe(false);
                 await expect(map.exportPng()).rejects.toThrow(/visible/);
                 expect(typeof map.copyAsImage).toBe('function');
+                expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+                expect(map.setView('outline')).toBe(true);
+                map.render();
+                expect(map.getView()).toBe('outline');
+                expect(host.querySelectorAll('.mindmap-outline-item')).toHaveLength(21);
+                expect(map.exportMarkdown({format: 'heading', rootId: 'backlog'})).toBe('# 后续迭代\n## 日历视图\n## 批量修改负责人');
+                map.render({view: 'map'});
+                expect(map.getView()).toBe('map');
                 expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
                 expect(map.openSearch('日历')).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(true);

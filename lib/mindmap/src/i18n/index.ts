@@ -1,5 +1,6 @@
 const zh_cn = {
     map: '脑图', readonlyMap: '只读脑图', root: '中心主题', branch: '分支主题', node: '子主题', title: '节点标题',
+    outline: '大纲', readonlyOutline: '只读大纲', switchOutline: '切换到大纲', switchMap: '切换到脑图',
     expand: '展开', collapse: '折叠', zoom: '缩放', zoomIn: '放大', zoomOut: '缩小', reset: '恢复 100%', center: '居中',
     removed: '已删除 {0} 个节点', undo: '撤销', addChild: '添加子节点', fit: '适应画布',
     addChildHint: '单击追加子节点，拖动选择插入位置',
@@ -30,6 +31,7 @@ const zh_cn = {
 
 const zh_tw: typeof zh_cn = {
     map: '心智圖', readonlyMap: '唯讀心智圖', root: '中心主題', branch: '分支主題', node: '子主題', title: '節點標題',
+    outline: '大綱', readonlyOutline: '唯讀大綱', switchOutline: '切換到大綱', switchMap: '切換到心智圖',
     expand: '展開', collapse: '收合', zoom: '縮放', zoomIn: '放大', zoomOut: '縮小', reset: '恢復 100%', center: '置中',
     removed: '已刪除 {0} 個節點', undo: '復原', addChild: '新增子節點', fit: '符合畫布',
     addChildHint: '點擊新增子節點，拖曳選擇插入位置',
@@ -60,6 +62,7 @@ const zh_tw: typeof zh_cn = {
 
 const en: typeof zh_cn = {
     map: 'Mind map', readonlyMap: 'Read-only mind map', root: 'Central topic', branch: 'Main topic', node: 'Subtopic', title: 'Node title',
+    outline: 'Outline', readonlyOutline: 'Read-only outline', switchOutline: 'Switch to outline', switchMap: 'Switch to mind map',
     expand: 'Expand', collapse: 'Collapse', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset zoom to 100%', center: 'Center',
     removed: '{0} deleted', undo: 'Undo', addChild: 'Add child', fit: 'Fit to canvas',
     addChildHint: 'Click to append a child or drag to choose its position',

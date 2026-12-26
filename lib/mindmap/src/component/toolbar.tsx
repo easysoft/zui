@@ -27,6 +27,8 @@ export function SelectionButton({count, preview, translate, onOpen}: SelectionBu
 
 interface ToolbarProps {
     view: ReadonlySignal<Viewport>;
+    outline: boolean;
+    onSwitch: () => void;
     min: number;
     max: number;
     translate: Translate;
@@ -38,11 +40,30 @@ interface ToolbarProps {
     onLevels: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit, onLevels}: ToolbarProps) {
+export function Toolbar({outline, onSwitch, onLevels, ...zoom}: ToolbarProps) {
+    const {translate} = zoom;
+    const switchLabel = translate(outline ? 'switchMap' : 'switchOutline');
+    return (
+        <div className="mindmap-toolbar" role="group" aria-label={translate(outline ? 'outline' : 'zoom')}>
+            {!outline && <ZoomButtons {...zoom} />}
+            <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
+            </button>
+            <button type="button" aria-label={switchLabel} title={switchLabel} onClick={onSwitch}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={outline ? 'M2 6h4v4H2zM6 8h3M9 3v10M9 3h5M9 8h5M9 13h5' : 'M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8'} />
+                </svg>
+                {outline && translate('map')}
+            </button>
+        </div>
+    );
+}
+
+function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onSwitch' | 'onLevels'>) {
     const {zoom} = view.value;
     const percent = `${Math.round(zoom * 100)}%`;
     return (
-        <div className="mindmap-toolbar" role="group" aria-label={translate('zoom')}>
+        <>
             <button type="button" aria-label={translate('zoomOut')} title={translate('zoomOut')} disabled={zoom <= min} onClick={onZoomOut}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8h10" /></svg>
             </button>
@@ -62,9 +83,6 @@ export function Toolbar({view, min, max, translate, onZoom, onZoomIn, onZoomOut,
             <button type="button" aria-label={translate('fit')} title={translate('fit')} onClick={onFit}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" /></svg>
             </button>
-            <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
-            </button>
-        </div>
+        </>
     );
 }

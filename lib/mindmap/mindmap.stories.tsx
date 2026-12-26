@@ -7,7 +7,7 @@ import {project} from './example-data';
 import type {Meta, StoryObj} from '@storybook/html-vite';
 import type {MindmapOptions} from '@zui/mindmap';
 
-type Args = Pick<MindmapOptions, 'theme' | 'layout' | 'density' | 'animation' | 'autoFit' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
+type Args = Pick<MindmapOptions, 'view' | 'theme' | 'layout' | 'density' | 'animation' | 'autoFit' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
 
 const onChange = action('onChange');
 const onToggle = action('onToggle');
@@ -17,6 +17,11 @@ function sceneOptions(args: Args, api: StoryApi<Args>): MindmapOptions {
     return {
         ...args,
         onChange: api.guard(onChange),
+        onViewChange(view) {
+            if (view !== args.view) {
+                api.updateArgs({view});
+            }
+        },
         onAutoFitChange(autoFit) {
             if (autoFit !== args.autoFit) {
                 api.updateArgs({autoFit});
@@ -28,10 +33,11 @@ function sceneOptions(args: Args, api: StoryApi<Args>): MindmapOptions {
 const meta = {
     title: '组件/Mindmap 脑图',
     args: {
-        theme: 'default', layout: 'both', density: 'medium', animation: true, autoFit: false, readonly: false,
+        view: 'map', theme: 'default', layout: 'both', density: 'medium', animation: true, autoFit: false, readonly: false,
         toolbar: true, minimap: true, draggable: true, showToggleButton: true, zoom: 1,
     },
     argTypes: {
+        view: {name: '视图', options: ['map', 'outline'], control: 'radio'},
         theme: {name: '主题', options: ['default', 'ink', 'forest', 'candy', 'midnight'], control: 'select'},
         layout: {name: '布局方向', options: ['both', 'left', 'right'], control: 'select'},
         density: {name: '布局密度', options: ['compact', 'medium', 'spacious'], control: 'select'},
@@ -62,6 +68,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Editable: Story = {name: '旧数据与编辑'};
+export const Outline: Story = {name: '大纲编辑', args: {view: 'outline'}};
 export const Readonly: Story = {name: '只读浏览', args: {readonly: true}};
 
 export const Custom: Story = {

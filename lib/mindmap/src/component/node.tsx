@@ -3,7 +3,7 @@ import {nextSide} from '../model';
 import {visibleArea} from '../viewport';
 
 import type {ReadonlySignal} from '@zui/core';
-import type {JSX} from 'preact';
+import type {JSX, RefCallback} from 'preact';
 import type {Translate} from '../i18n';
 import type {LayoutNode, SiblingGap, Size} from '../layout';
 import type {Viewport} from '../viewport';
@@ -32,29 +32,36 @@ export function InsertButton({hint, view, label}: {hint: ReadonlySignal<InsertHi
 interface EditorProps {
     view: ReadonlySignal<Viewport>;
     size: ReadonlySignal<Size>;
+    inputRef?: RefCallback<HTMLTextAreaElement>;
     initialText?: string;
     onFinish: (event?: KeyboardEvent) => void;
 }
 
 /** Pin the inner edge of a branch, then keep a growing draft inside the viewport. */
-function TitleEditor({item, label, view, size, initialText, onFinish}: EditorProps & {item: LayoutNode; label: string}) {
+function editorPosition(item: LayoutNode, {view, size}: EditorProps): JSX.CSSProperties {
     const area = visibleArea(view.value, size.value);
     const anchor = item.side === 'left' ? 1 : item.side === 'right' ? 0 : 0.5;
     const x = item.x + (anchor - 0.5) * item.width;
     const offset = (start: number, length: number, align: number) =>
         `clamp(${start + 8}px, ${-100 * align}%, calc(${start + length - 8}px - 100%))`;
-    const style: JSX.CSSProperties = {
+    return {
         '--mindmap-edit-width': `${Math.max(1, area.width - 16)}px`,
         '--mindmap-edit-height': `${Math.max(1, area.height - 16)}px`,
         transform: `translate(${offset(area.x - x, area.width, anchor)}, ${offset(area.y - item.y, area.height, 0.5)})`,
     };
+}
+
+function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: LayoutNode; label: string; outline: boolean}) {
+    const {initialText, onFinish} = editor;
+    const value = initialText ?? item.node.text;
     return (
-        <div className="mindmap-edit-box" style={style} data-text={initialText}>
+        <div className={outline ? 'mindmap-outline-edit' : 'mindmap-edit-box'} style={outline ? undefined : editorPosition(item, editor)} data-text={outline ? value : initialText}>
             <textarea
                 className="mindmap-editor"
+                ref={editor.inputRef}
                 aria-label={label}
                 rows={1}
-                defaultValue={initialText ?? item.node.text}
+                defaultValue={value}
                 onInput={({currentTarget}) => {
                     currentTarget.parentElement!.dataset.text = currentTarget.value;
                 }}
@@ -67,6 +74,7 @@ function TitleEditor({item, label, view, size, initialText, onFinish}: EditorPro
 
 interface NodeProps {
     item: LayoutNode;
+    outline: boolean;
     themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
     branchSide?: MindmapSide;
@@ -79,18 +87,20 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, outline, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
-    const toggle = expandable && options.showToggleButton && translate(collapsed ? 'expand' : 'collapse');
+    const toggle = expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
     const description = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
-    const style: JSX.CSSProperties = {...themeStyle, left: x, top: y, '--mindmap-color': color};
+    const style: JSX.CSSProperties = outline
+        ? {'--mindmap-depth': depth, '--mindmap-color': color}
+        : {...themeStyle, left: x, top: y, '--mindmap-color': color};
     return (
         <div
-            className={classes('mindmap-node', node.className, {'is-selected': selected, 'is-cut': cut, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}
+            className={classes(outline ? 'mindmap-outline-item' : 'mindmap-node', node.className, {'is-selected': selected, 'is-cut': cut, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}
             data-id={node.id}
             data-depth={depth}
             data-side={side}
@@ -111,28 +121,31 @@ export function MindmapItem({item, themeStyle, hiddenCount, branchSide, renderNo
                     </>
                 ) : <CustomContent content={content} />}
             </div>
-            {editor && <TitleEditor {...editor} item={item} label={translate('title')} />}
+            {editor && <TitleEditor {...editor} item={item} outline={outline} label={translate('title')} />}
             {toggle && (
                 <button
                     type="button"
-                    className="mindmap-toggle"
+                    className={outline ? 'mindmap-outline-toggle' : 'mindmap-toggle'}
                     tabIndex={-1}
                     aria-label={`${toggle} ${node.text}`}
                     aria-description={description}
                     title={description ? `${toggle} · ${description}` : toggle}
                     aria-expanded={!collapsed}
                 >
-                    {collapsed ? `+${hiddenCount}` : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>}
+                    {outline ? (
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+                    ) : collapsed ? `+${hiddenCount}` : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>}
                 </button>
             )}
+            {outline && !!hiddenCount && <span className="mindmap-outline-count" aria-hidden="true">{`+${hiddenCount}`}</span>}
             {add && (
                 <button
                     type="button"
-                    className="mindmap-add"
-                    data-side={side ?? branchSide ?? nextSide(node.children ?? [])}
+                    className={outline ? 'mindmap-outline-add' : 'mindmap-add'}
+                    data-side={outline ? undefined : side ?? branchSide ?? nextSide(node.children ?? [])}
                     tabIndex={-1}
                     aria-label={`${add} · ${node.text}`}
-                    title={options.draggable === false ? add : translate('addChildHint')}
+                    title={outline || options.draggable === false ? add : translate('addChildHint')}
                 />
             )}
         </div>

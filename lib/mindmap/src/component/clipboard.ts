@@ -35,7 +35,7 @@ export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardE
         }
         const {target} = event;
         if (target === host || target === doc.body
-            || (target instanceof Element && host.contains(target) && target.closest('.mindmap-node') && !target.closest(interactive))) {
+            || (target instanceof Element && host.contains(target) && target.closest('[role="treeitem"][data-id]') && !target.closest(interactive))) {
             onClipboard(event);
         }
     };

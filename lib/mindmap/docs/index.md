@@ -4,7 +4,7 @@ category: lib/data
 
 # 脑图
 
-Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编辑标题、拖动整条分支，并将编辑结果保存为一棵树。
+Mindmap 可以在图形脑图和文字大纲之间切换。两种视图共用一棵树，选中的节点、折叠状态和撤销记录会一起保留。
 
 ## 基础用法
 
@@ -209,6 +209,22 @@ map.openExportPreview({type: 'markdown', rootId: 'design', format: 'heading'});
 ```
 
 `copyAsMarkdown` 和 `exportMarkdown` 接受相同选项。指定不存在的 `rootId` 时，前者返回被拒绝的 Promise，后者抛出 `RangeError`。
+
+## 大纲视图
+
+点击左下角工具栏最右侧的列表图标切换到大纲。选中「产品设计」，按 ↓ 移到「任务看板」，再次单击可修改标题。点击底部「脑图」回到画布，按 Ctrl / ⌘ + Z 可以撤销刚才的修改。
+
+- 大纲按树中的顺序逐行排列，缩进表示层级。↑ / ↓ 选择上一行或下一行。← 折叠当前分支，已折叠时回到父节点。→ 展开分支，已展开时进入第一个子节点。
+- 两种视图都支持多选、添加和编辑节点、粘贴 Markdown、搜索、聚焦分支和右键菜单。大纲中用 Alt / Option + ↑ / ↓ 调整同级顺序，用 Alt / Option + ← / → 减少或增加缩进。
+- 滚轮在大纲中上下滚动。拖拽、框选、缩放和缩略图在脑图中使用。大纲中导出 PNG 仍生成图形脑图。
+
+设置 `view: 'outline'` 可用大纲打开。隐藏工具栏后仍能用实例方法切换。切换本身不计入撤销历史，正在编辑的标题按失焦规则提交。只读时展开或折叠的节点在两个视图中都临时生效。
+
+```js
+map.setView('outline');
+const current = map.getView(); // 'outline'
+map.setView('map');
+```
 
 ## 布局方向
 
@@ -504,9 +520,10 @@ readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和�
 draggable?: boolean = true; // 允许拖动节点和拖动加号创建子节点。关闭后仍可单击加号或平移画布。
 autoPan?: boolean = true; // 拖动节点靠近画布边缘时自动平移。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
-toolbar?: boolean = true; // 显示缩放和层级工具栏，选中有子项的非根节点时显示聚焦入口。
+view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
+toolbar?: boolean = true; // 显示视图切换、层级和脑图缩放工具，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
-showToggleButton?: boolean = false; // 显示展开和折叠按钮，折叠时标出隐藏节点总数。
+showToggleButton?: boolean; // 显示展开和折叠按钮，默认在大纲中显示，在脑图中隐藏。
 showAddButton?: boolean = true; // 显示节点外侧的添加子节点按钮和同级节点之间的插入按钮，独立于快捷键。
 hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
 zoom?: number = 1; // 初始缩放倍率。
@@ -535,6 +552,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onSelect(id, ids)` | 选区变化。首个参数为当前活动节点 ID，第二个参数为选区 ID 数组的副本。清空时分别为 `null` 和 `[]` |
 | `onNodeClick(id, event)` | 点击节点内容时收到节点 ID 和鼠标事件 |
 | `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
+| `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'` 或 `'outline'` |
 
 `change` 含 `id` 和 `type`。`add`、`remove` 提供 `parentId`、`index` 和节点快照 `node`，`update` 提供 `previous` 和 `patch`，`move` 提供 `from` 和 `to`，`toggle` 提供 `collapsed`。新增后改名会分别触发一次 `add` 和一次 `update`。移动或新增到折叠分支时同时展开目标，仅提交一次结构变更。
 
@@ -559,6 +577,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | 方法 | 用途 |
 | --- | --- |
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
+| `getView()`、`setView(view)` | 读取或切换[脑图和大纲视图](#大纲视图)。参数为 `'map'` 或 `'outline'`，相同或无效视图返回 `false` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
 | `copyAsMarkdown(options?)` | 将 Markdown 写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |

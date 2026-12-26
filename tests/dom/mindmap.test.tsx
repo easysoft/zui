@@ -40,6 +40,125 @@ function clipboard() {
     return {clipboardData, cancelable: true};
 }
 
+describe('Mindmap outline', () => {
+    const data: MindmapOptions['data'] = {id: 'r', text: 'Root', children: [
+        {id: 'a', text: 'First', side: 'left', children: [{id: 'a1', text: 'Child'}]},
+        {id: 'b', text: 'Second', side: 'right', collapsed: true, children: [{id: 'b1', text: 'Hidden'}]},
+        {id: 'c', text: 'Third', side: 'left'},
+    ]};
+
+    it('uses one editable tree with stable selections, view callbacks and independent history', async () => {
+        const onViewChange = vi.fn();
+        const onChange = vi.fn();
+        const {host, map, tree, input} = await mount({data, onViewChange, onChange});
+        const initial = map.getData();
+        expect(map.getView()).toBe('map');
+        act(() => {
+            map.selectNodes(['a', 'c']);
+            expect(map.setView('outline')).toBe(true);
+            expect(map.setView('outline')).toBe(false);
+        });
+        expect(onViewChange).toHaveBeenCalledExactlyOnceWith('outline');
+        expect(host.querySelectorAll('[role="tree"]')).toHaveLength(1);
+        expect(tree.querySelector('.mindmap-stage')).toBeNull();
+        expect([...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')].map(el => el.dataset.id)).toEqual(['r', 'a', 'a1', 'b', 'c']);
+        expect(map.getSelectedIds()).toEqual(['a', 'c']);
+        expect(tree.querySelectorAll('[aria-selected=true]')).toHaveLength(2);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        act(() => {
+            map.editNode('a1');
+        });
+        fireEvent.input(input(), {target: {value: 'Changed'}});
+        act(() => {
+            expect(map.setView('map')).toBe(true);
+        });
+        expect(map.getSelectedIds()).toEqual(['a1']);
+        expect(host.querySelector('.mindmap-node.is-selected .mindmap-title')?.textContent).toBe('Changed');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onViewChange.mock.calls).toEqual([['outline'], ['map']]);
+        act(() => {
+            expect(map.undo()).toBe(true);
+            map.setView('outline');
+        });
+        expect(map.getData()).toEqual(initial);
+        expect(map.canRedo()).toBe(true);
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(tree.querySelector('.is-selected .mindmap-title')?.textContent).toBe('Changed');
+    });
+
+    it('navigates visible rows and shares readonly folds, focus and search with the map', async () => {
+        const {map, tree, host} = await mount({data, view: 'outline', readonly: true, toolbar: false, minimap: true});
+        const before = map.getData();
+        const press = (key: string) => fireEvent.keyDown(tree, {key});
+        expect(host.querySelector('.mindmap-controls')).toBeNull();
+        expect(tree.querySelector('.mindmap-outline-add')).toBeNull();
+        expect(map.getView()).toBe('outline');
+        act(() => {
+            map.selectNode('a1');
+        });
+        press('ArrowDown');
+        expect(map.getSelectedIds()).toEqual(['b']);
+        press('ArrowRight');
+        expect(tree.querySelector('[data-id=b1]')).not.toBeNull();
+        press('ArrowRight');
+        expect(map.getSelectedIds()).toEqual(['b1']);
+        press('ArrowLeft');
+        press('ArrowLeft');
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(tree.querySelector('[data-id=b1]')).toBeNull();
+        press('ArrowUp');
+        expect(map.getSelectedIds()).toEqual(['a1']);
+        act(() => {
+            map.openSearch('Hidden');
+        });
+        expect(tree.querySelector('[data-match=current]')?.getAttribute('data-id')).toBe('b1');
+        act(() => {
+            map.closeSearch();
+            map.focusBranch('b');
+            map.setView('map');
+        });
+        expect(tree.querySelectorAll('[role=treeitem]')).toHaveLength(2);
+        expect(map.exportMarkdown()).toBe('- Second\n  - Hidden');
+        act(() => {
+            map.exitFocus();
+            map.toggleNode('b');
+            map.render({view: 'outline'});
+        });
+        expect(map.getView()).toBe('outline');
+        expect(tree.querySelector('[data-id=b1]')).not.toBeNull();
+        expect(map.editNode('b1')).toBe(false);
+        expect(map.getData()).toEqual(before);
+        act(() => map.render({readonly: false}));
+        expect(tree.querySelector('[data-id=b1]')).toBeNull();
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('accepts Preact view changes while preserving custom display and the current data', () => {
+        const ref = createRef<MindmapView>();
+        const props = {ref, data, nodeRender: (node: {text: string}) => <b>{node.text}</b>};
+        const ui = render(<MindmapView {...props} view="outline" />);
+        const map = ref.current!;
+        expect(ui.container.querySelector('.mindmap-outline-toggle')).not.toBeNull();
+        act(() => {
+            map.updateNode('a', {text: 'Changed'});
+            map.setView('map');
+        });
+        ui.rerender(<MindmapView {...props} view="outline" theme="forest" />);
+        expect(map.getView()).toBe('map');
+        expect(ui.container.querySelector('[data-id=a].mindmap-node b')?.textContent).toBe('Changed');
+        ui.rerender(<MindmapView {...props} view="map" />);
+        ui.rerender(<MindmapView {...props} view="outline" showToggleButton={false} />);
+        expect(map.getView()).toBe('outline');
+        expect(ui.container.querySelector('.mindmap-outline-toggle')).toBeNull();
+        expect(ui.container.querySelector('[data-id=a].mindmap-outline-item b')?.textContent).toBe('Changed');
+        ui.unmount();
+        expect(disconnect).toHaveBeenCalled();
+    });
+});
+
 describe('Mindmap multiple selection', () => {
     const data: MindmapOptions['data'] = {id: 'r', text: 'Root', children: [
         {id: 'a', text: 'A', side: 'right', data: {owner: 'private'}, children: [{id: 'a1', text: 'A1'}]},
@@ -1381,6 +1500,12 @@ describe('Mindmap clipboard', () => {
         expect(fireEvent.copy(first.item('backlog').querySelector('.mindmap-title')!, clip)).toBe(false);
         expect(fireEvent.copy(first.item('backlog').querySelector('button')!, clip)).toBe(true);
         expect(fireEvent.copy(second.item('backlog'), clip)).toBe(true);
+        act(() => {
+            first.map.setView('outline');
+        });
+        const row = first.tree.querySelector('[data-id=backlog]')!;
+        expect(fireEvent.copy(row.querySelector('.mindmap-title')!, clip)).toBe(false);
+        expect(fireEvent.copy(row.querySelector('button')!, clip)).toBe(true);
         const remove = vi.spyOn(document, 'removeEventListener');
         first.map.destroy();
         expect(remove.mock.calls.map(([name]) => name)).toEqual(expect.arrayContaining(['copy', 'cut', 'paste']));

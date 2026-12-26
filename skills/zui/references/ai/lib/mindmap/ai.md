@@ -10,8 +10,8 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 与 Markdown 导出。",
-  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1", "exportPng", "PNG", "Markdown"]
+  "summary": "在图形脑图与文字大纲间切换，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 与 Markdown 导出。",
+  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "大纲视图", "Mindmap", "mind map", "outline", "ZUI 1", "exportPng", "PNG", "Markdown"]
 }
 ```
 
@@ -40,6 +40,7 @@
 | 方法 | 参数与结果 |
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
+| `getView()`、`setView(view)` | 读取或切换 `MindmapView`，可选 `'map'` 和 `'outline'`。切换时按失焦规则结束标题编辑，重复或无效值返回 `false` |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
 | `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制 Markdown，返回 `Promise<void>`。只读时可用 |
@@ -181,14 +182,15 @@ console.log(ref.current?.getData());
 | 字段 | 类型 | 默认值 | 用途 |
 | --- | --- | --- | --- |
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
+| `view` | `MindmapView` | `'map'` | `'map'` 图形脑图或 `'outline'` 可编辑文字大纲。两者共用数据、选区、折叠、聚焦和历史 |
 | `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制拖动节点和拖动加号创建子节点。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。启用节点菜单时可从多选计数打开批量操作。单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
+| `toolbar` | `boolean` | `true` | 视图切换和显示层级。脑图中还提供缩放、复位、居中和适应画布。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
-| `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
+| `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
 | `showAddButton` | `boolean` | `true` | 在可编辑节点旁单击 `.mindmap-add` 追加子节点，拖动可选择插入位置。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `autoFit` | `boolean` | `false` | 首次渲染、载入新数据、可见内容或容器尺寸变化时自动适应画布。显式缩放限制仍生效 |
@@ -206,6 +208,9 @@ console.log(ref.current?.getData());
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
 | `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
+| `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
+
+`map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，拖拽和框选在脑图中使用。PNG 始终按脑图布局生成。
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 

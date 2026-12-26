@@ -36,6 +36,11 @@ for (const mode of ['preview', 'copied']) {
         await editor.fill('事项看板');
         await editor.press('Enter');
         await expect(board).toHaveText('事项看板');
+        await host.getByRole('button', {name: '切换到大纲'}).click();
+        await expect(host.getByRole('tree', {name: '大纲'})).toBeVisible();
+        await expect(host.getByRole('treeitem', {selected: true})).toHaveAccessibleName('事项看板');
+        await host.getByRole('button', {name: '切换到脑图'}).click();
+        await expect(board).toHaveAttribute('aria-selected', 'true');
         const theme = page.getByRole('combobox', {name: '脑图主题'});
         await theme.selectOption('midnight');
         await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'midnight');

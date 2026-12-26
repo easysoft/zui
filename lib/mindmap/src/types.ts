@@ -4,6 +4,8 @@ export type MindmapSide = 'left' | 'right';
 
 export type MindmapLayout = 'both' | MindmapSide;
 
+export type MindmapView = 'map' | 'outline';
+
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
 export interface MindmapMarkdownOptions {
@@ -138,6 +140,8 @@ export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'select
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */
     data?: MindmapNodeInput;
+    /** Start in the graphical map (default) or the editable text outline. */
+    view?: MindmapView;
     /** A built-in theme name or a partial theme. Changes do not edit the document. */
     theme?: MindmapThemeName | (string & {}) | MindmapTheme;
     readonly?: boolean;
@@ -171,4 +175,5 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     onSelect?: (id: string | null, ids: string[]) => void;
     onNodeClick?: (id: string, event: MouseEvent) => void;
     onAutoFitChange?: (enabled: boolean) => void;
+    onViewChange?: (view: MindmapView) => void;
 };

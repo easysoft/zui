@@ -192,7 +192,8 @@
 }
 
 /* Only the draft mirror grows. A final newline still needs a line for the caret. */
-.mindmap-edit-box[data-text]::after {
+.mindmap-edit-box[data-text]::after,
+.mindmap-outline-edit::after {
   @apply -block -invisible;
   content: attr(data-text) '\200b';
   white-space: pre-wrap;
@@ -521,7 +522,7 @@
 
 .mindmap-toolbar {
   @apply -flex -items-center -justify-between;
-  padding: 3px;
+  padding: 3px 1px;
 }
 
 .mindmap-minimap + .mindmap-toolbar {
