@@ -118,6 +118,50 @@ describe('Mindmap lifecycle and data', () => {
         }
     });
 
+    it('pans only for enabled node drags and stops on exit, cancellation, replacement and destroy', async () => {
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({autoPan: false, onChange});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const transform = () => tree.querySelector<HTMLElement>('.mindmap-stage')!.style.transform;
+        const start = transform();
+        const move = async (x: number) => {
+            fireEvent.mouseMove(document, {buttons: 1, clientX: x, clientY: 454});
+            await vi.advanceTimersByTimeAsync(90);
+        };
+        const drag = async () => {
+            await flushAnimationFrame();
+            fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 540, clientY: 454});
+            await move(796);
+            expect(item('backlog')).toHaveClass('is-dragging');
+        };
+        await drag();
+        expect(transform()).toBe(start);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        act(() => {
+            map.render({autoPan: true});
+        });
+        await drag();
+        expect(transform()).not.toBe(start);
+        await move(802);
+        const stopped = transform();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(transform()).toBe(stopped);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(transform()).toBe(start);
+        await drag();
+        act(() => {
+            map.setData(project);
+        });
+        await vi.advanceTimersByTimeAsync(100);
+        expect(transform()).toBe(start);
+        await drag();
+        const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+        map.destroy();
+        expect(cancel).toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('retargets a moving branch from its current frame and finishes a fast drop without jumping', async () => {
         const onChange = vi.fn();
         const {map, tree, item} = await mount({

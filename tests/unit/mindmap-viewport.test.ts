@@ -1,7 +1,30 @@
 import {expect, it} from 'vitest';
-import {clampZoom, fitViewport, minimapBounds, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
+import {clampZoom, edgeVelocity, fitViewport, minimapBounds, panByEdge, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
 
 const frame = {x: 100, y: 50, width: 1000, height: 600};
+
+it('accelerates only inside the edges and supports diagonal drags', () => {
+    expect(edgeVelocity({x: 600, y: 350}, frame)).toEqual({x: 0, y: 0});
+    expect(edgeVelocity({x: 99, y: 51}, frame)).toEqual({x: 0, y: 0});
+    expect(edgeVelocity({x: 100, y: 50}, frame)).toEqual({x: 720, y: 720});
+    expect(edgeVelocity({x: 1072, y: 350}, frame)).toEqual({x: -180, y: 0});
+    expect(edgeVelocity({x: 1100, y: 650}, frame)).toEqual({x: -720, y: -720});
+    expect(edgeVelocity({x: 50, y: 40}, {x: 0, y: 0, width: 100, height: 80})).toEqual({x: 0, y: 0});
+});
+
+it('pans at the same screen speed across zoom levels and stops without snapping back', () => {
+    const bounds = {x: -150, y: -100, width: 500, height: 250};
+    const velocity = {x: 400, y: -400};
+    for (const zoom of [0.2, 1, 4]) {
+        const start = {x: 0, y: 0, zoom};
+        expect(panByEdge(start, bounds, velocity, 0.02)).toEqual({x: 8, y: -8, zoom});
+        const end = panByEdge(start, bounds, velocity, 2);
+        expect(end).toEqual({x: 150 * zoom, y: -150 * zoom, zoom});
+        expect(panByEdge(end, bounds, velocity, 1)).toBe(end);
+        const outside = {x: 700, y: -700, zoom};
+        expect(panByEdge(outside, bounds, velocity, 1)).toBe(outside);
+    }
+});
 
 it('fits asymmetric bounds, avoids enlarging a small map and respects explicit limits', () => {
     const small = {x: -60, y: -20, width: 200, height: 70};

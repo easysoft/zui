@@ -97,6 +97,7 @@ document.querySelector('#readonlyMap').onchange = event => {
 | + 或 - | 切换非根分支的展开状态 |
 | Esc | 取消拖动、取消编辑或清除选择。清除选择后按 Tab 可离开画布 |
 | 拖动节点 | 拖到空白处时，同级分支会让出位置，虚线框标出松手后的落点。拖到另一节点上可成为它的子项。一级分支跨过中心可以换边 |
+| 拖住节点停在画布边缘 | 自动平移，越靠近边缘移动越快。移回中间或移出画布即停，按 Esc 取消拖动并恢复原视角 |
 | 拖动空白处或缩略图 | 平移画布。按空格或 Ctrl+1 居中 |
 | Shift + 1 或工具栏的「适应画布」 | 按当前展开的内容缩放并居中，避开缩略图和工具栏 |
 | Ctrl+=、Ctrl+-、Ctrl+0 | 放大、缩小、恢复 100%。浏览器占用快捷键时可使用工具栏 |
@@ -205,6 +206,7 @@ data?: Record&lt;string, unknown&gt;; // 可序列化的业务数据。
 data?: MindmapNodeInput; // 创建时的单根树，省略时生成本地化的中心主题。
 readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和缩放。
 draggable?: boolean = true; // 允许鼠标拖动节点，不影响画布平移。
+autoPan?: boolean = true; // 拖动节点靠近画布边缘时自动平移。
 toolbar?: boolean = true; // 显示缩放和居中工具栏。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
 showToggleButton?: boolean = false; // 显示分支的展开和折叠按钮。

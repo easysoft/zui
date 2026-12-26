@@ -594,6 +594,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             layout: () => this._layout.peek(),
             model: () => this._model,
             enabled: () => !this.props.readonly && this.props.draggable !== false,
+            autoPan: () => this.props.autoPan !== false,
             move: (id, position) => this.moveNode(id, position),
         });
         super.componentDidMount();

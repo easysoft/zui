@@ -70,6 +70,34 @@ export function zoomAt(view: Viewport, zoom: number, point: Point, frame: Rect):
     return {x: view.x + anchor.x * delta, y: view.y + anchor.y * delta, zoom};
 }
 
+/** Edge velocity in screen pixels per second, independent of zoom and refresh rate. */
+export function edgeVelocity(point: Point, frame: Rect): Point {
+    const x = point.x - frame.x;
+    const y = point.y - frame.y;
+    if (x < 0 || x > frame.width || y < 0 || y > frame.height) {
+        return {x: 0, y: 0};
+    }
+    const speed = (offset: number, length: number) => {
+        const edge = Math.min(56, length / 4);
+        const distance = Math.min(offset, length - offset);
+        return distance >= edge ? 0 : (offset < edge ? 720 : -720) * (1 - distance / edge) ** 2;
+    };
+    return {x: speed(x, frame.width), y: speed(y, frame.height)};
+}
+
+/** Stop when the farthest edge of the graph reaches the center, without snapping a manually panned view. */
+export function panByEdge(view: Viewport, bounds: Rect, velocity: Point, seconds: number): Viewport {
+    const move = (current: number, speed: number, start: number, length: number) => {
+        const next = current + speed * seconds;
+        return speed > 0
+            ? Math.max(current, Math.min(next, -start * view.zoom))
+            : Math.min(current, Math.max(next, -(start + length) * view.zoom));
+    };
+    const x = move(view.x, velocity.x, bounds.x, bounds.width);
+    const y = move(view.y, velocity.y, bounds.y, bounds.height);
+    return x === view.x && y === view.y ? view : {...view, x, y};
+}
+
 export function reveal(box: Rect, view: Viewport, size: Size): Viewport {
     if (!size.width || !size.height) {
         return view;

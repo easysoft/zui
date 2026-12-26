@@ -156,6 +156,7 @@ console.log(ref.current?.getData());
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
+| `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |

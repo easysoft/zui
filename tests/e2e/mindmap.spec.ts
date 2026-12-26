@@ -204,6 +204,49 @@ test('slides a sibling subtree into its final position before committing the ord
     expect((await data(page)).children!.slice(2).map(item => item.text)).toEqual(['测试发布', '功能开发', '后续迭代']);
 });
 
+test('pans under a stationary drag, keeps the branch attached and drops beyond the original view', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((element) => {
+        element.style.height = '360px';
+        (window as Demo).mindmapDemo.setData({
+            text: 'Root',
+            children: Array.from({length: 19}, (_, index) => ({id: String(index), text: `Task ${index}`, side: 'right'})),
+        });
+        (window as Demo).mindmapDemo.setZoom(1.2);
+    });
+    const root = node(page, 'Root');
+    const source = node(page, 'Task 9');
+    const last = node(page, 'Task 18');
+    await expect(source).toBeInViewport();
+    await expect(last).not.toBeInViewport();
+    const frame = (await host.getByRole('tree').boundingBox())!;
+    const point = {x: frame.x + frame.width - 90, y: frame.y + frame.height - 5};
+    const origin = await center(root);
+    const before = await data(page);
+    await startDrag(page, source, point);
+    await expect.poll(async () => (await center(root)).y).toBeLessThan(origin.y - 75);
+    const position = await center(source);
+    expect(Math.abs(position.y - point.y)).toBeLessThan(2);
+    expect(Math.abs(position.x - point.x)).toBeLessThan(2);
+    await checkConnection(root, source);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect.poll(() => center(root)).toEqual(origin);
+    expect(await data(page)).toEqual(before);
+
+    await startDrag(page, source, point);
+    await expect.poll(async () => (await center(last)).y).toBeLessThan(point.y - 85);
+    await page.mouse.move(point.x, point.y - 60);
+    await expect(host.locator('.mindmap-drop')).toBeVisible();
+    expect(await data(page)).toEqual(before);
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect((await data(page)).children!.at(-1)!.id).toBe('9');
+    await expect(source).toBeInViewport();
+    await page.keyboard.press('Control+z');
+    expect(await data(page)).toEqual(before);
+});
+
 test('keeps the parent edge attached while reordering a branch and restores it on cancellation', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     const host = page.locator('#mindmapHost');

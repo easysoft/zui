@@ -63,6 +63,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     data?: MindmapNodeInput;
     readonly?: boolean;
     draggable?: boolean;
+    autoPan?: boolean;
     hotkeys?: boolean | Partial<Record<MindmapAction, string | string[] | false>>;
     toolbar?: boolean;
     minimap?: boolean;
