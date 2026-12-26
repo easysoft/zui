@@ -158,6 +158,48 @@ test('exports a branch PNG identical to focusing it without changing the live vi
     await expect(page.locator('#mindmapUndo')).toBeDisabled();
 });
 
+test('expands stored and temporary folds only in the PNG for the map or a branch', async ({page}) => {
+    await page.locator('#mindmapAnimation').uncheck();
+    await page.locator('#mindmapReadonly').check();
+    await node(page, '测试发布').click();
+    const before = await data(page);
+    const result = await page.evaluate(async () => {
+        const map = (window as Demo).mindmapDemo;
+        const design = map.getData()!.children![0];
+        const rootId = design.id;
+        const events: string[] = [];
+        map.render({onChange: () => events.push('change'), onToggle: () => events.push('toggle'), onSelect: () => events.push('select')});
+        map.toggleNode(design.children![0].id, true);
+        await new Promise(requestAnimationFrame);
+        const stage = document.querySelector<HTMLElement>('#mindmapHost .mindmap-stage')!;
+        const state = () => [stage.style.transform, stage.textContent, map.getSelectedIds().join(), map.canUndo(), map.canRedo()];
+        const initial = state();
+        events.length = 0;
+        const bytes = async (options?: MindmapPngOptions) => new Uint8Array(await (await map.exportPng(options)).arrayBuffer());
+        const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+        const folded = await bytes();
+        const foldedBranch = await bytes({rootId});
+        const expanded = await bytes({expandAll: true});
+        const expandedBranch = await bytes({rootId, expandAll: true});
+        const preserved = same(folded, await bytes({expandAll: false})) && same(foldedBranch, await bytes({rootId}));
+        const after = state();
+        const notifications = events.slice();
+        map.expandAll();
+        await new Promise(requestAnimationFrame);
+        return {
+            preserved, initial, after, notifications,
+            whole: !same(folded, expanded) && same(expanded, await bytes()),
+            branch: !same(foldedBranch, expandedBranch) && same(expandedBranch, await bytes({rootId})),
+        };
+    });
+    expect(result.initial).toEqual(result.after);
+    expect(result.notifications).toEqual([]);
+    expect(result.preserved).toBe(true);
+    expect(result.whole).toBe(true);
+    expect(result.branch).toBe(true);
+    expect(await data(page)).toEqual(before);
+});
+
 test('copies and downloads the same branch PNG from a readonly node menu', async ({page}) => {
     await page.locator('#mindmapReadonly').check();
     const capture = await page.evaluateHandle(() => {

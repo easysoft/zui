@@ -9,6 +9,8 @@ export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 export interface MindmapPngOptions {
     /** Render this node as the center of the image. Defaults to the current view root. */
     rootId?: string;
+    /** Include folded descendants in the image only. Defaults to false. */
+    expandAll?: boolean;
     /** Requested pixels per layout pixel. Defaults to 2 and scales down to fit large maps. */
     scale?: number;
     /** Space around the layout before scaling, in pixels. Defaults to 24. */

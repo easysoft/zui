@@ -159,6 +159,7 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 ```js
 const image = await map.exportPng({
     rootId: 'design',
+    expandAll: true,
     scale: 2,
     padding: 24,
     background: 'transparent',
@@ -168,6 +169,7 @@ const image = await map.exportPng({
 | 选项 | 默认值 | 说明 |
 | --- | --- | --- |
 | `rootId` | 当前视图的中心主题 | 要导出的节点 ID，传入字符串 |
+| `expandAll` | `false` | 设为 `true` 时，仅在图片中展开导出范围内的全部后代。保留画布上的折叠状态和撤销记录，只读时同样有效 |
 | `scale` | `2` | 正数，指定每个布局像素对应的图片像素数，独立于画布缩放。超大脑图会自动降低倍率以保留完整布局 |
 | `padding` | `24` | 缩放前四周的留白，单位为像素，可设为 `0` |
 | `background` | 当前主题背景色 | 传入具体的 CSS 颜色值，如 `'#f5f7fa'` 或 `'transparent'`。使用 CSS 变量时请先读取实际颜色 |

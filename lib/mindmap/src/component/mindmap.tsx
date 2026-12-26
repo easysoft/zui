@@ -138,7 +138,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._focus?.node ?? this._model.root;
     }
 
-    private _compute(props: MindmapOptions = this.props, root = this._viewRoot, sizes = this._sizes) {
+    private _compute(props: MindmapOptions = this.props, root = this._viewRoot, sizes = this._sizes, expandAll = false) {
         const opened = this._drag?.opened;
         const temporary = this._searchPath.length || opened?.length ? new Map(this._temporary) : this._temporary;
         for (const id of this._searchPath) {
@@ -155,7 +155,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const side = props.layout === 'left' || props.layout === 'right' ? props.layout : branch?.side;
         return layoutMindmap(
-            root, sizes, temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
+            root, sizes, expandAll ? 'expand' : temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
             node => palette(node, branchColors), side, rootColor,
         );
     }
@@ -179,17 +179,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!root) {
             throw new RangeError('Unknown mind map export root.');
         }
-        if (root === this._viewRoot) {
+        if (root === this._viewRoot && (!options?.expandAll || ![...layout.items.values()].some(item => item.collapsed))) {
             return renderPng(host, layout, options);
         }
 
-        // A new root changes node depths and sizes. Measure it in isolation, with the same styles as the live map.
+        // A new root or hidden descendants need fresh measurements. Keep the live map untouched.
         const layer = document.createElement('div');
         layer.className = 'mindmap-viewport';
         layer.style.visibility = 'hidden';
         layer.inert = true;
         const sizes = new Map<string, Size>();
-        const compute = () => this._compute(this.props, root, sizes);
+        const compute = () => this._compute(this.props, root, sizes, options?.expandAll);
         const items = [...compute().items.values()];
         const props = {...this.props, showAddButton: false, showToggleButton: false};
         try {

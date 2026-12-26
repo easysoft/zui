@@ -121,7 +121,7 @@ map.render({layout: 'down'});
 // @ts-expect-error Only named spacing presets are supported.
 map.render({density: 'dense'});
 const tree: MindmapNode | null = map.getData();
-const pngOptions: MindmapPngOptions = {rootId: '1', scale: 2, padding: 16, background: 'transparent'};
+const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
 if (tree) map.setData(tree);

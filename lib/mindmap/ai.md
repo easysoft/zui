@@ -276,12 +276,13 @@ export function applyTheme(map: Mindmap) {
 ### types-png-options
 
 ```json
-{"name":"MindmapPngOptions","summary":"导出或复制整图与指定分支，设置倍率、留白和背景色。","keywords":["exportPng","copyAsImage","rootId","PNG","Blob","透明背景"]}
+{"name":"MindmapPngOptions","summary":"导出或复制整图与指定分支，可临时展开全部，设置倍率、留白和背景色。","keywords":["exportPng","copyAsImage","rootId","expandAll","PNG","Blob","透明背景"]}
 ```
 
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `rootId` | `string` | 当前视图的中心主题 ID | 以指定节点为中心单独排版，可指定隐藏节点。该节点展开，后代保留各自的折叠状态。未知 ID 会导致 Promise 以 `RangeError` 拒绝 |
+| `expandAll` | `boolean` | `false` | 仅在图片中展开导出范围内的所有后代，忽略数据中的折叠和只读时的临时折叠，保留原图视角、折叠和历史 |
 | `scale` | `number` | `2` | 有限正数，独立于页面上的缩放倍率。超大脑图会缩小以适应画布上限 |
 | `padding` | `number` | `24` | 缩放前每边留白的像素数，须为非负有限值 |
 | `background` | `string` | 主题背景色 | 具体的 CSS 颜色值，可用 `'transparent'` 导出透明背景。CSS 变量需先读取实际颜色 |

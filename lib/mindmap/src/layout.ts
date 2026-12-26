@@ -191,7 +191,7 @@ export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode
 }
 
 export function layoutMindmap(
-    root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>,
+    root: MindmapNode, sizes: Map<string, Size>, folds: ReadonlyMap<string, boolean> | 'expand',
     hSpace = densities.medium.hSpace, vSpace = densities.medium.vSpace, branchColor = createBranchPalette(),
     branchSide?: MindmapSide, rootColor = 'var(--mindmap-accent)',
 ): Layout {
@@ -201,7 +201,7 @@ export function layoutMindmap(
     function measure(node: MindmapNode, depth: number, side?: MindmapSide, color = rootColor): LayoutNode {
         const {width, height} = sizes.get(node.id) ?? {width: 80, height: 32};
         // A focused branch is a temporary root. Keep its stored fold and child order intact.
-        const collapsed = depth > 0 && (temporary.get(node.id) ?? !!node.collapsed);
+        const collapsed = depth > 0 && folds !== 'expand' && (folds.get(node.id) ?? !!node.collapsed);
         const item: LayoutNode = {node, depth, side, color: node.color ?? color, children: [], span: height, collapsed, x: 0, y: 0, width, height};
         items.set(node.id, item);
         if (!collapsed && node.children) {
