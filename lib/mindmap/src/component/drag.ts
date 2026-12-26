@@ -59,6 +59,10 @@ export class MindmapDrag {
         this._binding = this._bind();
     }
 
+    get active() {
+        return !!this._drag;
+    }
+
     private _bind() {
         return new Moveable(this._host, {
             selector: 'self', move: false, movingClass: '', hasMovingClass: '',

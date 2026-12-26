@@ -3,7 +3,7 @@ import {createRef} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {MindmapModel, reverseChange, snapshot} from '../model';
 import {createBranchPalette, layoutMindmap} from '../layout';
-import {clampZoom, fitViewport, reveal, wheelZoom, zoomAt} from '../viewport';
+import {clampZoom, fitViewport, isTrackpadPan, reveal, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {Toolbar} from './toolbar';
 import {Minimap} from './minimap';
@@ -65,6 +65,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _lastLayout?: Layout;
     private _unbindKeys?: () => void;
     private _drag?: MindmapDrag;
+    private _lastWheelPan = -Infinity;
     private _checking = false;
     private _past: HistoryEntry[] = [];
     private _future: HistoryEntry[] = [];
@@ -104,6 +105,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         const model = new MindmapModel(input);
+        this._lastWheelPan = -Infinity;
         this._pendingView = undefined;
         this._searchOrigin = undefined;
         this._searchPath = [];
@@ -465,18 +467,33 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _wheel = (event: WheelEvent) => {
-        if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || !event.deltaY || (event.target as Element).closest(interactive)) {
+        const gap = event.timeStamp - this._lastWheelPan;
+        this._lastWheelPan = -Infinity;
+        if (event.defaultPrevented || (event.target as Element).closest(interactive)) {
             return;
         }
-        // At the zoom limits keep the gesture in this canvas instead of zooming the page.
+        if (event.ctrlKey || event.metaKey) {
+            if (this.props.wheelZoom !== false && event.deltaY) {
+                // At the zoom limits keep the gesture in this canvas instead of zooming the page.
+                event.preventDefault();
+                const zoom = wheelZoom(this._view.peek().zoom, event.deltaY, event.deltaMode);
+                this._setZoom(zoom, {x: event.clientX, y: event.clientY});
+            }
+            return;
+        }
+        if (this.props.trackpadPan === false || event.altKey || event.shiftKey || this._drag?.active || !isTrackpadPan(event, gap >= 0 && gap < 150)) {
+            return;
+        }
         event.preventDefault();
-        const zoom = wheelZoom(this._view.peek().zoom, event.deltaY, event.deltaMode);
-        this._setZoom(zoom, {x: event.clientX, y: event.clientY});
+        this._lastWheelPan = event.timeStamp;
+        const {x, y, zoom} = this._view.peek();
+        this._view.value = {x: x - event.deltaX, y: y - event.deltaY, zoom};
     };
 
     private _bindWheel() {
         const host = this._host.current!;
-        if (this.props.wheelZoom === false) {
+        this._lastWheelPan = -Infinity;
+        if (this.props.wheelZoom === false && this.props.trackpadPan === false) {
             host.removeEventListener('wheel', this._wheel);
         } else {
             host.addEventListener('wheel', this._wheel, {passive: false});
@@ -749,7 +766,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.hotkeys !== props.hotkeys) {
             this._bindKeys();
         }
-        if (previous.wheelZoom !== props.wheelZoom) {
+        if (previous.wheelZoom !== props.wheelZoom || previous.trackpadPan !== props.trackpadPan) {
             this._bindWheel();
         }
         if (previous.readonly !== props.readonly || previous.draggable !== props.draggable) {

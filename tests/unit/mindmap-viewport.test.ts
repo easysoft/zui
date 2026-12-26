@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {clampZoom, edgeVelocity, fitViewport, minimapBounds, panByEdge, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
+import {clampZoom, edgeVelocity, fitViewport, isTrackpadPan, minimapBounds, panByEdge, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
 
 const frame = {x: 100, y: 50, width: 1000, height: 600};
 
@@ -68,6 +68,22 @@ it('keeps the pointed world coordinate fixed after pan, fractional zoom and clam
     }
     expect(view.x).toBeCloseTo(initial.x, 8);
     expect(view.y).toBeCloseTo(initial.y, 8);
+});
+
+it('recognizes pixel gestures and their momentum while preserving independent wheel notches', () => {
+    const pan = (deltaX: number, deltaY: number, deltaMode = 0, active = false) =>
+        isTrackpadPan({deltaX, deltaY, deltaMode}, active);
+    expect(pan(0, 0)).toBe(false);
+    expect(pan(0, -3, 1)).toBe(false);
+    expect(pan(1, 0, 2)).toBe(false);
+    expect(pan(0, 100)).toBe(false);
+    expect(pan(0, -120)).toBe(false);
+    expect(pan(0, 3)).toBe(true);
+    expect(pan(0, -45.5)).toBe(true);
+    expect(pan(-60, 0)).toBe(true);
+    expect(pan(20, 90)).toBe(true);
+    expect(pan(0, 100, 0, true)).toBe(true);
+    expect(pan(0, 3, 1, true)).toBe(false);
 });
 
 it('normalizes wheel units, preserves small deltas and bounds large jumps', () => {

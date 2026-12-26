@@ -165,6 +165,7 @@ console.log(ref.current?.getData());
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
+| `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
 | `hSpace`、`vSpace` | `number` | `60`、`8` | 父子水平间距及相邻子树垂直间距，单位 px |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
 | `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |

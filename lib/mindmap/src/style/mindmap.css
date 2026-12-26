@@ -18,6 +18,8 @@
 
 .mindmap-viewport {
   @apply -absolute -inset-0 -overflow-hidden -select-none -outline-none;
+  /* Keep the wheel hit region stable in WebKit while the stage moves underneath. */
+  transform: translateZ(0);
   cursor: grab;
 }
 

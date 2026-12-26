@@ -621,8 +621,86 @@ describe('Mindmap history', () => {
     });
 });
 
-describe('Mindmap wheel zoom', () => {
-    it('handles only modified wheel events on the canvas, including readonly maps and zoom limits', async () => {
+describe('Mindmap wheel gestures', () => {
+    it('keeps fast samples in one gesture and releases page scrolling after inactivity or reset', async () => {
+        const {map, tree} = await mount();
+        const step = (deltaY: number) => fireEvent.wheel(tree, {deltaY, cancelable: true});
+        expect(step(100)).toBe(true);
+        expect(step(4)).toBe(false);
+        await vi.advanceTimersByTimeAsync(80);
+        expect(step(100)).toBe(false);
+        await vi.advanceTimersByTimeAsync(80);
+        expect(step(100)).toBe(false);
+        await vi.advanceTimersByTimeAsync(160);
+        expect(step(100)).toBe(true);
+        expect(step(5)).toBe(false);
+        act(() => {
+            map.setData(project);
+        });
+        expect(step(100)).toBe(true);
+    });
+
+    it('pans both axes at screen speed without touching selection, history or custom rendering', async () => {
+        const onChange = vi.fn();
+        const nodeRender = vi.fn(() => undefined);
+        const {map, item, tree, host} = await mount({onChange, nodeRender, zoom: 2, wheelZoom: false, minimap: true, readonly: true});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const frame = host.querySelector('.mindmap-frame')!;
+        act(() => {
+            map.selectNode('backlog');
+        });
+        const before = map.getData();
+        const wheel = {deltaX: -8.5, deltaY: 2.25, cancelable: true};
+        nodeRender.mockClear();
+        expect(fireEvent.wheel(tree, {...wheel, ctrlKey: true})).toBe(true);
+        expect(fireEvent.wheel(tree, {...wheel, metaKey: true})).toBe(true);
+        expect(fireEvent.wheel(tree, {...wheel, altKey: true})).toBe(true);
+        expect(fireEvent.wheel(tree, {...wheel, shiftKey: true})).toBe(true);
+        expect(fireEvent.wheel(tree, {...wheel, deltaMode: 1})).toBe(true);
+        expect(fireEvent.wheel(item('backlog').querySelector('.mindmap-toggle')!, wheel)).toBe(true);
+        expect(fireEvent.wheel(item('backlog'), wheel)).toBe(false);
+        expect(stage.style.transform).toBe('translate(8.5px, -2.25px) scale(2)');
+        expect(frame).toHaveAttribute('x', '-4.25');
+        expect(frame).toHaveAttribute('y', '1.125');
+        expect(fireEvent.wheel(tree, {deltaY: -1.25, cancelable: true})).toBe(false);
+        expect(stage.style.transform).toBe('translate(8.5px, -1px) scale(2)');
+        expect(host.querySelector('.mindmap-percent')).toHaveTextContent('200%');
+        expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
+        expect(tree).toHaveFocus();
+        expect(nodeRender).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('separates trackpad pan from zoom, editing and active drags and releases the wheel listener', async () => {
+        const {map, tree, item, input} = await mount({trackpadPan: false, hotkeys: false, toolbar: false});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const wheel = {deltaX: 5, deltaY: -10, cancelable: true};
+        expect(fireEvent.wheel(tree, wheel)).toBe(true);
+        expect(fireEvent.wheel(tree, {...wheel, deltaY: -100, ctrlKey: true})).toBe(false);
+        expect(stage.style.transform).toContain('scale(1.2)');
+        act(() => {
+            map.render({wheelZoom: false});
+        });
+        expect(fireEvent.wheel(tree, {...wheel, metaKey: true})).toBe(true);
+        expect(fireEvent.wheel(tree, wheel)).toBe(true);
+        act(() => {
+            map.render({trackpadPan: true});
+            map.editNode('backlog');
+        });
+        expect(fireEvent.wheel(input(), wheel)).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 30, clientY: 30});
+        expect(fireEvent.wheel(tree, wheel)).toBe(true);
+        fireEvent.mouseUp(document, {clientX: 30, clientY: 30});
+        expect(fireEvent.wheel(tree, wheel)).toBe(false);
+        expect(stage.style.transform).toBe('translate(-5px, 10px) scale(1.2)');
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+        expect(fireEvent.wheel(tree, wheel)).toBe(true);
+    });
+
+    it('zooms only with modifiers on the canvas, including readonly maps and zoom limits', async () => {
         const onChange = vi.fn();
         const {map, item, input, tree, host} = await mount({onChange, zoomMin: 0.9, zoomMax: 1.1, hotkeys: false});
         vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 1000, 600));

@@ -679,6 +679,48 @@ test('fits measured visible nodes above or beside the controls, including the fu
     await expect(page.locator('#mindmapStatus')).toBeEmpty();
 });
 
+test('pans on horizontal, diagonal and fine vertical wheel gestures without scrolling or editing', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const root = node(page, '新项目开发');
+    await root.click();
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({zoom: 2, readonly: true, wheelZoom: false});
+    });
+    await expect(host.locator('.mindmap-percent')).toHaveText('200%');
+    const position = () => root.evaluate((element) => {
+        const frame = element.closest('.mindmap-viewport')!.getBoundingClientRect();
+        const node = element.getBoundingClientRect();
+        return {x: node.left - frame.left, y: node.top - frame.top};
+    });
+    const origin = await position();
+    const frame = (await host.boundingBox())!;
+    const before = await data(page);
+    const scroll = await page.evaluate(() => window.scrollY);
+    const minimap = host.locator('.mindmap-frame');
+    const start = await minimap.boundingBox();
+    await page.mouse.move(frame.x + 60, frame.y + 60);
+    await page.mouse.wheel(32, 0);
+    await expect.poll(async () => (await position()).x).toBeCloseTo(origin.x - 32, 0);
+    await page.mouse.wheel(-12, -16);
+    await expect.poll(async () => (await position()).y).toBeCloseTo(origin.y + 16, 0);
+    await page.mouse.wheel(0, 20);
+    await expect.poll(async () => (await position()).y).toBeCloseTo(origin.y - 4, 0);
+    expect((await position()).x).toBeCloseTo(origin.x - 20, 0);
+    expect(await minimap.boundingBox()).not.toEqual(start);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect(root).toHaveAttribute('aria-selected', 'true');
+    await expect(host.locator('.mindmap-percent')).toHaveText('200%');
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+    expect(await data(page)).toEqual(before);
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({trackpadPan: false});
+    });
+    await page.mouse.wheel(0, 20);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scroll);
+});
+
 test('anchors modified wheel zoom on a panned branch and keeps ordinary page scrolling available', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
     const host = page.locator('#mindmapHost');

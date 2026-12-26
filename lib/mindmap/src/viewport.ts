@@ -56,6 +56,15 @@ export function toWorld(point: Point, view: Viewport, frame: Rect): Point {
     };
 }
 
+/** WheelEvent has no device flag. Keep a fast swipe and its momentum together after a fine-grained start. */
+export function isTrackpadPan(event: Pick<WheelEvent, 'deltaMode' | 'deltaX' | 'deltaY'>, active: boolean) {
+    const {deltaMode, deltaX, deltaY} = event;
+    if (deltaMode !== 0 || (!deltaX && !deltaY)) {
+        return false;
+    }
+    return active || deltaX !== 0 || Math.abs(deltaY) < 40 || !Number.isInteger(deltaY);
+}
+
 /** One wheel notch is typically 100 pixels, three lines or one page. Keep fractional trackpad input. */
 export function wheelZoom(zoom: number, deltaY: number, deltaMode: number) {
     const unit = deltaMode === 1 ? 3 : deltaMode === 2 ? 1 : 100;
