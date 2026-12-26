@@ -49,6 +49,7 @@ Enter 在下方加同级，Shift + Enter 在上方插入，编辑时换行。Tab
     <button class="btn" type="button" id="mindmapRestore">恢复示例</button>
     <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
     <button class="btn" type="button" id="mindmapPng" aria-haspopup="dialog">导出 PNG</button>
+    <button class="btn" type="button" id="mindmapMarkdown" aria-haspopup="dialog">导出 Markdown</button>
     <button class="btn btn-primary" type="button" id="mindmapSave">导出数据</button>
   </div>
 </div>

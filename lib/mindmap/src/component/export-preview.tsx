@@ -1,16 +1,25 @@
 import {downloadFile} from '@zui/core';
 import {render} from 'preact';
-import {copyPng} from './clipboard';
+import {toMarkdown} from '../markdown';
+import {copyMarkdown, copyPng} from './clipboard';
 
+import type {VNode} from 'preact';
 import type {Translate} from '../i18n';
-import type {MindmapPngOptions} from '../types';
+import type {MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapPngOptions} from '../types';
 
 interface PreviewProps {
-    title: string;
-    options: MindmapPngOptions;
+    root: MindmapNode;
+    options: MindmapExportPreviewOptions;
     translate: Translate;
     generate: (options: MindmapPngOptions) => Promise<Blob>;
     onClose: (downloaded: boolean) => void;
+}
+
+interface PreviewDialog {
+    dialog: HTMLDialogElement;
+    heading: VNode;
+    translate: Translate;
+    close: (downloaded?: boolean) => void;
 }
 
 interface PreviewImage {
@@ -21,10 +30,105 @@ interface PreviewImage {
 }
 
 /** Keep the modal independent of the live tree, including its selection and keyboard bindings. */
-export function showExportPreview(host: HTMLElement, {title, options, translate, generate, onClose}: PreviewProps) {
+export function showExportPreview(host: HTMLElement, {root, options, translate, generate, onClose}: PreviewProps) {
     const dialog = document.createElement('dialog');
     dialog.className = 'mindmap-export';
     dialog.setAttribute('aria-label', translate('preview'));
+    let cleanup: (() => void) | undefined;
+    function close(downloaded = false) {
+        if (!dialog.parentNode) {
+            return;
+        }
+        cleanup?.();
+        dialog.close();
+        render(null, dialog);
+        dialog.remove();
+        onClose(downloaded);
+    }
+    const heading = (
+        <div className="mindmap-export-heading">
+            <strong>{translate('preview')}</strong>
+            <span>{root.text}</span>
+            <button type="button" aria-label={translate('closePreview')} onClick={() => close()}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" /></svg>
+            </button>
+        </div>
+    );
+    dialog.oncancel = (event) => {
+        event.preventDefault();
+        close();
+    };
+    const preview = {dialog, heading, translate, close};
+    if (options.type === 'markdown') {
+        dialog.classList.add('mindmap-export-markdown');
+        previewMarkdown(preview, root, options.format);
+    } else {
+        cleanup = previewPng(preview, root.text, options, generate);
+    }
+    host.append(dialog);
+    dialog.showModal();
+    return close;
+}
+
+function previewMarkdown({dialog, heading, translate, close}: PreviewDialog, root: MindmapNode, format: MindmapMarkdownOptions['format'] = 'list') {
+    let source = toMarkdown([root], format);
+    const rows = Math.max(4, source.split('\n', 24).length);
+    let feedback = '';
+    let saving = false;
+
+    async function share(copy: boolean) {
+        saving = true;
+        feedback = '';
+        draw();
+        try {
+            if (copy) {
+                await copyMarkdown(source);
+                feedback = translate('markdownCopied');
+            } else {
+                await downloadFile(new Blob([source], {type: 'text/markdown;charset=utf-8'}), 'mindmap.md');
+                close(true);
+            }
+        } catch {
+            feedback = translate(copy ? 'copyMarkdownFailed' : 'markdownFailed');
+        } finally {
+            saving = false;
+            if (dialog.open) {
+                draw();
+            }
+        }
+    }
+
+    function draw() {
+        render(
+            <>
+                {heading}
+                <textarea className="mindmap-export-source" aria-label={translate('markdownSource')} readOnly wrap="off" rows={rows} value={source} />
+                <div className="mindmap-export-footer">
+                    <select
+                        aria-label={translate('markdownFormat')}
+                        value={format}
+                        disabled={saving}
+                        onChange={(event) => {
+                            format = event.currentTarget.value as MindmapMarkdownOptions['format'];
+                            source = toMarkdown([root], format);
+                            feedback = '';
+                            draw();
+                        }}
+                    >
+                        <option value="list">{translate('markdownList')}</option>
+                        <option value="heading">{translate('markdownHeading')}</option>
+                    </select>
+                    <span role="status">{feedback}</span>
+                    <button type="button" disabled={saving} aria-label={translate('copyMarkdown')} onClick={() => share(true)}>{translate('copy')}</button>
+                    <button type="button" disabled={saving} onClick={() => share(false)}>{translate('downloadMarkdown')}</button>
+                </div>
+            </>, dialog,
+        );
+    }
+    draw();
+}
+
+function previewPng({dialog, heading, translate, close}: PreviewDialog, title: string, options: MindmapPngOptions, generate: PreviewProps['generate']) {
     const scales = [1, 2, 3, 4];
     if (options.scale && options.scale > 0 && Number.isFinite(options.scale) && !scales.includes(options.scale)) {
         scales.push(options.scale);
@@ -47,16 +151,6 @@ export function showExportPreview(host: HTMLElement, {title, options, translate,
             URL.revokeObjectURL(image.url);
             image = undefined;
         }
-    }
-
-    function close(downloaded = false) {
-        ++revision;
-        window.clearTimeout(timer);
-        dialog.close();
-        render(null, dialog);
-        dialog.remove();
-        release();
-        onClose(downloaded);
     }
 
     function update(changes: MindmapPngOptions, delay = 100) {
@@ -135,13 +229,7 @@ export function showExportPreview(host: HTMLElement, {title, options, translate,
         const disabled = !image || pending || saving;
         render(
             <>
-                <div className="mindmap-export-heading">
-                    <strong>{translate('preview')}</strong>
-                    <span>{title}</span>
-                    <button type="button" aria-label={translate('closePreview')} onClick={() => close()}>
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" /></svg>
-                    </button>
-                </div>
+                {heading}
                 <div className="mindmap-export-body">
                     <div className="mindmap-export-stage" aria-busy={pending}>
                         {image && (
@@ -237,12 +325,10 @@ export function showExportPreview(host: HTMLElement, {title, options, translate,
         );
     }
 
-    dialog.oncancel = (event) => {
-        event.preventDefault();
-        close();
-    };
-    host.append(dialog);
     update({}, 0);
-    dialog.showModal();
-    return close;
+    return () => {
+        ++revision;
+        window.clearTimeout(timer);
+        release();
+    };
 }

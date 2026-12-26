@@ -1,18 +1,20 @@
-import type {MindmapNode, MindmapNodeInput} from './types';
+import type {MindmapMarkdownOptions, MindmapNode, MindmapNodeInput} from './types';
 
 /** Serialize only titles, including folded descendants. Never pass DOM or business fields to other apps. */
-export function toMarkdown(roots: readonly MindmapNode[]) {
+export function toMarkdown(roots: readonly MindmapNode[], format: MindmapMarkdownOptions['format'] = 'list') {
     const lines: string[] = [];
-    const visit = (node: MindmapNode, indent: string) => {
+    const headingLevels = format === 'heading' ? 6 : 0;
+    const visit = (node: MindmapNode, depth: number) => {
         const text = node.text.replace(/^[ \t]+/, '')
             .replace(/[\\`*_~[\]#<>&|]/g, '\\$&')
             .replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
             .replace(/^[-+](?=\s|$)|^-(?=--)/, '\\$&')
             .replace(/\r\n?|\n/g, '<br>').trimEnd();
-        lines.push(`${indent}- ${text || '&#8203;'}`);
-        node.children?.forEach(child => visit(child, `${indent}  `));
+        const prefix = depth < headingLevels ? '#'.repeat(depth + 1) : `${'  '.repeat(depth - headingLevels)}-`;
+        lines.push(`${prefix} ${text || '&#8203;'}`);
+        node.children?.forEach(child => visit(child, depth + 1));
     };
-    roots.forEach(node => visit(node, ''));
+    roots.forEach(node => visit(node, 0));
     return lines.join('\n');
 }
 

@@ -17,7 +17,8 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 <Example>
   <div class="flex items-center flex-wrap gap-2 mb-2">
     <button type="button" class="btn primary" @click="saveMap">导出数据</button>
-    <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap">导出 PNG</button>
+    <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap('png')">导出 PNG</button>
+    <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap('markdown')">导出 Markdown</button>
     <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
     <select aria-label="脑图主题" :value="theme" @change="setTheme">
       <option value="default">默认主题</option>
@@ -53,6 +54,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 ```html
 <button type="button" id="saveMap">导出数据</button>
 <button type="button" id="previewMap" aria-haspopup="dialog">导出 PNG</button>
+<button type="button" id="previewMarkdown" aria-haspopup="dialog">导出 Markdown</button>
 <button type="button" id="loadMap" disabled>载入快照</button>
 <select id="mapTheme" aria-label="脑图主题">
     <option value="default">默认主题</option>
@@ -122,6 +124,7 @@ document.querySelector('#saveMap').onclick = () => {
     }
 };
 document.querySelector('#previewMap').onclick = () => map.openExportPreview();
+document.querySelector('#previewMarkdown').onclick = () => map.openExportPreview({type: 'markdown'});
 load.onclick = () => {
     map.setData(saved);
     map.fit();
@@ -193,6 +196,19 @@ await zui.downloadFile(image, 'mindmap.png');
 复制结果是嵌套的无序列表，包含折叠的后代。只输出标题和层级，省略节点 ID、样式、副标题及业务数据。标题中的换行写为 `<br>`，粘回脑图时恢复为同一节点内的换行。
 
 在按钮点击等用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 可直接复制指定分支。省略 `rootId` 时复制当前聚焦分支或整图。页面需要焦点和剪贴板写入权限。普通 Ctrl / ⌘ + C 仍然复制可编辑的分支和 Tab 缩进大纲。
+
+## 导出 Markdown
+
+点击「导出 Markdown」可查看整图的源码。聚焦后只导出当前分支。也可以右击某个节点，选择「导出 Markdown」，将它作为文档的根。预览中的「列表」和「标题」可随时切换，复制和下载 `.md` 文件使用同一份内容，包含折叠的后代。
+
+调用 `map.exportMarkdown()` 可直接取得字符串。默认使用嵌套列表。`format: 'heading'` 从一级标题开始，超过六级后用嵌套列表保留层级。两种格式都只保留标题和结构。需要还原完整节点数据时请使用 `getData()`。
+
+```js
+const source = map.exportMarkdown({rootId: 'design', format: 'heading'});
+map.openExportPreview({type: 'markdown', rootId: 'design', format: 'heading'});
+```
+
+`copyAsMarkdown` 和 `exportMarkdown` 接受相同选项。指定不存在的 `rootId` 时，前者返回被拒绝的 Promise，后者抛出 `RangeError`。
 
 ## 布局方向
 
@@ -545,8 +561,9 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
-| `copyAsMarkdown(options?)` | 将嵌套列表写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
-| `openExportPreview(options?)` | 以 `MindmapPngOptions` 为初始设置打开[导出预览](#导出-png)。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
+| `copyAsMarkdown(options?)` | 将 Markdown 写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
+| `exportMarkdown(options?)` | 接受 `MindmapMarkdownOptions`，返回字符串。详见[导出 Markdown](#导出-markdown) |
+| `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#导出-png)，`type: 'markdown'` 打开源码预览。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
@@ -656,8 +673,8 @@ function saveMap() {
     saved.value = zui.Mindmap.get('#projectMap')?.getData() ?? null;
 }
 
-function previewMap() {
-    zui.Mindmap.get('#projectMap')?.openExportPreview();
+function previewMap(type) {
+    zui.Mindmap.get('#projectMap')?.openExportPreview({type});
 }
 
 function loadMap() {

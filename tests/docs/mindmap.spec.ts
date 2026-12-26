@@ -79,6 +79,11 @@ for (const mode of ['preview', 'copied']) {
         expect(download.suggestedFilename()).toBe('mindmap.png');
         expect(await download.failure()).toBeNull();
         await expect(preview).toHaveCount(0);
+        await page.getByRole('button', {name: '导出 Markdown', exact: true}).click();
+        await preview.getByRole('combobox', {name: 'Markdown 格式'}).selectOption('heading');
+        await expect(preview.getByRole('textbox', {name: 'Markdown 源码'})).toHaveValue(/^# 新项目开发\n## 产品设计\n### 事项看板[\s\S]+### 日历视图/);
+        await page.keyboard.press('Escape');
+        await expect(preview).toHaveCount(0);
         await page.getByRole('button', {name: '导出数据', exact: true}).click();
         const saved = JSON.parse((await page.locator('#projectSnapshot').textContent())!) as MindmapNode;
         expect(saved.children?.[2]).toMatchObject({id: 'backlog', collapsed: true, children: [{id: 'calendar', text: '日历视图'}]});

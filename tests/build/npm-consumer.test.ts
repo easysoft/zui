@@ -93,7 +93,8 @@ import {
     type FileListFileInfo, type FileSelectorFileInfo,
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
-    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout, type MindmapPngOptions, type MindmapMarkdownOptions,
+    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
+    type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -124,8 +125,13 @@ const tree: MindmapNode | null = map.getData();
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
-const markdownOptions: MindmapMarkdownOptions = {rootId: '1'};
+const markdownOptions: MindmapMarkdownOptions = {rootId: '1', format: 'heading'};
+const markdown: string = map.exportMarkdown(markdownOptions);
 const copiedMarkdown: Promise<void> = map.copyAsMarkdown(markdownOptions);
+const markdownPreview: MindmapExportPreviewOptions = {type: 'markdown', ...markdownOptions};
+map.openExportPreview(markdownPreview);
+// @ts-expect-error Markdown export does not accept PNG scale options.
+map.openExportPreview({type: 'markdown', scale: 2});
 const previewOpened: boolean = map.openExportPreview(pngOptions);
 const previewClosed: boolean = map.closeExportPreview();
 if (tree) map.setData(tree);

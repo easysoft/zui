@@ -1136,16 +1136,16 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 
 包：`@zui/mindmap`；状态：无额外构建标记。
 
-[使用参考](lib/mindmap/ai.md) — 以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照和 PNG 导出。
+[使用参考](lib/mindmap/ai.md) — 以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 与 Markdown 导出。
 
 关键词：脑图、思维导图、分支、脑图主题、Mindmap、mind map、ZUI 1、exportPng、PNG、Markdown。
 
-- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览和导出 PNG 或复制图片。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、openExportPreview、closeExportPreview、moveNode、toggleNode。
+- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、exportMarkdown、copyAsMarkdown、openExportPreview、closeExportPreview、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。
 - [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
 - [MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、布局方向和密度、持续适应画布、交互和回调选项。 关键词：layout、density、紧凑、hSpace、vSpace、autoFit。
 - [MindmapTheme / MindmapThemeName / MindmapNodeTheme](lib/mindmap/ai.md#types-theme)（types）：切换内置主题，按层级自定义脑图配色、连线和节点样式。 关键词：theme、branchColors、midnight、主题。
-- [MindmapMarkdownOptions](lib/mindmap/ai.md#types-markdown-options)（types）：将整图、聚焦分支或指定节点复制为 Markdown。 关键词：copyAsMarkdown、Markdown、大纲、rootId。
+- [MindmapMarkdownOptions](lib/mindmap/ai.md#types-markdown-options)（types）：将整图、聚焦分支或指定节点复制或导出为 Markdown。 关键词：copyAsMarkdown、exportMarkdown、MindmapExportPreviewOptions、Markdown、大纲、rootId、format。
 - [MindmapPngOptions](lib/mindmap/ai.md#types-png-options)（types）：导出或复制整图与指定分支，可临时展开全部，设置倍率、留白和背景色。 关键词：exportPng、copyAsImage、rootId、expandAll、PNG、Blob、透明背景。
 - [MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch](lib/mindmap/ai.md#types-node)（types）：旧树兼容输入、可保存的新树和可编辑字段。
 - [MindmapChange / MindmapPosition](lib/mindmap/ai.md#types-change)（types）：可拦截的新增、更新、移除、移动和折叠变更。

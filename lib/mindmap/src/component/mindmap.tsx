@@ -26,7 +26,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
+import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -53,7 +53,8 @@ interface BranchFocus {
 }
 
 type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
-    | 'markdownCopied' | 'copyMarkdownFailed' | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
+    | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed'
+    | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -175,8 +176,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         return root;
     }
 
+    exportMarkdown(options?: MindmapMarkdownOptions): string {
+        return toMarkdown([this._exportRoot(options?.rootId)], options?.format);
+    }
+
     async copyAsMarkdown(options?: MindmapMarkdownOptions): Promise<void> {
-        await copyMarkdown(toMarkdown([this._exportRoot(options?.rootId)]));
+        await copyMarkdown(this.exportMarkdown(options));
     }
 
     /** Export the measured diagram, including nodes outside the viewport, without moving the camera. */
@@ -222,7 +227,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return copyPng(() => this.exportPng(options));
     }
 
-    openExportPreview(options: MindmapPngOptions = {}): boolean {
+    openExportPreview(options: MindmapExportPreviewOptions = {}): boolean {
         const host = this._host.current;
         const root = options.rootId === undefined ? this._viewRoot : this._model.nodes.get(options.rootId);
         if (this._checking || !root || !host?.isConnected || !host.clientWidth || !host.clientHeight || !window.HTMLDialogElement?.prototype.showModal) {
@@ -236,14 +241,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu?.();
         this.closeExportPreview();
         this._closePreview = showExportPreview(host.parentElement!, {
-            title: root.text,
+            root,
             options: {...options, rootId: root.id},
             translate: this._translate,
             generate: settings => this.exportPng(settings),
             onClose: (downloaded) => {
                 this._closePreview = undefined;
                 if (downloaded) {
-                    this._notice('imageSaved');
+                    this._notice(options.type === 'markdown' ? 'markdownSaved' : 'imageSaved');
                 }
             },
         });
@@ -1412,6 +1417,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         const remove: MenuCommand[] = [];
         if (single) {
             clip.push({text: label('copyImage'), run: () => this._copyForMenu(nodes, 'png')});
+            clip.push({text: label('exportMarkdown'), run: () => {
+                if (!this.openExportPreview({type: 'markdown', rootId: id})) {
+                    this._notice('markdownFailed');
+                }
+            }});
             clip.push({text: label('exportImage'), run: () => {
                 if (!this.openExportPreview({rootId: id})) {
                     this._notice('exportFailed');

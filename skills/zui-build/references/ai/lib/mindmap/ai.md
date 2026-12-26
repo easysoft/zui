@@ -10,7 +10,7 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照和 PNG 导出。",
+  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 与 Markdown 导出。",
   "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1", "exportPng", "PNG", "Markdown"]
 }
 ```
@@ -30,7 +30,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览和导出 PNG 或复制图片。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","openExportPreview","closeExportPreview","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -42,8 +42,9 @@
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
-| `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制嵌套列表，返回 `Promise<void>`。只读时可用 |
-| `openExportPreview(options?)` | 用 [MindmapPngOptions](#types-png-options) 打开导出预览，按失焦规则结束标题编辑。画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
+| `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制 Markdown，返回 `Promise<void>`。只读时可用 |
+| `exportMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，同步返回 Markdown 字符串，包含折叠的后代 |
+| `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#types-png-options)，`type: 'markdown'` 打开 [Markdown 预览](#types-markdown-options)。按失焦规则结束标题编辑，画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
@@ -283,14 +284,17 @@ export function applyTheme(map: Mindmap) {
 ### types-markdown-options
 
 ```json
-{"name":"MindmapMarkdownOptions","summary":"将整图、聚焦分支或指定节点复制为 Markdown。","keywords":["copyAsMarkdown","Markdown","大纲","rootId"]}
+{"name":"MindmapMarkdownOptions","summary":"将整图、聚焦分支或指定节点复制或导出为 Markdown。","keywords":["copyAsMarkdown","exportMarkdown","MindmapExportPreviewOptions","Markdown","大纲","rootId","format"]}
 ```
 
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `rootId` | `string` | 当前视图中心主题 ID | 可指定隐藏节点，包含折叠的所有后代。无效 ID 导致 `RangeError` |
+| `format` | `'list' \| 'heading'` | `'list'` | 使用嵌套列表或一至六级标题，超过六级时接续嵌套列表 |
 
-原生实例和 Preact 组件 ref 都可在用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})`。复制为嵌套列表，仅含标题和层级，特殊符号转义，手动换行以 `<br>` 表示。剪贴板写入不可用或被拒绝时 Promise 被拒绝。右键「复制为 Markdown」还可复制多个选中的分支，按树顺序去重。普通 Ctrl / ⌘ + C 仍使用原有分支复制。
+原生实例和 Preact 组件 ref 都可调用 `map.exportMarkdown({rootId: 'design', format: 'heading'})` 取得字符串。只含已确认的标题和层级，特殊符号转义，手动换行以 `<br>` 表示。调用 `map.openExportPreview({type: 'markdown'})` 或在单个节点右键菜单选择「导出 Markdown」可以预览源码、切换格式、复制和下载 `.md` 文件。
+
+在用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 直接复制，剪贴板写入不可用或被拒绝时 Promise 被拒绝。右键「复制为 Markdown」还可复制多个选中的分支，按树顺序去重。普通 Ctrl / ⌘ + C 仍使用原有分支复制。
 
 ### types-png-options
 

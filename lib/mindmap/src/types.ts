@@ -9,6 +9,8 @@ export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 export interface MindmapMarkdownOptions {
     /** Start at this node, including all folded descendants. Defaults to the current view root. */
     rootId?: string;
+    /** Nested lists by default. Headings deeper than level six continue as lists. */
+    format?: 'list' | 'heading';
 }
 
 export interface MindmapPngOptions {
@@ -23,6 +25,8 @@ export interface MindmapPngOptions {
     /** A concrete CSS color, or 'transparent'. Defaults to the current theme background. */
     background?: string;
 }
+
+export type MindmapExportPreviewOptions = (MindmapPngOptions & {type?: 'png'}) | (MindmapMarkdownOptions & {type: 'markdown'});
 
 export type MindmapThemeName = 'default' | 'ink' | 'forest' | 'candy' | 'midnight';
 

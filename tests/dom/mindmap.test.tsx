@@ -467,11 +467,14 @@ describe('Mindmap node menu', () => {
         vi.spyOn(document, 'hasFocus').mockReturnValue(true);
         vi.stubGlobal('navigator', {clipboard: {writeText}});
         expect(map.focusBranch('a')).toBe(true);
+        expect(map.exportMarkdown()).toBe('- Branch\n  - Child');
+        expect(map.exportMarkdown({format: 'heading', rootId: 'c'})).toBe('# Other\n## Hidden');
+        expect(() => map.exportMarkdown({rootId: 'missing'})).toThrow(RangeError);
         const pending = map.copyAsMarkdown();
         expect(writeText).toHaveBeenCalledWith('- Branch\n  - Child');
         await pending;
-        await map.copyAsMarkdown({rootId: 'd'});
-        expect(writeText).toHaveBeenLastCalledWith('- Hidden');
+        await map.copyAsMarkdown({rootId: 'd', format: 'heading'});
+        expect(writeText).toHaveBeenLastCalledWith('# Hidden');
         await expect(map.copyAsMarkdown({rootId: 'missing'})).rejects.toThrow(RangeError);
         expect(writeText).toHaveBeenCalledTimes(2);
         vi.stubGlobal('navigator', {});
@@ -481,6 +484,7 @@ describe('Mindmap node menu', () => {
         expect(map.canUndo()).toBe(false);
         map.destroy();
         await expect(map.copyAsMarkdown()).rejects.toThrow(/mounted/);
+        expect(() => map.exportMarkdown()).toThrow(/mounted/);
     });
 
     it('starts a PNG clipboard write in the initiating gesture and ignores notices for a replaced map', async () => {

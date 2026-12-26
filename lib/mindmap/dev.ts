@@ -88,11 +88,13 @@ function setup() {
         map!.render({density: density.value as MindmapDensity});
     }, {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
-    document.getElementById('mindmapPng')!.addEventListener('click', () => {
-        if (!map!.openExportPreview()) {
-            status.textContent = '无法打开导出预览';
-        }
-    }, {signal});
+    for (const type of ['png', 'markdown'] as const) {
+        document.getElementById(type === 'png' ? 'mindmapPng' : 'mindmapMarkdown')!.addEventListener('click', () => {
+            if (!map!.openExportPreview({type})) {
+                status.textContent = '无法打开导出预览';
+            }
+        }, {signal});
+    }
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();
         preview.textContent = JSON.stringify(saved, null, 4);

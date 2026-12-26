@@ -93,6 +93,31 @@
   border-block: 1px solid var(--export-border);
 }
 
+.mindmap-export-markdown {
+  width: min(680px, 100vw - 32px);
+}
+
+.mindmap-export-source {
+  @apply -block -w-full -m-0 -box-border -resize-none -overflow-auto -border-0 -rounded-none -select-text;
+  max-height: 60dvh;
+  padding: 14px 18px;
+  border-block: 1px solid var(--export-border);
+  background: color-mix(in srgb, var(--export-fg) 4%, var(--export-bg));
+  color: inherit;
+  font: 14px/1.65 ui-monospace, monospace;
+  white-space: pre;
+}
+
+.mindmap-export-source:focus-visible {
+  outline-offset: -2px;
+}
+
+.mindmap-export-footer select {
+  width: auto;
+  min-width: 88px;
+  padding: 0 8px;
+}
+
 .mindmap-export-stage {
   @apply -flex -items-center -justify-center -box-border;
   height: clamp(310px, 49dvh, 470px);
@@ -154,7 +179,7 @@
   accent-color: var(--export-accent);
 }
 
-.mindmap-export select,
+.mindmap-export fieldset select,
 .mindmap-export input[type="number"] {
   @apply -w-full -min-w-0;
   padding: 0 8px;
@@ -232,5 +257,22 @@
 
   .mindmap-export-footer span {
     flex-basis: 100%;
+  }
+
+  .mindmap-export-footer select {
+    @apply -flex-1;
+    min-width: 72px;
+  }
+
+  .mindmap-export-footer select + span {
+    order: -1;
+  }
+
+  .mindmap-export-footer select + span:empty {
+    @apply -hidden;
+  }
+
+  .mindmap-export-footer select ~ button {
+    padding: 0 8px;
   }
 }

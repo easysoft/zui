@@ -13,6 +13,16 @@ describe('Mindmap Markdown', () => {
         expect(toMarkdown(root.children!)).toBe('- 设计\n  - 草稿<br>评审\n- 交付');
     });
 
+    it('continues level six headings with nested lists and returns to headings for their siblings', () => {
+        const outline = '# 一\n## 二\n### 三\n#### 四\n##### 五\n###### 六\n- 七\n  - 八\n- 七乙\n###### 六乙\n## 二乙';
+        const tree = normalizeTree(parseOutline(outline)[0]);
+        const source = toMarkdown([tree], 'heading');
+        expect(source).toBe(outline);
+        const html = new MarkdownIt().render(source);
+        expect(html).toContain('<h6>六</h6>\n<ul>\n<li>七\n<ul>\n<li>八</li>');
+        expect(html).toContain('</ul>\n<h6>六乙</h6>\n<h2>二乙</h2>');
+    });
+
     it('round trips special characters and manual line breaks without injecting Markdown or HTML', () => {
         const titles = ['# 标题', '- 项目', '1. 列表', '2) 编号', '---', '**原文**', '[链接](url)', '<img src=x>', '<br>', 'A\nB', '\nC\n', 'C:\\tmp', '', '&#8203;'];
         const list = toMarkdown(titles.map(text => normalizeTree({text})));
@@ -21,6 +31,8 @@ describe('Mindmap Markdown', () => {
         expect(html.match(/<li>/g)).toHaveLength(titles.length);
         expect(html).toContain('&lt;img src=x&gt;');
         expect(parseOutline(list).map(node => node.text)).toEqual(titles);
+        const headings = toMarkdown(titles.map(text => normalizeTree({text})), 'heading');
+        expect(parseOutline(headings).map(node => node.text)).toEqual(titles);
         expect(parseOutline('普通<br>文本')[0].text).toBe('普通<br>文本');
     });
 });

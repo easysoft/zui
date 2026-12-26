@@ -3,7 +3,7 @@ import {Mindmap as MindmapView} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
+import type {MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
 
 export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
     static NAME = 'Mindmap';
@@ -20,6 +20,13 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
 
     getData() {
         return this.$?.getData() ?? null;
+    }
+
+    exportMarkdown(options?: MindmapMarkdownOptions): string {
+        if (!this.$) {
+            throw new Error('Mindmap is not mounted.');
+        }
+        return this.$.exportMarkdown(options);
     }
 
     async copyAsMarkdown(options?: MindmapMarkdownOptions): Promise<void> {
@@ -43,7 +50,7 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$.copyAsImage(options);
     }
 
-    openExportPreview(options?: MindmapPngOptions) {
+    openExportPreview(options?: MindmapExportPreviewOptions) {
         return this.$?.openExportPreview(options) ?? false;
     }
 

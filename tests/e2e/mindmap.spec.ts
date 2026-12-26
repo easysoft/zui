@@ -1051,7 +1051,7 @@ test('opens the node menu by pointer and keyboard, preserves native controls and
     expect(await data(page)).toEqual(before);
     await page.locator('#mindmapReadonly').check();
     await target.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(6);
+    await expect(menu.getByRole('menuitem')).toHaveCount(7);
     await expect(action('复制')).toBeVisible();
     await action('聚焦分支').click();
     await expect(target).toHaveAttribute('aria-level', '1');
@@ -1465,6 +1465,45 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await page.keyboard.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
     await expect(host.locator('.is-selected')).toHaveCount(2);
+});
+
+test('previews, copies and downloads the same Markdown for the map and a folded branch', async ({page}) => {
+    await page.locator('#mindmapReadonly').check();
+    const before = await data(page);
+    const received = await page.evaluateHandle(() => {
+        const texts: string[] = [];
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText: (text: string) => texts.push(text)}});
+        return texts;
+    });
+    const button = page.getByRole('button', {name: '导出 Markdown'});
+    const preview = page.getByRole('dialog', {name: '导出预览'});
+    const source = preview.getByRole('textbox', {name: 'Markdown 源码'});
+    const format = preview.getByRole('combobox', {name: 'Markdown 格式'});
+    await button.focus();
+    await button.press('Enter');
+    await expect(format).toHaveValue('list');
+    await expect(source).not.toBeEditable();
+    await expect(source).toHaveValue(/^- 新项目开发\n {2}- 产品设计[\s\S]+ {4}- 批量修改负责人$/);
+    await source.press('Escape');
+    await expect(button).toBeFocused();
+    await node(page, '后续迭代').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '导出 Markdown'}).click();
+    await expect(source).toHaveValue('- 后续迭代\n  - 日历视图\n  - 批量修改负责人');
+    await format.selectOption('heading');
+    const text = '# 后续迭代\n## 日历视图\n## 批量修改负责人';
+    await expect(source).toHaveValue(text);
+    await preview.getByRole('button', {name: '复制为 Markdown'}).click();
+    await expect(preview.getByRole('status')).toHaveText('已复制 Markdown');
+    expect(await received.jsonValue()).toEqual([text]);
+    const downloading = page.waitForEvent('download');
+    await preview.getByRole('button', {name: '下载 .md'}).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('mindmap.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(text);
+    await expect(preview).toHaveCount(0);
+    await expect(page.locator('.mindmap-notice')).toHaveText('已导出 Markdown');
+    expect(await data(page)).toEqual(before);
+    await received.dispose();
 });
 
 test('copies Markdown for a readonly selection in tree order, including folded descendants only once', async ({page}) => {
