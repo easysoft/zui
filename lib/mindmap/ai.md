@@ -38,6 +38,7 @@
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
+| `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
@@ -193,6 +194,7 @@ console.log(ref.current?.getData());
 | `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
 | `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `insertParent` | Shift + Tab 插入共同父节点并编辑标题。清除选择后可用 Shift + Tab 离开画布 |
 | `undo`、`redo` | Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 或 Ctrl + Y 重做 |
 | `toggleNode` | + 或 - |
 | `centerCanvas` | Space 或 Control+1 |
@@ -228,11 +230,13 @@ console.log(ref.current?.getData());
 | `addMany`、`removeMany` | `parentId: string`、起始位置 `index: number`、有序分支快照 `nodes: MindmapNode[]`，`id` 为首个顶层节点 ID |
 | `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
 | `move` | `from: MindmapPosition`、`to: MindmapPosition` |
-| `batch` | `changes: MindmapBranchChange[]` 按树序记录整批的 `move` 或 `remove`，撤销删除为 `add`。各项含 `id` 和相应单节点字段，原索引与目标索引分别基于整批操作前后的树，外层 `id` 为首项 ID |
+| `batch` | `changes: MindmapBranchChange[]` 记录整批的 `add`、`move` 或 `remove`。各项含 `id` 和相应单节点字段，原索引与目标索引分别基于整批操作前后的树，外层 `id` 为首项 ID |
 | `toggle` | `collapsed: boolean` |
 | `toggleMany` | 层级操作的 `id` 指向当前中心。`toggles: MindmapToggle[]` 按树序记录持久化的 `{id: string, collapsed: boolean}` |
 
 批量移动、删除和剪切移入只触发一次 `batch`，一次拦截、提交和撤销。只剩一个独立分支时使用对应单节点事件。批量复制后粘贴使用 `addMany`，自动选中全部副本。
+
+插入父节点触发一次 `batch`，首项 `add` 只含新父节点自身，随后按树序记录原选区各项的 `move`。保留原分支 ID 和折叠状态。菜单和快捷键会选中新父节点并编辑标题，提交改名单独记录。
 
 调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 

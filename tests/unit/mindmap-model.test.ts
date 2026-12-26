@@ -13,6 +13,59 @@ describe('Mindmap batch edits', () => {
         {id: 'd', text: 'D', side: 'left', children: [{id: 'd1', text: 'D1', readonly: true}]},
     ]});
 
+    it('wraps adjacent same-side branches at their first visual position and undoes interleaved root indices', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        const first = model.nodes.get('a')!;
+        expect(model.countDescendants(model.root)).toBe(9);
+        const op = model.insertParent(['d', 'a', 'd'], {id: 'p', text: 'Group', side: 'right', data: {team: 42}})!;
+        expect(model.root).toEqual(before);
+        expect(model.nodes.has('p')).toBe(false);
+        expect(op.change).toMatchObject({type: 'batch', id: 'p', changes: [
+            {type: 'add', id: 'p', index: 0, parentId: 'r', node: {text: 'Group', side: 'left', data: {team: 42}}},
+            {type: 'move', id: 'a', from: {parentId: 'r', index: 0, side: 'left'}, to: {parentId: 'p', index: 0}},
+            {type: 'move', id: 'd', from: {parentId: 'r', index: 3, side: 'left'}, to: {parentId: 'p', index: 1}},
+        ]});
+        op.apply();
+        expect(model.root.children!.map(node => node.id)).toEqual(['p', 'b', 'c']);
+        const wrapper = model.nodes.get('p')!;
+        expect(wrapper.children!.map(node => node.id)).toEqual(['a', 'd']);
+        expect(wrapper.children![0]).toBe(first);
+        expect(first.side).toBeUndefined();
+        expect(model.parents.get('d')).toBe(wrapper);
+        expect(model.countDescendants(model.root)).toBe(10);
+        expect(model.countDescendants(wrapper)).toBe(6);
+        expect(reverseChange(op.change)).toMatchObject({changes: [
+            {type: 'remove', id: 'p'}, {type: 'move', id: 'a', to: {index: 0}}, {type: 'move', id: 'd', to: {index: 3}},
+        ]});
+        op.revert!();
+        expect(model.root).toEqual(before);
+        expect(model.nodes.has('p')).toBe(false);
+        expect(model.parents.get('a')).toBe(model.root);
+        expect(model.countDescendants(model.root)).toBe(9);
+        op.apply();
+        expect(model.nodes.get('p')).toBe(wrapper);
+    });
+
+    it('rejects invalid parent groups and preserves folds and IDs when wrapping a single child', () => {
+        const model = create();
+        const before = snapshot(model.root);
+        for (const ids of [[], ['r'], ['absent'], ['a1', 'a3'], ['a', 'a2'], ['b', 'a'], ['b1', 'c'], ['d1']]) {
+            expect(model.insertParent(ids, {text: 'Rejected'})).toBeUndefined();
+        }
+        for (const input of [{id: 'c', text: 'Conflict'}, {text: 'Locked', readonly: true}, {text: 'Children', children: [{text: 'Child'}]}]) {
+            expect(model.insertParent(['c'], input)).toBeUndefined();
+        }
+        expect(model.root).toEqual(before);
+        const op = model.insertParent(['b'], {text: 'Parent'})!;
+        op.apply();
+        expect(model.nodes.get('b')!.collapsed).toBe(true);
+        expect(model.parents.get('b1')).toBe(model.nodes.get('b'));
+        expect(model.nodes.get(op.change.id)!.side).toBe('right');
+        op.revert!();
+        expect(model.root).toEqual(before);
+    });
+
     it('inserts a fresh forest at the requested index without displacing the source or losing the undo position', () => {
         const model = create();
         const before = snapshot(model.root);

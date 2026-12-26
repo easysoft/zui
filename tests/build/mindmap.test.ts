@@ -58,6 +58,10 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 const selected = beforeLevels!.children!.slice(0, 2).map(node => node.id);
                 expect(map.selectNodes(selected)).toBe(true);
                 expect(map.getSelectedIds()).toEqual(selected);
+                expect(map.insertParent(selected, {id: 'group', text: 'Planning'})).toBe('group');
+                expect(map.getData()!.children![0].children!.map(node => node.id)).toEqual(selected);
+                expect(map.undo()).toBe(true);
+                expect(map.getData()).toEqual(beforeLevels);
                 expect(map.moveNodes(selected, {parentId: 'backlog'})).toBe(true);
                 expect(map.removeNodes(selected)).toBe(true);
                 expect(map.undo() && map.undo()).toBe(true);

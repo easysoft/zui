@@ -143,6 +143,7 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
 
 export interface Mutation {
     change: MindmapChange;
+    animate?: boolean;
     expand?: MindmapNode[];
     temporary?: MindmapToggle[];
     apply: () => void;
@@ -316,6 +317,89 @@ export class MindmapModel {
 
     canMove(nodes: MindmapNode[]) {
         return !!nodes.length && nodes.every(node => node !== this.root && !node.readonly && !this.parents.get(node.id)?.readonly);
+    }
+
+    /** Opposite-side branches can be interleaved in the root's array without creating a visual gap. */
+    parentGroup(ids: readonly string[]) {
+        if (!Array.isArray(ids) || !ids.length) {
+            return;
+        }
+        const parent = this.parents.get(ids[0]);
+        if (!parent || parent.readonly) {
+            return;
+        }
+        const {side} = this.nodes.get(ids[0])!;
+        const selected = new Set(ids);
+        const members: {node: MindmapNode; index: number}[] = [];
+        for (const [index, node] of parent.children!.entries()) {
+            if (node.side !== side) {
+                continue;
+            }
+            if (selected.has(node.id)) {
+                if (node.readonly) {
+                    return;
+                }
+                members.push({node, index});
+                if (members.length === selected.size) {
+                    return {parent, side, members};
+                }
+            } else if (members.length) {
+                return;
+            }
+        }
+    }
+
+    insertParent(ids: readonly string[], input: MindmapNodeInput): Mutation | undefined {
+        const group = this.parentGroup(ids);
+        if (!group || !input || input.readonly || input.children?.length) {
+            return;
+        }
+        const {parent, side, members} = group;
+        let wrapper: MindmapNode;
+        try {
+            wrapper = normalizeTree(input, this.nodes, 2);
+        } catch {
+            return;
+        }
+        if (side) {
+            wrapper.side = side;
+        }
+        const index = members[0].index;
+        const changes: MindmapBranchChange[] = [{type: 'add', id: wrapper.id, parentId: parent.id, index, node: snapshot(wrapper)}];
+        members.forEach(({node, index: from}, i) => changes.push({
+            type: 'move', id: node.id, from: {parentId: parent.id, index: from, side}, to: {parentId: wrapper.id, index: i},
+        }));
+        wrapper.children = members.map(member => member.node);
+        return {
+            change: groupChanges(changes),
+            animate: true,
+            expand: parent.collapsed ? [parent] : undefined,
+            apply: () => {
+                this._invalidateCounts(parent);
+                for (let i = members.length - 1; i >= 0; i--) {
+                    const {node, index: from} = members[i];
+                    parent.children!.splice(from, 1);
+                    delete node.side;
+                    this.parents.set(node.id, wrapper);
+                }
+                parent.children!.splice(index, 0, wrapper);
+                this.nodes.set(wrapper.id, wrapper);
+                this.parents.set(wrapper.id, parent);
+            },
+            revert: () => {
+                this._invalidateCounts(wrapper);
+                parent.children!.splice(index, 1);
+                this.nodes.delete(wrapper.id);
+                this.parents.delete(wrapper.id);
+                for (const {node, index: at} of members) {
+                    parent.children!.splice(at, 0, node);
+                    if (side) {
+                        node.side = side;
+                    }
+                    this.parents.set(node.id, parent);
+                }
+            },
+        };
     }
 
     private _sources(ids: readonly string[]) {

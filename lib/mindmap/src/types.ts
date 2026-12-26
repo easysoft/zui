@@ -70,7 +70,7 @@ export interface MindmapNodeRenderContext {
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
     | 'extendPrev' | 'extendNext'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
-    | 'deleteNode' | 'addBrother' | 'addChild' | 'centerCanvas' | 'toggleNode'
+    | 'deleteNode' | 'addBrother' | 'addChild' | 'insertParent' | 'centerCanvas' | 'toggleNode'
     | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {

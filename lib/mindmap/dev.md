@@ -1,10 +1,10 @@
 # 脑图 Mindmap
 
-单击选中，再次单击编辑，右键查看操作。Ctrl / ⌘ + 单击多选，Shift + 单击连选同级，Shift + 拖动空白处框选。
+单击选中，再次单击编辑，右键查看操作。Ctrl / ⌘ + 单击多选，Shift + 单击连选同级，Shift + 拖动空白处框选。可直接粘贴缩进大纲。
 
 拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。按住 Alt / Option 拖动可复制分支。
 
-Tab 添加子节点，Enter 新增同级，也可粘贴缩进大纲。Alt + Enter 聚焦分支，Esc 返回全图。触控板双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
+Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点。Alt + Enter 聚焦分支，Esc 返回全图。触控板双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
 
 ```html:example
 <style>

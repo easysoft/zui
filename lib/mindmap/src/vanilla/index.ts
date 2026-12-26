@@ -30,6 +30,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.addNode(parentId, node, index) ?? false;
     }
 
+    insertParent(ids: string | readonly string[], node?: MindmapNodeInput) {
+        return this.$?.insertParent(ids, node) ?? false;
+    }
+
     updateNode(id: string, patch: MindmapNodePatch) {
         return this.$?.updateNode(id, patch) ?? false;
     }

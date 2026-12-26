@@ -263,6 +263,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._searchPath = this._collapsedParents(ids[index]);
         }
         const layout = this._compute();
+        if (op.animate) {
+            this._layoutChange = {id: change.id, from: this._layout.peek()};
+        }
         batch(() => {
             this._layout.value = layout;
             if (restore) {
@@ -301,6 +304,22 @@ export class Mindmap extends HElement<MindmapOptions> {
     addNode(parentId: string, node: MindmapNodeInput, index?: number): string | false {
         const op = this._model.add(parentId, node, index);
         return op && this._commit(op) ? op.change.id : false;
+    }
+
+    insertParent(ids: string | readonly string[], node: MindmapNodeInput = {text: this._translate('parentTopic')}): string | false {
+        const targets = typeof ids === 'string' ? [ids] : ids;
+        if (!Array.isArray(targets) || targets.includes(this._viewRoot.id) || this.props.readonly) {
+            return false;
+        }
+        const op = this._model.insertParent(targets, node);
+        return op && this._commit(op) ? op.change.id : false;
+    }
+
+    private _insertParent(ids: readonly string[]) {
+        const id = this.insertParent(ids);
+        if (id) {
+            this.editNode(id);
+        }
     }
 
     updateNode(id: string, patch: MindmapNodePatch) {
@@ -849,6 +868,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (action === 'addChild' || action === 'addBrother') {
             return selection.length === 1 && this._add(item.node, action === 'addBrother');
         }
+        if (action === 'insertParent') {
+            if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection)) {
+                return false;
+            }
+            this._insertParent(selection);
+            return true;
+        }
         if (action === 'deleteNode' || action === 'toggleNode') {
             if (selected && parent && !selection.includes(this._viewRoot.id)) {
                 if (action === 'deleteNode') {
@@ -978,6 +1004,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, true)});
         }
         if (this._canMove(nodes)) {
+            if (this._model.parentGroup(ids)) {
+                edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
+            }
             clip.splice(1, 0, {text: label('cut'), shortcut: shortcut('cut'), run: () => this._copy(nodes, true)});
             if (!nodes.some(isProtected)) {
                 remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
@@ -1136,7 +1165,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (!this._observed.has(el)) {
                 this._observer?.observe(el);
             }
-            if (!this._sizes.has(el.dataset.id!) || el.dataset.id === this._layoutChange?.id) {
+            const id = el.dataset.id!;
+            const change = this._layoutChange;
+            if (!this._sizes.has(id) || id === change?.id || (change && change.from.items.get(id)?.depth !== layout.items.get(id)?.depth)) {
                 added.push(el);
             }
         }

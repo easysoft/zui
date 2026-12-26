@@ -437,6 +437,82 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('wraps a range from the menu or shortcut, edits the new title and restores the original range on undo', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, item, tree, input} = await mount({lang: 'en', beforeChange, onChange, data: {
+            id: 'r', text: 'Root', children: [{id: 'a', text: 'A', children: [
+                {id: 'b', text: 'B'}, {id: 'c', text: 'C'}, {id: 'd', text: 'D'},
+            ]}],
+        }});
+        const original = map.getData();
+        const wrap = () => fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true});
+        expect(wrap()).toBe(true);
+        fireEvent.click(item('d'));
+        fireEvent.click(item('b'), {ctrlKey: true});
+        expect(wrap()).toBe(true);
+        await open(item('b'));
+        expect(command('Insert parent')).toBeNull();
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        fireEvent.click(item('d'));
+        fireEvent.click(item('c'), {shiftKey: true});
+        expect(wrap()).toBe(false);
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(input()).toBeNull();
+        expect(map.getData()).toEqual(original);
+        await open(item('d'));
+        expect(command('Insert parent')).toHaveTextContent('Shift+Tab');
+        fireEvent.click(command('Insert parent'));
+        expect(input()).toHaveFocus();
+        expect(input()).toHaveValue('Parent topic');
+        const [id] = map.getSelectedIds();
+        expect(map.getData()!.children![0].children![1]).toMatchObject({id, children: [{id: 'c'}, {id: 'd'}]});
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id}));
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(original);
+        expect(map.getSelectedIds()).toEqual(['d', 'c']);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getSelectedIds()).toEqual([id]);
+        expect(item(id)).toBeVisible();
+    });
+
+    it('supports parent insertion through the public API and respects focus, readonly and shortcut overrides', async () => {
+        const {map, item, tree, input} = await mount({lang: 'zh_tw', hotkeys: {insertParent: 'F8'}, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', children: [{id: 'a1', text: 'A1'}]},
+                {id: 'b', text: 'B', readonly: true, children: [{id: 'b1', text: 'B1'}]},
+            ],
+        }});
+        expect(map.insertParent('r')).toBe(false);
+        expect(map.insertParent('b')).toBe(false);
+        expect(map.insertParent('b1')).toBe(false);
+        act(() => {
+            expect(map.insertParent('a1', {text: 'P', id: 'p'})).toBe('p');
+        });
+        expect(input()).toBeNull();
+        act(() => {
+            expect(map.focusBranch('p')).toBe(true);
+        });
+        expect(map.insertParent('p')).toBe(false);
+        await open(item('p'));
+        expect(command('插入父節點')).toBeNull();
+        await open(item('a1'));
+        expect(command('插入父節點')).toHaveTextContent('F8');
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        expect(fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true})).toBe(true);
+        expect(fireEvent.keyDown(tree, {key: 'F8'})).toBe(false);
+        expect(input()).toHaveValue('父主題');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(map.insertParent('a1')).toBe(false);
+        expect(fireEvent.keyDown(tree, {key: 'F8'})).toBe(true);
+    });
+
     it('uses configured shortcuts and guards, and releases the popup when disabled or unmounted', async () => {
         const beforeChange = vi.fn(() => false);
         const {map, item, tree} = await mount({lang: 'en', hotkeys: {addChild: 'F8', deleteNode: false}, beforeChange, data: {
@@ -1946,8 +2022,8 @@ describe('Mindmap keyboard and editing', () => {
         expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
         fireEvent.keyDown(tree, {key: '-'});
         expect(item('calendar')).toBeNull();
-        expect(fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true})).toBe(true);
         fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true})).toBe(true);
         expect(fireEvent.keyDown(tree, {key: 'Tab'})).toBe(true);
     });
 

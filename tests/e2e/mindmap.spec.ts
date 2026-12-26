@@ -68,6 +68,65 @@ function clipboard(page: Page) {
     });
 }
 
+test('inserts a common parent with Shift+Tab, selects its title and restores the previous selection in one undo', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const editor = host.getByRole('textbox');
+    const before = await data(page);
+    const a = node(page, '回归测试');
+    const b = node(page, '小范围试用');
+    await b.click();
+    await a.click({modifiers: ['Shift']});
+    const ids = await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds());
+    await page.keyboard.press('Shift+Tab');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('父主题');
+    expect(await editor.evaluate((el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart)).toBe(3);
+    const parent = tree.locator('.mindmap-node.is-editing');
+    await checkConnection(parent, a);
+    await checkConnection(parent, b);
+    await checkConnection(node(page, '测试发布'), parent);
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    const result = await data(page);
+    expect(result.children![3].children![0].children).toEqual(before.children![3].children!.slice(0, 2));
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/parent.png'});
+    }
+    await page.keyboard.press('Escape');
+    await expect(tree).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds())).toEqual(ids);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(result);
+    await expect(node(page, '父主题')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('inserts a parent from the context menu on a folded first-level branch and keeps the original fold', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const target = node(page, '后续迭代');
+    const before = await data(page);
+    await target.click({button: 'right'});
+    const insert = page.getByRole('menuitem', {name: '插入父节点'});
+    await expect(insert).toContainText('Shift+Tab');
+    await insert.click();
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    await editor.fill('未来版本');
+    await editor.press('Enter');
+    const parent = node(page, '未来版本');
+    await expect(parent).toHaveAttribute('data-side', 'right');
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    await expect(target).toHaveAttribute('aria-level', '3');
+    await checkConnection(parent, target);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(node(page, '父主题')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(target).toHaveAttribute('aria-level', '2');
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+});
+
 test('opens the node menu by pointer and keyboard, preserves native controls and respects readonly mode', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
