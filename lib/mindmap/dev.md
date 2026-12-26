@@ -25,8 +25,14 @@ Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点�
     <option value="midnight">午夜</option>
     <option value="custom">自定义 · 暖橙</option>
   </select>
+  <label>布局密度
+    <select id="mindmapDensity">
+      <option value="compact">紧凑</option>
+      <option value="medium" selected>中等</option>
+      <option value="spacious">宽松</option>
+    </select>
+  </label>
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
-  <label><input id="mindmapCompact" type="checkbox"> 紧凑</label>
   <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
   <button class="btn ml-auto" type="button" id="mindmapSearch" title="Ctrl / ⌘ + F">搜索</button>

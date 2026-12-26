@@ -1205,7 +1205,7 @@ test('keeps the demo history buttons in sync across edits, readonly mode and rel
 
 test('reaches quick add on hover on both sides without moving the nodes or toggling the branch', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
-    await page.locator('#mindmapCompact').check();
+    await page.locator('#mindmapDensity').selectOption('compact');
     const host = page.locator('#mindmapHost');
     await host.scrollIntoViewIfNeeded();
     const before = await data(page);
@@ -1832,7 +1832,7 @@ test('keeps the themed editor aligned and the draft, selection and viewport inta
     const host = page.locator('#mindmapHost');
     const branch = node(page, '产品设计');
     const editor = host.locator('.mindmap-editor');
-    await page.locator('#mindmapCompact').check();
+    await page.locator('#mindmapDensity').selectOption('compact');
     await host.getByRole('button', {name: '放大'}).click();
     await branch.dblclick();
     const view = await host.locator('.mindmap-stage').getAttribute('style');
@@ -1864,26 +1864,32 @@ test('keeps the themed editor aligned and the draft, selection and viewport inta
     await expect(host.locator('.mindmap-percent')).toHaveText('120%');
 });
 
-test('toggles compact spacing without resetting edits or zoom', async ({page}) => {
-    const compact = page.getByRole('checkbox', {name: '紧凑'});
+test('switches layout density without resetting edits, selection or zoom', async ({page}) => {
+    const density = page.getByRole('combobox', {name: '布局密度'});
     const host = page.locator('#mindmapHost');
-    await expect(compact).not.toBeChecked();
+    const branch = node(page, '功能开发');
+    const child = node(page, '拖拽排序');
+    await expect(density).toHaveValue('medium');
     await host.getByRole('button', {name: '展开 后续迭代'}).click();
+    await branch.click();
     await host.getByRole('button', {name: '放大'}).click();
     const before = await data(page);
-    const spacing = async () => {
-        const [root, branch, first, second] = await Promise.all(['新项目开发', '功能开发', '待办', '进行中'].map(name => center(node(page, name))));
-        return {x: Math.round(branch.x - root.x), y: Math.round(second.y - first.y)};
-    };
-    const normal = await spacing();
-    await compact.check();
-    await expect(node(page, '待办')).toHaveCSS('padding-left', '6px');
-    const dense = await spacing();
-    expect(dense.x).toBeLessThan(normal.x);
-    expect(dense.y).toBeLessThan(normal.y);
-    await compact.uncheck();
-    await expect.poll(spacing).toEqual(normal);
-    await expect(node(page, '待办')).toHaveCSS('padding-left', '9px');
+    const overview = host.locator('.mindmap-minimap path[fill="none"]').first();
+    const normal = await overview.getAttribute('d');
+    for (const [mode, x, y, padding] of [
+        ['compact', 36, 6, '3px 6px'],
+        ['spacious', 68, 14, '7px 10px'],
+        ['medium', 60, 8, '5px 9px'],
+    ] as const) {
+        await density.selectOption(mode);
+        await expect(child).toHaveCSS('padding', padding);
+        await checkConnection(branch, child);
+        const [parent, first, second] = await Promise.all([branch, child, node(page, '按负责人筛选')].map(el => el.boundingBox()));
+        expect(Math.abs(first!.x - parent!.x - parent!.width - x * 1.2)).toBeLessThan(1);
+        expect(Math.abs(second!.y - first!.y - first!.height - y * 1.2)).toBeLessThan(1);
+        expect((await overview.getAttribute('d')) === normal).toBe(mode === 'medium');
+    }
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
     await expect(host.locator('.mindmap-percent')).toHaveText('120%');
     await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
     expect(await data(page)).toEqual(before);
@@ -2230,7 +2236,7 @@ test('keeps node and branch geometry stable until an edited title is committed',
         await expect(editor).toHaveCount(0);
         expect(await geometry()).toEqual(before);
     }
-    await page.getByLabel('紧凑', {exact: true}).check();
+    await page.locator('#mindmapDensity').selectOption('compact');
     await host.getByRole('button', {name: '放大'}).click();
     const branch = node(page, '任务看板');
     await branch.click();
@@ -2288,7 +2294,7 @@ test('grows the title editor outwards, wraps the whole draft and shrinks to the 
 
 test('keeps the draft visible near a zoomed viewport edge and leaves the rest of the graph still', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await page.locator('#mindmapCompact').check();
+    await page.locator('#mindmapDensity').selectOption('compact');
     await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(2));
     await page.evaluate(() => {
         const map = (window as Demo).mindmapDemo;

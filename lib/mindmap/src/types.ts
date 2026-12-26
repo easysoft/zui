@@ -2,6 +2,8 @@ import type {CustomContentProps, HElementProps} from '@zui/core';
 
 export type MindmapSide = 'left' | 'right';
 
+export type MindmapDensity = 'compact' | 'medium' | 'spacious';
+
 export type MindmapThemeName = 'default' | 'ink' | 'forest' | 'candy' | 'midnight';
 
 /** Numeric lengths are in pixels. The editor uses the same metrics as the node. */
@@ -127,6 +129,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     zoomMax?: number;
     wheelZoom?: boolean;
     trackpadPan?: boolean;
+    /** Spacing preset. Defaults to medium. Explicit gaps override each axis independently. */
+    density?: MindmapDensity;
     hSpace?: number;
     vSpace?: number;
     nodeRender?: (node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content'] | undefined;

@@ -148,7 +148,7 @@ console.log(ref.current?.getData());
 | `--mindmap-border` | `var(--color-border, #dce1e9)` | 缩略图与工具栏的面板边框和分隔线颜色 | `.mindmap` | `.mindmap` |
 | `--mindmap-accent` | `var(--color-primary-600, #2764d8)` | 中心节点默认背景和选中强调色 | `.mindmap` | `.mindmap` |
 | `--mindmap-radius` | `6px` | 节点圆角长度 | `.mindmap` | `.mindmap` |
-| `--mindmap-node-padding` | `5px 9px` | 普通子节点内边距 | `.mindmap` | `.mindmap` |
+| `--mindmap-node-padding` | `5px 9px` | 二级及更深节点的内边距，随 `density` 改变，主题中显式的 `node.padding` 优先 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-dash` | `none` | 第二级及以下连线的 SVG 虚线间隔 | `.mindmap-edge` 的回退值 | `.mindmap` |
@@ -163,7 +163,7 @@ console.log(ref.current?.getData());
 ### types-options
 
 ```json
-{"name":"MindmapOptions / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局、展示和回调选项。"}
+{"name":"MindmapOptions / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局密度、展示和回调选项。","keywords":["density","紧凑","hSpace","vSpace"]}
 ```
 
 继承 [HElementProps](../core/ai.md#types-helement-props)，重新定义 `data`、`onChange`、`onSelect` 和 `onToggle`。支持 `lang` 和 `i18n`，内置 `zh_cn`、`zh_tw`、`en`。下表均为可选项。
@@ -183,7 +183,8 @@ console.log(ref.current?.getData());
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
 | `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
-| `hSpace`、`vSpace` | `number` | `60`、`8` | 父子水平间距及相邻子树垂直间距，单位 px |
+| `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和视口，不触发 `onChange`，不写入节点快照 |
+| `hSpace`、`vSpace` | `number` | 取决于 `density` | 分别覆盖父子水平间距及相邻子树垂直间距，单位 px。可单独传入，允许 0，设为 `undefined` 恢复预设 |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
 | `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |
 | `beforeChange` | `(change: MindmapChange) => boolean \| void` | 无 | 同步返回 `false` 拒绝整次写入 |
@@ -191,6 +192,14 @@ console.log(ref.current?.getData());
 | `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
+
+`MindmapDensity` 对应以下间距，单位为像素。
+
+| 布局密度 | 水平间距 | 垂直间距 | 普通子节点内边距 |
+| --- | --- | --- | --- |
+| `'compact'` 紧凑 | 36 | 6 | `3px 6px` |
+| `'medium'` 中等 | 60 | 8 | `5px 9px` |
+| `'spacious'` 宽松 | 68 | 14 | `7px 10px` |
 
 `MindmapNodeRenderContext` 含 `depth: number`（根为 0）、`side?: MindmapSide`、`selected: boolean`、`collapsed: boolean`。自定义展示只读，标题仍编辑 `text`。按钮、链接、输入控件、可编辑内容和 `[data-mindmap-control]` 独立接收输入。
 
@@ -353,6 +362,7 @@ const map = new Mindmap(host, {
 - [原生类](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/vanilla/index.ts>)
 - [Preact 组件](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/component/mindmap.tsx>)
 - [公开类型](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/types.ts>)
+- [布局密度和间距](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/layout.ts>)
 - [内置主题和样式解析](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/theme.ts>)
 - [导入和命令](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/model.ts>)
 - [键盘动作](<https://github.com/easysoft/zui/blob/main/lib/mindmap/src/component/keyboard.ts>)

@@ -16,6 +16,14 @@
   container-type: size;
 }
 
+.mindmap:where([data-mindmap-density="compact"]) {
+  --mindmap-node-padding: 3px 6px;
+}
+
+.mindmap:where([data-mindmap-density="spacious"]) {
+  --mindmap-node-padding: 7px 10px;
+}
+
 .mindmap-viewport {
   @apply -absolute -inset-0 -overflow-hidden -select-none -outline-none;
   /* Keep the wheel hit region stable in WebKit while the stage moves underneath. */

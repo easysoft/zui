@@ -9,6 +9,11 @@ for (const theme of ['light', 'dark'] as const) {
         const editor = tree.getByRole('textbox');
         await editor.fill('事项看板');
         await editor.press('Enter');
+        const density = page.locator('#control-density');
+        await density.selectOption('compact');
+        await expect(tree.getByRole('treeitem', {name: '事项看板'})).toHaveCSS('padding-left', '6px');
+        await density.selectOption('spacious');
+        await expect(tree.getByRole('treeitem', {name: '事项看板'})).toHaveCSS('padding-left', '10px');
         await page.locator('#control-toolbar').focus();
         await page.keyboard.press('Space');
         await expect(canvas.locator('.mindmap-toolbar')).toHaveCount(0);

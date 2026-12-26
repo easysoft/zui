@@ -1,4 +1,14 @@
-import type {MindmapNode, MindmapSide} from './types';
+import type {MindmapDensity, MindmapNode, MindmapSide} from './types';
+
+const densities = {
+    compact: {hSpace: 36, vSpace: 6},
+    medium: {hSpace: 60, vSpace: 8},
+    spacious: {hSpace: 68, vSpace: 14},
+};
+
+export function resolveDensity(density: MindmapDensity = 'medium') {
+    return Object.hasOwn(densities, density) ? densities[density] : densities.medium;
+}
 
 export interface Size {
     width: number;
@@ -180,7 +190,8 @@ export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode
 }
 
 export function layoutMindmap(
-    root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>, hSpace = 60, vSpace = 8, branchColor = createBranchPalette(),
+    root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>,
+    hSpace = densities.medium.hSpace, vSpace = densities.medium.vSpace, branchColor = createBranchPalette(),
     branchSide?: MindmapSide, rootColor = 'var(--mindmap-accent)',
 ): Layout {
     const items = new Map<string, LayoutNode>();

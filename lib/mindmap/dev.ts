@@ -3,7 +3,7 @@ import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
 import {createRef, h, render} from 'preact';
-import {Mindmap, type MindmapNode, type MindmapTheme} from './src/main';
+import {Mindmap, type MindmapDensity, type MindmapNode, type MindmapTheme} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
 import {largeProject, project} from './example-data';
 
@@ -75,6 +75,10 @@ function setup() {
     theme.addEventListener('change', () => {
         map!.render({theme: theme.value === 'custom' ? warmTheme : theme.value});
     }, {signal});
+    const density = document.querySelector<HTMLSelectElement>('#mindmapDensity')!;
+    density.addEventListener('change', () => {
+        map!.render({density: density.value as MindmapDensity});
+    }, {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();
@@ -99,14 +103,6 @@ function setup() {
             syncHistory();
         }, {signal});
     }
-    const compact = document.querySelector<HTMLInputElement>('#mindmapCompact')!;
-    compact.addEventListener('change', () => {
-        map!.render({
-            hSpace: compact.checked ? 36 : undefined,
-            vSpace: compact.checked ? 6 : undefined,
-            style: compact.checked ? {'--mindmap-node-padding': '3px 6px'} : undefined,
-        });
-    }, {signal});
     custom = document.getElementById('mindmapCustom');
     if (custom) {
         const ref = createRef<MindmapView>();

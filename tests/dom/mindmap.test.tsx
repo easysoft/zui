@@ -1328,6 +1328,46 @@ describe('Mindmap branch focus', () => {
     });
 });
 
+describe('Mindmap layout density', () => {
+    it('applies explicit gaps independently and restores the current preset when cleared', async () => {
+        const onChange = vi.fn();
+        const {map, item} = await mount({
+            density: 'compact', hSpace: 0, vSpace: 0, onChange,
+            data: {text: 'R', children: [{id: 'a', text: 'A', side: 'right'}, {id: 'b', text: 'B', side: 'right'}]},
+        });
+        const x = () => parseFloat(item('a').style.left);
+        const y = () => parseFloat(item('b').style.top) - parseFloat(item('a').style.top);
+        const width = x();
+        const height = y();
+        act(() => map.render({vSpace: undefined}));
+        expect([x(), y()]).toEqual([width, height + 6]);
+        act(() => map.render({density: 'spacious', theme: 'ink', hSpace: 48}));
+        expect([x(), y()]).toEqual([width + 48, height + 14]);
+        act(() => map.render({hSpace: undefined, vSpace: 0}));
+        expect([x(), y()]).toEqual([width + 68, height]);
+        act(() => map.render({density: undefined, vSpace: undefined}));
+        expect([x(), y()]).toEqual([width + 60, height + 8]);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('updates Preact spacing without replacing custom padding or an open readonly branch', () => {
+        const ref = createRef<MindmapView>();
+        const theme = {node: {padding: '4px 10px'}};
+        const view = render(<MindmapView ref={ref} data={project} readonly theme={theme} density="compact" />);
+        const branch = view.container.querySelector<HTMLElement>('[data-id=backlog].mindmap-node')!;
+        const start = parseFloat(branch.style.left);
+        act(() => {
+            ref.current!.toggleNode('backlog', false);
+        });
+        view.rerender(<MindmapView ref={ref} readonly theme={theme} density="spacious" />);
+        expect(parseFloat(branch.style.left) - start).toBe(32);
+        expect(branch).toHaveAttribute('aria-expanded', 'true');
+        expect(view.container.querySelector('[data-id=calendar].mindmap-node')).toHaveStyle({padding: '4px 10px'});
+        expect(ref.current!.getData().children![4].collapsed).toBe(true);
+    });
+});
+
 describe('Mindmap themes', () => {
     it('recolors the focused tree in one render and restores the document palette on exit', async () => {
         const nodeRender = vi.fn(() => undefined);

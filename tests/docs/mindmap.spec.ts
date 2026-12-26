@@ -39,12 +39,20 @@ for (const mode of ['preview', 'copied']) {
         const theme = page.getByRole('combobox', {name: '脑图主题'});
         await theme.selectOption('midnight');
         await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'midnight');
+        const density = page.getByRole('combobox', {name: '布局密度'});
+        await expect(density).toHaveValue('medium');
+        await expect(board).toHaveCSS('padding-left', '9px');
+        await density.selectOption('compact');
+        await expect(board).toHaveCSS('padding-left', '6px');
         await expect(board).toHaveText('事项看板');
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
         await readonly.check();
         await host.locator('[data-id="backlog"] .mindmap-toggle').click();
         await expect(host.getByText('日历视图')).toBeVisible();
         await theme.selectOption('forest');
+        await density.selectOption('spacious');
+        await expect(board).toHaveCSS('padding-left', '10px');
+        await expect(board).toBeInViewport({ratio: 0.95});
         await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'forest');
         await expect(host.getByText('日历视图')).toBeVisible();
         await page.getByRole('button', {name: '导出数据', exact: true}).click();
@@ -77,6 +85,7 @@ for (const mode of ['preview', 'copied']) {
             await page.locator('.plugin-tabs').first().getByRole('tab', {name: '示例', exact: true}).click();
             await expect(board).toHaveText('任务看板');
             await expect(theme).toHaveValue('default');
+            await expect(density).toHaveValue('medium');
             await expect(page.getByRole('button', {name: '载入快照', exact: true})).toBeDisabled();
             const current = await page.evaluateHandle(() => (window as DocsWindow).zui.Mindmap.get('#statusMap')!);
             await page.locator('.VPSidebar a[href*="/virtualize/"]').first().click();

@@ -93,11 +93,12 @@ import {
     type FileListFileInfo, type FileSelectorFileInfo,
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
-    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange,
+    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
     data: {id: 1, text: 'Release', children: [{text: 'Design', subSide: 'left'}]},
+    density: 'compact',
     nodeRender: (node, context) => context.selected ? node.text : undefined,
     beforeChange: change => change.type !== 'remove',
     onChange(change: MindmapChange) {
@@ -105,6 +106,10 @@ const mapOptions: MindmapOptions = {
     },
 };
 const map = new Mindmap(document.createElement('div'), mapOptions);
+const density: MindmapDensity = 'spacious';
+map.render({density, hSpace: 48});
+// @ts-expect-error Only named spacing presets are supported.
+map.render({density: 'dense'});
 const tree: MindmapNode | null = map.getData();
 if (tree) map.setData(tree);
 // @ts-expect-error Saved nodes have string IDs.

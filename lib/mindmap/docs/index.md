@@ -8,7 +8,7 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
 
 ## 基础用法
 
-给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题会保留编辑内容。导出后可以继续编辑，点「载入快照」回到导出时的状态。
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题或间距会保留编辑内容。导出后可以继续编辑，点「载入快照」回到导出时的状态。
 
 ::: tabs
 
@@ -25,6 +25,13 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
       <option value="candy">糖果</option>
       <option value="midnight">午夜</option>
     </select>
+    <label>布局密度
+      <select v-model="density" @change="setDensity">
+        <option value="compact">紧凑</option>
+        <option value="medium">中等</option>
+        <option value="spacious">宽松</option>
+      </select>
+    </label>
     <label class="flex items-center gap-1"><input type="checkbox" :checked="readonly" @change="setReadonly">只读</label>
   </div>
   <ZUI id="projectMap" use="mindmap" className="border rounded" :style="{height: '420px'}" :options="mapOptions" :beforeCreate="resetDemo" />
@@ -46,6 +53,13 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
     <option value="candy">糖果</option>
     <option value="midnight">午夜</option>
 </select>
+<label>布局密度
+    <select id="mapDensity">
+        <option value="compact">紧凑</option>
+        <option value="medium" selected>中等</option>
+        <option value="spacious">宽松</option>
+    </select>
+</label>
 <label><input type="checkbox" id="readonlyMap">只读</label>
 <div id="projectMap" style="height: 420px"></div>
 <details id="mapDetails" hidden>
@@ -74,7 +88,10 @@ const data = {
     ],
 }
 const map = new zui.Mindmap('#projectMap', {
-    data, showToggleButton: true, minimap: true, hSpace: 36,
+    data, showToggleButton: true, minimap: true,
+    $onInited() {
+        this.fit();
+    },
 });
 let saved;
 const load = document.querySelector('#loadMap');
@@ -86,9 +103,15 @@ document.querySelector('#saveMap').onclick = () => {
         document.querySelector('#projectSnapshot').textContent = JSON.stringify(saved, null, 4);
     }
 };
-load.onclick = () => map.setData(saved);
+load.onclick = () => {
+    map.setData(saved);
+    map.fit();
+};
 document.querySelector('#mapTheme').onchange = event => {
     map.render({theme: event.target.value});
+};
+document.querySelector('#mapDensity').onchange = event => {
+    map.render({density: event.target.value});
 };
 document.querySelector('#readonlyMap').onchange = event => {
     map.render({readonly: event.target.checked});
@@ -98,6 +121,18 @@ document.querySelector('#readonlyMap').onchange = event => {
 :::
 
 组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 布局密度
+
+用 `density` 调整节点间距，默认使用中等布局。切换时调用 `map.render({density: 'compact'})`，Preact 直接更新 `density` 属性。切换保留当前缩放、选区和撤销记录。
+
+| 布局 | 父子水平间距 | 相邻子树垂直间距 | 二级及更深节点内边距 |
+| --- | --- | --- | --- |
+| `compact` 紧凑 | 36px | 6px | 3px 6px |
+| `medium` 中等 | 60px | 8px | 5px 9px |
+| `spacious` 宽松 | 68px | 14px | 7px 10px |
+
+可以单独覆盖一个方向。例如 `{density: 'compact', hSpace: 48}` 会将水平间距调至 48px，垂直间距仍为 6px。将 `hSpace` 或 `vSpace` 设为 `undefined` 可恢复跟随当前档位。主题中指定的 `node.padding` 优先于预设内边距。
 
 ## 主题
 
@@ -339,8 +374,9 @@ zoomMin?: number = 0.2; // 最小倍率。
 zoomMax?: number = 4; // 最大倍率。
 wheelZoom?: boolean = true; // 按住 Ctrl 或 ⌘ 滚动滚轮时，固定指针下的画布位置。只读或隐藏工具栏时仍可使用。
 trackpadPan?: boolean = true; // 触控板双指滑动平移画布，适用于只读和编辑模式。
-hSpace?: number = 60; // 父子节点水平间距，单位为像素。
-vSpace?: number = 8; // 相邻子树垂直间距，单位为像素。
+density?: 'compact' | 'medium' | 'spacious' = "medium"; // 布局密度，控制水平和垂直间距及普通子节点内边距。
+hSpace?: number; // 覆盖当前密度的父子节点水平间距，单位为像素。
+vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像素。
 </Props>
 
 支持 `zh_cn`、`zh_tw` 和 `en`。可在 `.mindmap` 上覆盖 `--mindmap-bg`、`--mindmap-fg`、`--mindmap-accent`、`--mindmap-radius`、`--mindmap-node-padding`、`--mindmap-line-width` 与 `--mindmap-branch-width` 调整外观。主题通过行内样式设置的变量，可用组件 `style` 选项中的同名变量覆盖。
@@ -436,7 +472,12 @@ const data = {
         ]},
     ],
 }
-const mapOptions = {data, showToggleButton: true, minimap: true, hSpace: 36};
+const mapOptions = {
+    data, showToggleButton: true, minimap: true,
+    $onInited() {
+        this.fit();
+    },
+};
 const statusOptions = {
     data: {text: '发布计划', children: [
         {text: '功能开发', side: 'left', data: {status: '已完成'}},
@@ -454,10 +495,12 @@ const statusOptions = {
 const saved = shallowRef(null);
 const readonly = ref(false);
 const theme = ref('default');
+const density = ref('medium');
 
 function resetDemo() {
     readonly.value = false;
     theme.value = 'default';
+    density.value = 'medium';
     saved.value = null;
 }
 
@@ -467,13 +510,19 @@ function saveMap() {
 
 function loadMap() {
     if (saved.value) {
-        zui.Mindmap.get('#projectMap')?.setData(saved.value);
+        const map = zui.Mindmap.get('#projectMap');
+        map?.setData(saved.value);
+        map?.fit();
     }
 }
 
 function setTheme(event) {
     theme.value = event.target.value;
     zui.Mindmap.get('#projectMap')?.render({theme: theme.value});
+}
+
+function setDensity() {
+    zui.Mindmap.get('#projectMap')?.render({density: density.value});
 }
 
 function setReadonly(event) {
