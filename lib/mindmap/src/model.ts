@@ -171,7 +171,7 @@ function patchNode(node: MindmapNode, fields: MindmapNodePatch) {
     }
 }
 
-function isProtected(node: MindmapNode): boolean {
+export function isProtected(node: MindmapNode): boolean {
     return !!node.readonly || !!node.children?.some(isProtected);
 }
 

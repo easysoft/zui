@@ -10,10 +10,29 @@ const shortcuts: Record<MindmapAction, string[]> = {
     moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
-    search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'],
+    search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'], showMenu: ['Shift+F10', 'ContextMenu'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
     zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
 };
+
+function bindings(settings: MindmapOptions['hotkeys'], action: MindmapAction) {
+    const value = (typeof settings === 'object' ? settings[action] : undefined) ?? shortcuts[action];
+    return settings === false || !value ? [] : typeof value === 'string' ? [value] : value;
+}
+
+export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: MindmapAction | 'copy' | 'cut' | 'paste') {
+    if (settings === false) {
+        return;
+    }
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    if (action === 'copy' || action === 'cut' || action === 'paste') {
+        return (mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V'}[action];
+    }
+    if (action === 'toggleNode' && (typeof settings !== 'object' || settings.toggleNode === undefined)) {
+        return '+ / −';
+    }
+    return bindings(settings, action)[0]?.replace('Control+', 'Ctrl+').replace('Meta+', mac ? '⌘' : 'Meta+').replace('Alt+', mac ? '⌥' : 'Alt+');
+}
 
 /** Work in visual order on one side, but return an index in the complete destination array. */
 export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, item: LayoutNode, layout: Layout, model: MindmapModel): MindmapPosition | undefined {
@@ -43,18 +62,13 @@ export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>
 export function bindKeyboard(host: HTMLElement, settings: MindmapOptions['hotkeys'], run: (action: MindmapAction) => boolean, type: (char: string) => boolean, escape: () => void) {
     const keys: HotkeysBindingMap = {};
     const when = (event: KeyboardEvent) => event.target === host && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
-    if (settings !== false) {
-        for (const name of Object.keys(shortcuts) as MindmapAction[]) {
-            const bindings = (typeof settings === 'object' ? settings[name] : undefined) ?? shortcuts[name];
-            if (bindings) {
-                for (const key of typeof bindings === 'string' ? [bindings] : bindings) {
-                    keys[key] = (event) => {
-                        if (run(name)) {
-                            event.preventDefault();
-                        }
-                    };
+    for (const name of Object.keys(shortcuts) as MindmapAction[]) {
+        for (const key of bindings(settings, name)) {
+            keys[key] = (event) => {
+                if (run(name)) {
+                    event.preventDefault();
                 }
-            }
+            };
         }
     }
     keys.Escape = (event) => {

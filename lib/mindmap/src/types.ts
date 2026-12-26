@@ -58,7 +58,7 @@ export interface MindmapNodeRenderContext {
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'centerCanvas' | 'toggleNode'
-    | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch';
+    | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */
@@ -66,6 +66,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     readonly?: boolean;
     draggable?: boolean;
     autoPan?: boolean;
+    contextmenu?: boolean;
     hotkeys?: boolean | Partial<Record<MindmapAction, string | string[] | false>>;
     toolbar?: boolean;
     minimap?: boolean;

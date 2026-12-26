@@ -63,6 +63,83 @@ function clipboard(page: Page) {
     });
 }
 
+test('opens the node menu by pointer and keyboard, preserves native controls and respects readonly mode', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const target = node(page, '后续迭代');
+    const menu = page.getByRole('menu', {name: '节点操作'});
+    const action = (name: string) => menu.getByRole('menuitem', {name, exact: true});
+    const before = await data(page);
+    await target.click({button: 'right'});
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+    await expect(action('添加子节点')).toContainText('Tab');
+    await expect(action('删除')).toContainText('Delete');
+    await expect(action('编辑标题')).toBeFocused();
+    const box = (await menu.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(view.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height + 1);
+    if (browserName === 'chromium') {
+        await page.screenshot({path: 'test-results/mindmap-evidence/menu.png'});
+    }
+    await page.keyboard.press('ArrowUp');
+    await expect(action('删除')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(tree).toBeFocused();
+    await expect(target).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Shift+F10');
+    await expect(action('编辑标题')).toBeFocused();
+    await page.keyboard.press('Enter');
+    const editor = host.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    await editor.click({button: 'right'});
+    await expect(menu).toHaveCount(0);
+    await editor.press('Escape');
+    await target.click({button: 'right'});
+    await action('展开').click();
+    await expect(target).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.locator('#mindmapReadonly').check();
+    await target.click({button: 'right'});
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await expect(action('复制')).toBeVisible();
+    await action('聚焦分支').click();
+    await expect(target).toHaveAttribute('aria-level', '1');
+    await target.click({button: 'right'});
+    await action('返回全图').click();
+    await expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(await data(page)).toEqual(before);
+});
+
+test('cuts, pastes and undoes from the node menu without changing the real clipboard', async ({page}) => {
+    await page.evaluate(() => {
+        let text = '';
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            async write(items: ClipboardItem[]) {
+                text = await (await items[0].getType('text/plain')).text();
+            },
+            async readText() {return text;},
+        }});
+    });
+    const source = node(page, '任务看板');
+    const destination = node(page, '后续迭代');
+    const before = await data(page);
+    await source.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '剪切'}).click();
+    await expect(source).toHaveClass(/is-cut/);
+    await destination.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '粘贴'}).click();
+    await expect(source).toHaveAttribute('data-side', 'right');
+    await expect(source).toHaveAttribute('aria-selected', 'true');
+    await checkConnection(destination, source);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
 test('copies, cancels and cuts complete branches with native clipboard shortcuts', async ({page}) => {
     const transfer = await clipboard(page);
     const host = page.locator('#mindmapHost');

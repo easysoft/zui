@@ -40,6 +40,92 @@ function clipboard() {
     return {clipboardData, cancelable: true};
 }
 
+describe('Mindmap node menu', () => {
+    const menu = () => document.querySelector<HTMLElement>('.mindmap-menu');
+    const command = (text: string) => menu()!.querySelector<HTMLElement>(`[role="menuitem"][aria-label="${text}"]`)!;
+
+    async function open(node: HTMLElement) {
+        expect(fireEvent.contextMenu(node)).toBe(false);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10);
+        });
+        expect(menu()).not.toBeNull();
+    }
+
+    it('uses configured shortcuts and guards, and releases the popup when disabled or unmounted', async () => {
+        const beforeChange = vi.fn(() => false);
+        const {map, item, tree} = await mount({lang: 'en', hotkeys: {addChild: 'F8', deleteNode: false}, beforeChange, data: {
+            id: 'r', text: 'root', children: [
+                {id: 'protected', text: 'Protected', children: [{id: 'locked', text: 'Locked', readonly: true}]},
+                {id: 'editable', text: 'Editable'},
+            ],
+        }});
+        expect(fireEvent.contextMenu(tree)).toBe(true);
+        expect(fireEvent.contextMenu(item('protected').querySelector('.mindmap-toggle')!)).toBe(true);
+        await open(item('r'));
+        expect(command('Add sibling')).toBeNull();
+        expect(command('Cut')).toBeNull();
+        expect(command('Delete')).toBeNull();
+        await open(item('protected'));
+        expect(command('Delete')).toBeNull();
+        expect(command('Add child')).toHaveTextContent('F8');
+        await open(item('locked'));
+        expect(command('Edit title')).toBeNull();
+        expect(command('Cut')).toBeNull();
+        expect(command('Paste')).toBeNull();
+        expect(command('Copy')).not.toBeNull();
+        await open(item('editable'));
+        expect(command('Delete')).toHaveTextContent(/^Delete$/);
+        fireEvent.click(command('Delete'));
+        expect(menu()).toBeNull();
+        expect(item('editable')).toHaveAttribute('aria-selected', 'true');
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'remove', id: 'editable'}));
+        await open(item('r'));
+        act(() => {
+            map.render({contextmenu: false});
+        });
+        expect(menu()).toBeNull();
+        expect(fireEvent.contextMenu(item('r'))).toBe(true);
+        act(() => {
+            map.render({contextmenu: true, hotkeys: false});
+        });
+        await open(item('r'));
+        expect(menu()!.querySelector('.mindmap-shortcut')).toBeNull();
+        map.destroy();
+        expect(menu()).toBeNull();
+    });
+
+    it('only reads the clipboard on demand and ignores late responses after a document change', async () => {
+        let resolve!: (text: string) => void;
+        const readText = vi.fn().mockRejectedValueOnce(new Error('permission denied')).mockImplementation(() => new Promise<string>((done) => {
+            resolve = done;
+        }));
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {readText}});
+        try {
+            const {map, host, item} = await mount({lang: 'en'});
+            await open(item('backlog'));
+            expect(readText).not.toHaveBeenCalled();
+            await act(async () => {
+                fireEvent.click(command('Paste'));
+            });
+            expect(host.querySelector('[role=status]')).toHaveTextContent('Clipboard unavailable');
+            expect(map.canUndo()).toBe(false);
+            await open(item('backlog'));
+            fireEvent.click(command('Paste'));
+            const replacement = {id: 'backlog', text: 'Replacement'};
+            await act(async () => {
+                map.setData(replacement);
+                map.selectNode('backlog');
+                resolve('Late response');
+            });
+            expect(map.getData()).toEqual(replacement);
+            expect(map.canUndo()).toBe(false);
+        } finally {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+});
+
 describe('Mindmap clipboard', () => {
     it('guards an entire outline, expands once and restores the previous selection and folds on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);

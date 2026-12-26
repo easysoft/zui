@@ -298,6 +298,28 @@
   box-shadow: 0 2px 7px rgb(0 0 0 / 7%);
 }
 
+.mindmap-menu {
+  --menu-min-width: 184px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.mindmap-menu .mindmap-shortcut {
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: 12px;
+  opacity: .72;
+}
+
+.mindmap-menu .is-danger:not(:hover) {
+  color: var(--color-danger-600, #c6293d);
+}
+
+.mindmap-menu [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--color-primary-500, #2764d8);
+  outline-offset: -2px;
+}
+
 .mindmap-search {
   @apply -flex -items-center;
   top: 14px;
@@ -330,6 +352,10 @@
   left: 50%;
   transform: translateX(-50%);
   padding-left: 12px;
+}
+
+.mindmap-notice:not(:has(button)) {
+  padding: 8px 12px;
 }
 
 .mindmap-notice button {

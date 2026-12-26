@@ -4,6 +4,8 @@ const zh_cn = {
     removed: '已删除 {0} 个节点', undo: '撤销', addChild: '添加子节点', fit: '适应画布',
     search: '搜索节点', previous: '上一个结果', next: '下一个结果', closeSearch: '关闭搜索', noResults: '无匹配节点',
     focusBranch: '聚焦分支', exitFocus: '返回全图',
+    nodeMenu: '节点操作', edit: '编辑标题', addBrother: '添加同级节点', copy: '复制', cut: '剪切', paste: '粘贴', remove: '删除',
+    pasteHint: '无法读取剪贴板，请按 Ctrl 或 ⌘ + V 粘贴',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -12,6 +14,8 @@ const zh_tw: typeof zh_cn = {
     removed: '已刪除 {0} 個節點', undo: '復原', addChild: '新增子節點', fit: '符合畫布',
     search: '搜尋節點', previous: '上一個結果', next: '下一個結果', closeSearch: '關閉搜尋', noResults: '沒有相符的節點',
     focusBranch: '聚焦分支', exitFocus: '返回全圖',
+    nodeMenu: '節點操作', edit: '編輯標題', addBrother: '新增同層節點', copy: '複製', cut: '剪下', paste: '貼上', remove: '刪除',
+    pasteHint: '無法讀取剪貼簿，請按 Ctrl 或 ⌘ + V 貼上',
 };
 
 const en: typeof zh_cn = {
@@ -20,6 +24,8 @@ const en: typeof zh_cn = {
     removed: '{0} deleted', undo: 'Undo', addChild: 'Add child', fit: 'Fit to canvas',
     search: 'Find nodes', previous: 'Previous result', next: 'Next result', closeSearch: 'Close search', noResults: 'No matches',
     focusBranch: 'Focus branch', exitFocus: 'Back to map',
+    nodeMenu: 'Node actions', edit: 'Edit title', addBrother: 'Add sibling', copy: 'Copy', cut: 'Cut', paste: 'Paste', remove: 'Delete',
+    pasteHint: 'Clipboard unavailable. Press Ctrl or ⌘ + V to paste.',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

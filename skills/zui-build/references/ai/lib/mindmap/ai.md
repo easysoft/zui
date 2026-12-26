@@ -21,7 +21,7 @@
 
 ## setup
 
-- workspace 中，`@zui/mindmap` 导出原生类 `Mindmap` 和公开类型，注册原生与 Preact 组件。`@zui/mindmap/react` 导出 Preact 类组件和相同类型。两个入口都带样式，另有仅加载样式的 `@zui/mindmap/css`。推荐加载 `@zui/base` 提供主题，桌面拖动依赖 `@zui/dnd`。
+- workspace 中，`@zui/mindmap` 导出原生类 `Mindmap` 和公开类型，注册原生与 Preact 组件。`@zui/mindmap/react` 导出 Preact 类组件和相同类型。两个入口都带样式，另有仅加载样式的 `@zui/mindmap/css`。推荐加载 `@zui/base` 提供主题，桌面拖动依赖 `@zui/dnd`，右键菜单使用 [ContextMenu](../contextmenu/ai.md) 和 `@zui/menu/css`。
 - browser 中，先加载含 mindmap 的 ZUI CSS 和 JS，再用 `new zui.Mindmap(host, options)`。声明式创建可用 `zui-create="Mindmap"`。给宿主明确的高度。
 - npm 中，包含本库的标准构建从 `zui` 导出原生类和类型，从 `zui/css` 加载样式。按目标版本核对导出。工作区的 `/react` 子路径供 Preact 使用。
 
@@ -165,6 +165,7 @@ console.log(ref.current?.getData());
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
+| `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
 | `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
@@ -196,6 +197,7 @@ console.log(ref.current?.getData());
 | `centerCanvas` | Space 或 Control+1 |
 | `fitCanvas` | Shift+Digit1 |
 | `search` | Control+f 或 Meta+f |
+| `showMenu` | Shift+F10 或 ContextMenu。↑ / ↓ 切换命令，Enter 执行，Esc 关闭并回到画布 |
 | `focusBranch` | Alt+Enter 聚焦所选分支。Esc 返回全图 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
 
@@ -271,6 +273,7 @@ const map = new Mindmap(host, {
 - 仅渲染展开路径，未做视口虚拟化。宿主高度要可测量，业务内容高度变化由 ResizeObserver 处理。全量导出会拷贝整棵树，避免在每帧调用。
 - 单击选择，再次单击编辑标题。Enter 或失焦提交，Esc 取消编辑或拖动。新增后取消标题编辑会保留新增节点。清除选择后用 Tab 离开画布。快捷键限于焦点所在的脑图，输入法合成期间保留原生行为。
 - 画布获得焦点并有选中项时，Ctrl / ⌘ + C、X、V 通过原生剪贴事件复制、剪切、粘贴分支。目标为当前选中节点，追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID，触发 `add`。剪切只标记分支，Esc 取消，粘贴成功后保留 ID 并触发 `move`。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴操作，输入控件始终使用原生剪贴行为。
+- 菜单的快捷键提示跟随 `hotkeys`。`hotkeys: false` 保留鼠标菜单。点击粘贴时才读取系统剪贴板，若权限不足则尝试使用当前实例保留的分支。更换数据或目标后忽略迟到的读取结果。
 - 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。

@@ -11,8 +11,10 @@
     },
     "files": ["./src/**/*"],
     "dependencies": {
+        "@zui/contextmenu": "workspace:*",
         "@zui/core": "workspace:*",
         "@zui/dnd": "workspace:*",
+        "@zui/menu": "workspace:*",
         "preact": "^10.27.2"
     },
     "devDependencies": {

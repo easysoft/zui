@@ -1,4 +1,4 @@
-import {nextGid} from '@zui/core';
+import {copy, nextGid} from '@zui/core';
 import {snapshot} from '../model';
 
 import type {MindmapNode, MindmapNodeInput} from '../types';
@@ -29,7 +29,7 @@ export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardE
 }
 
 /** Keep business fields in the instance. Other apps only receive the indented titles. */
-export function copyBranch(node: MindmapNode, data: DataTransfer) {
+export function copyBranch(node: MindmapNode, data?: DataTransfer) {
     const branch: MindmapNodeInput = snapshot(node);
     const lines: string[] = [];
     const visit = (child: MindmapNodeInput, indent: string) => {
@@ -40,17 +40,23 @@ export function copyBranch(node: MindmapNode, data: DataTransfer) {
     visit(branch, '');
     const text = lines.join('\n');
     const token = String(nextGid());
-    data.setData('text/plain', text);
-    try {
-        data.setData(format, token);
-    } catch {
-        // Plain-text-only clipboards can still carry the outline.
+    if (data) {
+        data.setData('text/plain', text);
+        try {
+            data.setData(format, token);
+        } catch {
+            // Plain-text-only clipboards can still carry the outline.
+        }
+    } else {
+        // The in-memory branch remains available if the browser blocks clipboard writes.
+        void copy(text).catch(() => undefined);
     }
     return {branch, text, token};
 }
 
-export function matchesBranch(data: DataTransfer, copy: ReturnType<typeof copyBranch>) {
-    const token = data.getData(format);
+export function matchesBranch(data: DataTransfer | string, copy: ReturnType<typeof copyBranch>) {
+    const token = typeof data === 'string' ? '' : data.getData(format);
+    const text = typeof data === 'string' ? data : data.getData('text/plain');
     // Some clipboard implementations retain only plain text.
-    return (token ? token === copy.token : !!copy.text) && data.getData('text/plain').replace(/\r\n/g, '\n') === copy.text;
+    return (token ? token === copy.token : !!copy.text) && text.replace(/\r\n/g, '\n') === copy.text;
 }

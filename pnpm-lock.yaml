@@ -1477,12 +1477,18 @@ importers:
 
   lib/mindmap:
     dependencies:
+      '@zui/contextmenu':
+        specifier: workspace:*
+        version: link:../contextmenu
       '@zui/core':
         specifier: workspace:*
         version: link:../core
       '@zui/dnd':
         specifier: workspace:*
         version: link:../dnd
+      '@zui/menu':
+        specifier: workspace:*
+        version: link:../menu
       preact:
         specifier: ^10.27.2
         version: 10.28.2
