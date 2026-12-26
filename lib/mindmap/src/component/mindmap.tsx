@@ -30,10 +30,16 @@ interface HistoryEntry {
     selection: readonly string[];
 }
 
+interface Creation {
+    op: Mutation;
+    past: HistoryEntry[];
+    future: HistoryEntry[];
+}
+
 interface TitleEdit {
     id: string;
     initialText?: string;
-    creating?: boolean;
+    creation?: Creation;
 }
 
 interface BranchFocus {
@@ -214,8 +220,22 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     }
 
-    private _record(op: Mutation, selection: readonly string[], history?: MindmapChange['history']) {
+    private _record(op: Mutation, selection: readonly string[], history?: MindmapChange['history'], creation?: Creation) {
         const undo = history === 'undo';
+        if (creation) {
+            if (undo) {
+                const entry = this._past.at(-1);
+                this._past = creation.past;
+                this._future = creation.future;
+                return entry;
+            }
+            const added = creation.op.change;
+            if (added.type === 'add' && op.change.type === 'update' && op.change.patch.text !== undefined) {
+                // Redo reinserts the live node. Keep the event snapshot in sync with its first title.
+                added.node.text = op.change.patch.text;
+                return;
+            }
+        }
         const restore = history && (undo ? this._past : this._future).pop();
         if (!history) {
             this._future.length = 0;
@@ -232,7 +252,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return restore;
     }
 
-    private _commit(op?: Mutation, history?: MindmapChange['history']): boolean {
+    private _commit(op?: Mutation, history?: MindmapChange['history'], creation?: Creation): boolean {
         const viewOnly = op?.change.type === 'toggleMany' && !op.change.toggles.length;
         if (!op || (this.props.readonly && !viewOnly) || this._checking) {
             return false;
@@ -258,7 +278,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu?.();
         const selection = this._selection.peek();
         const size = this._model.nodes.size;
-        const restore = !viewOnly && this._record(op, selection, history);
+        const restore = !viewOnly && this._record(op, selection, history, creation);
         if (undo) {
             op.revert!();
         } else {
@@ -652,7 +672,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!editor || event?.isComposing || event?.keyCode === 229 || event?.defaultPrevented) {
             return;
         }
-        const next = editor.creating && event && continuationKey(event, this.props.hotkeys);
+        const next = editor.creation && event && continuationKey(event, this.props.hotkeys);
         if (event) {
             if (!next && event.key !== 'Enter' && event.key !== 'Escape') {
                 return;
@@ -670,13 +690,24 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (event) {
             host?.focus({preventScroll: true});
         }
-        if (event?.key !== 'Escape' && input && node && input.value !== node.text) {
-            if (!this.updateNode(editor.id, {text: input.value})) {
+        if (!input || !node || node !== this._model.nodes.get(editor.id)) {
+            return;
+        }
+        // Never fold an intervening application write into the user's creation or undo it on Escape.
+        const creation = editor.creation?.op === this._past.at(-1)?.op ? editor.creation : undefined;
+        if (event?.key === 'Escape') {
+            if (creation && (input.value === node.text || !input.value.trim())) {
+                this._commit(creation.op, 'undo', creation);
+            }
+            return;
+        }
+        if (input.value !== node.text) {
+            if (!this._commit(this._model.update(editor.id, {text: input.value}), undefined, creation)) {
                 return;
             }
             this._layoutChange = {id: editor.id, from: this._layout.peek(), title: true};
         }
-        if (next && node && node === this._model.nodes.get(editor.id) && !this._editor.peek()) {
+        if (next && node === this._model.nodes.get(editor.id) && !this._editor.peek()) {
             this._add(node, next === 'addBrother');
         }
     };
@@ -1004,14 +1035,20 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _add(node: MindmapNode, sibling = false) {
         const {root, parents} = this._model;
         const owner = (sibling && node !== this._viewRoot && parents.get(node.id)) || node;
-        const newId = this.addNode(owner.id, {
+        const op = this._model.add(owner.id, {
             text: this._translate(owner === root ? 'branch' : 'node'),
             side: sibling && owner === root ? node.side : undefined,
         }, owner === node ? undefined : owner.children!.indexOf(node) + 1);
-        if (newId) {
-            this._startEdit({id: newId, creating: true});
+        if (!op) {
+            return false;
         }
-        return !!newId;
+        // A cancelled placeholder must not evict the oldest entry or clear an existing redo chain.
+        const creation = {op, past: this._past.slice(), future: this._future.slice()};
+        if (!this._commit(op)) {
+            return false;
+        }
+        this._startEdit({id: op.change.id, creation});
+        return true;
     }
 
     private _action = (action: MindmapAction) => {

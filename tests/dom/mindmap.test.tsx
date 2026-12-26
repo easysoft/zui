@@ -1280,7 +1280,7 @@ describe('Mindmap branch focus', () => {
         const added = map.getData()!.children![4].children![2];
         expect(added.side).toBeUndefined();
         expect(item(added.id)).toHaveAttribute('data-side', 'right');
-        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.keyDown(input(), {key: 'Enter', ctrlKey: true});
         expect(item(added.id)).toHaveAttribute('aria-selected', 'true');
         fireEvent.keyDown(tree, {key: 'ArrowLeft', altKey: true});
         expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'backlog'}));
@@ -2213,6 +2213,91 @@ describe('Mindmap command contract', () => {
 });
 
 describe('Mindmap history', () => {
+    it('undoes each named addition in one step, including expansion, and redoes the final title', async () => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, tree, item, input} = await mount({onChange, onToggle});
+        const original = map.getData();
+        fireEvent.click(item('backlog'));
+        fireEvent.keyDown(tree, {key: 'Tab'});
+        const [id] = map.getSelectedIds();
+        fireEvent.input(input(), {target: {value: '反馈'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        fireEvent.input(input(), {target: {value: '排期'}});
+        fireEvent.blur(input());
+        const named = map.getData();
+        expect(onChange.mock.calls.map(([change]) => change.type)).toEqual(['add', 'update', 'add', 'update']);
+        expect(onChange.mock.calls[0][0].node.text).toBe('子主题');
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getSelectedIds()).toEqual([id]);
+        expect(item(id)).toHaveTextContent('反馈');
+        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'remove', history: 'undo', node: expect.objectContaining({text: '排期'})}));
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['backlog']);
+        expect(onToggle).toHaveBeenLastCalledWith({id: 'backlog', collapsed: true, temporary: false});
+        fireEvent.keyDown(tree, {key: 'y', ctrlKey: true});
+        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'add', history: 'redo', id, node: expect.objectContaining({id, text: '反馈'})}));
+        fireEvent.keyDown(tree, {key: 'y', ctrlKey: true});
+        expect(map.getData()).toEqual(named);
+        expect(map.canRedo()).toBe(false);
+        fireEvent.keyDown(tree, {key: 'a'});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(named);
+    });
+
+    it('discards an unused or cleared placeholder without losing a redo or exposing a deletion notice', async () => {
+        const onChange = vi.fn();
+        const {map, host, tree, item, input} = await mount({onChange});
+        const original = map.getData();
+        fireEvent.click(item('backlog'));
+        act(() => {
+            map.updateNode('backlog', {text: '改名'});
+            map.undo();
+        });
+        for (const clear of [false, true]) {
+            fireEvent.keyDown(tree, {key: 'Tab'});
+            if (clear) {
+                fireEvent.input(input(), {target: {value: '  '}});
+            }
+            fireEvent.keyDown(input(), {key: 'Escape'});
+            expect(map.getData()).toEqual(original);
+            expect(map.getSelectedIds()).toEqual(['backlog']);
+            expect(tree).toHaveFocus();
+            expect(host.querySelector('.mindmap-notice')).toBeNull();
+            expect(map.canUndo()).toBe(false);
+            expect(map.canRedo()).toBe(true);
+            expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'remove', parentId: 'backlog', history: 'undo'}));
+        }
+        fireEvent.keyDown(tree, {key: 'y', ctrlKey: true});
+        expect(item('backlog')).toHaveTextContent('改名');
+        expect(map.canRedo()).toBe(false);
+    });
+
+    it('respects a cancellation veto and never rolls back an intervening application change', async () => {
+        const beforeChange = vi.fn((change: {type: string}) => change.type !== 'remove');
+        const {map, tree, item, input} = await mount({beforeChange});
+        fireEvent.click(item('backlog'));
+        fireEvent.keyDown(tree, {key: 'Tab'});
+        const [created] = map.getSelectedIds();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(item(created)).toHaveAttribute('aria-selected', 'true');
+        expect(map.canUndo()).toBe(true);
+        expect(map.canRedo()).toBe(false);
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        const [next] = map.getSelectedIds();
+        act(() => {
+            map.updateNode(next, {caption: '外部变更'});
+        });
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(item(next)).toHaveTextContent('外部变更');
+        expect(beforeChange.mock.calls.map(([change]) => change.type)).toEqual(['add', 'remove', 'add', 'update']);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(item(next)).not.toHaveTextContent('外部变更');
+    });
+
     it('round trips edits, the last child, side changes, ordering and automatic expansion', async () => {
         const onChange = vi.fn();
         const onToggle = vi.fn();
@@ -2316,11 +2401,15 @@ describe('Mindmap history', () => {
     });
 
     it('limits history, respects readonly boundaries and expires only the notice', async () => {
-        const {map, host} = await mount({data: {id: 'root', text: 'Root', children: [{id: 'a', text: 'A'}]}});
+        const {map, host, item, input} = await mount({data: {id: 'root', text: 'Root', children: [{id: 'a', text: 'A'}]}});
         act(() => {
             for (let i = 1; i <= 101; i++) {
                 map.updateNode('root', {text: String(i)});
             }
+        });
+        fireEvent.click(item('root').querySelector('.mindmap-add')!);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        act(() => {
             for (let i = 0; i < 100; i++) {
                 expect(map.undo()).toBe(true);
             }
@@ -2560,10 +2649,8 @@ describe('Mindmap keyboard and editing', () => {
         expect(onNodeClick).not.toHaveBeenCalled();
         expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'backlog', index: 2}));
         fireEvent.keyDown(input(), {key: 'Escape'});
-        act(() => {
-            expect(map.undo()).toBe(true);
-        });
         expect(map.getData()).toEqual(initial);
+        expect(map.canUndo() || map.canRedo()).toBe(false);
         act(() => {
             map.updateNode('backlog', {readonly: true});
         });
@@ -2676,7 +2763,7 @@ describe('Mindmap keyboard and editing', () => {
         expect(item('backlog')).toHaveAttribute('aria-expanded', 'true');
         expect(map.getData()!.children![4].children).toHaveLength(3);
         expect(other.map.getData()!.children![4].children).toHaveLength(2);
-        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.keyDown(input(), {key: 'Enter', ctrlKey: true});
         fireEvent.keyDown(tree, {key: 'Backspace'});
         expect(map.getData()!.children![4].children).toHaveLength(2);
         expect(item('batch-assign')).toHaveAttribute('aria-selected', 'true');

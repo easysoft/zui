@@ -1233,8 +1233,10 @@ test('reaches quick add on hover on both sides without moving the nodes or toggl
         await expect(editor).toHaveValue(name === '新项目开发' ? '分支主题' : '子主题');
         await checkConnection(target, host.locator('.mindmap-node.is-editing'));
         await editor.press('Escape');
-        await page.keyboard.press('Control+z');
+        await expect(host.getByRole('tree')).toBeFocused();
         expect(await data(page)).toEqual(before);
+        await expect(page.locator('#mindmapUndo')).toBeDisabled();
+        await expect(page.locator('#mindmapRedo')).toBeDisabled();
     }
     const leaf = node(page, '小范围试用');
     await leaf.click();
@@ -1528,6 +1530,32 @@ test('round trips persisted expansion but does not save readonly browsing', asyn
     await load.click();
     await expect(host.locator('.mindmap-node')).toHaveCount(23);
     await expect(node(page, '日历视图')).toBeVisible();
+});
+
+test('cancels the trailing placeholder and undoes creation and the initial title together', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const editor = host.getByRole('textbox');
+    const branch = node(page, '后续迭代');
+    const original = await data(page);
+    await branch.click();
+    await page.keyboard.press('Tab');
+    await editor.fill('用户反馈');
+    await editor.press('Enter');
+    await expect(editor).toHaveValue('子主题');
+    await editor.press('Escape');
+    await expect(host.locator('.mindmap-editor')).toHaveCount(0);
+    await expect(node(page, '用户反馈')).toHaveAttribute('aria-selected', 'true');
+    await expect(node(page, '子主题')).toHaveCount(0);
+    const added = await data(page);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(original);
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Tab');
+    await editor.press('Escape');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(added);
+    await expect(node(page, '用户反馈')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('continues entry across siblings and children and stops on a normal rename', async ({page}) => {
