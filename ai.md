@@ -1133,7 +1133,7 @@
 
 [使用参考](lib/mindmap/ai.md) — 以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照和 PNG 导出。
 
-关键词：脑图、思维导图、分支、脑图主题、Mindmap、mind map、ZUI 1、exportPng、PNG。
+关键词：脑图、思维导图、分支、脑图主题、Mindmap、mind map、ZUI 1、exportPng、PNG、Markdown。
 
 - [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览和导出 PNG 或复制图片。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、openExportPreview、closeExportPreview、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。

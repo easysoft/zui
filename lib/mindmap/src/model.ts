@@ -1,3 +1,5 @@
+import {parseOutline} from './markdown';
+
 import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapToggle} from './types';
 
 const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
@@ -37,30 +39,6 @@ export function nextSide(children: MindmapNode[]): MindmapSide {
 /** Unlike a pasted outline, title lines all belong to the same level. */
 export function titleLines(text: string) {
     return text.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
-}
-
-/** Attach each non-empty line to the nearest preceding line with less indentation. */
-function parseOutline(text: string) {
-    type Topic = {text: string; children: Topic[]};
-    const roots: Topic[] = [];
-    const stack = [{indent: -1, children: roots}];
-    for (const line of text.split(/\r\n?|\n/)) {
-        const start = line.search(/\S/);
-        if (start < 0) {
-            continue;
-        }
-        let indent = 0;
-        for (let i = 0; i < start; i++) {
-            indent += line[i] === '\t' ? 4 - indent % 4 : 1;
-        }
-        while (stack.at(-1)!.indent >= indent) {
-            stack.pop();
-        }
-        const children: Topic[] = [];
-        stack.at(-1)!.children.push({text: line.trim(), children});
-        stack.push({indent, children});
-    }
-    return roots;
 }
 
 let serial = 0;

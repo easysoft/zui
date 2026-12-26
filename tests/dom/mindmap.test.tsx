@@ -348,6 +348,26 @@ describe('Mindmap multiple selection', () => {
         expect(item('c')).toBeNull();
     });
 
+    it('prefers a Markdown clipboard representation, with the same edit guard and history as plain paste', async () => {
+        const onChange = vi.fn();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {map, item, tree} = await mount({data, beforeChange, onChange});
+        fireEvent.click(item('b'));
+        const before = map.getData();
+        const clip = clipboard();
+        clip.clipboardData.setData('text/plain', 'Title\nItem');
+        clip.clipboardData.setData('text/markdown', '## Title\n- Item');
+        fireEvent.paste(tree, clip);
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.paste(tree, clip);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()!.children![1].children![1]).toMatchObject({text: 'Title', children: [{text: 'Item'}]});
+        expect(map.undo()).toBe(true);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('copies and cuts an ordered forest with hidden descendants and keeps a rejected cut pending', async () => {
         const beforeChange = vi.fn();
         const onChange = vi.fn();

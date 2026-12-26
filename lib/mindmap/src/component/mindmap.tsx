@@ -1545,7 +1545,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         } else {
             this._cut.value = null;
-            op = this._model.pasteText(parentId, typeof data === 'string' ? data : data?.getData('text/plain') ?? '', index, side);
+            const text = typeof data === 'string' ? data : data?.getData('text/markdown') || data?.getData('text/plain') || '';
+            op = this._model.pasteText(parentId, text, index, side);
             if (!op) {
                 return false;
             }

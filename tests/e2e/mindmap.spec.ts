@@ -1467,6 +1467,33 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await expect(host.locator('.is-selected')).toHaveCount(2);
 });
 
+test('pastes Markdown as children or siblings and keeps Markdown literal in the title editor', async ({page}) => {
+    const clip = await clipboard(page);
+    const source = '## 设计\n- 原型设计\n  1. 线框图\n## 实现\n* 前端';
+    await clip.evaluate((transfer, text) => transfer.setData('text/plain', text), source);
+    const before = await data(page);
+    const expected = [{text: '设计', children: [{text: '原型设计', children: [{text: '线框图'}]}]}, {text: '实现', children: [{text: '前端'}]}];
+    const target = node(page, '产品设计');
+    await target.click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(node(page, '设计')).toHaveAttribute('aria-selected', 'true');
+    expect((await data(page)).children![0].children!.slice(-2)).toMatchObject(expected);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+v');
+    await expect(node(page, '设计')).toHaveAttribute('data-side', 'left');
+    expect((await data(page)).children!.slice(1, 3)).toMatchObject(expected);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await target.click();
+    const editor = page.locator('#mindmapHost textarea');
+    await expect(editor).toBeFocused();
+    expect(await editor.evaluate(el => el.dispatchEvent(new ClipboardEvent('paste', {bubbles: true, cancelable: true})))).toBe(true);
+    await editor.fill(source);
+    await editor.press('ControlOrMeta+Enter');
+    expect((await data(page)).children![0]).toEqual({...before.children![0], text: source});
+});
+
 test('pastes a plain outline below a left sibling with the modified paste shortcut', async ({page}) => {
     const transfer = await clipboard(page);
     await transfer.evaluate(clip => clip.setData('text/plain', '研究\n\t竞品\n  用户\n交付'));

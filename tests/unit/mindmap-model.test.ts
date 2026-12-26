@@ -367,6 +367,40 @@ describe('Mindmap data', () => {
         expect(model.root).toEqual(before);
     });
 
+    it('uses heading levels above indented Markdown lists and keeps adjacent sections separate', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root'});
+        const text = [
+            '# 新项目开发', '### 产品设计 ###', '- 原型设计', '  1. 线框图', '     + 首页', '  2) 高保真',
+            '* 交互设计', '', '## 功能开发', '- 前端开发', '\t- [x] 测试', '- 后端开发', '# 总结',
+        ].join('\r\n');
+        const op = model.pasteText('r', text)!;
+        expect(op.change.type).toBe('addMany');
+        op.apply();
+        expect(model.root.children).toMatchObject([
+            {text: '新项目开发', children: [
+                {text: '产品设计', children: [
+                    {text: '原型设计', children: [{text: '线框图', children: [{text: '首页'}]}, {text: '高保真'}]},
+                    {text: '交互设计'},
+                ]},
+                {text: '功能开发', children: [{text: '前端开发', children: [{text: '[x] 测试'}]}, {text: '后端开发'}]},
+            ]},
+            {text: '总结'},
+        ]);
+        op.revert!();
+        expect(model.nodes.size).toBe(1);
+    });
+
+    it('leaves literal punctuation alone and recognizes a Markdown outline copied with its fence', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root'});
+        const text = ['#123', '-12', '1.2.3', 'C#', '####### Title', '+', '---', '1)Title', '```sh', '# Comment', '- literal', '```'];
+        model.pasteText('r', text.join('\n'))!.apply();
+        expect(model.root.children!.map(node => node.text)).toEqual(text);
+        const fenced = '\n```markdown\n## 发版\n- 准备\n  - 依赖\n```\n';
+        expect(model.pasteText('r', fenced)!.change).toMatchObject({
+            type: 'add', node: {text: '发版', children: [{text: '准备', children: [{text: '依赖'}]}]},
+        });
+    });
+
     it('pastes mixed indentation as one ordered forest and balances new branches against the existing tree', () => {
         const model = new MindmapModel({id: 'root', text: 'Root', children: [
             {text: 'A', side: 'right'}, {text: 'B', side: 'right'}, {text: 'C', side: 'right'},
