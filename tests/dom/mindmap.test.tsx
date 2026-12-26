@@ -678,6 +678,100 @@ describe('Mindmap multiple selection', () => {
     });
 });
 
+describe('Mindmap Markdown import', () => {
+    const data = {id: 'root', text: 'Root', children: [
+        {id: 'plan', text: 'Plan', collapsed: true, children: [{id: 'start', text: 'Start'}]},
+        {id: 'end', text: 'End'},
+    ]};
+
+    it('appends the whole forest in one command, reveals a hidden target and restores its path on undo', async () => {
+        const onChange = vi.fn();
+        const {map, tree} = await mount({data, view: 'outline', onChange});
+        const before = map.getData();
+        act(() => {
+            map.selectNode('end');
+            expect(map.importMarkdown('# A\n- A1\n# B', {mode: 'append', parentId: 'start'})).toBe(true);
+        });
+        const [first] = map.getSelectedIds();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'addMany', parentId: 'start', id: first}));
+        expect(map.exportMarkdown({rootId: 'plan'})).toBe('- Plan\n  - Start\n    - A\n      - A1\n    - B');
+        expect(tree.querySelector('[aria-selected=true]')).toHaveAttribute('data-id', first);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['end']);
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(map.getSelectedIds()).toEqual([first]);
+    });
+
+    it('replaces a whole map reversibly without breaking earlier history or leaking live nodes to callbacks', async () => {
+        const onChange = vi.fn();
+        const {map} = await mount({data, onChange, beforeChange(change) {
+            if (change.type === 'replace') {
+                change.node.text = change.previous.text = 'Not a live tree';
+            }
+        }});
+        const initial = map.getData();
+        map.selectNode('plan');
+        expect(map.updateNode('end', {text: 'Finish'})).toBe(true);
+        const before = map.getData();
+        expect(map.importMarkdown('- Alpha\n- Beta', {mode: 'replace', title: 'Roadmap'})).toBe(true);
+        const after = map.getData()!;
+        expect(after).toMatchObject({text: 'Roadmap', children: [{text: 'Alpha'}, {text: 'Beta'}]});
+        expect(onChange).toHaveBeenLastCalledWith({type: 'replace', id: after.id, node: after, previous: before});
+        expect(map.getSelectedIds()).toEqual([after.id]);
+        expect(map.updateNode(after.id, {text: 'Release'})).toBe(true);
+        expect(map.undo()).toBe(true);
+        expect(map.undo()).toBe(true);
+        expect(onChange).toHaveBeenLastCalledWith({type: 'replace', id: 'root', node: before, previous: after, history: 'undo'});
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['plan']);
+        expect(map.undo()).toBe(true);
+        expect(map.getData()).toEqual(initial);
+        expect(map.redo() && map.redo()).toBe(true);
+        expect(map.getData()).toEqual(after);
+        expect(map.redo()).toBe(true);
+        expect(map.getData()!.text).toBe('Release');
+        expect(map.importMarkdown('# Single\n## Child', {mode: 'replace', title: 'Ignored'})).toBe(true);
+        expect(map.exportMarkdown()).toBe('- Single\n  - Child');
+    });
+
+    it('keeps invalid imports, protected nodes and rejected replacements out of history', async () => {
+        const beforeChange = vi.fn(() => false);
+        const onChange = vi.fn();
+        const {map} = await mount({data, beforeChange, onChange});
+        const initial = map.getData();
+        const replace = {mode: 'replace'} as const;
+        expect(map.importMarkdown(' \n', replace)).toBe(false);
+        expect(map.importMarkdown('A', {mode: 'append', parentId: 'missing'})).toBe(false);
+        expect(map.focusBranch('plan')).toBe(true);
+        expect(map.importMarkdown('B', replace)).toBe(false);
+        expect(map.importMarkdown('B', {mode: 'append', parentId: 'end'})).toBe(false);
+        expect(map.exitFocus()).toBe(true);
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.importMarkdown('A', replace)).toBe(false);
+        expect(map.importMarkdown('A', {mode: 'append', parentId: 'plan'})).toBe(false);
+        expect(beforeChange).toHaveBeenCalledTimes(2);
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo()).toBe(false);
+        map.setData({id: 'root', text: 'Root', children: [{id: 'private', text: 'Hidden', readonly: true}]});
+        expect(map.importMarkdown('A', replace)).toBe(false);
+        expect(map.importMarkdown('A', {mode: 'append', parentId: 'private'})).toBe(false);
+        map.render({readonly: true});
+        expect(map.importMarkdown('A', {mode: 'append', parentId: 'root'})).toBe(false);
+        expect(map.openImportPreview()).toBe(false);
+        expect(beforeChange).toHaveBeenCalledTimes(2);
+        expect(onChange).not.toHaveBeenCalled();
+        map.destroy();
+        expect(map.importMarkdown('A', replace)).toBe(false);
+        expect(map.closeImportPreview()).toBe(false);
+    });
+});
+
 describe('Mindmap node menu', () => {
     const menu = () => document.querySelector<HTMLElement>('.mindmap-menu');
     const command = (text: string) => menu()!.querySelector<HTMLElement>(`[role="menuitem"][aria-label="${text}"]`)!;

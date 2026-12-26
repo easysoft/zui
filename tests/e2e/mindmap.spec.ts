@@ -1767,6 +1767,116 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await expect(host.locator('.is-selected')).toHaveCount(2);
 });
 
+test('imports a Markdown file after preview, appending once at the selected fold and restoring it on undo', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const before = await data(page);
+    await node(page, '后续迭代').click();
+    const button = page.locator('#mindmapImport');
+    const preview = page.getByRole('dialog', {name: '导入 Markdown'});
+    const choose = async () => {
+        const picker = page.waitForEvent('filechooser');
+        await button.press('Enter');
+        await (await picker).setFiles({
+            name: '计划.MD', mimeType: 'text/markdown',
+            buffer: Buffer.from('\uFEFF# 版本计划\r\n- 发版<br>说明\r\n  - <img src=x>\r\n# 复盘'),
+        });
+        await expect(preview.getByRole('listitem')).toHaveText(['版本计划', '发版 说明', '<img src=x>', '复盘']);
+        await expect(preview.locator('img')).toHaveCount(0);
+        await expect(preview.getByRole('combobox')).toHaveValue('append');
+        await expect(preview.locator('option:checked')).toHaveText('追加到「后续迭代」');
+    };
+    await choose();
+    expect(await data(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(preview).toHaveCount(0);
+    await expect(button).toBeFocused();
+    expect(await data(page)).toEqual(before);
+    await choose();
+    await preview.getByRole('button', {name: '导入', exact: true}).click();
+    await expect(preview).toHaveCount(0);
+    await expect(host.getByRole('treeitem', {selected: true})).toHaveAccessibleName('版本计划');
+    await expect(host.getByRole('tree')).toBeFocused();
+    expect((await data(page)).children![4].children!.slice(-2)).toMatchObject([
+        {text: '版本计划', children: [{text: '发版\n说明', children: [{text: '<img src=x>'}]}]}, {text: '复盘'},
+    ]);
+    await expect(host.locator('.mindmap-notice')).toContainText('已导入 4 个节点');
+    await host.getByRole('button', {name: '撤销'}).click();
+    expect(await data(page)).toEqual(before);
+    await expect(node(page, '后续迭代')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('drops Markdown onto the outline and previews the new root before an explicit whole-map replacement', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    const before = await data(page);
+    const tree = host.getByRole('tree');
+    const drop = (type: string) => tree.evaluate((el, eventType) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['- 审核\n  - 交互\n- 发布'], '迭代 1.2.markdown', {type: 'text/markdown'}));
+        return el.dispatchEvent(new DragEvent(eventType, {dataTransfer: transfer, bubbles: true, cancelable: true}));
+    }, type);
+    const hint = host.getByText('松开以预览 Markdown');
+    expect(await drop('dragover')).toBe(false);
+    await expect(hint).toBeVisible();
+    await drop('dragleave');
+    await expect(hint).toBeHidden();
+    await drop('dragover');
+    expect(await drop('drop')).toBe(false);
+    await expect(hint).toBeHidden();
+    const preview = host.getByRole('dialog', {name: '导入 Markdown'});
+    await expect(preview.getByRole('listitem')).toHaveCount(3);
+    await preview.getByRole('combobox').selectOption('replace');
+    await expect(preview.getByRole('listitem')).toHaveText(['迭代 1.2', '审核', '交互', '发布']);
+    await expect(preview.getByRole('listitem').nth(2)).toHaveAttribute('aria-level', '3');
+    expect(await data(page)).toEqual(before);
+    await preview.getByRole('button', {name: '确认替换'}).click();
+    await expect(tree.getByRole('treeitem')).toHaveCount(4);
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveAccessibleName('迭代 1.2');
+    const imported = await data(page);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await page.locator('#mindmapRedo').click();
+    expect(await data(page)).toEqual(imported);
+    await page.locator('#mindmapReadonly').check();
+    await expect(page.locator('#mindmapImport')).toBeDisabled();
+    expect(await drop('drop')).toBe(false);
+    await expect(preview).toHaveCount(0);
+});
+
+test('rejects invalid Markdown files and discards pending previews without a write', async ({page}) => {
+    const before = await data(page);
+    const host = page.locator('#mindmapHost');
+    const input = host.locator('input[type=file]');
+    const preview = host.getByRole('dialog', {name: '导入 Markdown'});
+    const pick = (name: string, buffer: Buffer) => input.setInputFiles({name, mimeType: 'text/plain', buffer});
+    await pick('notes.txt', Buffer.from('notes'));
+    await expect(host.locator('.mindmap-notice')).toContainText('.md');
+    await expect(preview).toHaveCount(0);
+    await pick('blank.md', Buffer.from(' \n'));
+    await expect(preview.getByRole('alert')).toHaveText('文件中没有可导入的节点');
+    await preview.getByRole('button', {name: '取消'}).click();
+    await pick('binary.md', Buffer.from([0xff, 0, 0x9e]));
+    await expect(preview.getByRole('alert')).toContainText('无法读取');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.openImportPreview(new File(['- first'], 'earlier.md'));
+        map.openImportPreview(new File(['- task\n'.repeat(1000)], 'current.md'));
+    });
+    await expect(preview.getByRole('status')).toHaveText('1000 个节点');
+    await expect(preview.getByRole('listitem')).toHaveCount(100);
+    await preview.getByRole('button', {name: '显示更多'}).click();
+    await expect(preview.getByRole('listitem')).toHaveCount(200);
+    await page.evaluate(() => (window as Demo).mindmapDemo.render({beforeChange: () => false}));
+    await preview.getByRole('button', {name: '导入', exact: true}).click();
+    await expect(preview.getByRole('alert')).toContainText('导入未生效');
+    await page.evaluate(() => (window as Demo).mindmapDemo.render({readonly: true}));
+    await expect(preview).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
 test('previews, copies and downloads the same Markdown for the map and a folded branch', async ({page}) => {
     await page.locator('#mindmapReadonly').check();
     const before = await data(page);

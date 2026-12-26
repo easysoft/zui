@@ -22,6 +22,9 @@ export interface MindmapMarkdownOptions {
     format?: 'list' | 'heading';
 }
 
+/** Replacement is explicit. The optional title wraps multiple top-level items. */
+export type MindmapImportOptions = {mode: 'append'; parentId: string} | {mode: 'replace'; title?: string};
+
 export interface MindmapPngOptions {
     /** Render this node as the center of the image. Defaults to the current view root. */
     rootId?: string;
@@ -123,6 +126,7 @@ export type MindmapBranchChange = {id: string} & (
 
 export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
     | MindmapBranchChange
+    | {type: 'replace'; previous: MindmapNode; node: MindmapNode}
     /** Each position refers to the tree before or after the whole edit. */
     | {type: 'batch'; changes: MindmapBranchChange[]}
     | {type: 'addMany' | 'removeMany'; parentId: string; index: number; nodes: MindmapNode[]}

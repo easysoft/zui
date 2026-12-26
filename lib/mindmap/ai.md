@@ -6,7 +6,7 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "在图形脑图与文字大纲间切换，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 与 Markdown 导出。",
+  "summary": "在图形脑图与文字大纲间切换，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 导出和 Markdown 导入导出。",
   "keywords": ["脑图", "思维导图", "分支", "脑图主题", "大纲视图", "Mindmap", "mind map", "outline", "ZUI 1", "exportPng", "PNG", "Markdown"]
 }
 ```
@@ -26,7 +26,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -39,6 +39,9 @@
 | `getView()`、`setView(view)` | 读取或切换 `MindmapView`，可选 `'map'` 和 `'outline'`。切换时按失焦规则结束标题编辑，重复或无效值返回 `false` |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
+| `openImportPreview(file?)` | 在用户操作中打开文件选择器，传入 `File` 则直接预览。脑图和大纲也支持拖入一个 `.md` 或 `.markdown` 文件。只读或不支持原生模态对话框时返回 `false` |
+| `closeImportPreview()` | 取消正在读取的文件并关闭导入预览。未打开时返回 `false` |
+| `importMarkdown(text, options)` | 按 [MindmapImportOptions](#types-import-options) 直接写入 Markdown 字符串，返回是否成功 |
 | `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制 Markdown，返回 `Promise<void>`。只读时可用 |
 | `exportMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，同步返回 Markdown 字符串，包含折叠的后代 |
 | `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#types-png-options)，`type: 'markdown'` 打开 [Markdown 预览](#types-markdown-options)。按失焦规则结束标题编辑，画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
@@ -296,6 +299,21 @@ export function applyTheme(map: Mindmap) {
 
 原生实例和 Preact 组件 ref 均可调用 `map.replaceText('任务', '事项', {rootId: 'design', all: true})`。关键词忽略首尾空白和大小写，按字面匹配标题，替换值可以为空，`$1` 等字符保留原文。跳过只读节点。单个标题触发一次 `update`，多个标题触发一次 `batch`，整批共用一次拦截和一次撤销。
 
+### types-import-options
+
+```json
+{"name":"MindmapImportOptions","summary":"将 Markdown 追加到指定节点，或明确替换整图。","keywords":["importMarkdown","openImportPreview","closeImportPreview","导入 Markdown","append","replace","parentId"]}
+```
+
+| 模式 | 选项 | 说明 |
+| --- | --- | --- |
+| `'append'` | `parentId: string` 必填 | 将顶层条目依次追加到指定节点，展开路径并选中首个新节点。不能越过聚焦范围 |
+| `'replace'` | `title?: string` | 单个顶层条目成为中心主题，多个条目以 `title` 或默认中心主题包裹。聚焦分支或含只读节点时不可用 |
+
+原生实例和 Preact 组件 ref 都可调用 `map.importMarkdown('# 计划\n- 发布', {mode: 'append', parentId: 'design'})`。解析沿用 Markdown 粘贴规则，生成新 ID，只导入标题和层级。空内容、只读、正在编辑标题、目标无效或被拦截时返回 `false`。两种模式都可一次撤销。打开已有数据且需清空历史时用 `setData`。
+
+调用 `map.openImportPreview(file)` 或拖入 UTF-8 文件后，先在本地预览节点总数和层级，默认追加到活动节点，未选中时追加到当前中心。明确切换到替换模式并确认后才会替换整图。多个顶层条目以不含扩展名的文件名作为中心主题。按 Esc 取消。
+
 ### types-markdown-options
 
 ```json
@@ -366,6 +384,7 @@ export async function downloadMap(map: Mindmap) {
 | type | 其余字段 |
 | --- | --- |
 | `add`、`remove` | `parentId: string`、`index: number`、`node: MindmapNode` |
+| `replace` | Markdown 替换整图。替换前的树 `previous: MindmapNode`、替换后的树 `node: MindmapNode`，`id` 为新根 ID。撤销时交换两棵树 |
 | `addMany`、`removeMany` | `parentId: string`、起始位置 `index: number`、有序分支快照 `nodes: MindmapNode[]`，`id` 为首个顶层节点 ID |
 | `update` | `previous: MindmapNodePatch`、`patch: MindmapNodePatch` |
 | `move` | `from: MindmapPosition`、`to: MindmapPosition` |

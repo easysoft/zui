@@ -23,6 +23,16 @@ function readTitle(text: string) {
     return text === '&#8203;' ? '' : text.replace(/\\([\\`*_~[\]#<>&|.+)-])|<br>/g, (_match, escaped?: string) => escaped ?? '\n');
 }
 
+/** Use the clipboard grammar for files too. A BOM must not indent the first list item. */
+export function parseMarkdown(text: string): MindmapNodeInput[] {
+    return typeof text === 'string' && !text.includes('\0') ? parseOutline(text.replace(/^\uFEFF/, '')) : [];
+}
+
+/** A document needs one root, while appending keeps top-level entries as siblings. */
+export function markdownRoot(roots: MindmapNodeInput[], title: string): MindmapNodeInput {
+    return roots.length === 1 ? roots[0] : {text: title, children: roots};
+}
+
 /** Headings own the indented outline below them. Missing levels never create empty nodes. */
 export function parseOutline(text: string) {
     const lines = text.split(/\r\n?|\n/).filter(line => line.trim());

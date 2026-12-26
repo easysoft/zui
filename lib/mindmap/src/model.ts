@@ -158,6 +158,7 @@ export function reverseChange(change: MindmapChange): MindmapChange {
         case 'remove':
         case 'update':
         case 'move': return reverseBranch(change);
+        case 'replace': return {...change, id: change.previous.id, previous: change.node, node: change.previous};
         case 'batch': return {...change, changes: change.changes.map(reverseBranch)};
         case 'addMany': return {...change, type: 'removeMany'};
         case 'removeMany': return {...change, type: 'addMany'};

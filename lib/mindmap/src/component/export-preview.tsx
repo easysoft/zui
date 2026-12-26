@@ -2,8 +2,8 @@ import {downloadFile} from '@zui/core';
 import {render} from 'preact';
 import {toMarkdown} from '../markdown';
 import {copyMarkdown, copyPng} from './clipboard';
+import {createPreview, type PreviewDialog} from './preview';
 
-import type {VNode} from 'preact';
 import type {Translate} from '../i18n';
 import type {MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapPngOptions} from '../types';
 
@@ -15,13 +15,6 @@ interface PreviewProps {
     onClose: (downloaded: boolean) => void;
 }
 
-interface PreviewDialog {
-    dialog: HTMLDialogElement;
-    heading: VNode;
-    translate: Translate;
-    close: (downloaded?: boolean) => void;
-}
-
 interface PreviewImage {
     blob: Blob;
     url: string;
@@ -29,36 +22,13 @@ interface PreviewImage {
     height: number;
 }
 
-/** Keep the modal independent of the live tree, including its selection and keyboard bindings. */
 export function showExportPreview(host: HTMLElement, {root, options, translate, generate, onClose}: PreviewProps) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'mindmap-export';
-    dialog.setAttribute('aria-label', translate('preview'));
     let cleanup: (() => void) | undefined;
-    function close(downloaded = false) {
-        if (!dialog.parentNode) {
-            return;
-        }
+    const preview = createPreview(translate, translate('preview'), root.text, (downloaded) => {
         cleanup?.();
-        dialog.close();
-        render(null, dialog);
-        dialog.remove();
         onClose(downloaded);
-    }
-    const heading = (
-        <div className="mindmap-export-heading">
-            <strong>{translate('preview')}</strong>
-            <span>{root.text}</span>
-            <button type="button" aria-label={translate('closePreview')} onClick={() => close()}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" /></svg>
-            </button>
-        </div>
-    );
-    dialog.oncancel = (event) => {
-        event.preventDefault();
-        close();
-    };
-    const preview = {dialog, heading, translate, close};
+    });
+    const {dialog, close} = preview;
     if (options.type === 'markdown') {
         dialog.classList.add('mindmap-export-markdown');
         previewMarkdown(preview, root, options.format);

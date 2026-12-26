@@ -1,9 +1,18 @@
 import MarkdownIt from 'markdown-it';
 import {describe, expect, it} from 'vitest';
-import {parseOutline, toMarkdown} from '../../lib/mindmap/src/markdown';
+import {markdownRoot, parseMarkdown, parseOutline, toMarkdown} from '../../lib/mindmap/src/markdown';
 import {normalizeTree} from '../../lib/mindmap/src/model';
 
 describe('Mindmap Markdown', () => {
+    it('imports UTF-8 files with a BOM and preserves a single root or wraps multiple roots', () => {
+        const roots = parseMarkdown('\uFEFF- First\r\n  - One<br>Two\r\n- Second');
+        expect(roots).toMatchObject([{text: 'First', children: [{text: 'One\nTwo'}]}, {text: 'Second'}]);
+        expect(markdownRoot(roots, 'Filename')).toEqual({text: 'Filename', children: roots});
+        expect(markdownRoot(roots.slice(0, 1), 'Ignored')).toBe(roots[0]);
+        expect(parseMarkdown('\uFEFF \r\n\t')).toEqual([]);
+        expect(parseMarkdown('not\0text')).toEqual([]);
+    });
+
     it('copies only titles, in tree order, including hidden nodes', () => {
         const root = normalizeTree({text: '项目', data: {owner: 'Private'}, children: [
             {text: '设计', collapsed: true, children: [{text: '草稿\n评审', caption: 'Internal'}]},

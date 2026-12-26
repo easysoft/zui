@@ -1,7 +1,7 @@
 import {HElement, batch, dom, i18n, signal} from '@zui/core';
 import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
-import {toMarkdown} from '../markdown';
+import {markdownRoot, parseMarkdown, toMarkdown} from '../markdown';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
 import {resolveTheme} from '../theme';
@@ -20,6 +20,7 @@ import {bindClipboard, cloneBranches, copyBranches, copyMarkdown, copyPng, match
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 import {renderPng} from './png';
 import {showExportPreview} from './export-preview';
+import {showImportPreview} from './import-preview';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -27,7 +28,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -53,7 +54,8 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged' | 'replaced'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
+type Notice = {action: 'removed' | 'merged' | 'replaced' | 'imported'; count: number}
+    | 'markdownFileRequired' | 'importUnavailable' | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
     | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed'
     | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
@@ -120,6 +122,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _message = signal<Notice>(null);
     private _closeMenu?: () => void;
     private _closePreview?: () => void;
+    private _closeImport?: () => void;
+    private _picker = createRef<HTMLInputElement>();
     private _noticeTimer?: number;
 
     constructor(props: MindmapOptions) {
@@ -215,6 +219,127 @@ export class Mindmap extends HElement<MindmapOptions> {
         return root;
     }
 
+    importMarkdown(text: string, options: MindmapImportOptions) {
+        return !this.props.readonly && !this._checking && this._import(parseMarkdown(text), options);
+    }
+
+    private _import(roots: MindmapNodeInput[], options: MindmapImportOptions) {
+        if (this.props.readonly || this._checking || this._editor.peek() || !roots.length) {
+            return false;
+        }
+        const previous = this._model;
+        const size = previous.nodes.size;
+        let op: Mutation | undefined;
+        if (options?.mode === 'append' && previous.contains(this._viewRoot.id, options.parentId)) {
+            op = previous.addMany(options.parentId, roots);
+            if (op) {
+                this._expandPath(op, options.parentId);
+            }
+        } else if (options?.mode === 'replace' && !this._focus && !isProtected(previous.root)) {
+            let next: MindmapModel;
+            try {
+                next = new MindmapModel(markdownRoot(roots, options.title?.trim() || this._translate('root')));
+            } catch {
+                return false;
+            }
+            // Earlier undo entries reference the original nodes and indexes. Restore the same model.
+            op = {
+                change: {type: 'replace', id: next.root.id, previous: previous.root, node: next.root},
+                apply: () => this._installDocument(next),
+                revert: () => this._installDocument(previous),
+            };
+        }
+        if (!op || !this._commit(op)) {
+            return false;
+        }
+        // An onChange handler may load another document or apply a follow-up edit.
+        if (this._past.at(-1)?.op !== op) {
+            return true;
+        }
+        if (options.mode === 'append') {
+            this._selectMany([op.change.id]);
+            this._pendingView = 'reveal';
+        }
+        this._notice({action: 'imported', count: this._model.nodes.size - (options.mode === 'append' ? size : 0)});
+        return true;
+    }
+
+    openImportPreview(file?: File): boolean {
+        const host = this._host.current;
+        if (this._checking || this.props.readonly || !host?.isConnected || !window.HTMLDialogElement?.prototype.showModal) {
+            return false;
+        }
+        if (!file) {
+            const picker = this._picker.current;
+            if (!picker) {
+                return false;
+            }
+            picker.click();
+            return true;
+        }
+        if (!/\.(md|markdown)$/i.test(file.name)) {
+            this._notice('markdownFileRequired');
+            return false;
+        }
+        this._finish();
+        const target = this._selected ? this._model.nodes.get(this._selected) : this._viewRoot;
+        if (!host.isConnected || this.props.readonly) {
+            return false;
+        }
+        if (!target || target.readonly) {
+            this._notice('importUnavailable');
+            return false;
+        }
+        this._drag?.cancel();
+        this._closeMenu?.();
+        this.closeExportPreview();
+        this.closeImportPreview();
+        this._closeImport = showImportPreview(host.parentElement!, {
+            file,
+            target,
+            canReplace: !this._focus && !isProtected(this._model.root),
+            translate: this._translate,
+            onImport: (roots, options) => {
+                const changed = this._import(roots, options);
+                if (changed) {
+                    host.focus({preventScroll: true});
+                }
+                return changed;
+            },
+            onClose: () => {
+                this._closeImport = undefined;
+            },
+        });
+        return true;
+    }
+
+    closeImportPreview(): boolean {
+        if (!this._closeImport) {
+            return false;
+        }
+        this._closeImport();
+        return true;
+    }
+
+    private _fileDrag = (event: DragEvent) => {
+        const data = event.dataTransfer;
+        if (!data?.types.includes('Files')) {
+            return;
+        }
+        const host = this._host.current!;
+        event.preventDefault();
+        event.stopPropagation();
+        data.dropEffect = this.props.readonly ? 'none' : 'copy';
+        host.classList.toggle('is-file-over', event.type === 'dragover' && !this.props.readonly);
+        if (event.type === 'drop' && !this.props.readonly) {
+            if (data.files.length === 1) {
+                this.openImportPreview(data.files[0]);
+            } else {
+                this._notice('markdownFileRequired');
+            }
+        }
+    };
+
     exportMarkdown(options?: MindmapMarkdownOptions): string {
         return toMarkdown([this._exportRoot(options?.rootId)], options?.format);
     }
@@ -279,6 +404,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this.closeExportPreview();
+        this.closeImportPreview();
         this._closePreview = showExportPreview(host.parentElement!, {
             root,
             options: {...options, rootId: root.id},
@@ -309,6 +435,21 @@ export class Mindmap extends HElement<MindmapOptions> {
         const model = new MindmapModel(input);
         this._closeMenu?.();
         this.closeExportPreview();
+        this.closeImportPreview();
+        this._drag?.cancel();
+        this._past.length = this._future.length = 0;
+        this._notice();
+        batch(() => {
+            this._installDocument(model);
+            this._layout.value = this._compute();
+            this._pendingView = !this._autoFit && this._layout.peek().branchSide ? 'layout' : undefined;
+            this._selectMany([]);
+        });
+        return true;
+    }
+
+    private _installDocument(model: MindmapModel) {
+        this._finishMotion?.();
         this._focus = undefined;
         this._lastWheelPan = -Infinity;
         this._pendingView = undefined;
@@ -325,22 +466,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._search.value = null;
         }
         this._layoutChange = undefined;
-        this._drag?.cancel();
         this._model = model;
         this._branchColor = createBranchPalette();
         this._renderNodes = undefined;
         this._sizes.clear();
         this._temporary.clear();
-        this._past.length = this._future.length = 0;
-        this._notice();
-        batch(() => {
-            this._editor.value = null;
-            this._layout.value = this._compute();
-            this._pendingView = !this._autoFit && this._layout.peek().branchSide ? 'layout' : undefined;
-            this._view.value = this._initialView();
-            this._selectMany([]);
-        });
-        return true;
+        this._editor.value = null;
+        this._view.value = this._initialView();
     }
 
     canUndo() {
@@ -424,6 +556,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._drag?.cancel();
         this._closeMenu?.();
         this.closeExportPreview();
+        this.closeImportPreview();
         const selection = this._selection.peek();
         const size = this._model.nodes.size;
         const restore = !viewOnly && this._record(op, selection, history, creation);
@@ -453,7 +586,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._cut.value = null;
         }
         const removed = size - this._model.nodes.size;
-        if (undo || removed <= 0) {
+        if (undo || removed <= 0 || change.type === 'replace') {
             this._notice();
         } else if (change.type === 'batch' && change.changes[0].type === 'update') {
             this._notice({action: 'merged', count: removed + 1});
@@ -486,6 +619,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (!this._restoreSelection(restore.selection)) {
                     this._reveal(this._selected);
                 }
+            } else if (change.type === 'replace') {
+                this._selectMany([change.id], change.id, false);
             } else if (selection.some(id => !layout.items.has(id))) {
                 this._editor.value = null;
                 const first = change.type === 'batch' ? change.changes[0] : change;
@@ -501,6 +636,9 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._editor.value = null;
             }
         });
+        if (change.type === 'replace') {
+            this._pendingView = 'fit';
+        }
         if (change.type === 'toggle') {
             this.props.onToggle?.({id: change.id, collapsed: change.collapsed, temporary: false});
         } else if (change.type === 'toggleMany') {
@@ -625,7 +763,16 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!op) {
             return;
         }
-        // Reveal the complete path in the same history entry, respecting read-only ancestors.
+        this._expandPath(op, parentId);
+        op.animate = true;
+        if (this._commit(op)) {
+            this._pendingView = 'reveal';
+            this._host.current?.focus({preventScroll: true});
+        }
+    };
+
+    /** Reveal the complete path in the same history entry, respecting read-only ancestors. */
+    private _expandPath(op: Mutation, parentId: string) {
         for (const id of this._collapsedParents(parentId)) {
             const node = this._model.nodes.get(id)!;
             if (node.readonly) {
@@ -634,12 +781,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 (op.expand ??= []).push(node);
             }
         }
-        op.animate = true;
-        if (this._commit(op)) {
-            this._pendingView = 'reveal';
-            this._host.current?.focus({preventScroll: true});
-        }
-    };
+    }
 
     private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => {
         let op: Mutation | undefined;
@@ -955,6 +1097,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _changeFocus(item?: LayoutNode) {
+        this.closeImportPreview();
         this._closeMenu?.();
         this._drag?.cancel();
         this._finish();
@@ -2084,6 +2227,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.readonly !== props.readonly || previous.draggable !== props.draggable || (this._canvasDrag?.creating && props.showAddButton === false)) {
             this._drag?.cancel();
             if (props.readonly) {
+                this.closeImportPreview();
+                this._host.current?.classList.remove('is-file-over');
                 if (this._search.peek()?.offsets) {
                     this._searchMode(false);
                 }
@@ -2126,6 +2271,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._hideInsert();
         this._closeMenu?.();
         this.closeExportPreview();
+        this.closeImportPreview();
         this._finishMotion?.();
         window.clearTimeout(this._noticeTimer);
         this._past.length = this._future.length = 0;
@@ -2242,6 +2388,13 @@ export class Mindmap extends HElement<MindmapOptions> {
                             event.currentTarget.classList.remove('is-pointer-focus');
                         }
                     }}
+                    onDragOver={this._fileDrag}
+                    onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                            event.currentTarget.classList.remove('is-file-over');
+                        }
+                    }}
+                    onDrop={this._fileDrag}
                     onClick={this._click}
                     onContextMenu={this._showNodeMenu}
                     aria-label={this._translate(treeLabel)}
@@ -2262,6 +2415,25 @@ export class Mindmap extends HElement<MindmapOptions> {
                     )}
                     {outline ? <div className="mindmap-outline-drop" hidden aria-hidden="true"><span /></div> : <div className="mindmap-selection-box" hidden aria-hidden="true" />}
                 </div>
+                {!props.readonly && (
+                    <>
+                        <span className="mindmap-import-drop" aria-hidden="true">{this._translate('dropMarkdown')}</span>
+                        <input
+                            hidden
+                            ref={this._picker}
+                            type="file"
+                            accept=".md,.markdown"
+                            onChange={(event) => {
+                                const input = event.currentTarget;
+                                const file = input.files?.[0];
+                                input.value = '';
+                                if (file) {
+                                    this.openImportPreview(file);
+                                }
+                            }}
+                        />
+                    </>
+                )}
                 <MoveToMenu
                     state={this._destinations}
                     listId={`mindmap-destinations-${this.gid}`}

@@ -45,6 +45,12 @@ function setup() {
     const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
     const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
     const redo = document.querySelector<HTMLButtonElement>('#mindmapRedo')!;
+    const importButton = document.querySelector<HTMLButtonElement>('#mindmapImport')!;
+    importButton.addEventListener('click', () => {
+        if (!map!.openImportPreview()) {
+            status.textContent = '无法打开导入预览';
+        }
+    }, {signal});
     const syncHistory = () => {
         undo.disabled = !map?.canUndo();
         redo.disabled = !map?.canRedo();
@@ -117,6 +123,9 @@ function setup() {
     ]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
         checkbox.addEventListener('change', () => {
+            if (option === 'readonly') {
+                importButton.disabled = checkbox.checked;
+            }
             map!.render({[option]: checkbox.checked});
             syncHistory();
         }, {signal});

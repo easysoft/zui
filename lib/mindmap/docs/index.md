@@ -17,6 +17,7 @@ Mindmap 可以在图形脑图和文字大纲之间切换。两种视图共用一
 <Example>
   <div class="flex items-center flex-wrap gap-2 mb-2">
     <button type="button" class="btn primary" @click="saveMap">导出数据</button>
+    <button type="button" class="btn" aria-haspopup="dialog" :disabled="readonly" @click="importMap">导入 Markdown</button>
     <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap('png')">导出 PNG</button>
     <button type="button" class="btn" aria-haspopup="dialog" @click="previewMap('markdown')">导出 Markdown</button>
     <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
@@ -53,6 +54,7 @@ Mindmap 可以在图形脑图和文字大纲之间切换。两种视图共用一
 
 ```html
 <button type="button" id="saveMap">导出数据</button>
+<button type="button" id="importMap" aria-haspopup="dialog">导入 Markdown</button>
 <button type="button" id="previewMap" aria-haspopup="dialog">导出 PNG</button>
 <button type="button" id="previewMarkdown" aria-haspopup="dialog">导出 Markdown</button>
 <button type="button" id="loadMap" disabled>载入快照</button>
@@ -123,6 +125,8 @@ document.querySelector('#saveMap').onclick = () => {
         document.querySelector('#projectSnapshot').textContent = JSON.stringify(saved, null, 4);
     }
 };
+const importButton = document.querySelector('#importMap');
+importButton.onclick = () => map.openImportPreview();
 document.querySelector('#previewMap').onclick = () => map.openExportPreview();
 document.querySelector('#previewMarkdown').onclick = () => map.openExportPreview({type: 'markdown'});
 load.onclick = () => {
@@ -139,6 +143,7 @@ document.querySelector('#mapDensity').onchange = event => {
     map.render({density: event.target.value});
 };
 document.querySelector('#readonlyMap').onchange = event => {
+    importButton.disabled = event.target.checked;
     map.render({readonly: event.target.checked});
 };
 autoFit.onchange = () => map.setAutoFit(autoFit.checked);
@@ -188,6 +193,26 @@ await zui.downloadFile(image, 'mindmap.png');
 右击任意节点，选择「复制为图片」，即可在支持图片的应用中粘贴该分支。只读时也能复制。Ctrl / ⌘ + C 仍然复制可编辑的分支和文本大纲。
 
 在按钮点击等用户操作中直接调用 `await map.copyAsImage({background: 'transparent'})`，参数与 `exportPng` 相同。使用 HTTPS 或本机调试地址，并保持页面有焦点。浏览器不支持图片剪贴板或拒绝写入时，Promise 会被拒绝，可改用「导出 PNG」。
+
+## 导入 Markdown
+
+选中要追加内容的节点，点击「导入 Markdown」或拖入一个 UTF-8 编码的 `.md` / `.markdown` 文件。脑图和大纲都支持导入。文件只在浏览器中读取。预览列出层级和节点总数，确认前可按 Esc 取消。
+
+- 默认**追加到节点**。多选时追加到活动节点，未选择时追加到当前中心主题。导入后选中第一个新节点。
+- 要**替换整图**，请在预览中明确选择并点击「确认替换」。只有一个顶层条目时，它就是中心主题。多个顶层条目会放在以文件名命名的中心主题下。聚焦分支或图中含有只读节点时不提供此操作。
+
+导入与粘贴 Markdown共用解析规则。标题与列表形成层级，标题内的 `<br>` 还原为换行。导入只生成新节点，保留标题和结构。两种操作都可一次撤销，撤销后可继续撤销之前的编辑。
+
+```js
+// 在按钮点击事件中打开文件选择器。已有 File 时可直接传入。
+map.openImportPreview();
+
+// 已有 Markdown 字符串时，可以跳过预览直接写入。
+const source = '# 版本计划\n- 确定范围\n- 发布';
+map.importMarkdown(source, {mode: 'append', parentId: 'design'});
+```
+
+直接替换整图时使用 `map.importMarkdown(source, {mode: 'replace', title: '版本规划'})`。`title` 仅用于多个顶层条目，省略时使用「中心主题」。只读、目标不可编辑、内容为空或被 `beforeChange` 拦截时返回 `false`。
 
 ## 复制为 Markdown
 
@@ -574,6 +599,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 
 粘贴复制的多个分支或含多个顶层节点的大纲时，一次触发 `addMany`，撤销时为 `removeMany`。两者提供 `parentId`、起始位置 `index` 和有序的分支快照数组 `nodes`，`id` 指向第一个顶层节点。粘贴本图复制的分支后选中全部副本，粘贴外部大纲后选中第一个新节点。
 
+导入 Markdown 时，追加使用 `add` 或 `addMany`。替换整图触发一次 `replace`，`previous` 和 `node` 分别为替换前、后的树，`id` 为新中心主题的 ID。撤销时交换两棵树。
+
 批量移动、剪切后移入或删除多个分支时，`beforeChange` 和 `onChange` 各收到一次 `batch`。其中 `id` 指向第一个分支，`changes` 依次记录每个分支的 `move` 或 `remove`，撤销删除时为 `add`。原位置以整批操作前的树为准，目标位置以整批操作后的树为准。`beforeChange` 返回 `false` 可拦截整批操作。去重后只有一个分支时沿用单节点事件。
 
 插入父节点和删除并保留子节点各使用一次 `batch`。首项 `add` 或 `remove` 只包含父节点自身，后续 `move` 按顺序记录各子节点的位置变化。整批可一次撤销。随后提交的标题修改单独记录。
@@ -596,6 +623,9 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getView()`、`setView(view)` | 读取或切换[脑图和大纲视图](#大纲视图)。参数为 `'map'` 或 `'outline'`，相同或无效视图返回 `false` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
+| `openImportPreview(file?)` | 点击时弹出文件选择器，传入 `File` 时直接打开[导入预览](#导入-markdown)。只读或浏览器不支持原生模态对话框时返回 `false` |
+| `closeImportPreview()` | 取消文件读取并关闭导入预览，未打开时返回 `false` |
+| `importMarkdown(text, options)` | 按 `MindmapImportOptions` 将字符串追加到指定节点或替换整图。返回是否写入，详见[导入 Markdown](#导入-markdown) |
 | `copyAsMarkdown(options?)` | 将 Markdown 写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
 | `exportMarkdown(options?)` | 接受 `MindmapMarkdownOptions`，返回字符串。详见[导出 Markdown](#导出-markdown) |
 | `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#导出-png)，`type: 'markdown'` 打开源码预览。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
@@ -707,6 +737,10 @@ function resetDemo() {
 
 function saveMap() {
     saved.value = zui.Mindmap.get('#projectMap')?.getData() ?? null;
+}
+
+function importMap() {
+    zui.Mindmap.get('#projectMap')?.openImportPreview();
 }
 
 function previewMap(type) {

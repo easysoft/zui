@@ -94,7 +94,7 @@ import {
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
     Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
-    type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions, type MindmapView,
+    type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapImportOptions, type MindmapExportPreviewOptions, type MindmapView,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -137,6 +137,13 @@ map.replaceText(/Design/, 'Plan');
 const markdownOptions: MindmapMarkdownOptions = {rootId: '1', format: 'heading'};
 const markdown: string = map.exportMarkdown(markdownOptions);
 const copiedMarkdown: Promise<void> = map.copyAsMarkdown(markdownOptions);
+const appendOptions: MindmapImportOptions = {mode: 'append', parentId: '1'};
+const imported: boolean = map.importMarkdown(markdown, appendOptions);
+map.importMarkdown(markdown, {mode: 'replace', title: 'Project'});
+const opened: boolean = map.openImportPreview(new File([markdown], 'project.md'));
+map.closeImportPreview();
+// @ts-expect-error Appending requires a destination.
+map.importMarkdown(markdown, {mode: 'append'});
 const markdownPreview: MindmapExportPreviewOptions = {type: 'markdown', ...markdownOptions};
 map.openExportPreview(markdownPreview);
 // @ts-expect-error Markdown export does not accept PNG scale options.

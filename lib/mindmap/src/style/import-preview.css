@@ -1,0 +1,85 @@
+.mindmap-import-drop {
+  @apply -absolute -inset-2 -hidden -items-center -justify-center -pointer-events-none -z-50;
+  background: color-mix(in srgb, var(--mindmap-bg) 92%, transparent);
+  border: 2px dashed var(--mindmap-accent);
+  border-radius: var(--mindmap-radius);
+  color: var(--mindmap-accent);
+  font-size: 16px;
+}
+
+.mindmap-viewport.is-file-over + .mindmap-import-drop {
+  @apply -flex;
+}
+
+.mindmap-import {
+  width: min(590px, 100vw - 32px);
+}
+
+.mindmap-import-body {
+  @apply -box-border -overflow-auto -select-text;
+  max-height: 58dvh;
+  padding: 14px 20px;
+  border-block: 1px solid var(--export-border);
+  background: color-mix(in srgb, var(--export-fg) 3%, var(--export-bg));
+}
+
+.mindmap-import-body ul {
+  @apply -list-none -m-0 -p-0;
+}
+
+.mindmap-import-body li {
+  @apply -flex -m-0;
+  padding-block: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+}
+
+.mindmap-import-body li::before {
+  @apply -block -flex-none -rounded-full;
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 7px 10px 0 2px;
+  background: color-mix(in srgb, var(--export-fg) 34%, var(--export-bg));
+}
+
+.mindmap-import-body li[aria-level="1"] {
+  @apply -font-semibold;
+}
+
+.mindmap-import-body li[aria-level="1"]::before {
+  background: var(--export-accent);
+}
+
+.mindmap-import-body button {
+  margin-top: 8px;
+}
+
+.mindmap-import [role="alert"] {
+  padding: 12px 18px 0;
+  color: var(--color-danger-600, #c42637);
+}
+
+.mindmap-import-body:empty {
+  @apply -hidden;
+}
+
+.mindmap-import .mindmap-export-footer {
+  @apply -justify-end;
+}
+
+.mindmap-import select {
+  max-width: 55%;
+  text-overflow: ellipsis;
+}
+
+.mindmap-import select:disabled {
+  @apply -cursor-default;
+}
+
+@media (max-width: 680px) {
+  .mindmap-import select {
+    max-width: 100%;
+  }
+}

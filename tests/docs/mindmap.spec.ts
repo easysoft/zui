@@ -66,6 +66,8 @@ for (const mode of ['preview', 'copied']) {
         await expect(board).toHaveText('事项看板');
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
         await readonly.check();
+        const importButton = page.getByRole('button', {name: '导入 Markdown', exact: true});
+        await expect(importButton).toBeDisabled();
         await host.locator('[data-id="backlog"] .mindmap-toggle').click();
         await expect(host.getByText('日历视图')).toBeVisible();
         await theme.selectOption('forest');
@@ -102,6 +104,16 @@ for (const mode of ['preview', 'copied']) {
         await expect(board).toHaveCount(0);
         await page.getByRole('button', {name: '载入快照', exact: true}).click();
         await expect(board).toHaveText('事项看板');
+        await board.click();
+        const picker = page.waitForEvent('filechooser');
+        await importButton.click();
+        await (await picker).setFiles({name: '需求.md', mimeType: 'text/markdown', buffer: Buffer.from('# 排期\n- 首次发布')});
+        const imported = page.getByRole('dialog', {name: '导入 Markdown'});
+        await expect(imported.locator('option:checked')).toHaveText('追加到「事项看板」');
+        await imported.getByRole('button', {name: '导入', exact: true}).click();
+        await expect(host.getByRole('treeitem', {name: '首次发布'})).toBeVisible();
+        await host.getByRole('button', {name: '撤销'}).click();
+        await expect(host.getByRole('treeitem', {name: '首次发布'})).toHaveCount(0);
         const custom = page.locator('#statusMap');
         await expect(custom.locator('.label')).toHaveText(['已完成', '进行中']);
         const feature = custom.getByRole('treeitem', {name: /功能开发/});
