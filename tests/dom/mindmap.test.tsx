@@ -586,6 +586,162 @@ describe('Mindmap node menu', () => {
         expect(item('a')).toBeNull();
     });
 
+    it('finds hidden destinations by path and commits the move and every fold in a single guarded edit', async () => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const nodeRender = vi.fn();
+        const {map, host, tree, item} = await mount({lang: 'en', beforeChange, onChange, onToggle, nodeRender, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', children: [{id: 'a1', text: 'Child'}]},
+                {id: 'b', text: 'B', children: [{id: 'b1', text: 'Other'}]},
+                {id: 'c', text: 'West', readonly: true, collapsed: true, children: [
+                    {id: 'c1', text: 'Area', collapsed: true, children: [
+                        {id: 'c2', text: 'Inbox', collapsed: true, children: [{id: 'c3', text: 'Existing'}]},
+                    ]},
+                ]},
+                {id: 'd', text: 'East', children: [{id: 'd1', text: 'Inbox'}]},
+            ],
+        }});
+        const original = map.getData();
+        const ids = ['b1', 'a', 'a1'];
+        act(() => {
+            map.selectNodes(ids);
+        });
+        await open(item('a'));
+        fireEvent.click(command('Move to…'));
+        const input = host.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')];
+        const names = () => options().map(option => option.title);
+        expect(input).toHaveFocus();
+        expect(names()).toEqual(['Root', 'Root / B', 'Root / West / Area', 'Root / West / Area / Inbox',
+            'Root / West / Area / Inbox / Existing', 'Root / East', 'Root / East / Inbox']);
+        nodeRender.mockClear();
+        fireEvent.input(input, {target: {value: 'inbox'}});
+        expect(options()).toHaveLength(2);
+        fireEvent.keyDown(input, {key: 'ArrowUp'});
+        expect(input).toHaveAttribute('aria-activedescendant', options()[1].id);
+        fireEvent.input(input, {target: {value: 'west / area / inbox'}});
+        expect(names()).toEqual(['Root / West / Area / Inbox']);
+        expect(fireEvent.keyDown(input, {key: 'Enter', isComposing: true})).toBe(true);
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(nodeRender).not.toHaveBeenCalled();
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(input).toHaveFocus();
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(onToggle).not.toHaveBeenCalled();
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(input).not.toBeInTheDocument();
+        expect(tree).toHaveFocus();
+        expect(item('a1')).toBeVisible();
+        expect(map.getSelectedIds()).toEqual(ids);
+        const moved = map.getData()!;
+        const west = moved.children![1];
+        expect(west.collapsed).toBe(true);
+        expect(west.children![0].collapsed).toBe(false);
+        const inbox = west.children![0].children![0];
+        expect(inbox.collapsed).toBe(false);
+        expect(inbox.children!.map(child => child.id)).toEqual(['c3', 'a', 'b1']);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', id: 'a'}));
+        expect(onToggle.mock.calls.map(([toggle]) => toggle)).toEqual([
+            {id: 'c2', collapsed: false, temporary: false}, {id: 'c1', collapsed: false, temporary: false},
+            {id: 'c', collapsed: false, temporary: true},
+        ]);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(item('c1')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(ids);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(moved);
+        expect(item('a')).toBeVisible();
+    });
+
+    it('limits the destination list to the focused branch and discards stale choices on cancellation or replacement', async () => {
+        const {map, host, item, tree} = await mount({lang: 'zh_tw', data: {id: 'r', text: 'Root', children: [
+            {id: 'p', text: 'P', children: [{id: 'a', text: 'A'}, {id: 'b', text: 'B'}]},
+            {id: 'q', text: 'Q', readonly: true},
+        ]}});
+        const original = map.getData()!;
+        const picker = () => host.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        expect(map.openMoveTo()).toBe(false);
+        await open(item('q'));
+        expect(command('移動到…')).toBeNull();
+        act(() => {
+            map.focusBranch('p');
+        });
+        expect(map.openMoveTo()).toBe(false);
+        act(() => {
+            map.selectNode('b');
+            expect(map.openMoveTo()).toBe(true);
+        });
+        expect(host.querySelectorAll('[role="option"]')).toHaveLength(1);
+        expect(host.querySelector('[role="option"]')).toHaveAttribute('title', 'P / A');
+        fireEvent.input(picker(), {target: {value: 'absent'}});
+        expect(host.querySelector('[role="status"]')).toHaveTextContent('沒有相符的節點');
+        fireEvent.keyDown(picker(), {key: 'Enter'});
+        expect(picker()).toHaveFocus();
+        fireEvent.keyDown(picker(), {key: 'Escape'});
+        expect(tree).toHaveFocus();
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(map.closeMoveTo()).toBe(false);
+        act(() => {
+            map.openMoveTo();
+        });
+        const previous = picker();
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(previous).not.toBeInTheDocument();
+        expect(map.openMoveTo()).toBe(false);
+        act(() => {
+            map.render({readonly: false});
+        });
+        act(() => {
+            map.openMoveTo();
+        });
+        expect(picker()).toHaveFocus();
+        act(() => {
+            map.setData(original);
+        });
+        expect(picker()).toBeNull();
+        expect(map.getData()).toEqual(original);
+    });
+
+    it('does not reopen a completed move when a scroll event from the previous results arrives late', async () => {
+        const {map, host, item} = await mount({data: {text: 'Root', children: [
+            {id: 'a', text: 'Source'}, ...Array.from({length: 65}, (_, i) => ({id: `b${i}`, text: `Branch ${i}`})),
+        ]}});
+        act(() => {
+            map.selectNode('a');
+            map.openMoveTo();
+        });
+        const list = host.querySelector<HTMLElement>('[role="listbox"]')!;
+        expect(list.children).toHaveLength(40);
+        const target = list.querySelector<HTMLElement>('[title="Root / Branch 1"]')!;
+        act(() => {
+            target.click();
+            list.dispatchEvent(new Event('scroll'));
+        });
+        expect(host.querySelector('[role="listbox"]')).toBeNull();
+        expect(item('a')).toHaveAttribute('aria-level', '3');
+        expect(map.closeMoveTo()).toBe(false);
+        act(() => {
+            map.openMoveTo();
+        });
+        const input = host.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        expect(input).toHaveFocus();
+        act(() => {
+            input.blur();
+        });
+        expect(host.querySelector('[role="listbox"]')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(map.canUndo()).toBe(true);
+    });
+
     it('uses configured shortcuts and guards, and releases the popup when disabled or unmounted', async () => {
         const beforeChange = vi.fn(() => false);
         const {map, item, tree} = await mount({lang: 'en', hotkeys: {addChild: 'F8', deleteNode: false}, beforeChange, data: {

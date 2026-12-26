@@ -9,6 +9,7 @@ import {SelectionButton, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
+import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
@@ -55,6 +56,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _controls = createRef<HTMLDivElement>();
     private _pendingView?: 'fit' | 'search' | 'reveal';
     private _search = signal<SearchResults | null>(null);
+    private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
     private _searchOrigin?: Viewport;
     private _searchPath: string[] = [];
@@ -291,10 +293,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             this.props.onToggle?.({id: change.id, collapsed: change.collapsed, temporary: false});
         } else if (change.type === 'toggleMany') {
             change.toggles.forEach(toggle => this.props.onToggle?.({...toggle, temporary: false}));
-            temporary?.forEach(toggle => this.props.onToggle?.({...toggle, temporary: true}));
         } else if (expand) {
             expand.forEach(node => this.props.onToggle?.({id: node.id, collapsed: undo, temporary: false}));
         }
+        temporary?.forEach(toggle => this.props.onToggle?.({...toggle, temporary: true}));
         if (!viewOnly) {
             this.props.onChange?.(structuredClone(change));
         }
@@ -344,6 +346,61 @@ export class Mindmap extends HElement<MindmapOptions> {
     moveNodes(ids: readonly string[], position: MindmapPosition) {
         return this._commit(this._model.moveNodes(ids, position));
     }
+
+    openMoveTo() {
+        if (this._destinations.peek()) {
+            this._host.current?.parentElement?.querySelector<HTMLInputElement>('.mindmap-move-to input')?.focus({preventScroll: true});
+            return true;
+        }
+        const sources = this._model.branches(this._selection.peek());
+        if (!this._host.current || this._checking || this._editor.peek() || !this._canMove(sources)) {
+            return false;
+        }
+        this._closeMenu?.();
+        this._drag?.cancel();
+        this._notice();
+        this._destinations.value = moveChoices(this._viewRoot, sources);
+        this._closeMenu = () => {
+            this._destinations.value = null;
+            this._closeMenu = undefined;
+        };
+        return true;
+    }
+
+    closeMoveTo(focus = true) {
+        if (!this._destinations.peek()) {
+            return false;
+        }
+        this._closeMenu?.();
+        if (focus) {
+            this._host.current?.focus({preventScroll: true});
+        }
+        return true;
+    }
+
+    private _moveTo = (parentId: string) => {
+        if (!this._destinations.peek()) {
+            return;
+        }
+        const op = this._model.moveNodes(this._selection.peek(), {parentId});
+        if (!op) {
+            return;
+        }
+        // Reveal the complete path in the same history entry, respecting read-only ancestors.
+        for (const id of this._collapsedParents(parentId)) {
+            const node = this._model.nodes.get(id)!;
+            if (node.readonly) {
+                (op.temporary ??= []).push({id, collapsed: false});
+            } else {
+                (op.expand ??= []).push(node);
+            }
+        }
+        op.animate = true;
+        if (this._commit(op)) {
+            this._pendingView = 'reveal';
+            this._host.current?.focus({preventScroll: true});
+        }
+    };
 
     private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => {
         let op: Mutation | undefined;
@@ -1010,6 +1067,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (this._model.parentGroup(ids)) {
                 edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
             }
+            edit.push({text: label('moveTo'), run: () => this.openMoveTo()});
             clip.splice(1, 0, {text: label('cut'), shortcut: shortcut('cut'), run: () => this._copy(nodes, true)});
             if (single && node.children && this._model.canMove(node.children)) {
                 remove.push({text: label('keepChildren'), run: () => this.removeNode(id, {keepChildren: true})});
@@ -1376,6 +1434,13 @@ export class Mindmap extends HElement<MindmapOptions> {
                     </Stage>
                     <div className="mindmap-selection-box" hidden aria-hidden="true" />
                 </div>
+                <MoveToMenu
+                    state={this._destinations}
+                    listId={`mindmap-destinations-${this.gid}`}
+                    translate={this._translate}
+                    onMove={this._moveTo}
+                    onClose={focus => this.closeMoveTo(focus)}
+                />
                 <SearchBar
                     results={this._search}
                     translate={this._translate}

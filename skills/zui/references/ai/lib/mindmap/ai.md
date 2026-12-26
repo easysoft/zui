@@ -47,6 +47,7 @@
 | `removeNode(id, options?)` | 默认删除子树，保护根、只读子树和只读父级。传 `{keepChildren: true}` 将直接子节点按树序提升到原位置，继承一级分支方向。要求自身、父节点和直接子节点可编辑，且不能删除聚焦根 |
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
+| `openMoveTo()`、`closeMoveTo()` | 为当前选区打开目标选择器，或关闭它并将焦点移回画布。没有可移动的选区、只读或正在编辑时不能打开。已知目标 ID 时可直接用 `moveNodes(ids, {parentId})` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
@@ -170,7 +171,7 @@ console.log(ref.current?.getData());
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
-| `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
+| `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
 | `toolbar` | `boolean` | `true` | 缩放、复位、居中、适应画布和显示层级。启用节点菜单时可从多选计数打开批量操作。单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数，点击数字可展开当前分支 |
@@ -293,6 +294,7 @@ const map = new Mindmap(host, {
 - Shift + 拖动画布空白处可框选与矩形相交的可见节点，同时按住 Ctrl / ⌘ 可追加。拖动中实时预览，松手后选区变化才触发一次 `onSelect`。Esc 或窗口失焦取消预览。只读或 `draggable: false` 时也可框选，不改变数据或视角。
 - 画布获得焦点时，Ctrl / ⌘ + C、X 通过原生剪贴事件复制或剪切选区，单选目标后按 Ctrl / ⌘ + V 追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID。剪切只标记分支，Esc 取消，粘贴成功后保留 ID。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴快捷键，输入控件始终使用原生剪贴行为。
 - 菜单的快捷键提示跟随 `hotkeys`。`hotkeys: false` 保留鼠标菜单。点击粘贴时才读取系统剪贴板，若权限不足则尝试使用当前实例保留的分支。更换数据或目标后忽略迟到的读取结果。
+- 「移动到…」打开 `.mindmap-move-to`，按标题或连续路径筛选，忽略大小写，可用空格或 `/` 分隔。包含当前视图的折叠子项，排除只读目标、选区自身及其后代和位置不变的目标。↑ / ↓ 选择，Enter 或单击确认，Esc 取消。确认后按树序追加到目标末尾，自动展开路径并保留选区。只读祖先临时展开，移动和展开可一次撤销。
 - 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。

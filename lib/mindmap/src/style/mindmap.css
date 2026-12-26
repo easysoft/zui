@@ -387,6 +387,60 @@
   font-size: 12px;
 }
 
+.mindmap-move-to {
+  @apply -flex-col -items-stretch -z-10;
+  width: 360px;
+  max-height: min(310px, calc(100% - 28px));
+}
+
+.mindmap-move-to ~ .mindmap-search {
+  @apply -hidden;
+}
+
+.mindmap-move-input {
+  @apply -flex -items-center;
+}
+
+.mindmap-move-to [role="listbox"] {
+  @apply -relative -overflow-y-auto;
+  overscroll-behavior: contain;
+}
+
+.mindmap-move-to [role="listbox"]:not(:empty) {
+  border-top: 1px solid var(--mindmap-border);
+  margin-top: 3px;
+  padding-top: 3px;
+}
+
+.mindmap-move-to [role="option"] {
+  @apply -flex -items-center -cursor-pointer;
+  padding: 6px 8px;
+  gap: 10px;
+  border-radius: 4px;
+}
+
+.mindmap-move-to [role="option"] span,
+.mindmap-move-to [role="option"] small {
+  @apply -truncate;
+}
+
+.mindmap-move-to [role="option"] small {
+  flex: 1;
+  min-width: 30%;
+  text-align: right;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--mindmap-fg) 76%, var(--mindmap-bg));
+}
+
+.mindmap-move-to [role="option"]:hover {
+  background: var(--color-surface, #f0f3f7);
+}
+
+.mindmap-move-to [role="option"][aria-selected="true"] {
+  background: color-mix(in srgb, var(--mindmap-accent) 10%, transparent);
+  box-shadow: inset 3px 0 var(--mindmap-accent);
+}
+
 .mindmap-notice {
   @apply -flex -items-center;
   top: 14px;

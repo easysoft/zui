@@ -11,6 +11,7 @@ const zh_cn = {
     selectedCount: '已选 {0} 项',
     insertParent: '插入父节点', parentTopic: '父主题',
     keepChildren: '删除并保留子节点',
+    moveTo: '移动到…', destination: '搜索目标节点', cancelMove: '取消移动',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -26,6 +27,7 @@ const zh_tw: typeof zh_cn = {
     selectedCount: '已選 {0} 項',
     insertParent: '插入父節點', parentTopic: '父主題',
     keepChildren: '刪除並保留子節點',
+    moveTo: '移動到…', destination: '搜尋目標節點', cancelMove: '取消移動',
 };
 
 const en: typeof zh_cn = {
@@ -41,6 +43,7 @@ const en: typeof zh_cn = {
     selectedCount: '{0} selected',
     insertParent: 'Insert parent', parentTopic: 'Parent topic',
     keepChildren: 'Delete and keep children',
+    moveTo: 'Move to…', destination: 'Find destination', cancelMove: 'Cancel move',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

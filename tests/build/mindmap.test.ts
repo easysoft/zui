@@ -17,7 +17,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
         'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
     ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
     const css = await readFile(`${bundle}.css`, 'utf8');
-    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-focus', '.mindmap-menu', '--mindmap-accent']) {
+    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '--mindmap-accent']) {
         expect(css).toContain(name);
     }
     await withBrowserGlobals(async (dom) => {
@@ -58,6 +58,8 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 const selected = beforeLevels!.children!.slice(0, 2).map(node => node.id);
                 expect(map.selectNodes(selected)).toBe(true);
                 expect(map.getSelectedIds()).toEqual(selected);
+                expect(map.openMoveTo()).toBe(true);
+                expect(map.closeMoveTo()).toBe(true);
                 expect(map.insertParent(selected, {id: 'group', text: 'Planning'})).toBe('group');
                 expect(map.getData()!.children![0].children!.map(node => node.id)).toEqual(selected);
                 expect(map.removeNode('group', {keepChildren: true})).toBe(true);

@@ -183,6 +183,146 @@ test('promotes nested children in place with one keyboard undo and redo', async 
     await expect(node(page, '待办')).toHaveAttribute('aria-selected', 'true');
 });
 
+test('moves multiple branches to a hidden destination and restores the previous tree in one undo', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const before = await data(page);
+    const first = node(page, '拖拽排序');
+    const second = node(page, '按负责人筛选');
+    await second.click();
+    await first.click({modifiers: ['Shift']});
+    const selection = await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds());
+    await host.getByRole('button', {name: '已选 2 项'}).click();
+    await page.getByRole('menuitem', {name: '移动到…'}).click();
+    const input = host.getByRole('combobox', {name: '搜索目标节点'});
+    await expect(input).toBeFocused();
+    await input.fill('日历');
+    await expect(host.getByRole('option')).toHaveAttribute('title', '新项目开发 / 后续迭代 / 日历视图');
+    await expect(node(page, '日历视图')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await input.press('Enter');
+    await expect(input).toHaveCount(0);
+    await expect(tree).toBeFocused();
+    await expect(node(page, '后续迭代')).toHaveAttribute('aria-expanded', 'true');
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveAttribute('aria-level', '4');
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    const moved = await data(page);
+    expect(moved.children![4].children![0].children).toEqual(before.children![2].children!.slice(0, 2));
+    await checkConnection(node(page, '日历视图'), first);
+    await checkConnection(node(page, '日历视图'), second);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    expect(await page.evaluate(() => (window as Demo).mindmapDemo.getSelectedIds())).toEqual(selection);
+    await expect(node(page, '日历视图')).toHaveCount(0);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(moved);
+    await expect(node(page, '日历视图')).toBeVisible();
+});
+
+test('filters destination paths on a narrow canvas and cancels without changing selection or search', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const picker = host.locator('.mindmap-move-to');
+    const input = picker.getByRole('combobox');
+    const before = await data(page);
+    await host.evaluate((el) => {
+        el.style.width = '320px';
+        el.style.height = '280px';
+    });
+    await page.evaluate(() => (window as Demo).mindmapDemo.openSearch('日历'));
+    const source = node(page, '日历视图');
+    await source.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '移动到…'}).click();
+    await expect(input).toBeFocused();
+    await expect(host.getByRole('searchbox')).toBeHidden();
+    await expect(picker.getByRole('option', {name: /日历视图/})).toHaveCount(0);
+    const box = (await picker.boundingBox())!;
+    const bounds = (await host.boundingBox())!;
+    expect(box.x).toBeGreaterThan(bounds.x);
+    expect(box.y + box.height).toBeLessThan(bounds.y + bounds.height);
+    await input.press('ArrowUp');
+    await expect(picker.locator('[aria-selected=true]')).toBeInViewport();
+    await input.fill('任务看板');
+    await expect(picker.locator('[aria-selected=true]')).toHaveAttribute('title', '新项目开发 / 产品设计 / 任务看板');
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/move-narrow.png'});
+    }
+    await input.press('Escape');
+    await expect(source).toHaveAttribute('aria-selected', 'true');
+    await expect(host.getByRole('tree')).toBeFocused();
+    await expect(host.getByRole('searchbox')).toHaveValue('日历');
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
+});
+
+test('chooses a destination by pointer, scrolls long results and distinguishes repeated titles', async ({page, browserName}) => {
+    const host = page.locator('#mindmapHost');
+    const picker = host.locator('.mindmap-move-to');
+    await page.locator('#mindmapExample').selectOption('folded');
+    const before = await data(page);
+    const source = node(page, '项目 1');
+    await source.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '移动到…'}).click();
+    const input = picker.getByRole('combobox');
+    await expect(input).toBeFocused();
+    await expect(picker.getByRole('option')).toHaveCount(40);
+    await picker.getByRole('listbox').evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+    });
+    await expect(picker.getByRole('option')).toHaveCount(80);
+    await input.fill('迭代 2');
+    await expect(picker.getByRole('option')).toHaveCount(8);
+    await input.press('ArrowDown');
+    await expect(picker.locator('[aria-selected=true]')).toBeInViewport();
+    if (browserName === 'chromium') {
+        for (const theme of ['light', 'dark']) {
+            if (theme === 'dark') {
+                await input.press('Escape');
+                await page.locator('#themeToggle').click();
+                await page.evaluate(() => (window as Demo).mindmapDemo.openMoveTo());
+                await input.fill('迭代 2');
+                await input.press('ArrowDown');
+            }
+            await host.screenshot({path: `test-results/mindmap-evidence/move-to-${theme}.png`});
+            const report = await new AxeBuilder({page}).include('.mindmap-move-to')
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+            expect(report.violations.map(({id, nodes}) => ({theme, id, issues: nodes.map(n => n.failureSummary)}))).toEqual([]);
+        }
+    }
+    await input.fill('项目 8 迭代 2');
+    await expect(picker.getByRole('option')).toHaveCount(1);
+    await picker.getByTitle('项目组合 / 项目 8 / 迭代 2', {exact: true}).click();
+    await expect(picker).toHaveCount(0);
+    await expect(source).toHaveAttribute('aria-level', '4');
+    await expect(source).toHaveAttribute('aria-selected', 'true');
+    await expect(source).toHaveAttribute('aria-expanded', 'false');
+    await expect(source).toBeInViewport();
+    const after = await data(page);
+    expect(after.children![6].children![1].children!.at(-1)?.id).toBe(before.children![0].id);
+    expect(after.children!.filter(child => !child.collapsed).map(child => child.text)).toEqual(['项目 8']);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
+test('dismisses the move chooser with the cancel button and ignores delayed scrolling after an offscreen choice', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.locator('#mindmapExample').selectOption('folded');
+    const before = await data(page);
+    await node(page, '项目 1').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '移动到…'}).click();
+    await host.getByRole('button', {name: '取消移动'}).click();
+    await expect(host.getByRole('tree')).toBeFocused();
+    expect(await data(page)).toEqual(before);
+    await page.evaluate(() => (window as Demo).mindmapDemo.openMoveTo());
+    const picker = host.locator('.mindmap-move-to');
+    await picker.getByRole('option').nth(39).click();
+    await expect(node(page, '项目 1')).toHaveAttribute('aria-level', '5');
+    await expect(picker).toHaveCount(0);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
 test('opens the node menu by pointer and keyboard, preserves native controls and respects readonly mode', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
@@ -471,7 +611,9 @@ test('offers batch actions for pointer and keyboard selections, with one undo an
     await expect(selected).toHaveText(['待办', '已完成']);
     await expect(tree.locator('.mindmap-add:visible')).toHaveCount(0);
     await first.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await expect(menu.getByRole('menuitem')).toHaveCount(4);
+    await expect(menu.getByRole('menuitem', {name: '移动到…'})).toBeVisible();
+    await expect(menu.getByRole('menuitem', {name: '插入父节点'})).toHaveCount(0);
     await expect(menu.getByRole('menuitem', {name: '编辑标题'})).toHaveCount(0);
     await expect(selected).toHaveCount(2);
     if (browserName === 'chromium') {
