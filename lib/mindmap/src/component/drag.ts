@@ -421,7 +421,7 @@ export class MindmapDrag {
                 }
                 const siblings = drag.copy ? owner.children! : owner.children!.filter(node => !drag.ids.has(node.id));
                 const index = siblings.indexOf(target) + Number(offset > 0);
-                drag.position = {parentId: owner.id, index, side: owner === model.root ? item.side : undefined};
+                drag.position = {parentId: owner.id, index, side: owner === model.root && !layout.branchSide ? item.side : undefined};
                 preview.show(items.get(owner.id)!, index, item.side, true);
                 return;
             }
@@ -438,9 +438,9 @@ export class MindmapDrag {
             preview.hide();
             return;
         }
-        const side = parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!;
+        const side = layout.branchSide ?? (parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!);
         const index = dropIndex(items, parent.children!, drag.copy ? undefined : id, side, point.y, preview.positions, drag.copy ? undefined : drag.ids);
-        drag.position = {parentId: parent.id, index, side: parent === model.root ? side : undefined};
+        drag.position = {parentId: parent.id, index, side: parent === model.root && !layout.branchSide ? side : undefined};
         preview.show(parentItem, index, side);
     }
 

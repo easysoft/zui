@@ -2,6 +2,8 @@ import type {CustomContentProps, HElementProps} from '@zui/core';
 
 export type MindmapSide = 'left' | 'right';
 
+export type MindmapLayout = 'both' | MindmapSide;
+
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
 export type MindmapThemeName = 'default' | 'ink' | 'forest' | 'candy' | 'midnight';
@@ -99,6 +101,7 @@ export type MindmapChange = {id: string; history?: 'undo' | 'redo'} & (
 
 export interface MindmapNodeRenderContext {
     depth: number;
+    /** Visible direction, which may differ from the stored first-level side. */
     side?: MindmapSide;
     selected: boolean;
     collapsed: boolean;
@@ -129,6 +132,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     zoomMax?: number;
     wheelZoom?: boolean;
     trackpadPan?: boolean;
+    /** Display all branches on one side without rewriting their saved directions. */
+    layout?: MindmapLayout;
     /** Spacing preset. Defaults to medium. Explicit gaps override each axis independently. */
     density?: MindmapDensity;
     hSpace?: number;

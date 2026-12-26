@@ -36,6 +36,7 @@ export interface LayoutNode extends Rect {
 
 export interface Layout {
     center: LayoutNode;
+    branchSide?: MindmapSide;
     hSpace: number;
     items: Map<string, LayoutNode>;
     bounds: Rect;
@@ -204,7 +205,7 @@ export function layoutMindmap(
         const item: LayoutNode = {node, depth, side, color: node.color ?? color, children: [], span: height, collapsed, x: 0, y: 0, width, height};
         items.set(node.id, item);
         if (!collapsed && node.children) {
-            item.children = node.children.map(child => measure(child, depth + 1, side ?? child.side ?? branchSide, depth ? item.color : branchColor(child)));
+            item.children = node.children.map(child => measure(child, depth + 1, side ?? branchSide ?? child.side, depth ? item.color : branchColor(child)));
             item.span = Math.max(height, span(item.children, gap));
         }
         return item;
@@ -232,7 +233,7 @@ export function layoutMindmap(
 
     place(center, center.children.filter(item => item.side === 'left'), -1);
     place(center, center.children.filter(item => item.side === 'right'), 1);
-    return {items, center, gap, hSpace: Math.max(0, hSpace), bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
+    return {items, center, branchSide, gap, hSpace: Math.max(0, hSpace), bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
 }
 
 /** Insertion is relative to the next (or last) visible sibling on the chosen side. */

@@ -1328,6 +1328,74 @@ describe('Mindmap branch focus', () => {
     });
 });
 
+describe('Mindmap layout direction', () => {
+    const data: MindmapOptions['data'] = {id: 'root', text: 'R', children: [
+        {id: 'a', text: 'A', side: 'left', children: [{id: 'a1', text: 'A1', children: [{id: 'leaf', text: 'Leaf'}]}]},
+        {id: 'b', text: 'B', side: 'right'},
+        {id: 'c', text: 'C', side: 'left'},
+    ]};
+
+    it('keeps the saved side separate from the visible side during focus and layout changes', async () => {
+        const onChange = vi.fn();
+        const {map, item, tree} = await mount({
+            data, layout: 'right', onChange,
+            nodeRender: (node, context) => node.id === 'a' ? node.side + '/' + context.side : undefined,
+        });
+        const original = map.getData();
+        expect(item('a')).toHaveTextContent('left/right');
+        expect(item('root').querySelector('.mindmap-add')).toHaveAttribute('data-side', 'right');
+        expect(map.balanceBranches()).toBe(false);
+        fireEvent.click(item('root'));
+        fireEvent.keyDown(tree, {key: 'ArrowLeft'});
+        expect(item('root')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'ArrowRight'});
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        act(() => {
+            expect(map.focusBranch('a1')).toBe(true);
+        });
+        expect(item('leaf')).toHaveAttribute('data-side', 'right');
+        act(() => map.render({layout: 'both'}));
+        expect(item('leaf')).toHaveAttribute('data-side', 'left');
+        act(() => {
+            expect(map.exitFocus()).toBe(true);
+        });
+        expect(item('a')).toHaveTextContent('left/left');
+        expect(item('b')).toHaveAttribute('data-side', 'right');
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('groups adjacent rows and restores each saved side on undo', async () => {
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({data, layout: 'right', onChange});
+        const original = map.getData();
+        expect(map.insertParent(['a', 'c'])).toBe(false);
+        act(() => {
+            expect(map.insertParent(['b', 'a'], {id: 'p', text: 'P'})).toBe('p');
+        });
+        expect(onChange.mock.calls[0][0].changes).toMatchObject([
+            {type: 'add', node: {side: 'left'}}, {id: 'a', from: {side: 'left'}}, {id: 'b', from: {side: 'right'}},
+        ]);
+        expect(map.getData()!.children![0].children!.map(child => child.side)).toEqual([undefined, undefined]);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(original);
+        fireEvent.click(item('a1'));
+        fireEvent.keyDown(tree, {key: 'ArrowLeft', altKey: true});
+        expect(map.getData()!.children![1]).toMatchObject({id: 'a1', side: 'left'});
+        act(() => map.render({layout: 'left'}));
+        expect(item('b')).toHaveAttribute('data-side', 'left');
+        expect(map.canUndo()).toBe(true);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(original);
+    });
+});
+
 describe('Mindmap layout density', () => {
     it('applies explicit gaps independently and restores the current preset when cleared', async () => {
         const onChange = vi.fn();

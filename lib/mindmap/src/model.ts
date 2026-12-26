@@ -319,8 +319,8 @@ export class MindmapModel {
         return !!nodes.length && nodes.every(node => node !== this.root && !node.readonly && !this.parents.get(node.id)?.readonly);
     }
 
-    /** Opposite-side branches can be interleaved in the root's array without creating a visual gap. */
-    parentGroup(ids: readonly string[]) {
+    /** In a two-sided view, interleaved branches on the other side leave no visual gap. */
+    parentGroup(ids: readonly string[], singleSide = false) {
         if (!Array.isArray(ids) || !ids.length) {
             return;
         }
@@ -330,18 +330,18 @@ export class MindmapModel {
         }
         const {side} = this.nodes.get(ids[0])!;
         const selected = new Set(ids);
-        const members: {node: MindmapNode; index: number}[] = [];
+        const members: {node: MindmapNode; index: number; side?: MindmapSide}[] = [];
         for (const [index, node] of parent.children!.entries()) {
-            if (node.side !== side) {
+            if (!singleSide && node.side !== side) {
                 continue;
             }
             if (selected.has(node.id)) {
                 if (node.readonly) {
                     return;
                 }
-                members.push({node, index});
+                members.push({node, index, side: node.side});
                 if (members.length === selected.size) {
-                    return {parent, side, members};
+                    return {parent, side: members[0].side, members};
                 }
             } else if (members.length) {
                 return;
@@ -349,8 +349,8 @@ export class MindmapModel {
         }
     }
 
-    insertParent(ids: readonly string[], input: MindmapNodeInput): Mutation | undefined {
-        const group = this.parentGroup(ids);
+    insertParent(ids: readonly string[], input: MindmapNodeInput, singleSide = false): Mutation | undefined {
+        const group = this.parentGroup(ids, singleSide);
         if (!group || !input || input.readonly || input.children?.length) {
             return;
         }
@@ -369,12 +369,11 @@ export class MindmapModel {
     }
 
     /** Promoting children is the inverse of wrapping them. Keep their subtrees indexed in both directions. */
-    private _wrap(parent: MindmapNode, wrapper: MindmapNode, members: {node: MindmapNode; index: number}[]) {
+    private _wrap(parent: MindmapNode, wrapper: MindmapNode, members: {node: MindmapNode; index: number; side?: MindmapSide}[]) {
         const {children: _children, ...fields} = wrapper;
-        const {side} = fields;
         const index = members[0].index;
         const changes: MindmapBranchChange[] = [{type: 'add', id: wrapper.id, parentId: parent.id, index, node: snapshot(fields)}];
-        members.forEach(({node, index: from}, i) => changes.push({
+        members.forEach(({node, index: from, side}, i) => changes.push({
             type: 'move', id: node.id, from: {parentId: parent.id, index: from, side}, to: {parentId: wrapper.id, index: i},
         }));
         return {
@@ -398,7 +397,7 @@ export class MindmapModel {
                 parent.children!.splice(index, 1);
                 this.nodes.delete(wrapper.id);
                 this.parents.delete(wrapper.id);
-                for (const {node, index: at} of members) {
+                for (const {node, index: at, side} of members) {
                     parent.children!.splice(at, 0, node);
                     if (side) {
                         node.side = side;
@@ -536,7 +535,7 @@ export class MindmapModel {
         }
         const parent = this.parents.get(id)!;
         const index = parent.children!.indexOf(node);
-        const members = node.children.map((child, i) => ({node: child, index: index + i}));
+        const members = node.children.map((child, i) => ({node: child, index: index + i, side: node.side}));
         const group = this._wrap(parent, node, members);
         return {
             change: reverseChange(group.change),

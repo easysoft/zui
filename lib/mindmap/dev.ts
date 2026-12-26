@@ -3,7 +3,7 @@ import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
 import {createRef, h, render} from 'preact';
-import {Mindmap, type MindmapDensity, type MindmapNode, type MindmapTheme} from './src/main';
+import {Mindmap, type MindmapDensity, type MindmapLayout, type MindmapNode, type MindmapTheme} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
 import {largeProject, project} from './example-data';
 
@@ -74,6 +74,10 @@ function setup() {
     const theme = document.querySelector<HTMLSelectElement>('#mindmapTheme')!;
     theme.addEventListener('change', () => {
         map!.render({theme: theme.value === 'custom' ? warmTheme : theme.value});
+    }, {signal});
+    const layout = document.querySelector<HTMLSelectElement>('#mindmapLayout')!;
+    layout.addEventListener('change', () => {
+        map!.render({layout: layout.value as MindmapLayout});
     }, {signal});
     const density = document.querySelector<HTMLSelectElement>('#mindmapDensity')!;
     density.addEventListener('change', () => {

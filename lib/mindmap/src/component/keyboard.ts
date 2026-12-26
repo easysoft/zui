@@ -46,7 +46,7 @@ export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>
     if ((action === 'moveLeft' && side === 'right') || (action === 'moveRight' && side === 'left')) {
         const owner = model.parents.get(parent.id);
         if (owner && layout.items.has(owner.id)) {
-            return {parentId: owner.id, index: owner.children!.indexOf(parent) + 1, side: owner === model.root ? side : undefined};
+            return {parentId: owner.id, index: owner.children!.indexOf(parent) + 1, side: parent.side};
         }
         return;
     }

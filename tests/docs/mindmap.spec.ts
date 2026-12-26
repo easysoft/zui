@@ -39,6 +39,12 @@ for (const mode of ['preview', 'copied']) {
         const theme = page.getByRole('combobox', {name: '脑图主题'});
         await theme.selectOption('midnight');
         await expect(host.locator('.mindmap')).toHaveAttribute('data-mindmap-theme', 'midnight');
+        const layout = page.getByRole('combobox', {name: '布局方向'});
+        await expect(layout).toHaveValue('both');
+        await layout.selectOption('right');
+        await expect(host.locator('.mindmap-node[data-side="right"]')).toHaveCount(7);
+        await layout.selectOption('both');
+        await expect(board).toHaveAttribute('data-side', 'left');
         const density = page.getByRole('combobox', {name: '布局密度'});
         await expect(density).toHaveValue('medium');
         await expect(board).toHaveCSS('padding-left', '9px');

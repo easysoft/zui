@@ -1131,14 +1131,14 @@
 
 包：`@zui/mindmap`；状态：无额外构建标记。
 
-[使用参考](lib/mindmap/ai.md) — 以双侧树形布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。
+[使用参考](lib/mindmap/ai.md) — 以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。
 
 关键词：脑图、思维导图、分支、脑图主题、Mindmap、mind map、ZUI 1。
 
 - [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法导出或载入数据。 关键词：Mindmap.get、getData、setData、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。
 - [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
-- [MindmapOptions / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、交互、布局密度、展示和回调选项。 关键词：density、紧凑、hSpace、vSpace。
+- [MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、交互、布局方向和密度、展示和回调选项。 关键词：layout、density、紧凑、hSpace、vSpace。
 - [MindmapTheme / MindmapThemeName / MindmapNodeTheme](lib/mindmap/ai.md#types-theme)（types）：切换内置主题，按层级自定义脑图配色、连线和节点样式。 关键词：theme、branchColors、midnight、主题。
 - [MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch](lib/mindmap/ai.md#types-node)（types）：旧树兼容输入、可保存的新树和可编辑字段。
 - [MindmapChange / MindmapPosition](lib/mindmap/ai.md#types-change)（types）：可拦截的新增、更新、移除、移动和折叠变更。

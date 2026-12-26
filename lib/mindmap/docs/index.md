@@ -4,7 +4,7 @@ category: lib/data
 
 # 脑图
 
-Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、拖动整条分支，并将编辑结果保存为一棵树。
+Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编辑标题、拖动整条分支，并将编辑结果保存为一棵树。
 
 ## 基础用法
 
@@ -24,6 +24,11 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
       <option value="forest">森林</option>
       <option value="candy">糖果</option>
       <option value="midnight">午夜</option>
+    </select>
+    <select aria-label="布局方向" v-model="layout" @change="setLayout">
+      <option value="both">双侧布局</option>
+      <option value="left">向左布局</option>
+      <option value="right">向右布局</option>
     </select>
     <label>布局密度
       <select v-model="density" @change="setDensity">
@@ -52,6 +57,11 @@ Mindmap 把一个主题的分支排在左右两侧。可以直接编辑标题、
     <option value="forest">森林</option>
     <option value="candy">糖果</option>
     <option value="midnight">午夜</option>
+</select>
+<select id="mapLayout" aria-label="布局方向">
+    <option value="both">双侧布局</option>
+    <option value="left">向左布局</option>
+    <option value="right">向右布局</option>
 </select>
 <label>布局密度
     <select id="mapDensity">
@@ -110,6 +120,9 @@ load.onclick = () => {
 document.querySelector('#mapTheme').onchange = event => {
     map.render({theme: event.target.value});
 };
+document.querySelector('#mapLayout').onchange = event => {
+    map.render({layout: event.target.value});
+};
 document.querySelector('#mapDensity').onchange = event => {
     map.render({density: event.target.value});
 };
@@ -121,6 +134,12 @@ document.querySelector('#readonlyMap').onchange = event => {
 :::
 
 组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 布局方向
+
+默认的 `layout: 'both'` 按一级分支的 `side` 分列左右。调用 `map.render({layout: 'right'})` 让所有分支从根节点向右展开，改成 `'left'` 则向左展开。Preact 直接更新 `layout` 属性。
+
+单侧布局按 `children` 的顺序从上到下排列。切换布局保留数据、选区和撤销记录。单侧排序后切回双侧，一级分支仍回到各自原来的一侧。自定义节点可用 `context.side` 读取当前显示方向。自动平衡左右分支仅在双侧布局下可用。
 
 ## 布局密度
 
@@ -374,6 +393,7 @@ zoomMin?: number = 0.2; // 最小倍率。
 zoomMax?: number = 4; // 最大倍率。
 wheelZoom?: boolean = true; // 按住 Ctrl 或 ⌘ 滚动滚轮时，固定指针下的画布位置。只读或隐藏工具栏时仍可使用。
 trackpadPan?: boolean = true; // 触控板双指滑动平移画布，适用于只读和编辑模式。
+layout?: 'both' | 'left' | 'right' = "both"; // 分支向两侧、左侧或右侧展开。
 density?: 'compact' | 'medium' | 'spacious' = "medium"; // 布局密度，控制水平和垂直间距及普通子节点内边距。
 hSpace?: number; // 覆盖当前密度的父子节点水平间距，单位为像素。
 vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像素。
@@ -418,7 +438,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `moveNode(id, {parentId, index, side})` | 按移除原节点后的目标列表计算从 0 开始的索引，默认追加。仅移到根下可指定方向 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 按树序移动或删除多个分支。移动的索引以移除全部源分支后的目标列表为准 |
 | `openMoveTo()`、`closeMoveTo()` | 为当前选区打开目标选择器，或取消选择并将焦点移回画布。没有可移动的选区时无法打开 |
-| `balanceBranches()` | 按当前可见高度平衡全图，成功返回 `true`。只读、聚焦、编辑、拖动中或无需调整时返回 `false` |
+| `balanceBranches()` | 按当前可见高度平衡全图，成功返回 `true`。单侧布局、只读、聚焦、编辑、拖动中或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 选中可见节点或编辑其标题。`selectNode(null)` 清除选择 |
 | `selectNodes(ids)`、`getSelectedIds()` | 用字符串 ID 数组设置选区，所有节点都须可见，传 `[]` 清空。读取返回独立数组，最后一项为活动节点 |
 | `toggleNode(id, collapsed?)` | 切换或指定展开状态，`true` 表示折叠 |
@@ -495,11 +515,13 @@ const statusOptions = {
 const saved = shallowRef(null);
 const readonly = ref(false);
 const theme = ref('default');
+const layout = ref('both');
 const density = ref('medium');
 
 function resetDemo() {
     readonly.value = false;
     theme.value = 'default';
+    layout.value = 'both';
     density.value = 'medium';
     saved.value = null;
 }
@@ -519,6 +541,10 @@ function loadMap() {
 function setTheme(event) {
     theme.value = event.target.value;
     zui.Mindmap.get('#projectMap')?.render({theme: theme.value});
+}
+
+function setLayout() {
+    zui.Mindmap.get('#projectMap')?.render({layout: layout.value});
 }
 
 function setDensity() {

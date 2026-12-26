@@ -6,7 +6,7 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "以双侧树形布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
+  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
   "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1"]
 }
 ```
@@ -44,7 +44,7 @@
 | `moveNode(id, position)` | 按 `MindmapPosition` 换父、排序或换边，保留整棵子树的 ID。禁止移动根、移入自身或后代 |
 | `moveNodes(ids, position)`、`removeNodes(ids)` | 传 `readonly string[]`，按树序移动或删除独立分支。父子同时选中时仅处理最外层分支。位置按移除全部源分支后计算，任一分支无效时拒绝整批 |
 | `openMoveTo()`、`closeMoveTo()` | 为当前选区打开目标选择器，或关闭它并将焦点移回画布。没有可移动的选区、只读或正在编辑时不能打开。已知目标 ID 时可直接用 `moveNodes(ids, {parentId})` |
-| `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。只读、聚焦、编辑、拖动或无需调整时返回 `false` |
+| `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。单侧布局、只读、聚焦、编辑、拖动或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
@@ -159,7 +159,7 @@ console.log(ref.current?.getData());
 ### types-options
 
 ```json
-{"name":"MindmapOptions / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局密度、展示和回调选项。","keywords":["density","紧凑","hSpace","vSpace"]}
+{"name":"MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、交互、布局方向和密度、展示和回调选项。","keywords":["layout","density","紧凑","hSpace","vSpace"]}
 ```
 
 继承 [HElementProps](../core/ai.md#types-helement-props)，重新定义 `data`、`onChange`、`onSelect` 和 `onToggle`。支持 `lang` 和 `i18n`，内置 `zh_cn`、`zh_tw`、`en`。下表均为可选项。
@@ -179,6 +179,7 @@ console.log(ref.current?.getData());
 | `zoom`、`zoomMin`、`zoomMax` | `number` | `1`、`0.2`、`4` | 初始、最小、最大倍率 |
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
 | `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
+| `layout` | `MindmapLayout` | `'both'` | 双侧按一级分支的 `side` 排列。`'left'`、`'right'` 将分支按数组顺序排在同一侧。用 `map.render({layout: 'right'})` 切换，Preact 更新同名属性 |
 | `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和视口，不触发 `onChange`，不写入节点快照 |
 | `hSpace`、`vSpace` | `number` | 取决于 `density` | 分别覆盖父子水平间距及相邻子树垂直间距，单位 px。可单独传入，允许 0，设为 `undefined` 恢复预设 |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
@@ -188,6 +189,8 @@ console.log(ref.current?.getData());
 | `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
+
+`MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 
 `MindmapDensity` 对应以下间距，单位为像素。
 

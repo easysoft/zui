@@ -7,7 +7,7 @@ import {project} from './example-data';
 import type {Meta, StoryObj} from '@storybook/html-vite';
 import type {MindmapOptions} from '@zui/mindmap';
 
-type Args = Pick<MindmapOptions, 'theme' | 'density' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
+type Args = Pick<MindmapOptions, 'theme' | 'layout' | 'density' | 'readonly' | 'toolbar' | 'minimap' | 'draggable' | 'showToggleButton' | 'zoom'>;
 
 const onChange = action('onChange');
 const onToggle = action('onToggle');
@@ -15,9 +15,10 @@ const onSelect = action('onSelect');
 
 const meta = {
     title: '组件/Mindmap 脑图',
-    args: {theme: 'default', density: 'medium', readonly: false, toolbar: true, minimap: true, draggable: true, showToggleButton: true, zoom: 1},
+    args: {theme: 'default', layout: 'both', density: 'medium', readonly: false, toolbar: true, minimap: true, draggable: true, showToggleButton: true, zoom: 1},
     argTypes: {
         theme: {name: '主题', options: ['default', 'ink', 'forest', 'candy', 'midnight'], control: 'select'},
+        layout: {name: '布局方向', options: ['both', 'left', 'right'], control: 'select'},
         density: {name: '布局密度', options: ['compact', 'medium', 'spacious'], control: 'select'},
         readonly: {name: '只读', control: 'boolean'},
         toolbar: {name: '工具栏', control: 'boolean'},

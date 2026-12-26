@@ -23,7 +23,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition, MindmapSide} from '../types';
+import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -32,7 +32,6 @@ interface HistoryEntry {
 
 interface BranchFocus {
     node: MindmapNode;
-    side: MindmapSide;
     view: Viewport;
     selection: readonly string[];
     branchColor: ReturnType<typeof createBranchPalette>;
@@ -127,9 +126,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         const palette = this._focus?.branchColor ?? this._branchColor;
         const {branchColors, rootColor} = this._theme;
         const {hSpace, vSpace} = resolveDensity(props.density);
+        // A focused subtree inherits the original branch even after switching back to both sides.
+        let branch = this._focus?.node;
+        while (branch && !branch.side) {
+            branch = this._model.parents.get(branch.id);
+        }
+        const side = props.layout === 'left' || props.layout === 'right' ? props.layout : branch?.side;
         return layoutMindmap(
             this._viewRoot, this._sizes, temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
-            node => palette(node, branchColors), this._focus?.side, rootColor,
+            node => palette(node, branchColors), side, rootColor,
         );
     }
 
@@ -323,7 +328,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!Array.isArray(targets) || targets.includes(this._viewRoot.id) || this.props.readonly) {
             return false;
         }
-        const op = this._model.insertParent(targets, node);
+        const op = this._model.insertParent(targets, node, !!this._layout.peek().branchSide);
         return op && this._commit(op) ? op.change.id : false;
     }
 
@@ -358,7 +363,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     balanceBranches() {
-        if (this.props.readonly || this._focus || this._model.root.readonly || this._editor.peek() || this._drag?.active || this._checking) {
+        if (this.props.readonly || this._layout.peek().branchSide || this._model.root.readonly || this._editor.peek() || this._drag?.active || this._checking) {
             return false;
         }
         const branches = balanceSides(this._layout.peek());
@@ -666,7 +671,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._notice();
         this._sizes.clear();
         const {view, selection} = this._focus ?? {view: this._view.peek(), selection: this._selection.peek()};
-        this._focus = item ? {node: item.node, side: item.side!, view, selection, branchColor: createBranchPalette()} : undefined;
+        this._focus = item ? {node: item.node, view, selection, branchColor: createBranchPalette()} : undefined;
         this._pendingView = item ? 'fit' : undefined;
         batch(() => {
             this._layout.value = this._compute();
@@ -951,7 +956,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return selection.length === 1 && this._add(item.node, action === 'addBrother');
         }
         if (action === 'insertParent') {
-            if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection)) {
+            if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection, !!layout.branchSide)) {
                 return false;
             }
             this._insertParent(selection);
@@ -987,7 +992,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             const side = action === 'selectLeft' ? 'left' : 'right';
             if (parent && item.side !== side) {
                 target = parent.id;
-            } else {
+            } else if (!layout.branchSide || side === layout.branchSide) {
                 target = (item.children.find(child => child.side === side) ?? item.children[0])?.node.id;
             }
         }
@@ -1086,7 +1091,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, true)});
         }
         if (this._canMove(nodes)) {
-            if (this._model.parentGroup(ids)) {
+            if (this._model.parentGroup(ids, !!this._layout.peek().branchSide)) {
                 edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
             }
             edit.push({text: label('moveTo'), run: () => this.openMoveTo()});
@@ -1098,7 +1103,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
             }
         }
-        if (editable && node === this._model.root && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
+        if (editable && node === this._model.root && !this._layout.peek().branchSide && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
             view.push({text: label('balanceBranches'), run: () => this.balanceBranches()});
         }
         if (single && depth && node.children?.length) {
@@ -1317,11 +1322,11 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillReceiveProps(next: MindmapOptions) {
-        const {theme, density, hSpace, vSpace} = this.props;
+        const {theme, layout, density, hSpace, vSpace} = this.props;
         if (next.theme !== theme) {
             this._theme = resolveTheme(next.theme);
         }
-        if (next.theme !== theme || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace) {
+        if (next.theme !== theme || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace) {
             this._drag?.cancel();
             // Paint nodes, edges and overview together. Only changed metrics need a second layout.
             this._layout.value = this._compute(next);
@@ -1330,7 +1335,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     componentDidUpdate(previous: MindmapOptions) {
         const props = this.props;
-        if (previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
+        if (previous.layout !== props.layout || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
             this._closeMenu?.();
         }
         if (previous.hotkeys !== props.hotkeys) {
@@ -1462,7 +1467,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 item={item}
                                 themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
                                 hiddenCount={item.collapsed && props.showToggleButton ? this._model.countDescendants(item.node) : 0}
-                                branchSide={this._focus?.side}
+                                branchSide={layout.branchSide}
                                 renderNode={this._renderNodes?.get(item.node.id)}
                                 domId={domId(index)}
                                 selected={selection.has(item.node.id)}

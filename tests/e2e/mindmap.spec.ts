@@ -1864,6 +1864,42 @@ test('keeps the themed editor aligned and the draft, selection and viewport inta
     await expect(host.locator('.mindmap-percent')).toHaveText('120%');
 });
 
+test('switches layout direction, reorders across saved sides and restores the original directions', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const direction = page.getByRole('combobox', {name: '布局方向'});
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '新项目开发');
+    const feature = node(page, '功能开发');
+    const analysis = node(page, '需求分析');
+    const original = await data(page);
+    await expect(direction).toHaveValue('both');
+    for (const side of ['left', 'right']) {
+        await direction.selectOption(side);
+        await expect(host.locator(`.mindmap-node[data-side="${side}"]`)).toHaveCount(20);
+        await page.evaluate(() => (window as Demo).mindmapDemo.fit());
+        await expect.poll(() => fitsCanvas(host)).toBe(true);
+        const x = (await center(root)).x;
+        expect(((await center(feature)).x - x) * (side === 'left' ? -1 : 1)).toBeGreaterThan(0);
+        expect((await center(feature)).y).toBeGreaterThan((await center(analysis)).y);
+        await checkConnection(root, feature);
+        await checkConnection(root, analysis);
+        expect(await data(page)).toEqual(original);
+    }
+    await root.click({button: 'right'});
+    await expect(page.getByText('自动平衡左右分支', {exact: true})).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await startDrag(page, analysis, await rim(feature, 'bottom'));
+    await expect(host.locator('.mindmap-drop')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
+    expect((await data(page)).children!.slice(1, 3)).toEqual([original.children![2], original.children![1]]);
+    await direction.selectOption('both');
+    await expect(analysis).toHaveAttribute('data-side', 'left');
+    await expect(feature).toHaveAttribute('data-side', 'right');
+    await page.locator('#mindmapUndo').click();
+    expect(await data(page)).toEqual(original);
+});
+
 test('switches layout density without resetting edits, selection or zoom', async ({page}) => {
     const density = page.getByRole('combobox', {name: '布局密度'});
     const host = page.locator('#mindmapHost');

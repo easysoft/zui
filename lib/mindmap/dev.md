@@ -2,7 +2,7 @@
 
 单击选中，再次单击编辑，右击「移动到…」可搜索目标。Ctrl / ⌘ + 单击多选，Shift + 单击连选同级，Shift + 拖动空白处框选。可直接粘贴缩进大纲。
 
-拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。Alt / Option + 拖动复制分支。右击中心主题可自动平衡左右分支。
+拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。Alt / Option + 拖动复制分支。双侧布局下右击中心主题可自动平衡左右分支。
 
 Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点。Alt + Enter 聚焦分支，Esc 返回全图。触控板双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
 
@@ -24,6 +24,11 @@ Tab 添加子节点，Enter 新增同级，Shift + Tab 为选区插入父节点�
     <option value="candy">糖果</option>
     <option value="midnight">午夜</option>
     <option value="custom">自定义 · 暖橙</option>
+  </select>
+  <select id="mindmapLayout" aria-label="布局方向" title="布局方向">
+    <option value="both">双侧布局</option>
+    <option value="left">向左布局</option>
+    <option value="right">向右布局</option>
   </select>
   <label>布局密度
     <select id="mindmapDensity">
