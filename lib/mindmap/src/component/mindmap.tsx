@@ -4,7 +4,7 @@ import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity} from '../layout';
 import {resolveTheme} from '../theme';
-import {clampZoom, fitViewport, isTrackpadPan, reveal, visibleArea, wheelZoom, zoomAt} from '../viewport';
+import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {SelectionButton, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
@@ -56,7 +56,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
-    private _pendingView?: 'fit' | 'search' | 'reveal';
+    private _pendingView?: 'fit' | 'search' | 'reveal' | 'layout';
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
@@ -100,6 +100,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
         this._theme = resolveTheme(props.theme);
         this._layout = signal(this._compute(props));
+        if (this._layout.peek().branchSide) {
+            this._pendingView = 'layout';
+        }
         this._view.value = this._initialView();
     }
 
@@ -171,6 +174,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         batch(() => {
             this._editor.value = null;
             this._layout.value = this._compute();
+            this._pendingView = this._layout.peek().branchSide ? 'layout' : undefined;
             this._view.value = this._initialView();
             this._selectMany([]);
         });
@@ -281,7 +285,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const layout = this._compute();
         if (change.type === 'toggle' || change.type === 'toggleMany') {
-            this._layoutChange = {from: this._layout.peek(), fold: true};
+            this._startReflow(true, change.type === 'toggle' ? change.id : undefined);
         } else if (op.animate) {
             this._layoutChange = {id: change.id, from: this._layout.peek()};
         }
@@ -485,7 +489,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this.props.readonly || node.readonly) {
             this._drag?.cancel();
             this._setTemporary(id, collapsed);
-            this._layoutChange = {from: this._layout.peek(), fold: true};
+            this._startReflow(true, id);
             this._layout.value = this._compute();
             if (collapsed && this._selection.peek().some(key => !this._layout.peek().items.has(key))) {
                 this._editor.value = null;
@@ -1243,6 +1247,39 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._reveal(this._editor.peek()?.id);
     };
 
+    private _startReflow(fold = false, toggled?: string) {
+        const search = this._search.peek();
+        const anchor = search?.ids[search.index] ?? this._selected ?? toggled ?? null;
+        this._layoutChange = {from: this._layoutChange?.from ?? this._layout.peek(), anchor, fold};
+    }
+
+    private _anchorLayout(change: LayoutChange, layout: Layout) {
+        const {from} = change;
+        if (change.anchor === undefined || this._pendingView || from.center.node !== layout.center.node) {
+            return;
+        }
+        const view = this._view.peek();
+        const size = this._size.peek();
+        let next = view;
+        // Collapsing a selected descendant moves selection to its nearest surviving ancestor.
+        let id: string | undefined = change.anchor ?? undefined;
+        while (id && (!layout.items.has(id) || !from.items.has(id))) {
+            id = this._model.parents.get(id)?.id;
+        }
+        if (id) {
+            next = anchorViewport(view, size, from.items.get(id)!, layout.items.get(id)!);
+        } else if (from.branchSide !== layout.branchSide) {
+            const x = layoutOrigin(layout, view, size);
+            if (x !== view.x) {
+                next = {...view, x};
+            }
+        }
+        if (next !== view) {
+            change.offset = {x: (view.x - next.x) / view.zoom, y: (view.y - next.y) / view.zoom};
+            this._view.value = next;
+        }
+    }
+
     private _syncNodes(remeasure = false) {
         const layout = this._layout.peek();
         if (this._lastLayout === layout) {
@@ -1286,6 +1323,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
         if (change && this._layout.peek() === layout) {
             this._layoutChange = undefined;
+            this._anchorLayout(change, layout);
             if (change.id === this._selected) {
                 this._reveal(change.id);
             }
@@ -1301,6 +1339,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = undefined;
             if (action === 'fit') {
                 this.fit();
+            } else if (action === 'layout') {
+                const view = this._view.peek();
+                this._view.value = {...view, x: layoutOrigin(layout, view, this._size.peek())};
             } else if (action === 'reveal') {
                 this._reveal(this._selected);
             } else {
@@ -1342,9 +1383,27 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._finishMotion?.();
             this._drag?.cancel();
         }
-        if (next.theme !== theme || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace) {
+        // Restore persisted folds before rendering so measurement and edges use the same tree.
+        const restoreFolds = !!this.props.readonly && !next.readonly && this._temporary.size > 0;
+        if (restoreFolds) {
+            for (const id of this._temporary.keys()) {
+                if (!this._model.nodes.get(id)?.readonly) {
+                    this._temporary.delete(id);
+                }
+            }
+            const search = this._search.peek();
+            if (search) {
+                this._searchPath = this._collapsedParents(search.ids[search.index]);
+            }
+        }
+        const reflow = restoreFolds || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace;
+        if (next.theme !== theme || reflow) {
             this._drag?.cancel();
-            this._layoutChange = {from: this._layout.peek()};
+            if (reflow || !this._editor.peek()) {
+                this._startReflow(restoreFolds);
+            } else {
+                this._layoutChange = {from: this._layout.peek()};
+            }
             // Paint nodes, edges and overview together. Only changed metrics need a second layout.
             this._layout.value = this._compute(next);
         }
@@ -1373,16 +1432,6 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         }
         if (previous.readonly && !props.readonly) {
-            for (const id of this._temporary.keys()) {
-                if (!this._model.nodes.get(id)?.readonly) {
-                    this._temporary.delete(id);
-                }
-            }
-            const search = this._search.peek();
-            if (search) {
-                this._searchPath = this._collapsedParents(search.ids[search.index]);
-            }
-            this._layout.value = this._compute();
             this._restoreSelection();
         }
         if (previous.zoom !== props.zoom || previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax) {

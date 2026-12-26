@@ -1,4 +1,4 @@
-import type {Point, Rect, Size} from './layout';
+import type {Layout, Point, Rect, Size} from './layout';
 
 export interface Viewport extends Point {
     zoom: number;
@@ -125,6 +125,26 @@ export function visibleArea(view: Viewport, size: Size): Rect {
     const width = size.width / view.zoom;
     const height = size.height / view.zoom;
     return {x: -view.x / view.zoom - width / 2, y: -view.y / view.zoom - height / 2, width, height};
+}
+
+/** Keep the same point under the user's eye without bringing an offscreen selection back. */
+export function anchorViewport(view: Viewport, size: Size, before: Point, after: Point): Viewport {
+    const area = visibleArea(view, size);
+    if (before.x < area.x || before.x > area.x + area.width || before.y < area.y || before.y > area.y + area.height) {
+        return view;
+    }
+    const x = view.x + (before.x - after.x) * view.zoom;
+    const y = view.y + (before.y - after.y) * view.zoom;
+    return x === view.x && y === view.y ? view : {x, y, zoom: view.zoom};
+}
+
+/** Center a one-sided tree horizontally, keeping its root reachable on narrow canvases. */
+export function layoutOrigin({branchSide, bounds, center}: Layout, view: Viewport, size: Size) {
+    if (!branchSide) {
+        return 0;
+    }
+    const limit = Math.max(0, (size.width - center.width * view.zoom) / 2 - 24);
+    return Math.max(-limit, Math.min(limit, -(bounds.x + bounds.width / 2) * view.zoom));
 }
 
 /** Use a stable extent while the viewport frame is being dragged. */

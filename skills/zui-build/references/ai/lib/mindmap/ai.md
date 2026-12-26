@@ -185,7 +185,7 @@ console.log(ref.current?.getData());
 | `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
 | `layout` | `MindmapLayout` | `'both'` | 双侧按一级分支的 `side` 排列。`'left'`、`'right'` 将分支按数组顺序排在同一侧。用 `map.render({layout: 'right'})` 切换，Preact 更新同名属性 |
 | `animation` | `boolean` | `true` | 切换方向、密度、间距、展开折叠和排序时，节点与连线同步过渡。设为 `false` 或系统启用减少动态效果时直接就位，保留拖动预览 |
-| `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和视口，不触发 `onChange`，不写入节点快照 |
+| `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和缩放倍率，不触发 `onChange`，不写入节点快照 |
 | `hSpace`、`vSpace` | `number` | 取决于 `density` | 分别覆盖父子水平间距及相邻子树垂直间距，单位 px。可单独传入，允许 0，设为 `undefined` 恢复预设 |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
 | `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |
@@ -196,6 +196,8 @@ console.log(ref.current?.getData());
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
+
+切换布局方向、密度、间距和展开折叠时，画布自动平移以保持活动节点的屏幕位置。选中项折叠后改用最近的可见上级。没有选择时优先固定展开或折叠的节点，切换到单侧布局会将整图水平居中并保留根节点。移出视口的选中项不会被强制拉回。
 
 `MindmapDensity` 对应以下间距，单位为像素。
 

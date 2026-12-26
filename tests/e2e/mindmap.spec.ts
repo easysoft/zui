@@ -1900,6 +1900,86 @@ test('switches layout direction, reorders across saved sides and restores the or
     expect(await data(page)).toEqual(original);
 });
 
+test('anchors the active selection throughout reflow after zoom and pan, including readonly expansion', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    const original = await data(page);
+    const active = node(page, '功能开发');
+    await node(page, '需求分析').click();
+    await active.click({modifiers: ['ControlOrMeta']});
+    await host.getByRole('button', {name: '放大'}).click();
+    await host.getByRole('tree').dispatchEvent('wheel', {deltaX: 30, deltaY: 18, deltaMode: 0, cancelable: true});
+    await expect(active).toHaveAttribute('aria-selected', 'true');
+    const drift = await active.evaluate(async (el) => {
+        const map = (window as Demo).mindmapDemo;
+        const stage = el.closest('.mindmap-stage')!;
+        const center = () => {
+            const box = el.getBoundingClientRect();
+            return [box.x + box.width / 2, box.y + box.height / 2];
+        };
+        const [x, y] = center();
+        let error = 0;
+        for (const run of [
+            () => map.render({density: 'compact'}),
+            () => map.render({layout: 'left'}),
+            () => map.render({hSpace: 80, vSpace: 12, readonly: true}),
+            () => map.toggleNode('backlog', false),
+            () => map.render({layout: 'both', animation: false}),
+            () => map.collapseAll(),
+            () => map.render({readonly: false, animation: true}),
+        ]) {
+            run();
+            for (let i = 0; i < 60; i++) {
+                await new Promise(requestAnimationFrame);
+                const [nextX, nextY] = center();
+                error = Math.max(error, Math.abs(x - nextX), Math.abs(y - nextY));
+                if (i && !stage.querySelector('.mindmap-node[style*="translate:"]')) {
+                    break;
+                }
+            }
+        }
+        return error;
+    });
+    expect(drift).toBeLessThan(1);
+    await expect(host.locator('.mindmap-percent')).toHaveText('120%');
+    await expect(host.locator('.mindmap-node.is-selected')).toHaveCount(2);
+    await expect(host.getByRole('treeitem')).toHaveCount(21);
+    await checkConnection(node(page, '新项目开发'), active);
+    expect(await data(page)).toEqual(original);
+});
+
+test('anchors the surviving ancestor and centers a single-sided document when nothing is selected', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const root = node(page, '新项目开发');
+    const branch = node(page, '功能开发');
+    await node(page, '分配任务时').click();
+    const before = await center(branch);
+    await page.evaluate(() => (window as Demo).mindmapDemo.collapseAll());
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    expect(await center(branch)).toEqual(before);
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.selectNode(null);
+        map.render({layout: 'right'});
+        map.setData(map.getData()!);
+    });
+    for (const side of ['right', 'left']) {
+        await page.locator('#mindmapLayout').selectOption(side);
+        await expect(branch).toHaveAttribute('data-side', side);
+        const middle = await host.evaluate((el) => {
+            const boxes = [...el.querySelectorAll('.mindmap-node')].map(node => node.getBoundingClientRect());
+            return (Math.min(...boxes.map(box => box.left)) + Math.max(...boxes.map(box => box.right))) / 2;
+        });
+        expect(middle).toBeCloseTo((await center(host)).x, 0);
+    }
+    await host.evaluate((el) => {
+        el.style.width = '280px';
+    });
+    await page.locator('#mindmapLayout').selectOption('right');
+    await expect(root).toBeInViewport({ratio: 1});
+    expect((await root.boundingBox())!.x).toBeGreaterThanOrEqual((await host.boundingBox())!.x + 23);
+});
+
 test('animates the measured layout and keeps moving edges attached, including on readonly folds', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     const host = page.locator('#mindmapHost');

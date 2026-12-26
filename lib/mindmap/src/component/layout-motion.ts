@@ -39,6 +39,9 @@ export interface LayoutChange {
     from: Layout;
     title?: boolean;
     fold?: boolean;
+    /** null means a layout change without an active node. Explicit edits use their own reveal behavior. */
+    anchor?: string | null;
+    offset?: Point;
     leaving?: HTMLElement[];
     previous?: ReadonlyMap<string, Motion>;
 }
@@ -67,6 +70,10 @@ export function animateLayoutChange(host: HTMLElement, change: LayoutChange, to:
         }
         const prior = previous?.get(id);
         let start: Point | undefined = prior?.box ?? before;
+        // The stage already uses the new view. Express the first frame in those same coordinates.
+        if (start && change.offset) {
+            start = {x: start.x + change.offset.x, y: start.y + change.offset.y};
+        }
         let end: Point = base;
         // Newly visible and disappearing children travel partway towards their parent.
         if (change.fold && (!before || leaving)) {

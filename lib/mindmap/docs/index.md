@@ -143,6 +143,8 @@ document.querySelector('#readonlyMap').onchange = event => {
 
 切换方向、调整间距、展开或折叠分支时，节点和连线同步过渡。用 `map.render({animation: false})` 关闭过渡，拖动时仍可预览落点。系统启用「减少动态效果」时自动跳过动画。
 
+选中「功能开发」，再切换布局方向或密度。组件会平移画布，让该节点留在屏幕原位，保留当前缩放倍率。多选时以活动节点为准，收起选中项所在分支时改用最近的可见上级。没有选中节点时，切换到单侧会将整图水平居中，窄画布会优先让根节点留在视野中。
+
 ## 布局密度
 
 用 `density` 调整节点间距，默认使用中等布局。切换时调用 `map.render({density: 'compact'})`，Preact 直接更新 `density` 属性。切换保留当前缩放、选区和撤销记录。
@@ -157,7 +159,7 @@ document.querySelector('#readonlyMap').onchange = event => {
 
 ## 主题
 
-创建时用 `theme: 'forest'` 指定主题。切换时调用 `map.render({theme: 'midnight'})`，Preact 直接更新 `theme` 属性。切换会同步更新缩略图和工具栏，保留选区、缩放、平移和撤销记录。主题属于视图配置，`getData()` 只导出节点数据。
+创建时用 `theme: 'forest'` 指定主题。切换时调用 `map.render({theme: 'midnight'})`，Preact 直接更新 `theme` 属性。切换会同步更新缩略图和工具栏，保留选区、缩放和撤销记录。主题属于视图配置，`getData()` 只导出节点数据。
 
 | 名称 | 风格 |
 | --- | --- |

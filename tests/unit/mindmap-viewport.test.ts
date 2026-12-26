@@ -1,7 +1,30 @@
 import {expect, it} from 'vitest';
-import {clampZoom, edgeVelocity, fitViewport, isTrackpadPan, minimapBounds, panByEdge, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
+import {anchorViewport, clampZoom, edgeVelocity, fitViewport, isTrackpadPan, layoutOrigin, minimapBounds, panByEdge, reveal, toScreen, toWorld, visibleArea, wheelZoom, zoomAt} from '../../lib/mindmap/src/viewport';
+import {layoutMindmap} from '../../lib/mindmap/src/layout';
 
 const frame = {x: 100, y: 50, width: 1000, height: 600};
+
+it('keeps a visible anchor fixed through fractional zoom and leaves an offscreen selection alone', () => {
+    const view = {x: -65, y: 20, zoom: 1.25};
+    const before = {x: 220, y: -130.25};
+    const after = {x: -105.5, y: 153};
+    const next = anchorViewport(view, frame, before, after);
+    expect(toScreen(after, next, frame)).toEqual(toScreen(before, view, frame));
+    expect(anchorViewport(next, frame, after, before)).toEqual(view);
+    expect(anchorViewport(view, frame, {x: -400, y: 0}, after)).toBe(view);
+    expect(anchorViewport(view, frame, before, before)).toBe(view);
+});
+
+it('centers a single-sided tree without pushing the root off a narrow canvas', () => {
+    const root = {id: 'r', text: 'Root', children: [{id: 'c', text: 'Child', side: 'left' as const}]};
+    const view = {x: 0, y: 0, zoom: 1.5};
+    for (const side of ['left', 'right', undefined] as const) {
+        const layout = layoutMindmap(root, new Map(), new Map(), 60, 8, undefined, side);
+        const sign = side === 'left' ? 1 : side === 'right' ? -1 : 0;
+        expect(layoutOrigin(layout, view, frame)).toBe(sign * 105);
+        expect(layoutOrigin(layout, view, {...frame, width: 220})).toBe(sign * 26);
+    }
+});
 
 it('accelerates only inside the edges and supports diagonal drags', () => {
     expect(edgeVelocity({x: 600, y: 350}, frame)).toEqual({x: 0, y: 0});
