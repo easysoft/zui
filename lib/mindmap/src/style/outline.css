@@ -129,6 +129,16 @@
   box-shadow: inset 3px 0 var(--mindmap-accent);
 }
 
+.mindmap-outline-item.is-selected:has(+ .mindmap-outline-item.is-selected) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.mindmap-outline-item.is-selected + .mindmap-outline-item.is-selected {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .mindmap-outline-item.is-cut {
   opacity: .55;
 }

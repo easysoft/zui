@@ -47,6 +47,99 @@ describe('Mindmap outline', () => {
         {id: 'c', text: 'Third', side: 'left'},
     ]};
 
+    it('extends across visible levels in either direction without opening folded rows', async () => {
+        const onSelect = vi.fn();
+        const {tree, map} = await mount({data, view: 'outline', readonly: true, onSelect});
+        const row = (id: string) => tree.querySelector<HTMLElement>(`[role=treeitem][data-id="${id}"]`)!;
+        const step = (key: string) => fireEvent.keyDown(tree, {key, shiftKey: true});
+        fireEvent.click(row('b'));
+        fireEvent.click(row('a'), {shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['b', 'a1', 'a']);
+        expect(tree).toHaveAttribute('aria-activedescendant', row('a').id);
+        step('ArrowDown');
+        expect(map.getSelectedIds()).toEqual(['b', 'a1']);
+        step('ArrowDown');
+        step('ArrowDown');
+        expect(onSelect).toHaveBeenLastCalledWith('c', ['b', 'c']);
+        step('ArrowDown');
+        expect(map.getSelectedIds()).toEqual(['b', 'c']);
+        expect(row('b1')).toBeNull();
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(map.getData()!.children).toHaveLength(3);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.click(row('a1'));
+        step('ArrowUp');
+        step('ArrowUp');
+        expect(map.getSelectedIds()).toEqual(['a1', 'a', 'r']);
+        step('ArrowUp');
+        expect(map.getSelectedIds()).toEqual(['a1', 'a', 'r']);
+        act(() => {
+            map.setView('map');
+        });
+        fireEvent.click(row('b'), {shiftKey: true});
+        expect(map.getSelectedIds()).toEqual(['b']);
+    });
+
+    it('copies and deletes each outer branch once and restores the visible range on undo', async () => {
+        const onChange = vi.fn();
+        const {tree, map} = await mount({data, view: 'outline', onChange});
+        const initial = map.getData();
+        fireEvent.click(tree.querySelector('[data-id=b]')!);
+        fireEvent.click(tree.querySelector('[data-id=a]')!, {shiftKey: true});
+        const transfer = clipboard();
+        fireEvent.copy(tree, transfer);
+        expect(transfer.clipboardData.getData('text/plain')).toBe('First\n\tChild\nSecond\n\tHidden');
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        expect(map.getData()!.children?.map(node => node.id)).toEqual(['c']);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', changes: [
+            expect.objectContaining({type: 'remove', id: 'a'}), expect.objectContaining({type: 'remove', id: 'b'}),
+        ]}));
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(initial);
+        expect(map.getSelectedIds()).toEqual(['b', 'a1', 'a']);
+    });
+
+    it('moves a mixed range relative to its outer branches and preserves nested children', async () => {
+        const {tree, map} = await mount({view: 'outline', data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', children: [{id: 'a1', text: 'A1'}, {id: 'a2', text: 'A2'}]},
+            {id: 'b', text: 'B', children: [{id: 'b1', text: 'B1'}]},
+            {id: 'c', text: 'C'},
+        ]}});
+        const before = map.getData();
+        fireEvent.click(tree.querySelector('[data-id=a2]')!);
+        fireEvent.click(tree.querySelector('[data-id=b1]')!, {shiftKey: true});
+        const move = (key: string) => fireEvent.keyDown(tree, {key, altKey: true});
+        const undo = () => {
+            act(() => {
+                expect(map.undo()).toBe(true);
+            });
+            expect(map.getData()).toEqual(before);
+            expect(map.getSelectedIds()).toEqual(['a2', 'b', 'b1']);
+        };
+        move('ArrowRight');
+        const nested = map.getData()!.children![0].children![0].children!;
+        expect(nested.map(node => node.id)).toEqual(['a2', 'b']);
+        expect(nested[1].children![0].id).toBe('b1');
+        undo();
+        move('ArrowLeft');
+        expect(map.getData()!.children!.map(n => n.id)).toEqual(['a', 'a2', 'b', 'c']);
+        expect(map.getData()!.children![2].side).toBe(before!.children![1].side);
+        undo();
+        move('ArrowUp');
+        expect(map.getData()!.children![0].children!.map(n => n.id)).toEqual(['a2', 'b', 'a1']);
+        undo();
+        move('ArrowDown');
+        expect(map.getData()!.children!.map(n => n.id)).toEqual(['a', 'c', 'a2', 'b']);
+        undo();
+        act(() => {
+            map.setView('map');
+        });
+        move('ArrowDown');
+        expect(map.getData()).toEqual(before);
+    });
+
     it('only exposes grips for movable outline branches and never on the focused root', async () => {
         const {tree, map} = await mount({data, view: 'outline', lang: 'en'});
         const grips = () => [...tree.querySelectorAll<HTMLElement>('.mindmap-outline-grip')].map(el => el.parentElement!.dataset.id);

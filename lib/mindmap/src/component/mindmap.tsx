@@ -831,18 +831,25 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._selectMany([...new Set(ids)]);
     }
 
-    private _selectRange(id: string) {
+    private _selectRange(id: string, order?: string[]) {
         const anchor = this._anchor;
         const {items} = this._layout.peek();
-        const parent = this._model.parents.get(id);
-        const item = items.get(id)!;
-        if (!anchor || !parent || !item.depth || this._model.parents.get(anchor) !== parent || items.get(anchor)?.side !== item.side) {
+        if (!anchor || !items.has(anchor)) {
             return this.selectNode(id);
         }
-        const siblings = items.get(parent.id)!.children.filter(child => child.side === item.side).map(child => child.node.id);
-        const from = siblings.indexOf(anchor);
-        const to = siblings.indexOf(id);
-        const range = from <= to ? siblings.slice(from, to + 1) : siblings.slice(to, from + 1).reverse();
+        if (this._mode === 'outline') {
+            order ??= [...items.keys()];
+        } else {
+            const parent = this._model.parents.get(id);
+            const item = items.get(id)!;
+            if (!parent || !item.depth || this._model.parents.get(anchor) !== parent || items.get(anchor)?.side !== item.side) {
+                return this.selectNode(id);
+            }
+            order = items.get(parent.id)!.children.filter(child => child.side === item.side).map(child => child.node.id);
+        }
+        const from = order.indexOf(anchor);
+        const to = order.indexOf(id);
+        const range = from <= to ? order.slice(from, to + 1) : order.slice(to, from + 1).reverse();
         this._host.current?.focus({preventScroll: true});
         return this._selectMany(range, anchor);
     }
@@ -1319,7 +1326,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 return false;
             }
             const roots = this._model.branches(selection).map(node => items.get(node.id)!);
-            const position = keyboardPosition(action, roots, layout, this._model);
+            const position = keyboardPosition(action, roots, layout, this._model, this._mode === 'outline');
             if (position && this.moveNodes(selection, position)) {
                 this._layoutChange = {id, from: layout};
             }
@@ -1355,12 +1362,18 @@ export class Mindmap extends HElement<MindmapOptions> {
 
         let target: string | undefined;
         const extend = action === 'extendPrev' || action === 'extendNext';
-        if (this._mode === 'outline' && !extend) {
+        if (this._mode === 'outline') {
             if (!selected) {
                 target = this._viewRoot.id;
-            } else if (action === 'selectPrev' || action === 'selectNext') {
+            } else if (action === 'selectPrev' || action === 'selectNext' || extend) {
                 const order = [...items.keys()];
-                target = order[order.indexOf(id) + (action === 'selectPrev' ? -1 : 1)];
+                target = order[order.indexOf(id) + (action === 'selectPrev' || action === 'extendPrev' ? -1 : 1)];
+                if (extend) {
+                    if (target) {
+                        this._selectRange(target, order);
+                    }
+                    return true;
+                }
             } else if (action === 'selectLeft') {
                 if (parent && item.children.length) {
                     return this.toggleNode(id, true);

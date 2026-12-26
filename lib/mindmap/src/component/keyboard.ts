@@ -51,24 +51,26 @@ export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Mindm
     return bindings(settings, action)[0]?.replace('Control+', 'Ctrl+').replace('Meta+', mac ? '⌘' : 'Meta+').replace('Alt+', mac ? '⌥' : 'Alt+');
 }
 
-/** Work in visual order on one side, but return an index in the complete destination array. */
-export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, items: LayoutNode[], layout: Layout, model: MindmapModel): MindmapPosition | undefined {
-    const item = items[0];
+/** Outline ranges can span parents. Move the outer branches together, relative to the leading edge. */
+export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, items: LayoutNode[], layout: Layout, model: MindmapModel, outline = false): MindmapPosition | undefined {
+    const down = action === 'moveDown';
+    const item = down ? items.at(-1)! : items[0];
     const {node, side} = item;
     const parent = model.parents.get(node.id);
-    if (!side || !parent || items.some(child => child.side !== side || model.parents.get(child.node.id) !== parent)) {
+    if (!side || !parent || (!outline && items.some(child => child.side !== side || model.parents.get(child.node.id) !== parent))) {
         return;
     }
     if ((action === 'moveLeft' && side === 'right') || (action === 'moveRight' && side === 'left')) {
         const owner = model.parents.get(parent.id);
         if (owner && layout.items.has(owner.id)) {
-            return {parentId: owner.id, index: owner.children!.indexOf(parent) + 1, side: parent.side};
+            // A mixed range may already contain first-level branches. Keep their saved sides.
+            const direction = outline && items.some(child => child.node.side) ? undefined : parent.side;
+            return {parentId: owner.id, index: owner.children!.indexOf(parent) + 1, side: direction};
         }
         return;
     }
     const siblings = layout.items.get(parent.id)!.children.filter(child => child.side === side);
-    const down = action === 'moveDown';
-    const neighbor = siblings[siblings.indexOf(down ? items.at(-1)! : item) + (down ? 1 : -1)];
+    const neighbor = siblings[siblings.indexOf(item) + (down ? 1 : -1)];
     if (!neighbor) {
         return;
     }

@@ -695,6 +695,64 @@ test('moves multiple outline branches into a fold and respects veto, readonly an
     await expect(tree.locator('.mindmap-outline-grip')).toHaveCount(0);
 });
 
+test('extends an outline selection across levels, shrinks it and drags only the outer branches', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    const selected = tree.getByRole('treeitem', {selected: true});
+    const initial = await data(page);
+    await row('已完成').click();
+    await row('访谈团队成员').click({modifiers: ['Shift']});
+    await expect(selected).toHaveCount(4);
+    await expect(tree).toHaveAttribute('aria-activedescendant', (await row('访谈团队成员').getAttribute('id'))!);
+    await tree.press('Shift+ArrowUp');
+    await expect(selected).toHaveCount(3);
+    await tree.press('Shift+ArrowDown');
+    await tree.press('Shift+ArrowDown');
+    await expect(selected).toHaveCount(5);
+    await expect(host.getByRole('button', {name: /已选 5 项/})).toBeVisible();
+    const grip = row('已完成').locator('.mindmap-outline-grip');
+    const {x} = await center(grip);
+    const {y} = await rim(row('拖拽排序'), 'top');
+    await startDrag(page, grip, {x: x - 24, y});
+    await expect(tree.locator('.is-outline-parent')).toHaveAccessibleName('功能开发');
+    await expect(tree.locator('.mindmap-outline-drop')).toHaveText('已完成 +2');
+    await page.mouse.up();
+    const moved = (await data(page)).children![1];
+    expect(moved.text).toBe('功能开发');
+    expect(moved.children!.slice(0, 3).map(child => child.text)).toEqual(['已完成', '任务详情页', '需求分析']);
+    expect(moved.children![2].children).toEqual(initial.children![1].children);
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(initial);
+    await expect(selected).toHaveCount(5);
+    await host.getByRole('button', {name: '切换到脑图'}).click();
+    await expect(selected).toHaveCount(5);
+    await node(page, '拖拽排序').click({modifiers: ['Shift']});
+    await expect(selected).toHaveCount(1);
+});
+
+test('keeps the active end of a long outline range visible without scrolling the page', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await host.scrollIntoViewIfNeeded();
+    const tree = host.getByRole('tree');
+    const top = await page.evaluate(() => scrollY);
+    await tree.getByRole('treeitem', {name: '产品设计', exact: true}).click();
+    for (let i = 0; i < 19; i++) {
+        await tree.press('Shift+ArrowDown');
+    }
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveCount(20);
+    await expect(tree.getByRole('treeitem', {name: '日历视图'})).toHaveCount(0);
+    await expect.poll(() => tree.evaluate((el) => {
+        const end = document.getElementById(el.getAttribute('aria-activedescendant')!)!;
+        return el.scrollTop > 0 && end.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1;
+    })).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await tree.press('Shift+ArrowUp');
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveCount(19);
+});
+
 test('auto-scrolls large outline drags and restores the origin on cancellation', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await host.getByRole('button', {name: '切换到大纲'}).click();
