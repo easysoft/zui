@@ -109,7 +109,7 @@ const mapOptions: MindmapOptions = {
 const map = new Mindmap(document.createElement('div'), mapOptions);
 const density: MindmapDensity = 'spacious';
 const layout: MindmapLayout = 'right';
-map.render({layout, density, hSpace: 48});
+map.render({layout, density, hSpace: 48, animation: false});
 // @ts-expect-error Only horizontal layouts are supported.
 map.render({layout: 'down'});
 // @ts-expect-error Only named spacing presets are supported.

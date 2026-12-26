@@ -4,7 +4,7 @@ import {mindmapI18n} from '../i18n';
 import {isProtected, MindmapModel, reverseChange, snapshot} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity} from '../layout';
 import {resolveTheme} from '../theme';
-import {clampZoom, fitViewport, isTrackpadPan, reveal, wheelZoom, zoomAt} from '../viewport';
+import {clampZoom, fitViewport, isTrackpadPan, reveal, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {MindmapItem} from './node';
 import {SelectionButton, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
@@ -15,7 +15,7 @@ import {interactive, MindmapDrag} from './drag';
 import {bindKeyboard, keyboardPosition, shortcutLabel} from './keyboard';
 import {showMenu, type MenuCommand} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, matchesCopy} from './clipboard';
-import {animateLayoutChange} from './layout-motion';
+import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -79,8 +79,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _clipboard?: ReturnType<typeof copyBranches>;
     private _editor = signal<{id: string; initialText?: string} | null>(null);
     private _focusEditor = false;
-    private _layoutChange?: {id: string; from: Layout; title?: boolean};
-    private _finishMotion?: (layout?: Layout) => void;
+    private _layoutChange?: LayoutChange;
+    private _finishMotion?: ReturnType<typeof animateLayoutChange>;
     private _observer?: ResizeObserver;
     private _observed = new Set<HTMLElement>();
     private _lastLayout?: Layout;
@@ -280,7 +280,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._searchPath = this._collapsedParents(ids[index]);
         }
         const layout = this._compute();
-        if (op.animate) {
+        if (change.type === 'toggle' || change.type === 'toggleMany') {
+            this._layoutChange = {from: this._layout.peek(), fold: true};
+        } else if (op.animate) {
             this._layoutChange = {id: change.id, from: this._layout.peek()};
         }
         batch(() => {
@@ -483,6 +485,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this.props.readonly || node.readonly) {
             this._drag?.cancel();
             this._setTemporary(id, collapsed);
+            this._layoutChange = {from: this._layout.peek(), fold: true};
             this._layout.value = this._compute();
             if (collapsed && this._selection.peek().some(key => !this._layout.peek().items.has(key))) {
                 this._editor.value = null;
@@ -1245,13 +1248,20 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this._lastLayout === layout) {
             return;
         }
-        this._finishMotion?.(layout);
+        const change = this._layoutChange;
+        const interrupted = this._finishMotion?.(layout);
+        if (change && interrupted) {
+            change.previous = interrupted;
+        }
         this._lastLayout = layout;
         const nodes = new Set(this._host.current!.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node'));
         for (const el of this._observed) {
             if (!nodes.has(el)) {
                 this._observer?.unobserve(el);
                 this._sizes.delete(el.dataset.id!);
+                if (change?.fold && this._size.peek().width && !layout.items.has(el.dataset.id!)) {
+                    (change.leaving ??= []).push(el);
+                }
             }
         }
         const added: HTMLElement[] = [];
@@ -1260,7 +1270,6 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._observer?.observe(el);
             }
             const id = el.dataset.id!;
-            const change = this._layoutChange;
             if (remeasure || !this._sizes.has(id) || id === change?.id || (change && change.from.items.get(id)?.depth !== layout.items.get(id)?.depth)) {
                 added.push(el);
             }
@@ -1275,15 +1284,17 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._drag?.resume();
         }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
-        const change = this._layoutChange;
         if (change && this._layout.peek() === layout) {
             this._layoutChange = undefined;
             if (change.id === this._selected) {
                 this._reveal(change.id);
             }
-            this._finishMotion = animateLayoutChange(this._host.current!, change.from, layout, change.title ? change.id : undefined, this._model.parents, () => {
-                this._finishMotion = undefined;
-            });
+            if (motionEnabled(this.props.animation)) {
+                const area = visibleArea(this._view.peek(), this._size.peek());
+                this._finishMotion = animateLayoutChange(this._host.current!, change, layout, this._model.parents, area, () => {
+                    this._finishMotion = undefined;
+                });
+            }
         }
         if (this._pendingView && this._layout.peek() === layout) {
             const action = this._pendingView;
@@ -1311,6 +1322,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             layout: () => this._layout.peek(),
             model: () => this._model,
             enabled: () => !this.props.readonly && this.props.draggable !== false,
+            animation: () => this.props.animation !== false,
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
             boxCount: this._boxCount,
@@ -1326,8 +1338,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (next.theme !== theme) {
             this._theme = resolveTheme(next.theme);
         }
+        if (next.animation === false && this.props.animation !== false) {
+            this._finishMotion?.();
+            this._drag?.cancel();
+        }
         if (next.theme !== theme || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace) {
             this._drag?.cancel();
+            this._layoutChange = {from: this._layout.peek()};
             // Paint nodes, edges and overview together. Only changed metrics need a second layout.
             this._layout.value = this._compute(next);
         }
@@ -1371,7 +1388,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.zoom !== props.zoom || previous.zoomMin !== props.zoomMin || previous.zoomMax !== props.zoomMax) {
             this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
         }
-        this._syncNodes(previous.theme !== props.theme || previous.density !== props.density);
+        this._syncNodes(previous.theme !== props.theme || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
         if (this._focusEditor) {
             this._focusEditor = false;
             const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');

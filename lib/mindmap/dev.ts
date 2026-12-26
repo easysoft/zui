@@ -100,7 +100,10 @@ function setup() {
             status.textContent = '已载入快照';
         }
     }, {signal});
-    for (const [selector, option] of [['#mindmapReadonly', 'readonly'], ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar']]) {
+    for (const [selector, option] of [
+        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'],
+        ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar'],
+    ]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
         checkbox.addEventListener('change', () => {
             map!.render({[option]: checkbox.checked});

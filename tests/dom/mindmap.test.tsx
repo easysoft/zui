@@ -1396,6 +1396,55 @@ describe('Mindmap layout direction', () => {
     });
 });
 
+describe('Mindmap layout transitions', () => {
+    it('continues from the painted position and cancels pending frames on disabling motion or replacing the tree', async () => {
+        const {map, tree, item} = await mount();
+        const x = () => parseFloat(item('backlog').style.left) + (parseFloat(item('backlog').style.translate) || 0);
+        const start = x();
+        act(() => map.render({layout: 'left'}));
+        expect(x()).toBeCloseTo(start);
+        await vi.advanceTimersByTimeAsync(45);
+        const interrupted = x();
+        expect(interrupted).toBeLessThan(start);
+        expect(interrupted).toBeGreaterThan(-start);
+        act(() => map.render({layout: 'right', density: 'compact'}));
+        expect(x()).toBeCloseTo(interrupted);
+        act(() => map.render({animation: false}));
+        expect(item('backlog').style.translate).toBe('');
+        act(() => map.render({layout: 'left', density: 'spacious'}));
+        expect(x()).toBeLessThan(0);
+        expect(tree.querySelector('[style*="translate:"]')).toBeNull();
+        act(() => map.render({animation: true, layout: 'both'}));
+        expect(item('backlog').style.translate).not.toBe('');
+        act(() => {
+            map.setData(project);
+        });
+        await vi.advanceTimersByTimeAsync(200);
+        expect(tree.querySelector('[style*="translate:"], .mindmap-leaving')).toBeNull();
+        expect(x()).toBeGreaterThan(0);
+    });
+
+    it('animates entry on temporary folds without putting the view change in history', async () => {
+        const {map, item, tree} = await mount({readonly: true});
+        const original = map.getData();
+        act(() => {
+            map.toggleNode('backlog', false);
+        });
+        const edge = tree.querySelector<SVGPathElement>('.mindmap-edge[data-id="calendar"]')!;
+        expect(item('calendar').style.opacity).toBe('0');
+        expect(edge.style.opacity).toBe('0');
+        await vi.advanceTimersByTimeAsync(50);
+        expect(Number(item('calendar').style.opacity)).toBeGreaterThan(0);
+        expect(edge.style.opacity).toBe(item('calendar').style.opacity);
+        await vi.advanceTimersByTimeAsync(180);
+        expect(item('calendar').style.opacity).toBe('');
+        expect(edge.style.opacity).toBe('');
+        expect(item('calendar').style.translate).toBe('');
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+    });
+});
+
 describe('Mindmap layout density', () => {
     it('applies explicit gaps independently and restores the current preset when cleared', async () => {
         const onChange = vi.fn();

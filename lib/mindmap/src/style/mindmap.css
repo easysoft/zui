@@ -603,6 +603,10 @@
   @apply -z-30;
 }
 
+.mindmap-leaving {
+  @apply -absolute -left-0 -top-0 -pointer-events-none;
+}
+
 .mindmap-copy-preview,
 .mindmap-copy-badge {
   @apply -absolute -left-0 -top-0 -pointer-events-none -z-20;

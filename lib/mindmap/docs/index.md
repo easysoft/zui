@@ -141,6 +141,8 @@ document.querySelector('#readonlyMap').onchange = event => {
 
 单侧布局按 `children` 的顺序从上到下排列。切换布局保留数据、选区和撤销记录。单侧排序后切回双侧，一级分支仍回到各自原来的一侧。自定义节点可用 `context.side` 读取当前显示方向。自动平衡左右分支仅在双侧布局下可用。
 
+切换方向、调整间距、展开或折叠分支时，节点和连线同步过渡。用 `map.render({animation: false})` 关闭过渡，拖动时仍可预览落点。系统启用「减少动态效果」时自动跳过动画。
+
 ## 布局密度
 
 用 `density` 调整节点间距，默认使用中等布局。切换时调用 `map.render({density: 'compact'})`，Preact 直接更新 `density` 属性。切换保留当前缩放、选区和撤销记录。
@@ -394,6 +396,7 @@ zoomMax?: number = 4; // 最大倍率。
 wheelZoom?: boolean = true; // 按住 Ctrl 或 ⌘ 滚动滚轮时，固定指针下的画布位置。只读或隐藏工具栏时仍可使用。
 trackpadPan?: boolean = true; // 触控板双指滑动平移画布，适用于只读和编辑模式。
 layout?: 'both' | 'left' | 'right' = "both"; // 分支向两侧、左侧或右侧展开。
+animation?: boolean = true; // 节点与连接线同步过渡，遵循系统减少动态效果设置。
 density?: 'compact' | 'medium' | 'spacious' = "medium"; // 布局密度，控制水平和垂直间距及普通子节点内边距。
 hSpace?: number; // 覆盖当前密度的父子节点水平间距，单位为像素。
 vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像素。

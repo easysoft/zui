@@ -1900,6 +1900,61 @@ test('switches layout direction, reorders across saved sides and restores the or
     expect(await data(page)).toEqual(original);
 });
 
+test('animates the measured layout and keeps moving edges attached, including on readonly folds', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const host = page.locator('#mindmapHost');
+    const original = await data(page);
+    const samples = await host.evaluate(async (element) => {
+        const map = (window as Demo).mindmapDemo;
+        // The last branch stays level when its own span grows. The first branch makes room.
+        const branch = element.querySelector<HTMLElement>('.mindmap-node[data-depth="1"][data-side="right"]')!;
+        const edge = element.querySelector<SVGPathElement>(`.mindmap-edge[data-id="${branch.dataset.id}"]`)!;
+        const transition = async (run: () => void) => {
+            let frames = 0;
+            let maxError = 0;
+            let copies = 0;
+            let inert = true;
+            run();
+            for (let i = 0; i < 60; i++) {
+                await new Promise(requestAnimationFrame);
+                const layer = element.querySelector<HTMLElement>('.mindmap-leaving');
+                if (layer) {
+                    copies = layer.querySelectorAll('.mindmap-node').length;
+                    inert &&= layer.inert && layer.getAttribute('aria-hidden') === 'true' && !layer.querySelector('[id], [data-id], [name], [role=treeitem]');
+                }
+                if (!branch.style.translate && !layer) {
+                    break;
+                }
+                frames++;
+                const box = branch.getBoundingClientRect();
+                const end = edge.getPointAtLength(edge.getTotalLength()).matrixTransform(edge.getScreenCTM()!);
+                maxError = Math.max(maxError, Math.abs(end.x - box.left), Math.abs(end.y - (box.top + box.bottom) / 2));
+            }
+            return {frames, maxError, copies, inert};
+        };
+        const spacing = await transition(() => map.render({density: 'compact', readonly: true}));
+        const expand = await transition(() => map.toggleNode('backlog', false));
+        const fold = await transition(() => map.toggleNode('backlog', true));
+        const disabled = await transition(() => map.render({density: 'medium', animation: false}));
+        return {spacing, expand, fold, disabled};
+    });
+    for (const sample of [samples.spacing, samples.expand, samples.fold]) {
+        expect(sample.frames, JSON.stringify(samples)).toBeGreaterThan(0);
+        expect(sample.maxError).toBeLessThan(1.5);
+    }
+    expect(samples.fold).toMatchObject({copies: 2, inert: true});
+    expect(samples.disabled.frames).toBe(0);
+    await expect(host.locator('.mindmap-leaving, [style*="translate:"]')).toHaveCount(0);
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const direct = await page.evaluate(async () => {
+        (window as Demo).mindmapDemo.render({animation: true, layout: 'left'});
+        await new Promise(requestAnimationFrame);
+        return document.querySelectorAll('#mindmapHost .mindmap-node[style*="translate:"]').length;
+    });
+    expect(direct).toBe(0);
+    expect(await data(page)).toEqual(original);
+});
+
 test('switches layout density without resetting edits, selection or zoom', async ({page}) => {
     const density = page.getByRole('combobox', {name: '布局密度'});
     const host = page.locator('#mindmapHost');

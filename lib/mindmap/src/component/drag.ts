@@ -41,6 +41,7 @@ interface DragOptions {
     layout: () => Layout;
     model: () => MindmapModel;
     enabled: () => boolean;
+    animation: () => boolean;
     autoPan: () => boolean;
     selection: () => readonly string[];
     boxCount: Signal<number | null>;
@@ -352,7 +353,7 @@ export class MindmapDrag {
         const view = this._options.view.peek();
         const dx = pointer.x - drag.x + drag.origin.x - view.x;
         const dy = pointer.y - drag.y + drag.origin.y - view.y;
-        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial, drag.copy);
+        const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag.ids, drag.initial, drag.copy, this._options.animation());
         const badge = drag.copy ? {x: pointer.x - frame.left, y: pointer.y - frame.top} : undefined;
         if (!preview.move(dx / view.zoom, dy / view.zoom, badge)) {
             return;

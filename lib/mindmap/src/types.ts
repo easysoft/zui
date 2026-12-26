@@ -134,6 +134,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     trackpadPan?: boolean;
     /** Display all branches on one side without rewriting their saved directions. */
     layout?: MindmapLayout;
+    /** Animate layout changes unless the user prefers reduced motion. Defaults to true. */
+    animation?: boolean;
     /** Spacing preset. Defaults to medium. Explicit gaps override each axis independently. */
     density?: MindmapDensity;
     hSpace?: number;

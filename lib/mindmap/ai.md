@@ -180,6 +180,7 @@ console.log(ref.current?.getData());
 | `wheelZoom` | `boolean` | `true` | Ctrl 或 ⌘ + 滚轮围绕指针缩放，受倍率上下限约束。独立于 `readonly`、`toolbar`、`hotkeys`，普通滚轮和节点内的交互控件保留原生行为 |
 | `trackpadPan` | `boolean` | `true` | 双指滑动按屏幕像素平移画布，同步缩略图，不改变倍率。通过横向位移、细粒度像素位移和连续性识别，部分高精度鼠标也可能触发。设为 `false` 可交还页面滚动，不影响 `wheelZoom` |
 | `layout` | `MindmapLayout` | `'both'` | 双侧按一级分支的 `side` 排列。`'left'`、`'right'` 将分支按数组顺序排在同一侧。用 `map.render({layout: 'right'})` 切换，Preact 更新同名属性 |
+| `animation` | `boolean` | `true` | 切换方向、密度、间距、展开折叠和排序时，节点与连线同步过渡。设为 `false` 或系统启用减少动态效果时直接就位，保留拖动预览 |
 | `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和视口，不触发 `onChange`，不写入节点快照 |
 | `hSpace`、`vSpace` | `number` | 取决于 `density` | 分别覆盖父子水平间距及相邻子树垂直间距，单位 px。可单独传入，允许 0，设为 `undefined` 恢复预设 |
 | `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |

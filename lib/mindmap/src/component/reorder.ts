@@ -1,4 +1,5 @@
 import {connectionPath, previewOrder} from '../layout';
+import {copyVisual, motionEnabled} from './layout-motion';
 
 import type {Layout, LayoutNode, Point, Rect} from '../layout';
 import type {MindmapSide} from '../types';
@@ -24,11 +25,12 @@ export class ReorderPreview {
     private _index?: number;
     private _side?: MindmapSide;
     private _frame?: number;
-    private _reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    private _reducedMotion: boolean;
     positions?: Map<LayoutNode, number>;
     readonly parent?: LayoutNode;
 
-    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout, copy = false) {
+    constructor(host: HTMLElement, private _layout: Layout, ids: ReadonlySet<string>, private _initial = _layout, copy = false, animation = true) {
+        this._reducedMotion = !motionEnabled(animation);
         const elements = new Map<string, HTMLElement>();
         for (const el of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
             elements.set(el.dataset.id!, el);
@@ -80,17 +82,8 @@ export class ReorderPreview {
         const copies = new Map<Pose, Pose>();
         this._dragged = this._dragged.map((pose) => {
             pose.dragged = false;
-            const element = pose.element.cloneNode(true) as HTMLElement;
-            element.classList.remove('is-cut', 'is-selected');
+            const element = copyVisual(pose.element);
             element.classList.add('is-dragging');
-            element.removeAttribute('role');
-            element.removeAttribute('aria-selected');
-            element.removeAttribute('aria-labelledby');
-            for (const item of [element, ...element.querySelectorAll('[id], [data-id], [name]')]) {
-                item.removeAttribute('id');
-                item.removeAttribute('data-id');
-                item.removeAttribute('name');
-            }
             layer.append(element);
             const edge = pose.edge!.cloneNode(false) as SVGPathElement;
             edge.removeAttribute('data-id');
