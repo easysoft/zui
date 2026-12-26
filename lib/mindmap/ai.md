@@ -6,8 +6,8 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图和新版数据快照。",
-  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1"]
+  "summary": "以双侧或单侧布局展示和编辑脑图，支持主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照和 PNG 导出。",
+  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "Mindmap", "mind map", "ZUI 1", "exportPng", "PNG"]
 }
 ```
 
@@ -26,16 +26,17 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法导出或载入数据。","keywords":["Mindmap.get","getData","setData","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据或导出 PNG。","keywords":["Mindmap.get","getData","setData","exportPng","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
 
-`data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
+`data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加、导出和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
 
 | 方法 | 参数与结果 |
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
+| `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
@@ -271,6 +272,32 @@ export function applyTheme(map: Mindmap) {
 }
 ```
 
+### types-png-options
+
+```json
+{"name":"MindmapPngOptions","summary":"用 exportPng 导出脑图图片，设置倍率、留白和背景色。","keywords":["exportPng","PNG","Blob","透明背景"]}
+```
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `scale` | `number` | `2` | 有限正数，独立于页面上的缩放倍率。超大脑图会缩小以适应画布上限 |
+| `padding` | `number` | `24` | 缩放前每边留白的像素数，须为非负有限值 |
+| `background` | `string` | 主题背景色 | 具体的 CSS 颜色值，可用 `'transparent'` 导出透明背景。CSS 变量需先读取实际颜色 |
+
+原生实例和 Preact 组件 ref 的 `exportPng()` 都返回 `image/png` 的 Blob。方法不触发下载、不结束编辑、不改变视口或历史。导出已确认的标题和当前展开的分支，忽略工具、选区和编辑框。自定义节点保留文字及常用标签样式，外部图片使用替代文字。组件尚未挂载、已销毁、画布没有尺寸、选项无效或图片生成失败时 Promise 被拒绝。
+
+workspace 中需要下载时可使用 [downloadFile](../core/ai.md#javascript-download-file)。
+
+```ts
+import {downloadFile} from '@zui/core';
+import type {Mindmap} from '@zui/mindmap';
+
+export async function downloadMap(map: Mindmap) {
+    const image = await map.exportPng({background: 'transparent'});
+    await downloadFile(image, 'mindmap.png');
+}
+```
+
 ### types-node
 
 ```json
@@ -383,6 +410,7 @@ const map = new Mindmap(host, {
 - [元数据和公开入口](package.json)
 - [原生类](src/vanilla/index.ts)
 - [Preact 组件](src/component/mindmap.tsx)
+- [PNG 导出](src/component/png.ts)
 - [公开类型](src/types.ts)
 - [布局密度和间距](src/layout.ts)
 - [内置主题和样式解析](src/theme.ts)

@@ -16,6 +16,7 @@ import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './
 import {showMenu, type MenuCommand} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
+import {renderPng} from './png';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -23,7 +24,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+import type {MindmapAction, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -160,6 +161,20 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     getData(): MindmapNode {
         return snapshot(this._model.root);
+    }
+
+    /** Export the measured diagram, including nodes outside the viewport, without moving the camera. */
+    async exportPng(options?: MindmapPngOptions): Promise<Blob> {
+        // A synchronous setData(), fold or title change may still need a second layout pass.
+        if (this._layout.peek() !== this._lastLayout) {
+            await new Promise(requestAnimationFrame);
+        }
+        const host = this._host.current;
+        const layout = this._layout.peek();
+        if (!host?.isConnected || !host.clientWidth || !host.clientHeight || layout !== this._lastLayout) {
+            throw new Error('Mindmap must be mounted and visible to export a PNG.');
+        }
+        return renderPng(host, layout, options);
     }
 
     setData(input: MindmapNodeInput): boolean {

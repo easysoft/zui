@@ -3,7 +3,7 @@ import {Mindmap as MindmapView} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPosition} from '../types';
+import type {MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition} from '../types';
 
 export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
     static NAME = 'Mindmap';
@@ -20,6 +20,13 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
 
     getData() {
         return this.$?.getData() ?? null;
+    }
+
+    async exportPng(options?: MindmapPngOptions): Promise<Blob> {
+        if (!this.$) {
+            throw new Error('Mindmap is not mounted.');
+        }
+        return this.$.exportPng(options);
     }
 
     setData(data: MindmapNodeInput) {

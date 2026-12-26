@@ -6,6 +6,15 @@ export type MindmapLayout = 'both' | MindmapSide;
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
+export interface MindmapPngOptions {
+    /** Requested pixels per layout pixel. Defaults to 2 and scales down to fit large maps. */
+    scale?: number;
+    /** Space around the layout before scaling, in pixels. Defaults to 24. */
+    padding?: number;
+    /** A concrete CSS color, or 'transparent'. Defaults to the current theme background. */
+    background?: string;
+}
+
 export type MindmapThemeName = 'default' | 'ink' | 'forest' | 'candy' | 'midnight';
 
 /** Numeric lengths are in pixels. The editor uses the same metrics as the node. */

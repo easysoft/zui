@@ -93,7 +93,7 @@ import {
     type FileListFileInfo, type FileSelectorFileInfo,
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
-    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
+    Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout, type MindmapPngOptions,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -121,6 +121,8 @@ map.render({layout: 'down'});
 // @ts-expect-error Only named spacing presets are supported.
 map.render({density: 'dense'});
 const tree: MindmapNode | null = map.getData();
+const pngOptions: MindmapPngOptions = {scale: 2, padding: 16, background: 'transparent'};
+const png: Promise<Blob> = map.exportPng(pngOptions);
 if (tree) map.setData(tree);
 // @ts-expect-error Saved nodes have string IDs.
 const badNode: MindmapNode = {id: 1, text: 'Title'};

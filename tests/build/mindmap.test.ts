@@ -47,6 +47,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(canvas.dataset.mindmapTheme).toBe('ink');
                 expect(canvas.style.getPropertyValue('--mindmap-accent')).toBe('#123456');
                 expect(map.fit()).toBe(false);
+                await expect(map.exportPng()).rejects.toThrow(/visible/);
                 expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
                 expect(map.openSearch('日历')).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(true);

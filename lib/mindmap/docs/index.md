@@ -8,7 +8,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 
 ## 基础用法
 
-给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题或间距会保留编辑内容。导出后可以继续编辑，点「载入快照」回到导出时的状态。
+给容器设置明确的高度。单击「任务看板」选中节点，再次单击改名。点击「后续迭代」旁的 `+1` 展开子项，点击加号添加子节点。切换主题或间距会保留编辑内容。点击「导出 PNG」下载图片，或用「导出数据」保存快照，之后点「载入快照」恢复。
 
 ::: tabs
 
@@ -17,6 +17,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 <Example>
   <div class="flex items-center flex-wrap gap-2 mb-2">
     <button type="button" class="btn primary" @click="saveMap">导出数据</button>
+    <button type="button" class="btn" @click="downloadMap">导出 PNG</button>
     <button type="button" class="btn" :disabled="!saved" @click="loadMap">载入快照</button>
     <select aria-label="脑图主题" :value="theme" @change="setTheme">
       <option value="default">默认主题</option>
@@ -51,6 +52,7 @@ Mindmap 将分支排在中心主题的两侧或指定的一侧。可以直接编
 
 ```html
 <button type="button" id="saveMap">导出数据</button>
+<button type="button" id="downloadMap">导出 PNG</button>
 <button type="button" id="loadMap" disabled>载入快照</button>
 <select id="mapTheme" aria-label="脑图主题">
     <option value="default">默认主题</option>
@@ -119,6 +121,10 @@ document.querySelector('#saveMap').onclick = () => {
         document.querySelector('#projectSnapshot').textContent = JSON.stringify(saved, null, 4);
     }
 };
+document.querySelector('#downloadMap').onclick = async () => {
+    const image = await map.exportPng();
+    await zui.downloadFile(image, 'mindmap.png');
+};
 load.onclick = () => {
     map.setData(saved);
     map.fit();
@@ -141,6 +147,28 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 :::
 
 组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 导出 PNG
+
+`await map.exportPng()` 返回 MIME 类型为 `image/png` 的 `Blob`，可用于下载、预览或上传。示例中的下载按钮使用 ZUI 核心模块的 `downloadFile`。
+
+导出范围包括当前展开的全部节点，即使它们在画布视口外。聚焦时只导出当前分支。图片保留主题、连线、标题和副标题，不包含缩略图、工具栏、选中框或编辑器。调用方法不会调整视角或结束编辑，正在编辑的标题使用上次确认的内容。
+
+```js
+const image = await map.exportPng({
+    scale: 2,
+    padding: 24,
+    background: 'transparent',
+});
+```
+
+| 选项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `scale` | `2` | 正数，指定每个布局像素对应的图片像素数，独立于画布缩放。超大脑图会自动降低倍率以保留完整布局 |
+| `padding` | `24` | 缩放前四周的留白，单位为像素，可设为 `0` |
+| `background` | 当前主题背景色 | 传入具体的 CSS 颜色值，如 `'#f5f7fa'` 或 `'transparent'`。使用 CSS 变量时请先读取实际颜色 |
+
+请在组件已挂载、画布有尺寸时调用。参数无效或浏览器无法生成图片时，Promise 会被拒绝。自定义节点保留文字和常用标签样式，外部图片使用替代文字。
 
 ## 布局方向
 
@@ -468,11 +496,12 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 
 ## 实例方法
 
-挂载前和销毁后，原生实例的 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，写入返回 `false`。除读取、创建和基类方法外，命令用布尔值表示是否执行。无效目标、相同值和被拒绝的操作不产生变更通知。
+挂载前和销毁后，原生实例的 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，写入返回 `false`。除读取、创建、导出和基类方法外，命令用布尔值表示是否执行。无效目标、相同值和被拒绝的操作不产生变更通知。
 
 | 方法 | 用途 |
 | --- | --- |
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
+| `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
@@ -579,6 +608,11 @@ function resetDemo() {
 
 function saveMap() {
     saved.value = zui.Mindmap.get('#projectMap')?.getData() ?? null;
+}
+
+async function downloadMap() {
+    const image = await zui.Mindmap.get('#projectMap').exportPng();
+    await zui.downloadFile(image, 'mindmap.png');
 }
 
 function loadMap() {

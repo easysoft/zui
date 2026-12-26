@@ -1998,6 +1998,7 @@ describe('Mindmap lifecycle and data', () => {
         expect(getReactComponent('mindmap')).toBe(MindmapView);
         const map = new Mindmap(host);
         expect(map.getData()).toBeNull();
+        await expect(map.exportPng()).rejects.toThrow(/mounted/);
         expect(map.setData(project)).toBe(false);
         map.destroy();
         await flushAnimationFrame();
@@ -2008,9 +2009,20 @@ describe('Mindmap lifecycle and data', () => {
         expect(Mindmap.get(host)).toBe(next);
         next.destroy();
         expect(next.getData()).toBeNull();
+        await expect(next.exportPng()).rejects.toThrow(/mounted/);
         expect(next.addNode('none', {text: 'text'})).toBe(false);
         expect(host).toBeEmptyDOMElement();
         expect(Mindmap.get(host)).toBeFalsy();
+    });
+
+    it('rejects PNG export without a measurable viewport or with invalid dimensions', async () => {
+        const {map, tree} = await mount();
+        await expect(map.exportPng()).rejects.toThrow(/visible/);
+        Object.defineProperties(tree, {clientWidth: {value: 800}, clientHeight: {value: 600}});
+        for (const options of [{scale: 0}, {scale: Infinity}, {padding: -1}, {padding: NaN}]) {
+            await expect(map.exportPng(options)).rejects.toThrow(RangeError);
+        }
+        expect(map.canUndo()).toBe(false);
     });
 
     it('owns independent snapshots and does not lose edits when options are replaced', async () => {

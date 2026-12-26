@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {contrastRatio} from '../helpers/solid-skin';
 
 import type {Locator, Page} from '@playwright/test';
-import type {Mindmap} from '@zui/mindmap';
+import type {Mindmap, MindmapPngOptions} from '@zui/mindmap';
 
 type Demo = typeof window & {mindmapDemo: Mindmap};
 const errors = new WeakMap<Page, string[]>();
@@ -55,6 +55,170 @@ async function rim(target: Locator, edge: 'top' | 'bottom') {
 }
 
 const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.getData()!);
+
+/** Inspect the encoded PNG in the browser without sending a full bitmap over the test transport. */
+function pngReader(page: Page) {
+    return page.evaluateHandle(() => async (options?: MindmapPngOptions) => {
+        const map = (window as Demo).mindmapDemo;
+        const blob = await map.exportPng(options);
+        const image = await createImageBitmap(blob);
+        const canvas = document.createElement('canvas');
+        const {width, height} = image;
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        image.close();
+        const pixel = (x: number, y: number) => [...context.getImageData(x, y, 1, 1).data];
+        const unchanged = async () => {
+            const next = await map.exportPng(options);
+            const before = new Uint8Array(await blob.arrayBuffer());
+            const after = new Uint8Array(await next.arrayBuffer());
+            return before.length === after.length && before.every((v, i) => v === after[i]);
+        };
+        return {blob, width, height, context, pixel, unchanged};
+    });
+}
+
+test('exports the full layout to PNG independently of the zoom, selection and viewport', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.locator('#mindmapTheme').selectOption('midnight');
+    await host.scrollIntoViewIfNeeded();
+    const before = await data(page);
+    const result = await host.evaluate(async (el, read) => {
+        const map = (window as Demo).mindmapDemo;
+        const nodes = [...el.querySelectorAll<HTMLElement>('.mindmap-node')];
+        const box = (node: HTMLElement) => ({
+            x: parseFloat(node.style.left), y: parseFloat(node.style.top),
+            w: node.offsetWidth / 2, h: node.offsetHeight / 2,
+        });
+        const boxes = nodes.map(box);
+        const left = Math.min(...boxes.map(n => n.x - n.w)) - 24;
+        const top = Math.min(...boxes.map(n => n.y - n.h)) - 24;
+        const expected = [
+            (Math.max(...boxes.map(n => n.x + n.w)) + 24 - left) * 2,
+            (Math.max(...boxes.map(n => n.y + n.h)) + 24 - top) * 2,
+        ];
+        const {blob, width, height, pixel, unchanged} = await read();
+        const root = boxes[0];
+        const path = el.querySelector<SVGPathElement>('.mindmap-edge')!;
+        const mid = path.getPointAtLength(path.getTotalLength() / 2);
+        map.setZoom(3);
+        map.selectNode(nodes.at(-1)!.dataset.id!);
+        await new Promise(requestAnimationFrame);
+        const stage = el.querySelector<HTMLElement>('.mindmap-stage')!;
+        const view = stage.style.transform;
+        return {
+            type: blob.type, signature: [...new Uint8Array(await blob.slice(0, 8).arrayBuffer())], expected, size: [width, height],
+            paper: pixel(0, 0), root: pixel((root.x - root.w + 8 - left) * 2, (root.y - top) * 2),
+            edge: pixel((mid.x - left) * 2, (mid.y - top) * 2),
+            identical: await unchanged(),
+            viewUnchanged: view === stage.style.transform, selected: map.getSelectedIds(), last: nodes.at(-1)!.dataset.id,
+        };
+    }, await pngReader(page));
+    expect(result.type).toBe('image/png');
+    expect(result.signature).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(result.size).toEqual(result.expected);
+    expect(result.paper).toEqual([16, 24, 39, 255]);
+    expect(result.root).toEqual([133, 217, 255, 255]);
+    expect(result.edge).toEqual([120, 182, 255, 255]);
+    expect(result.identical).toBe(true);
+    expect(result.viewUnchanged).toBe(true);
+    expect(result.selected).toEqual([result.last]);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('exports PNG labels and committed multiline text without closing the editor', async ({page}) => {
+    const reader = await pngReader(page);
+    const result = await reader.evaluate(async (read) => {
+        const map = (window as Demo).mindmapDemo;
+        map.render({
+            animation: false,
+            nodeRender(node) {
+                if (node.id === 'label') {
+                    return {tag: 'span', style: {backgroundColor: '#ff00ff'}, children: '已完成'};
+                }
+            },
+        });
+        map.setData({text: '项目', children: [{id: 'label', text: '状态', side: 'right', children: [
+            {id: 'note', text: 'A & <B>\n下一行', caption: '附注\u0000\uD800'},
+        ]}]});
+        const {width, height, context, pixel, unchanged} = await read({scale: 1, padding: 0, background: '#f0faf5'});
+        const pixels = context.getImageData(0, 0, width, height).data;
+        const label = pixels.some((v, i) => i % 4 === 0 && v === 255 && pixels[i + 1] === 0 && pixels[i + 2] === 255);
+        map.editNode('note');
+        await new Promise(requestAnimationFrame);
+        const editor = document.querySelector<HTMLTextAreaElement>('#mindmapHost .mindmap-editor')!;
+        editor.value = '未保存的草稿';
+        editor.dispatchEvent(new Event('input', {bubbles: true}));
+        return {
+            label, paper: pixel(width - 4, height / 2), unchanged: await unchanged(),
+            focused: document.activeElement === editor, text: editor.value,
+        };
+    });
+    expect(result).toEqual({label: true, paper: [240, 250, 245, 255], unchanged: true, focused: true, text: '未保存的草稿'});
+});
+
+test('downloads a PNG from the demo without replacing the saved data snapshot', async ({page}, testInfo) => {
+    await page.locator('#mindmapSave').click();
+    const snapshot = await page.locator('#mindmapPreview').textContent();
+    const button = page.getByRole('button', {name: '导出 PNG'});
+    const pending = page.waitForEvent('download');
+    await button.click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe('mindmap.png');
+    await download.saveAs(testInfo.outputPath('mindmap.png'));
+    expect(await download.failure()).toBeNull();
+    await expect(button).toBeEnabled();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已导出 PNG');
+    expect(await page.locator('#mindmapPreview').textContent()).toBe(snapshot);
+    await expect(page.locator('#mindmapLoad')).toBeEnabled();
+});
+
+test('exports a focused branch with a transparent margin and honors temporary readonly folds', async ({page}) => {
+    const before = await data(page);
+    const parent = node(page, '产品设计');
+    await parent.click();
+    await page.keyboard.press('Alt+Enter');
+    await page.locator('#mindmapReadonly').check();
+    await expect(parent).toHaveAttribute('aria-level', '1');
+    const reader = await pngReader(page);
+    const result = await reader.evaluate(async (read) => {
+        const map = (window as Demo).mindmapDemo;
+        const capture = async (padding: number) => {
+            const {width, height, pixel} = await read({scale: 1, padding, background: 'transparent'});
+            return {width, height, alpha: pixel(0, 0)[3]};
+        };
+        const full = await capture(12);
+        const padded = await capture(22);
+        map.collapseAll();
+        const folded = await capture(12);
+        return {full, padded, folded};
+    });
+    expect(result.full.alpha).toBe(0);
+    expect(result.padded.width - result.full.width).toBe(20);
+    expect(result.padded.height - result.full.height).toBe(20);
+    expect(result.folded.width).toBeLessThan(result.full.width);
+    expect(result.folded.height).toBeLessThan(result.full.height);
+    await expect(parent).toHaveAttribute('aria-level', '1');
+    await expect(node(page, '待办')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+});
+
+test('scales a thousand-node PNG to fit the canvas budget without cropping the outer branches', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('large');
+    await expect(page.locator('#mindmapHost .mindmap-node')).toHaveCount(1000);
+    const reader = await pngReader(page);
+    const result = await reader.evaluate(async (read) => {
+        const {width, height, context} = await read({background: 'transparent'});
+        const hasInk = (y: number) => context.getImageData(0, y, width, 100).data.some((value, i) => i % 4 === 3 && value > 100);
+        return {top: hasInk(0), bottom: hasInk(height - 100), width, height};
+    });
+    expect(result.width * result.height).toBeLessThanOrEqual(16_777_216);
+    expect(result.height).toBeLessThanOrEqual(16384);
+    expect(result.top && result.bottom).toBe(true);
+});
 
 /** Exercise native keyboard dispatch and browser-specific event targets using an isolated clipboard. */
 function clipboard(page: Page) {

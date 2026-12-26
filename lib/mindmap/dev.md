@@ -48,6 +48,7 @@ Enter 在下方加同级，Shift + Enter 在上方插入，编辑时换行。Tab
     <button class="btn" type="button" id="mindmapRedo" title="Ctrl / ⌘ + Shift + Z" disabled>重做</button>
     <button class="btn" type="button" id="mindmapRestore">恢复示例</button>
     <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
+    <button class="btn" type="button" id="mindmapPng">导出 PNG</button>
     <button class="btn btn-primary" type="button" id="mindmapSave">导出数据</button>
   </div>
 </div>
