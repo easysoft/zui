@@ -1,16 +1,22 @@
 import {copy, nextGid} from '@zui/core';
 import {snapshot} from '../model';
+import {interactive} from './drag';
 
 import type {MindmapNode, MindmapNodeInput} from '../types';
 
 const format = 'application/x-zui-mindmap';
 
-/** Firefox targets the body for non-editable trees. Only the focused viewport may own these events. */
+/** Firefox can target the body or the last edited node even while the viewport has focus. */
 export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardEvent) => void) {
     const doc = host.ownerDocument;
     const events = ['copy', 'cut', 'paste'] as const;
     const handle = (event: ClipboardEvent) => {
-        if (!event.defaultPrevented && doc.activeElement === host && (event.target === host || event.target === doc.body)) {
+        if (event.defaultPrevented || doc.activeElement !== host) {
+            return;
+        }
+        const {target} = event;
+        if (target === host || target === doc.body
+            || (target instanceof Element && host.contains(target) && target.closest('.mindmap-node') && !target.closest(interactive))) {
             onClipboard(event);
         }
     };

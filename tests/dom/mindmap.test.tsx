@@ -1067,6 +1067,71 @@ describe('Mindmap node menu', () => {
         expect(menu()).toBeNull();
     });
 
+    it('offers sibling paste only with a writable visible parent and ignores late or disabled requests', async () => {
+        let resolve!: (text: string) => void;
+        const readText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockImplementation(() => new Promise<string>((done) => {
+            resolve = done;
+        }));
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {readText}});
+        try {
+            const {map, tree, host, item, input} = await mount({lang: 'en', hotkeys: {pasteSibling: 'F6'}, data: {
+                id: 'r', text: 'Root', children: [
+                    {id: 'a', text: 'A', readonly: true, children: [{id: 'b', text: 'B'}]},
+                    {id: 'c', text: 'C'},
+                ],
+            }});
+            const before = map.getData();
+            for (const id of ['r', 'b']) {
+                await open(item(id));
+                expect(command('Paste as sibling')).toBeNull();
+                fireEvent.keyDown(menu()!, {key: 'Escape'});
+                fireEvent.keyDown(tree, {key: 'F6'});
+            }
+            await open(item('a'));
+            expect(command('Paste')).toBeNull();
+            expect(command('Paste as sibling')).toHaveTextContent('F6');
+            expect(readText).not.toHaveBeenCalled();
+            await act(async () => {
+                fireEvent.click(command('Paste as sibling'));
+            });
+            expect(host.querySelector('[role=status]')).toHaveTextContent('Allow clipboard access');
+            fireEvent.keyDown(tree, {key: 'v', ctrlKey: true, shiftKey: true});
+            expect(readText).toHaveBeenCalledTimes(1);
+            fireEvent.keyDown(tree, {key: 'F6'});
+            await act(async () => {
+                map.selectNode('c');
+                resolve('Late');
+            });
+            fireEvent.click(item('c'));
+            expect(input()).toHaveFocus();
+            expect(fireEvent.keyDown(input(), {key: 'F6'})).toBe(true);
+            fireEvent.keyDown(input(), {key: 'Escape'});
+            act(() => {
+                map.selectNodes(['c', 'a']);
+            });
+            fireEvent.keyDown(tree, {key: 'F6'});
+            act(() => {
+                map.focusBranch('a');
+            });
+            fireEvent.keyDown(tree, {key: 'F6'});
+            act(() => {
+                map.exitFocus();
+                map.selectNode('c');
+                map.render({readonly: true});
+            });
+            fireEvent.keyDown(tree, {key: 'F6'});
+            act(() => {
+                map.render({readonly: false, hotkeys: false});
+            });
+            fireEvent.keyDown(tree, {key: 'v', ctrlKey: true, shiftKey: true});
+            expect(readText).toHaveBeenCalledTimes(2);
+            expect(map.getData()).toEqual(before);
+            expect(map.canUndo()).toBe(false);
+        } finally {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+
     it('only reads the clipboard on demand and ignores late responses after a document change', async () => {
         let resolve!: (text: string) => void;
         const readText = vi.fn().mockRejectedValueOnce(new Error('permission denied')).mockImplementation(() => new Promise<string>((done) => {
@@ -1099,6 +1164,88 @@ describe('Mindmap node menu', () => {
 });
 
 describe('Mindmap clipboard', () => {
+    it('pastes local copies beside a locked anchor on its stored side without mutating the clipboard', async () => {
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({onChange, layout: 'right', data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'right', data: {owner: 1}, children: [{id: 'aa', text: 'AA'}]},
+                {id: 'b', text: 'B', side: 'left', readonly: true},
+                {id: 'c', text: 'C', side: 'right', collapsed: true, children: [{id: 'cc', text: 'CC'}]},
+            ],
+        }});
+        const before = map.getData()!;
+        const clip = clipboard();
+        fireEvent.click(item('c'));
+        fireEvent.click(item('a'), {ctrlKey: true});
+        fireEvent.copy(tree, clip);
+        fireEvent.click(item('b'));
+        await act(async () => {
+            fireEvent.keyDown(tree, {key: 'v', metaKey: true, shiftKey: true});
+        });
+        const copies = map.getData()!.children!.slice(2, 4);
+        expect(copies).toMatchObject([
+            {text: 'A', side: 'left', data: {owner: 1}, children: [{text: 'AA'}]},
+            {text: 'C', side: 'left', collapsed: true, children: [{text: 'CC'}]},
+        ]);
+        expect(copies[0].children![0].id).not.toBe('aa');
+        expect(copies[1].children![0].id).not.toBe('cc');
+        expect(map.getSelectedIds()).toEqual(copies.map(node => node.id));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'addMany', parentId: 'r', index: 2, nodes: copies}));
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        fireEvent.click(item('r'));
+        fireEvent.paste(tree, clip);
+        expect(map.getData()!.children!.slice(-2).map(node => node.side)).toEqual(['right', 'right']);
+    });
+
+    it('moves cut branches from both sides of the insertion index once, retaining the cut after invalid or vetoed targets', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({beforeChange, onChange, data: {
+            id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'right', children: [{id: 'aa', text: 'AA'}]},
+                {id: 'b', text: 'B', side: 'left'},
+                {id: 'c', text: 'C', side: 'right'},
+                {id: 'd', text: 'D', side: 'right'},
+            ],
+        }});
+        const before = map.getData();
+        const paste = () => act(async () => {
+            fireEvent.keyDown(tree, {key: 'v', ctrlKey: true, shiftKey: true});
+        });
+        fireEvent.click(item('d'));
+        fireEvent.click(item('a'), {ctrlKey: true});
+        fireEvent.cut(tree, clipboard());
+        for (const id of ['a', 'aa', 'b']) {
+            fireEvent.click(item(id));
+            await paste();
+        }
+        expect(beforeChange).toHaveBeenCalledTimes(1);
+        expect(item('a')).toHaveClass('is-cut');
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(before);
+        await paste();
+        const after = map.getData()!;
+        expect(after.children!.map(n => n.id)).toEqual(['b', 'a', 'd', 'c']);
+        expect(after.children!.slice(1, 3)).toMatchObject([{side: 'left', children: [{id: 'aa'}]}, {side: 'left'}]);
+        expect(map.getSelectedIds()).toEqual(['a', 'd']);
+        expect(item('a')).not.toHaveClass('is-cut');
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch'}));
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        act(() => {
+            map.redo();
+        });
+        expect(map.getData()).toEqual(after);
+    });
+
     it('guards an entire outline, expands once and restores the previous selection and folds on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();
@@ -1148,6 +1295,10 @@ describe('Mindmap clipboard', () => {
         expect(fireEvent.copy(document.body, clip)).toBe(true);
         first.tree.focus();
         expect(fireEvent.copy(document.body, clip)).toBe(false);
+        expect(fireEvent.copy(first.item('backlog'), clip)).toBe(false);
+        expect(fireEvent.copy(first.item('backlog').querySelector('.mindmap-title')!, clip)).toBe(false);
+        expect(fireEvent.copy(first.item('backlog').querySelector('button')!, clip)).toBe(true);
+        expect(fireEvent.copy(second.item('backlog'), clip)).toBe(true);
         const remove = vi.spyOn(document, 'removeEventListener');
         first.map.destroy();
         expect(remove.mock.calls.map(([name]) => name)).toEqual(expect.arrayContaining(['copy', 'cut', 'paste']));

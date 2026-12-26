@@ -461,17 +461,17 @@ export class MindmapModel {
         };
     }
 
-    pasteText(parentId: string, text: string): Mutation | undefined {
-        return this.addMany(parentId, parseOutline(text));
+    pasteText(parentId: string, text: string, at?: number, side?: MindmapSide): Mutation | undefined {
+        return this.addMany(parentId, parseOutline(text), at, side);
     }
 
-    addMany(parentId: string, input: MindmapNodeInput[], at?: number): Mutation | undefined {
+    addMany(parentId: string, input: MindmapNodeInput[], at?: number, side?: MindmapSide): Mutation | undefined {
         const parent = this.nodes.get(parentId);
         if (!parent || parent.readonly) {
             return;
         }
         if (input.length < 2) {
-            return input.length ? this.add(parentId, input[0], at) : undefined;
+            return input.length ? this.add(parentId, side ? {...input[0], side} : input[0], at) : undefined;
         }
         const siblings = parent.children ?? [];
         const index = at ?? siblings.length;
@@ -488,7 +488,7 @@ export class MindmapModel {
         if (parent === this.root) {
             let balance = branchBalance(siblings);
             for (const [i, node] of nodes.entries()) {
-                node.side = input[i].side ?? (balance > 0 ? 'left' : 'right');
+                node.side = side ?? input[i].side ?? (balance > 0 ? 'left' : 'right');
                 balance += node.side === 'left' ? -1 : 1;
             }
         }

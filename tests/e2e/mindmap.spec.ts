@@ -60,6 +60,7 @@ const data = (page: Page) => page.evaluate(() => (window as Demo).mindmapDemo.ge
 function clipboard(page: Page) {
     return page.evaluateHandle(() => {
         const transfer = new DataTransfer();
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {readText: async () => transfer.getData('text/plain')}});
         for (const type of ['copy', 'cut', 'paste']) {
             window.addEventListener(type, (event) => {
                 Object.defineProperty(event, 'clipboardData', {value: transfer});
@@ -596,7 +597,7 @@ test('cuts, pastes and undoes from the node menu without changing the real clipb
     await page.getByRole('menuitem', {name: '剪切'}).click();
     await expect(source).toHaveClass(/is-cut/);
     await destination.click({button: 'right'});
-    await page.getByRole('menuitem', {name: '粘贴'}).click();
+    await page.getByRole('menuitem', {name: '粘贴', exact: true}).click();
     await expect(source).toHaveAttribute('data-side', 'right');
     await expect(source).toHaveAttribute('aria-selected', 'true');
     await checkConnection(destination, source);
@@ -983,6 +984,110 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await page.keyboard.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
     await expect(host.locator('.is-selected')).toHaveCount(2);
+});
+
+test('pastes a plain outline below a left sibling with the modified paste shortcut', async ({page}) => {
+    const transfer = await clipboard(page);
+    await transfer.evaluate(clip => clip.setData('text/plain', '研究\n\t竞品\n  用户\n交付'));
+    const before = await data(page);
+    const host = page.locator('#mindmapHost');
+    const anchor = node(page, '产品设计');
+    await anchor.click();
+    await page.keyboard.press('ControlOrMeta+Shift+v');
+    await expect(node(page, '研究')).toHaveAttribute('aria-selected', 'true');
+    const saved = await data(page);
+    expect(saved.children!.slice(1, 3)).toMatchObject([
+        {text: '研究', side: 'left', children: [{text: '竞品'}, {text: '用户'}]},
+        {text: '交付', side: 'left'},
+    ]);
+    expect(saved.children![0]).toEqual(before.children![0]);
+    expect(saved.children!.slice(3)).toEqual(before.children!.slice(1));
+    await checkConnection(node(page, '新项目开发'), node(page, '交付'));
+    await checkConnection(node(page, '研究'), node(page, '用户'));
+    await expect(host.locator('.mindmap-node.is-selected')).toHaveCount(1);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(anchor).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await data(page)).toEqual(saved);
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+v');
+    expect((await data(page)).children![0].children!.slice(-2).map(n => n.text)).toEqual(['研究', '交付']);
+});
+
+test('copies a folded branch across sides from the menu and cuts siblings past the anchor', async ({page}) => {
+    await clipboard(page);
+    const before = await data(page);
+    await node(page, '后续迭代').click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await node(page, '产品设计').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '粘贴为同级节点'}).click();
+    const copy = page.locator('#mindmapHost .mindmap-node.is-selected');
+    await expect(copy).toHaveAttribute('data-side', 'left');
+    await expect(copy).toHaveAttribute('aria-expanded', 'false');
+    const saved = await data(page);
+    expect(saved.children![1]).toMatchObject({text: '后续迭代', side: 'left', children: [{text: '日历视图'}, {text: '批量修改负责人'}]});
+    expect(saved.children![1].id).not.toBe('backlog');
+    expect(saved.children![1].children![0].id).not.toBe('calendar');
+    expect(saved.children!.at(-1)).toEqual(before.children!.at(-1));
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+
+    await node(page, '进行中').click();
+    await node(page, '待办').click({modifiers: ['ControlOrMeta']});
+    await page.keyboard.press('ControlOrMeta+x');
+    const anchor = node(page, '已完成');
+    await anchor.click();
+    await page.keyboard.press('ControlOrMeta+Shift+v');
+    await expect(page.locator('#mindmapHost .mindmap-node.is-selected')).toHaveCount(2);
+    const [first, second, third] = before.children![0].children![0].children!;
+    expect((await data(page)).children![0].children![0].children).toEqual([third, first, second]);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(anchor).toHaveAttribute('aria-selected', 'true');
+});
+
+test('pastes a newly merged multiline branch without clipboard permission and undoes each edit', async ({page}) => {
+    const transfer = await clipboard(page);
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {value: {
+            async readText() {
+                throw new DOMException('Denied', 'NotAllowedError');
+            },
+        }});
+    });
+    const host = page.locator('#mindmapHost');
+    const selected = host.locator('.mindmap-node.is-selected');
+    const original = await data(page);
+    await node(page, '需求分析').click();
+    await page.keyboard.press('Shift+Enter');
+    const editor = host.getByRole('textbox');
+    await editor.fill('调研\n复盘');
+    await editor.press('ControlOrMeta+Enter');
+    const inserted = await data(page);
+    await selected.click({button: 'right'});
+    await page.getByRole('menuitem', {name: '拆分为同级节点'}).click();
+    const split = await data(page);
+    await node(page, '复盘').click({modifiers: ['Shift']});
+    await node(page, '调研').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '合并节点'}).click();
+    expect(await data(page)).toEqual(inserted);
+    await page.keyboard.press('ControlOrMeta+c');
+    expect(await transfer.evaluate(clip => clip.getData('text/plain'))).toBe('调研 复盘');
+    await node(page, '功能开发').click();
+    await page.keyboard.press('ControlOrMeta+Shift+v');
+    await expect(selected).toHaveAccessibleName('调研 复盘');
+    const pasted = await data(page);
+    expect(pasted.children![4]).toMatchObject({text: '调研\n复盘', side: 'right'});
+    expect(pasted.children![4].id).not.toBe(inserted.children![1].id);
+    for (const expected of [inserted, split, inserted, original]) {
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await data(page)).toEqual(expected);
+    }
+    for (const expected of [inserted, split, inserted, pasted]) {
+        await page.keyboard.press('ControlOrMeta+Shift+z');
+        expect(await data(page)).toEqual(expected);
+    }
 });
 
 test('copies, cancels and cuts complete branches with native clipboard shortcuts', async ({page}) => {

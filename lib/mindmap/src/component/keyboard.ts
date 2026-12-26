@@ -11,6 +11,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     insertBefore: ['Shift+Enter'], insertParent: ['Shift+Tab'],
+    pasteSibling: ['Control+Shift+v', 'Meta+Shift+v'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
     search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'], showMenu: ['Shift+F10', 'ContextMenu'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
@@ -40,6 +41,9 @@ export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Mindm
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
     if (action === 'copy' || action === 'cut' || action === 'paste') {
         return (mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V'}[action];
+    }
+    if (action === 'pasteSibling' && (typeof settings !== 'object' || settings.pasteSibling === undefined)) {
+        return mac ? '⌘⇧V' : 'Ctrl+Shift+V';
     }
     if (action === 'toggleNode' && (typeof settings !== 'object' || settings.toggleNode === undefined)) {
         return '+ / −';

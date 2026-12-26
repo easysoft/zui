@@ -110,7 +110,7 @@ export interface MindmapNodeRenderContext {
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
     | 'extendPrev' | 'extendNext'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
-    | 'deleteNode' | 'addBrother' | 'addChild' | 'insertBefore' | 'insertParent' | 'centerCanvas' | 'toggleNode'
+    | 'deleteNode' | 'addBrother' | 'addChild' | 'insertBefore' | 'insertParent' | 'pasteSibling' | 'centerCanvas' | 'toggleNode'
     | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {

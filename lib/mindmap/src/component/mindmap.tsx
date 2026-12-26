@@ -49,7 +49,7 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'balanced' | null;
+type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -1135,6 +1135,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (action === 'addChild' || action === 'addBrother' || action === 'insertBefore') {
             return selection.length === 1 && this._add(item.node, action);
         }
+        if (action === 'pasteSibling') {
+            if (selection.length === 1 && parent && !parent.readonly && !this.props.readonly && !this._drag?.active) {
+                void this._readClipboard(item.node, parent);
+            }
+            // Never let the browser fall through to a native paste as children.
+            return true;
+        }
         if (action === 'insertParent') {
             if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection, !!layout.branchSide)) {
                 return false;
@@ -1290,7 +1297,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const {node, collapsed, depth} = item;
         const {readonly, hotkeys} = this.props;
         const editable = single && !readonly && !node.readonly;
-        const sibling = single && !readonly && depth && !this._model.parents.get(id)?.readonly;
+        const parent = depth ? this._model.parents.get(id) : undefined;
+        const sibling = single && !readonly && parent && !parent.readonly;
         const label = this._translate;
         const shortcut = (action: Parameters<typeof shortcutLabel>[1]) => shortcutLabel(hotkeys, action);
         const edit: MenuCommand[] = [];
@@ -1300,11 +1308,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (editable) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
             edit.push({text: label('addChild'), shortcut: shortcut('addChild'), run: () => this._add(node)});
-            clip.push({text: label('paste'), shortcut: shortcut('paste'), run: () => this._pasteFromMenu(node)});
+            clip.push({text: label('paste'), shortcut: shortcut('paste'), run: () => this._readClipboard(node)});
         }
         if (sibling) {
             edit.push({text: label('addBrother'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
             edit.push({text: label('insertBefore'), shortcut: shortcut('insertBefore'), run: () => this._add(node, 'insertBefore')});
+            clip.push({text: label('pasteSibling'), shortcut: shortcut('pasteSibling'), run: () => this._readClipboard(node, parent)});
         }
         if (editable && titleLines(node.text).length > 1) {
             if (sibling) {
@@ -1351,21 +1360,23 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._cut.value = cut ? new Set(nodes.map(node => node.id)) : null;
     }
 
-    private async _pasteFromMenu(node: MindmapNode) {
+    private async _readClipboard(node: MindmapNode, parent?: MindmapNode) {
+        const copy = this._clipboard;
         let text: string | undefined;
         try {
             text = await navigator.clipboard?.readText();
         } catch {
             // A local branch can still be pasted without permission to read the system clipboard.
         }
-        if (!this._host.current || this._model.nodes.get(node.id) !== node || node.id !== this._selected || this._selection.peek().length !== 1
-            || this._editor.peek() || this.props.readonly || node.readonly) {
+        if (!this._host.current || this._clipboard !== copy || this._model.nodes.get(node.id) !== node || node.id !== this._selected || this._selection.peek().length !== 1
+            || this._editor.peek() || this._drag?.active || this.props.readonly || (parent ?? node).readonly
+            || (parent && (this._model.parents.get(node.id) !== parent || node === this._viewRoot))) {
             return;
         }
-        if (text === undefined && !this._clipboard) {
-            this._notice('pasteHint');
+        if (text === undefined && !copy) {
+            this._notice(parent ? 'pasteSiblingHint' : 'pasteHint');
         } else {
-            this._paste(node.id, text);
+            this._paste(parent ?? node, text, parent ? node : undefined);
         }
     }
 
@@ -1378,7 +1389,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const node = this._model.nodes.get(id)!;
         const ids = this._selection.peek();
         if (event.type === 'paste') {
-            if (ids.length === 1 && !this.props.readonly && !node.readonly && this._paste(id, data)) {
+            if (ids.length === 1 && !this.props.readonly && !node.readonly && this._paste(node, data)) {
                 event.preventDefault();
             }
             return;
@@ -1392,27 +1403,40 @@ export class Mindmap extends HElement<MindmapOptions> {
         event.preventDefault();
     };
 
-    private _paste(parentId: string, data?: DataTransfer | string) {
+    private _paste(parent: MindmapNode, data?: DataTransfer | string, after?: MindmapNode) {
+        const parentId = parent.id;
+        const side = parent === this._model.root ? after?.side : undefined;
         const copy = this._clipboard;
+        const local = copy && (data === undefined || matchesCopy(data, copy));
+        const cut = local && this._cut.peek();
+        let index: number | undefined;
+        if (after) {
+            if (cut && this._model.contains(cut, after.id)) {
+                return false;
+            }
+            // moveNodes expects the insertion index after detaching all cut branches.
+            const siblings = cut ? parent.children!.filter(child => !cut.has(child.id)) : parent.children!;
+            index = siblings.indexOf(after) + 1;
+        }
         let op: Mutation | undefined;
         let pasted: string[] | undefined;
-        if (copy && (data === undefined || matchesCopy(data, copy))) {
-            const cut = this._cut.peek();
-            if (cut) {
-                pasted = [...cut];
-                op = this._model.moveNodes(pasted, {parentId});
-            } else {
-                op = this._model.addMany(parentId, copy.branches);
-                if (op?.change.type === 'addMany') {
-                    pasted = op.change.nodes.map(node => node.id);
-                }
+        if (cut) {
+            pasted = [...cut];
+            op = this._model.moveNodes(pasted, {parentId, index, side});
+        } else if (local) {
+            op = this._model.addMany(parentId, copy.branches, index, side);
+            if (op?.change.type === 'addMany') {
+                pasted = op.change.nodes.map(node => node.id);
             }
         } else {
             this._cut.value = null;
-            op = this._model.pasteText(parentId, typeof data === 'string' ? data : data?.getData('text/plain') ?? '');
+            op = this._model.pasteText(parentId, typeof data === 'string' ? data : data?.getData('text/plain') ?? '', index, side);
             if (!op) {
                 return false;
             }
+        }
+        if (after && op) {
+            op.animate = true;
         }
         if (op && this._commit(op)) {
             this.selectNodes(pasted ?? [op.change.id]);
