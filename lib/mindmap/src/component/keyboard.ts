@@ -10,7 +10,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
-    search: ['Control+f', 'Meta+f'],
+    search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
     zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
 };

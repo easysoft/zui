@@ -78,7 +78,7 @@ export class MindmapDrag {
         }
         const id = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
         const model = this._options.model();
-        if (id && (!this._options.enabled() || !model.parents.has(id) || model.nodes.get(id)?.readonly || model.parents.get(id)?.readonly)) {
+        if (id && (!this._options.enabled() || !this._options.layout().items.get(id)?.depth || model.nodes.get(id)?.readonly || model.parents.get(id)?.readonly)) {
             return false;
         }
         this._host.focus({preventScroll: true});

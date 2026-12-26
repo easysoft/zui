@@ -348,6 +348,21 @@
   bottom: 14px;
 }
 
+.mindmap-focus {
+  @apply -flex -w-full -items-center -justify-center -cursor-pointer -box-border -border-0 -bg-transparent;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font: inherit;
+  color: var(--mindmap-accent);
+}
+
+.mindmap-focus:not(:only-child) {
+  border-bottom: 1px solid var(--mindmap-border);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .mindmap-toolbar {
   @apply -flex -items-center;
   padding: 3px;
@@ -375,6 +390,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mindmap-focus:hover,
 .mindmap-search button:not(:disabled):hover,
 .mindmap-toolbar button:not(:disabled):hover {
   background: var(--color-surface, #f0f3f7);
@@ -393,6 +409,7 @@
   accent-color: var(--mindmap-accent);
 }
 
+.mindmap-focus svg,
 .mindmap-search svg,
 .mindmap-toolbar svg,
 .mindmap-toggle svg {

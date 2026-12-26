@@ -97,17 +97,19 @@ export function previewOrder(parent: LayoutNode, source: LayoutNode, index: numb
 
 export function layoutMindmap(
     root: MindmapNode, sizes: Map<string, Size>, temporary: Map<string, boolean>, hSpace = 60, vSpace = 8, branchColor = createBranchPalette(),
+    branchSide?: MindmapSide,
 ): Layout {
     const items = new Map<string, LayoutNode>();
     const gap = Math.max(vSpace, 0);
 
     function measure(node: MindmapNode, depth: number, side?: MindmapSide, color = 'var(--mindmap-accent)'): LayoutNode {
         const {width, height} = sizes.get(node.id) ?? {width: 80, height: 32};
-        const collapsed = temporary.get(node.id) ?? !!node.collapsed;
+        // A focused branch is a temporary root. Keep its stored fold and child order intact.
+        const collapsed = depth > 0 && (temporary.get(node.id) ?? !!node.collapsed);
         const item: LayoutNode = {node, depth, side, color: node.color ?? color, children: [], span: height, collapsed, x: 0, y: 0, width, height};
         items.set(node.id, item);
         if (!collapsed && node.children) {
-            item.children = node.children.map(child => measure(child, depth + 1, side ?? child.side, depth ? item.color : branchColor(child)));
+            item.children = node.children.map(child => measure(child, depth + 1, side ?? child.side ?? branchSide, depth ? item.color : branchColor(child)));
             item.span = Math.max(height, span(item.children, gap));
         }
         return item;

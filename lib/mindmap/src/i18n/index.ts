@@ -3,6 +3,7 @@ const zh_cn = {
     expand: '展开', collapse: '折叠', zoom: '缩放', zoomIn: '放大', zoomOut: '缩小', reset: '恢复 100%', center: '居中',
     removed: '已删除 {0} 个节点', undo: '撤销', addChild: '添加子节点', fit: '适应画布',
     search: '搜索节点', previous: '上一个结果', next: '下一个结果', closeSearch: '关闭搜索', noResults: '无匹配节点',
+    focusBranch: '聚焦分支', exitFocus: '返回全图',
 };
 
 const zh_tw: typeof zh_cn = {
@@ -10,6 +11,7 @@ const zh_tw: typeof zh_cn = {
     expand: '展開', collapse: '收合', zoom: '縮放', zoomIn: '放大', zoomOut: '縮小', reset: '恢復 100%', center: '置中',
     removed: '已刪除 {0} 個節點', undo: '復原', addChild: '新增子節點', fit: '符合畫布',
     search: '搜尋節點', previous: '上一個結果', next: '下一個結果', closeSearch: '關閉搜尋', noResults: '沒有相符的節點',
+    focusBranch: '聚焦分支', exitFocus: '返回全圖',
 };
 
 const en: typeof zh_cn = {
@@ -17,6 +19,7 @@ const en: typeof zh_cn = {
     expand: 'Expand', collapse: 'Collapse', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset zoom to 100%', center: 'Center',
     removed: '{0} deleted', undo: 'Undo', addChild: 'Add child', fit: 'Fit to canvas',
     search: 'Find nodes', previous: 'Previous result', next: 'Next result', closeSearch: 'Close search', noResults: 'No matches',
+    focusBranch: 'Focus branch', exitFocus: 'Back to map',
 };
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};

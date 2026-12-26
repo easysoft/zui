@@ -209,6 +209,134 @@ describe('Mindmap clipboard', () => {
     });
 });
 
+describe('Mindmap branch focus', () => {
+    it('temporarily opens a folded branch, scopes search and restores the readonly viewport and selection', async () => {
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map, host, tree, item} = await mount({
+            lang: 'en', readonly: true, zoom: 0.6, onChange, onToggle,
+            data: {id: 'root', text: 'Root', children: [
+                {id: 'a', text: 'A', side: 'left', collapsed: true, children: [
+                    {id: 'b', text: 'B', collapsed: true, children: [{id: 'c', text: 'Match'}]},
+                ]},
+                {id: 'd', text: 'Other match', side: 'right'},
+            ]},
+        });
+        const before = map.getData();
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        expect(map.focusBranch()).toBe(false);
+        expect(map.focusBranch('root')).toBe(false);
+        expect(map.focusBranch('b')).toBe(false);
+        expect(map.focusBranch('d')).toBe(false);
+        fireEvent.click(item('d'));
+        expect(host.querySelector('.mindmap-focus')).toBeNull();
+        const start = stage.style.transform;
+        act(() => {
+            expect(map.focusBranch('a')).toBe(true);
+        });
+        expect(item('d')).toBeNull();
+        expect(item('root')).toBeNull();
+        expect(item('a')).toHaveAttribute('aria-level', '1');
+        expect(item('a')).toHaveAttribute('aria-selected', 'true');
+        expect(item('a')).not.toHaveAttribute('aria-expanded');
+        expect(item('b')).toHaveAttribute('data-side', 'left');
+        expect(item('b')).toHaveAttribute('aria-expanded', 'false');
+        expect(host.querySelector('.mindmap-focus')).toHaveAccessibleName('Back to map');
+        act(() => {
+            map.setZoom(2);
+            map.openSearch('match');
+        });
+        expect(host.querySelector('[role=status]')).toHaveTextContent('1 / 1');
+        expect(item('c')).toHaveAttribute('data-match', 'current');
+        fireEvent.keyDown(host.querySelector('[type=search]')!, {key: 'Escape'});
+        expect(item('c')).toBeNull();
+        expect(tree).toHaveFocus();
+        fireEvent.keyDown(tree, {key: 'ArrowLeft'});
+        expect(item('b')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'Enter', altKey: true});
+        expect(item('b')).toHaveAttribute('aria-level', '1');
+        expect(item('c')).toHaveAttribute('data-side', 'left');
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(stage.style.transform).toBe(start);
+        expect(item('d')).toHaveAttribute('aria-selected', 'true');
+        expect(item('a')).toHaveAttribute('aria-expanded', 'false');
+        expect(map.exitFocus()).toBe(false);
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onToggle).not.toHaveBeenCalled();
+    });
+
+    it('protects the local root, edits its real children and keeps the original fold across undo and redo', async () => {
+        const onToggle = vi.fn();
+        const onChange = vi.fn();
+        const {tree, item, host, input, map} = await mount({onToggle, onChange, lang: 'zh-TW'});
+        const before = map.getData()!;
+        const focusButton = () => host.querySelector<HTMLButtonElement>('.mindmap-focus')!;
+        fireEvent.click(item('backlog'));
+        expect(focusButton()).toHaveAccessibleName('聚焦分支');
+        fireEvent.click(focusButton());
+        expect(focusButton()).toHaveAccessibleName('返回全圖');
+        expect(tree).toHaveFocus();
+        expect(map.canUndo()).toBe(false);
+        expect(map.toggleNode('backlog')).toBe(false);
+        expect(fireEvent.cut(tree, clipboard())).toBe(true);
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        fireEvent.keyDown(tree, {key: 'ArrowUp', altKey: true});
+        expect(map.getData()).toEqual(before);
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        expect(input()).toHaveFocus();
+        expect(map.getData()!.children).toHaveLength(before.children!.length);
+        const added = map.getData()!.children![4].children![2];
+        expect(added.side).toBeUndefined();
+        expect(item(added.id)).toHaveAttribute('data-side', 'right');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(item(added.id)).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'ArrowLeft', altKey: true});
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'add', parentId: 'backlog'}));
+        expect(onToggle).not.toHaveBeenCalled();
+        fireEvent.click(focusButton());
+        expect(item('backlog')).toHaveAttribute('aria-selected', 'true');
+        expect(item('backlog')).toHaveAttribute('aria-expanded', 'false');
+        expect(map.getData()!.children![4].children![2]).toEqual(added);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getData()).toEqual(before);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()!.children![4].collapsed).toBe(true);
+        expect(map.getData()!.children![4].children![2]).toEqual(added);
+        expect(onToggle).not.toHaveBeenCalled();
+    });
+
+    it('handles remapping, disabled toolbars, removed focus targets and document changes', async () => {
+        const {tree, host, item, map} = await mount({toolbar: false, hotkeys: {focusBranch: 'F6'}});
+        fireEvent.click(item('backlog'));
+        expect(host.querySelector('.mindmap-controls')).toBeNull();
+        expect(fireEvent.keyDown(tree, {key: 'Enter', altKey: true})).toBe(true);
+        expect(fireEvent.keyDown(tree, {key: 'F6'})).toBe(false);
+        expect(item('calendar')).not.toBeNull();
+        fireEvent.click(host.querySelector('.mindmap-focus')!);
+        expect(item('calendar')).toBeNull();
+        act(() => {
+            map.addNode('backlog', {id: 'added', text: 'New', children: [{id: 'child', text: 'Child'}]});
+            expect(map.focusBranch('added')).toBe(true);
+        });
+        expect(tree.querySelectorAll('.mindmap-node')).toHaveLength(2);
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(item('backlog')).toHaveAttribute('aria-expanded', 'false');
+        expect(tree.querySelectorAll('.mindmap-node')).toHaveLength(21);
+        expect(map.exitFocus()).toBe(false);
+        act(() => {
+            map.focusBranch('backlog');
+            map.setData({text: 'Replacement', id: 'root'});
+        });
+        expect(map.exitFocus()).toBe(false);
+        expect(host.querySelector('.mindmap-controls')).toBeNull();
+        expect(item('root')).toHaveTextContent('Replacement');
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+        expect(map.focusBranch('backlog')).toBe(false);
+    });
+});
+
 describe('Mindmap lifecycle and data', () => {
     it('registers both entries, validates before registration, and can destroy before the first frame', async () => {
         const host = document.createElement('div');

@@ -78,6 +78,14 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapView> {
         return this.$?.closeSearch() ?? false;
     }
 
+    focusBranch(id?: string) {
+        return this.$?.focusBranch(id) ?? false;
+    }
+
+    exitFocus() {
+        return this.$?.exitFocus() ?? false;
+    }
+
     setZoom(value: number) {
         return this.$?.setZoom(value) ?? false;
     }

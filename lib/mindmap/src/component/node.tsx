@@ -7,7 +7,7 @@ import type {JSX} from 'preact';
 import type {Translate} from '../i18n';
 import type {LayoutNode, Size} from '../layout';
 import type {Viewport} from '../viewport';
-import type {MindmapNode, MindmapOptions} from '../types';
+import type {MindmapNode, MindmapOptions, MindmapSide} from '../types';
 
 interface EditorProps {
     view: ReadonlySignal<Viewport>;
@@ -53,6 +53,7 @@ function TitleEditor({item, label, view, size, initialText, onFinish}: EditorPro
 
 interface NodeProps {
     item: LayoutNode;
+    branchSide?: MindmapSide;
     renderNode?: MindmapNode;
     domId: string;
     selected: boolean;
@@ -62,7 +63,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
@@ -104,7 +105,7 @@ export function MindmapItem({item, renderNode, domId, selected, cut, editor, opt
                 <button
                     type="button"
                     className="mindmap-add"
-                    data-side={side ?? nextSide(node.children ?? [])}
+                    data-side={side ?? branchSide ?? nextSide(node.children ?? [])}
                     tabIndex={-1}
                     aria-label={`${add} · ${node.text}`}
                     title={add}

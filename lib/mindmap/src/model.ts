@@ -207,11 +207,11 @@ export class MindmapModel {
     }
 
     /** The node index retains insertion order after moves. Search in current tree order instead. */
-    findTitles(query: string) {
+    findTitles(query: string, root = this.root) {
         const text = query.trim().toLowerCase();
         const ids: string[] = [];
         if (text) {
-            walk(this.root, (node) => {
+            walk(root, (node) => {
                 if (node.text.toLowerCase().includes(text)) {
                     ids.push(node.id);
                 }

@@ -36,7 +36,7 @@
 | 方法 | 参数与结果 |
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
-| `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
+| `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `removeNode(id)` | 删除字符串 ID 对应的子树，保护根、只读子树及只读父级的子项列表 |
@@ -49,6 +49,8 @@
 | `center()` | 重置平移量，保留当前缩放倍率 |
 | `openSearch(query?: string)` | 打开并聚焦搜索框。按树中顺序查找包含关键词的标题，忽略大小写，包含折叠分支。传入关键词可直接定位，例如 `map.openSearch('日历')` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
+| `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前选择。无子项、不可见或已是当前中心时返回 `false` |
+| `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 
 browser 示例需要包含本库的 ZUI JS 与 CSS。用 `onChange` 接收提交后的差异，按需取完整快照。页面卸载时销毁实例。
@@ -159,7 +161,7 @@ console.log(ref.current?.getData());
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制鼠标拖动节点，独立于平移与标题编辑 |
 | `autoPan` | `boolean` | `true` | 拖动节点停在画布内侧边缘时自动平移。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
-| `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏 |
+| `toolbar` | `boolean` | `true` | 缩放、复位、居中和适应画布工具栏。选中非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
 | `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
 | `showToggleButton` | `boolean` | `false` | 在可折叠分支旁显示按钮 |
 | `showAddButton` | `boolean` | `true` | 悬停或选中可编辑节点时显示 `.mindmap-add`。点击后在末尾添加子节点并编辑标题，独立于 `hotkeys` |
@@ -190,6 +192,7 @@ console.log(ref.current?.getData());
 | `centerCanvas` | Space 或 Control+1 |
 | `fitCanvas` | Shift+Digit1 |
 | `search` | Control+f 或 Meta+f |
+| `focusBranch` | Alt+Enter 聚焦所选分支。Esc 返回全图 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
 
 ### types-node
@@ -266,6 +269,7 @@ const map = new Mindmap(host, {
 - 画布获得焦点并有选中项时，Ctrl / ⌘ + C、X、V 通过原生剪贴事件复制、剪切、粘贴分支。目标为当前选中节点，追加到子项末尾。复制在实例内保留分支快照，粘贴生成新 ID，触发 `add`。剪切只标记分支，Esc 取消，粘贴成功后保留 ID 并触发 `move`。只读脑图允许复制。系统剪贴板只承载 Tab 缩进的标题和匹配标记，业务字段留在实例中。设置 `hotkeys: false` 关闭画布剪贴操作，输入控件始终使用原生剪贴行为。
 - 粘贴纯文本时，每个非空行生成一个节点，挂到前面最近、缩进更少的节点下。支持空格和 Tab，Tab 按四列对齐。单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
+- 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。
 - 拖到同级空白处可预览排序，一级分支可以跨中心换边。其他分支随连线一起让位，系统开启减少动态效果时直接显示目标位置。松手后才提交变更，预览和取消均不触发 `onChange`。拖动到合法节点上追加子项。
 - 平移、缩放和选择均不触发 `onChange`。移除宿主前销毁实例或卸载 Preact 子树。
 

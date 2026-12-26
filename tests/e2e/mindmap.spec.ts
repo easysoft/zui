@@ -28,6 +28,18 @@ async function center(locator: Locator) {
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
 }
 
+function fitsCanvas(host: Locator) {
+    return host.evaluate((el) => {
+        const frame = el.getBoundingClientRect();
+        const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
+        return [...el.querySelectorAll('.mindmap-node')].every((item) => {
+            const box = item.getBoundingClientRect();
+            return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
+                && (!panel || box.left > panel.right || box.bottom < panel.top);
+        });
+    });
+}
+
 async function startDrag(page: Page, source: Locator, target: Locator | {x: number; y: number}) {
     const start = await center(source);
     const end = 'x' in target ? target : await center(target);
@@ -128,6 +140,121 @@ test('pastes an external outline into a folded branch and undoes the whole inser
     await expect(first).toHaveAttribute('aria-selected', 'true');
     expect(await data(page)).toEqual(after);
     await transfer.dispose();
+});
+
+test('focuses a selected branch, scopes search and returns to the exact panned and zoomed view', async ({page, browserName}) => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const tree = host.getByRole('tree');
+    const panel = host.locator('.mindmap-controls');
+    const panelWidth = (await panel.boundingBox())!.width;
+    const branch = node(page, '产品设计');
+    const child = node(page, '任务看板');
+    const transform = () => tree.locator('.mindmap-stage').evaluate(el => el.style.transform);
+    const before = await data(page);
+    await host.getByRole('button', {name: '缩小'}).click();
+    const frame = (await tree.boundingBox())!;
+    await page.mouse.move(frame.x + 40, frame.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 110, frame.y + 90, {steps: 6});
+    await page.mouse.up();
+    await branch.click();
+    const origin = await transform();
+    expect(origin).toContain('scale(0.8)');
+    const position = await center(branch);
+    await panel.getByRole('button', {name: '聚焦分支'}).click();
+    await expect(tree).toBeFocused();
+    await expect(tree.getByRole('treeitem')).toHaveCount(6);
+    await expect(tree.locator('.mindmap-edge')).toHaveCount(5);
+    await expect(branch).toHaveAttribute('aria-level', '1');
+    await expect(child).toHaveAttribute('data-side', 'left');
+    await expect(panel.locator('.mindmap-percent')).toHaveText('100%');
+    expect((await panel.boundingBox())!.width).toBe(panelWidth);
+    await checkConnection(branch, child);
+    await checkConnection(child, node(page, '进行中'));
+    const back = panel.getByRole('button', {name: '返回全图'});
+    await expect(back).toBeVisible();
+    if (browserName === 'chromium') {
+        await host.screenshot({path: 'test-results/mindmap-evidence/focus.png', animations: 'disabled'});
+    }
+    await page.keyboard.press('ControlOrMeta+f');
+    const input = host.getByRole('searchbox');
+    await input.fill('任务');
+    await expect(host.getByRole('status')).toHaveText('1 / 2');
+    await input.press('Escape');
+    await expect(back).toBeVisible();
+    await startDrag(page, branch, child);
+    await expect(tree.locator('.is-dragging, .is-target')).toHaveCount(0);
+    await page.mouse.up();
+    await back.click();
+    await expect(tree).toBeFocused();
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(tree.getByRole('treeitem')).toHaveCount(21);
+    await expect.poll(transform).toBe(origin);
+    await expect.poll(() => center(branch)).toEqual(position);
+    await checkConnection(node(page, '新项目开发'), branch);
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('edits and moves an outline in a focused folded branch, then undoes in the full map', async ({page}) => {
+    const transfer = await clipboard(page);
+    await transfer.evaluate(clip => clip.setData('text/plain', '设计评审\n\t文案\n交互走查'));
+    const before = await data(page);
+    const branch = node(page, '后续迭代');
+    const first = node(page, '设计评审');
+    const last = node(page, '交互走查');
+    await branch.click();
+    await page.keyboard.press('Alt+Enter');
+    await expect(branch).toHaveAttribute('aria-level', '1');
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(last).toHaveAttribute('aria-level', '3');
+    await checkConnection(first, last);
+    await page.keyboard.press('ControlOrMeta+c');
+    await first.click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(last).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await expect(last).toHaveCount(0);
+    const saved = await data(page);
+    expect(saved.children![4].children!.slice(2)).toMatchObject([
+        {text: '设计评审', children: [{text: '文案'}, {text: '交互走查'}, {text: '交互走查'}]},
+    ]);
+    expect(saved.children![4].children![2].side).toBeUndefined();
+    for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('ControlOrMeta+z');
+    }
+    expect(await data(page)).toEqual(before);
+    await expect(branch).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+    await transfer.dispose();
+});
+
+test('fits a focused subtree on a narrow readonly map and restores folds with Escape', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((el) => {
+        el.style.width = '320px';
+        el.style.height = '420px';
+    });
+    await page.locator('#mindmapExample').selectOption('folded');
+    await page.locator('#mindmapReadonly').check();
+    const before = await data(page);
+    await page.evaluate(id => (window as Demo).mindmapDemo.selectNode(id), before.children![8].id);
+    await page.keyboard.press('Alt+Enter');
+    await expect(host.getByRole('treeitem')).toHaveCount(111);
+    await expect(host.locator('.mindmap-edge')).toHaveCount(110);
+    await expect.poll(() => fitsCanvas(host)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(host.getByRole('treeitem')).toHaveCount(10);
+    await expect(node(page, '项目 9')).toHaveAttribute('aria-expanded', 'false');
+    await expect(node(page, '项目 9')).toHaveAttribute('aria-selected', 'true');
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapStatus')).toBeEmpty();
 });
 
 test('finds titles from the focused canvas, wraps results and returns to the previous view', async ({page}) => {
@@ -782,15 +909,7 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
 test('fits measured visible nodes above or beside the controls, including the full 1000-node example', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const fit = host.getByRole('button', {name: '适应画布'});
-    const fits = () => host.evaluate((el) => {
-        const frame = el.getBoundingClientRect();
-        const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
-        return [...el.querySelectorAll('.mindmap-node')].every((item) => {
-            const box = item.getBoundingClientRect();
-            return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
-                && (!panel || box.left > panel.right || box.bottom < panel.top);
-        });
-    });
+    const fits = () => fitsCanvas(host);
     await host.evaluate((el) => {
         el.style.width = '510px';
         el.style.height = '380px';

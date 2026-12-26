@@ -17,7 +17,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
         'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
     ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
     const css = await readFile(`${bundle}.css`, 'utf8');
-    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '--mindmap-accent']) {
+    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-focus', '--mindmap-accent']) {
         expect(css).toContain(name);
     }
     await withBrowserGlobals(async (dom) => {
@@ -46,6 +46,9 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.openSearch('日历')).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(true);
                 expect(map.closeSearch()).toBe(true);
+                expect(map.focusBranch('backlog')).toBe(true);
+                expect(map.canUndo()).toBe(false);
+                expect(map.exitFocus()).toBe(true);
                 expect(map.updateNode('backlog', {text: 'Release'})).toBe(true);
                 const tree = map.getData()!;
                 expect(tree.children?.[4]).toMatchObject({id: 'backlog', text: 'Release', collapsed: true});
