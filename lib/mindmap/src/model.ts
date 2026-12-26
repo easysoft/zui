@@ -134,6 +134,11 @@ export interface Mutation {
     revert?: () => void;
 }
 
+function titlePattern(query: string) {
+    const text = query.trim();
+    return text ? new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu') : undefined;
+}
+
 function groupChanges(changes: MindmapBranchChange[]): MindmapChange {
     return changes.length === 1 ? changes[0] : {type: 'batch', id: changes[0].id, changes};
 }
@@ -207,18 +212,63 @@ export class MindmapModel {
         return nodes;
     }
 
-    /** The node index retains insertion order after moves. Search in current tree order instead. */
-    findTitles(query: string, root = this.root) {
-        const text = query.trim().toLowerCase();
+    /** Search the live tree in order. With offsets, enumerate each editable occurrence. */
+    findTitles(query: string, root = this.root, offsets?: number[]) {
+        const pattern = titlePattern(query);
         const ids: string[] = [];
-        if (text) {
-            walk(root, (node) => {
-                if (node.text.toLowerCase().includes(text)) {
-                    ids.push(node.id);
-                }
-            });
+        if (!pattern) {
+            return ids;
         }
+        walk(root, (node) => {
+            if (offsets && node.readonly) {
+                return;
+            }
+            pattern.lastIndex = 0;
+            for (let hit = pattern.exec(node.text); hit; hit = pattern.exec(node.text)) {
+                ids.push(node.id);
+                if (!offsets) {
+                    break;
+                }
+                offsets.push(hit.index);
+            }
+        });
         return ids;
+    }
+
+    /** Match literal text once per title. A single replacement starts at the current hit. */
+    replaceTitles(ids: readonly string[], query: string, value: string, offset?: number) {
+        const pattern = titlePattern(query);
+        if (!pattern || typeof value !== 'string') {
+            return;
+        }
+        let count = 0;
+        const changes: Extract<MindmapBranchChange, {type: 'update'}>[] = [];
+        for (const id of new Set(ids)) {
+            const node = this.nodes.get(id);
+            if (!node || node.readonly) {
+                continue;
+            }
+            const previous = node.text;
+            const text = previous.replace(pattern, (hit, index: number) => {
+                if ((offset !== undefined && index !== offset) || hit === value) {
+                    return hit;
+                }
+                count++;
+                return value;
+            });
+            if (text !== previous) {
+                changes.push({type: 'update', id, previous: {text: previous}, patch: {text}});
+            }
+        }
+        if (!changes.length) {
+            return;
+        }
+        const write = (key: 'previous' | 'patch') => {
+            for (const change of changes) {
+                this.nodes.get(change.id)!.text = change[key].text!;
+            }
+        };
+        return {count, op: {change: groupChanges(changes), apply: () => write('patch'), revert: () => write('previous')}};
     }
 
     private _index(node: MindmapNode, parent?: MindmapNode) {

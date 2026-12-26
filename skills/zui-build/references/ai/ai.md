@@ -1140,11 +1140,12 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 
 关键词：脑图、思维导图、分支、脑图主题、大纲视图、Mindmap、mind map、outline、ZUI 1、exportPng、PNG、Markdown。
 
-- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、exportMarkdown、copyAsMarkdown、openExportPreview、closeExportPreview、moveNode、toggleNode。
+- [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、exportMarkdown、copyAsMarkdown、openExportPreview、closeExportPreview、replaceText、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。
 - [.mindmap](lib/mindmap/ai.md#css-mindmap)（css / js-component）：脑图视口、分支节点、连线、工具栏和缩略图的组件样式。
 - [MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext](lib/mindmap/ai.md#types-options)（types）：初始数据、布局方向和密度、持续适应画布、交互和回调选项。 关键词：layout、density、紧凑、hSpace、vSpace、autoFit。
 - [MindmapTheme / MindmapThemeName / MindmapNodeTheme](lib/mindmap/ai.md#types-theme)（types）：切换内置主题，按层级自定义脑图配色、连线和节点样式。 关键词：theme、branchColors、midnight、主题。
+- [MindmapReplaceOptions](lib/mindmap/ai.md#types-replace-options)（types）：指定标题替换的起始分支，以及替换一处或全部匹配。 关键词：replaceText、openSearch、查找与替换、rootId、all。
 - [MindmapMarkdownOptions](lib/mindmap/ai.md#types-markdown-options)（types）：将整图、聚焦分支或指定节点复制或导出为 Markdown。 关键词：copyAsMarkdown、exportMarkdown、MindmapExportPreviewOptions、Markdown、大纲、rootId、format。
 - [MindmapPngOptions](lib/mindmap/ai.md#types-png-options)（types）：导出或复制整图与指定分支，可临时展开全部，设置倍率、留白和背景色。 关键词：exportPng、copyAsImage、rootId、expandAll、PNG、Blob、透明背景。
 - [MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch](lib/mindmap/ai.md#types-node)（types）：旧树兼容输入、可保存的新树和可编辑字段。

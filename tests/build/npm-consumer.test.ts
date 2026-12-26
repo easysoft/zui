@@ -94,7 +94,7 @@ import {
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
     Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
-    type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions, type MindmapView,
+    type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapExportPreviewOptions, type MindmapView,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -130,6 +130,10 @@ map.setView('right');
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
+const replaceOptions: MindmapReplaceOptions = {rootId: '1', all: true};
+const replacements: number = map.replaceText('Design', 'Plan', replaceOptions);
+// @ts-expect-error Replacement input is literal title text.
+map.replaceText(/Design/, 'Plan');
 const markdownOptions: MindmapMarkdownOptions = {rootId: '1', format: 'heading'};
 const markdown: string = map.exportMarkdown(markdownOptions);
 const copiedMarkdown: Promise<void> = map.copyAsMarkdown(markdownOptions);

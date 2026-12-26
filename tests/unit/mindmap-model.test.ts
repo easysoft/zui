@@ -442,6 +442,31 @@ describe('Mindmap data', () => {
         expect(model.nodes.size).toBe(2);
     });
 
+    it('enumerates literal editable hits and keeps replacement strings verbatim', () => {
+        const model = new MindmapModel({id: 'r', text: 'A.[1] 🧠 a.[1]', children: [
+            {id: 'a', text: 'A.[1]', readonly: true}, {id: 'b', text: 'a.[1]'},
+        ]});
+        const offsets: number[] = [];
+        const ids = model.findTitles(' a.[1] ', model.root, offsets);
+        expect(ids).toEqual(['r', 'r', 'b']);
+        expect(offsets).toEqual([0, 9, 0]);
+        const current = model.replaceTitles(['r'], 'A.[1]', '$&', offsets[1])!;
+        expect(current.count).toBe(1);
+        current.op.apply();
+        expect(model.root.text).toBe('A.[1] 🧠 $&');
+        current.op.revert();
+        const all = model.replaceTitles([...ids, 'a'], 'a.[1]', '$1')!;
+        expect(all.count).toBe(3);
+        all.op.apply();
+        expect(model.root.text).toBe('$1 🧠 $1');
+        expect(model.nodes.get('a')!.text).toBe('A.[1]');
+        expect(model.nodes.get('b')!.text).toBe('$1');
+        expect(model.replaceTitles(ids, '$1', '$1')).toBeUndefined();
+        expect(model.replaceTitles(ids, '  ', 'x')).toBeUndefined();
+        all.op.revert();
+        expect(model.root.text).toBe('A.[1] 🧠 a.[1]');
+    });
+
     it('finds literal title substrings in the current tree order including hidden nodes', () => {
         const model = new MindmapModel({
             id: 'root', text: 'A.[1]', children: [

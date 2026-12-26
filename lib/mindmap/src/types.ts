@@ -8,6 +8,13 @@ export type MindmapView = 'map' | 'outline';
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
+export interface MindmapReplaceOptions {
+    /** Limit replacements to this branch. Defaults to the focused branch or the entire tree. */
+    rootId?: string;
+    /** Replace every editable occurrence instead of the first one. */
+    all?: boolean;
+}
+
 export interface MindmapMarkdownOptions {
     /** Start at this node, including all folded descendants. Defaults to the current view root. */
     rootId?: string;

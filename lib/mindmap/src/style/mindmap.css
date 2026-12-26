@@ -396,7 +396,7 @@
 }
 
 .mindmap-search {
-  @apply -flex -items-center;
+  @apply -flex -flex-wrap -items-center;
   top: 14px;
   right: 14px;
   width: 300px;
@@ -407,11 +407,58 @@
   border-color: var(--mindmap-accent);
 }
 
-.mindmap-search input {
+.mindmap-search input:not([type="checkbox"]) {
   @apply -min-w-0 -flex-1 -border-0 -outline-none -bg-transparent;
   color: inherit;
   font: inherit;
   padding: 4px 6px;
+}
+
+.mindmap-title::highlight(zui-mindmap-hit) {
+  background: #ffd667;
+  color: #392705;
+}
+
+.mindmap-search .mindmap-replace-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.mindmap-replace {
+  @apply -flex -items-center -flex-wrap -w-full -min-w-0;
+  border-top: 1px solid var(--mindmap-border);
+  margin-top: 3px;
+  padding-top: 3px;
+}
+
+.mindmap-search .mindmap-replace button {
+  @apply -w-auto;
+  padding: 0 7px;
+}
+
+.mindmap-replace label {
+  @apply -flex -items-center -w-full -min-w-0 -cursor-pointer;
+  padding: 3px 6px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.mindmap-replace label span {
+  @apply -truncate;
+}
+
+.mindmap-replace input[type="checkbox"] {
+  @apply -m-0 -flex-none;
+  accent-color: var(--mindmap-accent);
+}
+
+.mindmap-search:has(.mindmap-replace) input:not([type="checkbox"]):focus {
+  background: color-mix(in srgb, var(--mindmap-accent) 7%, transparent);
+  border-radius: 4px;
+}
+
+.mindmap-search:has(.mindmap-replace) ~ .mindmap-notice {
+  top: auto;
+  bottom: 52px;
 }
 
 .mindmap-search [role="status"] {

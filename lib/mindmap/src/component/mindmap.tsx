@@ -27,7 +27,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -53,7 +53,7 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
+type Notice = {action: 'removed' | 'merged' | 'replaced'; count: number} | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
     | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed'
     | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
@@ -82,6 +82,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
+    private _replaceInput?: HTMLInputElement;
+    private _clearHit?: () => void;
     private _searchOrigin?: Viewport;
     private _searchPath: string[] = [];
     private _focus?: BranchFocus;
@@ -319,7 +321,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._searchPath = [];
         if (this._search.peek()) {
-            markResults(this._observed, null);
+            this._markSearch(null);
             this._search.value = null;
         }
         this._layoutChange = undefined;
@@ -460,10 +462,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const search = this._search.peek();
         if (search && change.type !== 'toggle') {
-            const ids = this._model.findTitles(search.query, this._viewRoot);
-            const index = Math.max(0, ids.indexOf(search.ids[search.index]));
-            this._search.value = {query: search.query, ids, index};
-            this._searchPath = this._collapsedParents(ids[index]);
+            // Never silently widen a branch-only replacement after a removal or move.
+            if (search.rootId && !this._model.contains(this._viewRoot.id, search.rootId)) {
+                this._showResult(null);
+            } else {
+                const result = this._results(search.query, !!search.offsets, search.rootId, search.ids[search.index]);
+                this._search.value = result;
+                this._searchPath = this._collapsedParents(result.ids[result.index]);
+                if (search.offsets) {
+                    this._pendingView = 'search';
+                }
+            }
         }
         const layout = this._compute();
         if (change.type === 'toggle' || change.type === 'toggleMany') {
@@ -971,6 +980,86 @@ export class Mindmap extends HElement<MindmapOptions> {
         input?.select();
     };
 
+    private _setReplaceInput = (input: HTMLInputElement | null) => {
+        this._replaceInput = input ?? undefined;
+        input?.focus({preventScroll: true});
+    };
+
+    private _searchBranch = (id?: string) => {
+        const key = id ?? (this._selection.peek().length === 1 ? this._selected : null);
+        return key && key !== this._viewRoot.id ? this._model.nodes.get(key) : undefined;
+    };
+
+    private _results(query: string, replace: boolean, rootId?: string, current?: string): SearchResults {
+        const offsets: number[] | undefined = replace ? [] : undefined;
+        const root = rootId ? this._model.nodes.get(rootId) : this._viewRoot;
+        const ids = root ? this._model.findTitles(query, root, offsets) : [];
+        const index = current ? Math.max(0, ids.indexOf(current)) : 0;
+        return {query, ids, index, offsets, rootId};
+    }
+
+    private _searchMode = (replace: boolean, rootId?: string) => {
+        const search = this._search.peek();
+        if (search) {
+            this._showResult(this._results(search.query, replace, rootId, search.ids[search.index]));
+            if (!replace) {
+                this._searchInput?.focus({preventScroll: true});
+            }
+        }
+    };
+
+    private _applyReplacement(search: SearchResults, value: string, all: boolean) {
+        const {ids, query, index, offsets} = search;
+        if (!ids.length || !offsets || this.props.readonly || this._checking) {
+            return 0;
+        }
+        const replacement = this._model.replaceTitles(all ? ids : [ids[index]], query, value, all ? undefined : offsets[index]);
+        return replacement && this._commit(replacement.op) ? replacement.count : 0;
+    }
+
+    /** Replace a literal title match or all matches, including folded descendants. */
+    replaceText(query: string, value: string, options?: MindmapReplaceOptions) {
+        const {rootId, all} = options ?? {};
+        if (typeof query !== 'string' || this.props.readonly || this._checking || (rootId !== undefined && !this._model.contains(this._viewRoot.id, rootId))) {
+            return 0;
+        }
+        return this._applyReplacement(this._results(query, true, rootId), value, !!all);
+    }
+
+    private _replace = (all: boolean) => {
+        const search = this._search.peek();
+        if (!search?.offsets || !search.ids.length || !this._replaceInput || this.props.readonly) {
+            return;
+        }
+        const value = this._replaceInput.value;
+        const start = search.offsets[search.index];
+        const current = this._model.nodes.get(search.ids[search.index])!;
+        if (!all && current.text.slice(start, start + search.query.trim().length) === value) {
+            // A case-only replacement may already match the desired spelling.
+            this._showResult({...search, index: (search.index + 1) % search.ids.length});
+            return;
+        }
+        const count = this._applyReplacement(search, value, all);
+        const next = this._search.peek();
+        if (!count || !next?.offsets || next.query !== search.query || next.rootId !== search.rootId) {
+            return;
+        }
+        // Skip hits introduced by the replacement itself, e.g. "A" → "AA".
+        let index = all ? 0 : search.index;
+        const end = start + value.length;
+        while (!all && next.ids[index] === search.ids[search.index] && next.offsets[index] < end) {
+            index++;
+        }
+        this._showResult({...next, index: index < next.ids.length ? index : 0});
+        this._notice({action: 'replaced', count});
+        this._replaceInput?.focus({preventScroll: true});
+    };
+
+    private _markSearch(search: SearchResults | null) {
+        this._clearHit?.();
+        this._clearHit = markResults(this._observed, search);
+    }
+
     openSearch(query?: string) {
         if (!this._host.current) {
             return false;
@@ -998,8 +1087,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _query = (query: string) => {
-        if (query !== this._search.peek()?.query) {
-            this._showResult({query, ids: this._model.findTitles(query, this._viewRoot), index: 0});
+        const search = this._search.peek();
+        if (query !== search?.query) {
+            this._showResult(this._results(query, !!search?.offsets, search?.rootId));
         }
     };
 
@@ -1038,13 +1128,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._layout.value = this._compute();
             this._restoreSelection();
         }
-        markResults(this._observed, search);
+        this._markSearch(search);
         this._pendingView = undefined;
         if (id) {
-            if (this._mode === 'outline' && !this._searchOrigin) {
-                this._outlineTop = this._host.current!.scrollTop;
-            }
-            this._searchOrigin ??= this._view.peek();
             this._locate();
         } else if (this._searchOrigin) {
             this._view.value = this._searchOrigin;
@@ -1057,13 +1143,20 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _locate() {
+        const search = this._search.peek();
+        if (!search?.ids.length) {
+            return;
+        }
+        if (this._mode === 'outline' && !this._searchOrigin) {
+            this._outlineTop = this._host.current!.scrollTop;
+        }
+        this._searchOrigin ??= this._view.peek();
         const layout = this._layout.peek();
         if (layout !== this._lastLayout) {
             this._pendingView = 'search';
             return;
         }
-        const search = this._search.peek();
-        const item = search && layout.items.get(search.ids[search.index]);
+        const item = layout.items.get(search.ids[search.index]);
         if (item) {
             if (this._mode === 'outline') {
                 this._revealRow(item.node.id);
@@ -1835,7 +1928,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._observed = nodes;
         const search = this._search.peek();
         if (search) {
-            markResults(nodes, search);
+            this._markSearch(search);
         }
         // Outline rows use normal document flow. Their widths must never enter the diagram cache.
         if (outline) {
@@ -1991,6 +2084,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.readonly !== props.readonly || previous.draggable !== props.draggable || (this._canvasDrag?.creating && props.showAddButton === false)) {
             this._drag?.cancel();
             if (props.readonly) {
+                if (this._search.peek()?.offsets) {
+                    this._searchMode(false);
+                }
                 this._cut.value = null;
                 this._editor.value = null;
                 this._notice();
@@ -2026,6 +2122,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillUnmount() {
+        this._clearHit?.();
         this._hideInsert();
         this._closeMenu?.();
         this.closeExportPreview();
@@ -2176,6 +2273,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                     results={this._search}
                     translate={this._translate}
                     inputRef={this._setSearchInput}
+                    replacementRef={this._setReplaceInput}
+                    branch={this._searchBranch}
+                    onMode={this._searchMode}
+                    onReplace={props.readonly ? undefined : this._replace}
                     onQuery={this._query}
                     onStep={this._step}
                     onClose={() => this.closeSearch()}

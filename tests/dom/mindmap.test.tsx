@@ -2380,6 +2380,109 @@ describe('Mindmap lifecycle and data', () => {
         expect(host.querySelector('.mindmap-stage')).toHaveStyle({transform: 'translate(0px, 0px) scale(1)'});
     });
 
+    it('replaces literal matches in a folded branch with one guard, event and history entry', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const onToggle = vi.fn();
+        const {map} = await mount({data: {id: 'r', text: 'Task', children: [
+            {id: 'a', text: 'Task A', collapsed: true, children: [
+                {id: 'a1', text: 'TASK task', data: {subject: 'task'}, caption: 'task'},
+                {id: 'a2', text: 'Task', readonly: true},
+            ]},
+            {id: 'b', text: 'Task B'},
+        ]}, beforeChange, onChange, onToggle});
+        const before = map.getData();
+        const options = {all: true, rootId: 'a'};
+        act(() => {
+            expect(map.replaceText('task', '$&', options)).toBe(0);
+        });
+        expect(map.canUndo()).toBe(false);
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            expect(map.replaceText('task', '$&', options)).toBe(3);
+        });
+        expect(beforeChange).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({type: 'batch', id: 'a', changes: [
+            {type: 'update', id: 'a', previous: {text: 'Task A'}, patch: {text: '$& A'}},
+            {type: 'update', id: 'a1', previous: {text: 'TASK task'}, patch: {text: '$& $&'}},
+        ]});
+        const changed = map.getData()!;
+        expect(changed.children![0]).toMatchObject({collapsed: true, children: [
+            {text: '$& $&', caption: 'task', data: {subject: 'task'}}, {text: 'Task'},
+        ]});
+        expect(changed.text).toBe('Task');
+        expect(changed.children![1].text).toBe('Task B');
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.redo()).toBe(true);
+            expect(map.focusBranch('a')).toBe(true);
+            expect(map.replaceText('Task', 'none', {rootId: 'b', all: true})).toBe(0);
+            expect(map.replaceText('Task', 'none', {all: true})).toBe(0);
+            expect(map.replaceText('$&', '')).toBe(1);
+        });
+        expect(map.getData()!.children![0].text).toBe(' A');
+        expect(map.getData()!.children![0].children![0].text).toBe('$& $&');
+        expect(onToggle).not.toHaveBeenCalled();
+        expect(map.replaceText('', 'x')).toBe(0);
+        expect(map.replaceText('Task', 'x', {rootId: 'missing'})).toBe(0);
+    });
+
+    it('steps over inserted matches, handles composition and never broadens a removed scope', async () => {
+        const {map, host} = await mount({view: 'outline', lang: 'en', data: {id: 'r', text: 'X', children: [
+            {id: 'a', text: 'X x', children: [{id: 'a1', text: 'X'}]}, {id: 'b', text: 'X'},
+        ]}});
+        act(() => {
+            map.selectNode('a');
+            map.openSearch('x');
+        });
+        const count = () => host.querySelector('.mindmap-search [role=status]')!.textContent;
+        expect(count()).toBe('1 / 4');
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        expect(count()).toBe('1 / 5');
+        fireEvent.click(host.querySelector('.mindmap-replace [type=checkbox]')!);
+        expect(count()).toBe('1 / 3');
+        const value = host.querySelector<HTMLInputElement>('.mindmap-replace [type=text]')!;
+        fireEvent.input(value, {target: {value: 'X'}});
+        fireEvent.keyDown(value, {key: 'Enter'});
+        expect(count()).toBe('2 / 3');
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(host.querySelector('[type=search]')!, {key: 'Enter', shiftKey: true});
+        fireEvent.input(value, {target: {value: 'XX'}});
+        fireEvent.keyDown(value, {key: 'Enter', isComposing: true});
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(value, {key: 'Enter'});
+        expect(map.getData()!.children![0].text).toBe('XX x');
+        expect(count()).toBe('3 / 4');
+        fireEvent.input(value, {target: {value: ''}});
+        fireEvent.keyDown(value, {key: 'Enter'});
+        expect(map.getData()!.children![0].text).toBe('XX ');
+        expect(count()).toBe('3 / 3');
+        expect(host.querySelector('[data-match=current]')).toHaveAttribute('data-id', 'a1');
+        act(() => {
+            map.selectNode('b');
+        });
+        expect(host.querySelector('.mindmap-replace [type=checkbox]')).toBeChecked();
+        act(() => {
+            map.removeNode('a');
+        });
+        expect(host.querySelector('.mindmap-search')).toBeNull();
+        expect(map.getData()!.children![0].text).toBe('X');
+        act(() => {
+            map.openSearch('x');
+        });
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(host.querySelector('.mindmap-replace-toggle, .mindmap-replace')).toBeNull();
+        expect(map.replaceText('X', 'Y', {all: true})).toBe(0);
+        expect(count()).toBe('1 / 2');
+    });
+
     it('reveals only the current search path and restores readonly browsing without editing the tree', async () => {
         const onChange = vi.fn();
         const onToggle = vi.fn();

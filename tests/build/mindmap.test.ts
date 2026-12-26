@@ -62,6 +62,9 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.openSearch('日历')).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(true);
                 expect(map.closeSearch()).toBe(true);
+                expect(map.replaceText('日历', '日程', {all: true, rootId: 'backlog'})).toBe(1);
+                expect(map.getData()!.children![4].children![0].text).toBe('日程视图');
+                expect(map.undo()).toBe(true);
                 expect(map.focusBranch('backlog')).toBe(true);
                 expect(map.canUndo()).toBe(false);
                 expect(map.exitFocus()).toBe(true);

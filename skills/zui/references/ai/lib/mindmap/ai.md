@@ -30,12 +30,12 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","moveNode","toggleNode"]}
 ```
 
-`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
+`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
 
-`data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加、导出和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
+`data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加、替换、导出和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
 
 | 方法 | 参数与结果 |
 | --- | --- |
@@ -68,6 +68,7 @@
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
 | `openSearch(query?: string)` | 打开并聚焦搜索框。按树中顺序查找包含关键词的标题，忽略大小写，包含折叠分支。传入关键词可直接定位，例如 `map.openSearch('日历')` |
+| `replaceText(query, value, options?)` | 接受 [MindmapReplaceOptions](#types-replace-options)。按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'design'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
 | `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
@@ -286,6 +287,19 @@ export function applyTheme(map: Mindmap) {
 }
 ```
 
+### types-replace-options
+
+```json
+{"name":"MindmapReplaceOptions","summary":"指定标题替换的起始分支，以及替换一处或全部匹配。","keywords":["replaceText","openSearch","查找与替换","rootId","all"]}
+```
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `rootId` | `string` | 当前视图中心主题 ID | 仅在指定节点及其后代中替换，包含折叠项。聚焦时不能越过聚焦分支 |
+| `all` | `boolean` | `false` | 默认只替换第一处，启用后替换全部可编辑匹配 |
+
+原生实例和 Preact 组件 ref 均可调用 `map.replaceText('任务', '事项', {rootId: 'design', all: true})`。关键词忽略首尾空白和大小写，按字面匹配标题，替换值可以为空，`$1` 等字符保留原文。跳过只读节点。单个标题触发一次 `update`，多个标题触发一次 `batch`，整批共用一次拦截和一次撤销。
+
 ### types-markdown-options
 
 ```json
@@ -433,6 +447,7 @@ const map = new Mindmap(host, {
 - 粘贴外部大纲时，每个非空行生成一个节点。自动识别 Markdown 一至六级 `#` 标题、`-`、`+`、`*` 和 `1.`、`1)` 列表，标记后需空白。标题按级别嵌套，其余行在当前标题下按空格和 Tab 缩进排列，Tab 按四列对齐。整段包裹在 md 或 markdown 围栏内时会去掉外层围栏。支持粘贴到子级或同级，在编辑器内保留原文。
 - 粘贴单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
+- 展开搜索框左侧的「查找与替换」后按可编辑的匹配位置计数。在替换框按 Enter 只改当前一处。单选节点时可勾选范围限定到该分支，直到取消勾选或收起替换。只读时隐藏替换入口。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。
 - 大纲跨层级选区只对最外层分支执行复制、删除和移动，保留各自子树。Alt + ↑ / ↓ 以上边界或下边界的同级节点为目标，Alt + ← / → 按第一条分支统一调整层级。整组移动只需撤销一次。
 - 大纲中拖动行首 `.mindmap-outline-grip` 手柄，上下选择顺序、左右调整层级。插入线按目标层级缩进，高亮目标父节点。支持多选，父子同时选中时仅移动最外层分支。松手时才提交 `move` 或 `batch`。按 Esc、窗口失焦或在大纲外松手可取消，恢复原滚动位置。

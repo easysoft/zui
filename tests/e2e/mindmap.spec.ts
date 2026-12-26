@@ -2217,6 +2217,81 @@ test('finds titles from the focused canvas, wraps results and returns to the pre
     await expect(tree).toBeFocused();
 });
 
+test('replaces only a selected branch in the outline and undoes once after switching views', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const before = await data(page);
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await tree.getByRole('treeitem', {name: '产品设计'}).click();
+    await tree.press('ControlOrMeta+f');
+    const panel = host.getByRole('search');
+    const query = panel.getByRole('searchbox');
+    await query.fill('任务');
+    await expect(panel.getByRole('status')).toHaveText('1 / 3');
+    await panel.getByRole('button', {name: '查找与替换'}).click();
+    const value = panel.getByRole('textbox', {name: '替换为'});
+    await expect(value).toBeFocused();
+    await value.fill('事项');
+    await panel.getByRole('checkbox', {name: '仅在「产品设计」分支'}).check();
+    await expect(panel.getByRole('status')).toHaveText('1 / 2');
+    const audit = await new AxeBuilder({page}).include('#mindmapHost .mindmap-search').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(audit.violations).toEqual([]);
+    await panel.getByRole('button', {name: '全部替换'}).click();
+    await expect(panel.getByRole('button', {name: '全部替换'})).toBeDisabled();
+    await expect(tree.getByRole('treeitem', {name: '事项看板'})).toBeVisible();
+    await expect(tree.getByRole('treeitem', {name: '事项详情页'})).toBeVisible();
+    await expect(tree.getByRole('treeitem', {name: '分配任务时'})).toBeVisible();
+    await expect(host.locator('.mindmap-notice')).toContainText('已替换 2 处');
+    await host.getByRole('button', {name: '切换到脑图'}).click();
+    await expect(value).toHaveValue('事项');
+    await query.press('Escape');
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await expect(page.locator('#mindmapUndo')).toBeDisabled();
+});
+
+test('replaces one literal occurrence and skips inserted text on a narrow folded map', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.evaluate((el) => {
+        el.style.width = '280px';
+        el.style.height = '415px';
+        (window as Demo).mindmapDemo.setData({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Fold', collapsed: true, children: [{id: 'x', text: 'a.a / A.a'}]},
+            {id: 'b', text: 'A.a locked', readonly: true},
+        ]});
+    });
+    await host.scrollIntoViewIfNeeded();
+    const original = await data(page);
+    const tree = host.getByRole('tree');
+    await tree.press('ControlOrMeta+f');
+    const panel = host.getByRole('search');
+    await panel.getByRole('searchbox').fill('a.a');
+    await panel.getByRole('button', {name: '查找与替换'}).click();
+    const replacement = panel.getByRole('textbox');
+    await expect(panel.getByRole('status')).toHaveText('1 / 2');
+    await replacement.fill('a.a+');
+    await replacement.press('Enter');
+    await expect(panel.getByRole('status')).toHaveText('2 / 2');
+    await expect(host.locator('[data-match=current]')).toHaveAccessibleName('a.a+ / A.a');
+    await replacement.fill('$1');
+    await panel.getByRole('button', {name: '替换', exact: true}).click();
+    await expect(host.locator('[data-match=current]')).toHaveAccessibleName('a.a+ / $1');
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await replacement.press('Escape');
+    await expect(tree.getByRole('treeitem')).toHaveCount(3);
+    const changed = (await data(page)).children!;
+    expect(changed[0].collapsed).toBe(true);
+    expect(changed[1]).toEqual(original.children![1]);
+    expect(await page.evaluate(() => !CSS.highlights?.has('zui-mindmap-hit'))).toBe(true);
+    await tree.press('ControlOrMeta+z');
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(original);
+    await page.locator('#mindmapReadonly').check();
+    await tree.press('ControlOrMeta+f');
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', {name: '查找与替换'})).toHaveCount(0);
+});
+
 test('locates folded results in a narrow thousand-node map without persisting the search path', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await host.evaluate((element) => {
