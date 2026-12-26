@@ -186,6 +186,8 @@ console.log(ref.current?.getData());
 | 动作 | 默认键 |
 | --- | --- |
 | `selectPrev`、`selectNext`、`selectLeft`、`selectRight` | 方向键 ↑、↓、←、→ |
+| `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
+| `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
 | `undo`、`redo` | Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 或 Ctrl + Y 重做 |
 | `toggleNode` | + 或 - |

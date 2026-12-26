@@ -11,8 +11,8 @@ interface Motion {
     dy: number;
 }
 
-/** The draft already has its new width. Ease displaced branches to their measured positions. */
-export function animateTitleChange(host: HTMLElement, from: Layout, to: Layout, id: string, parents: ReadonlyMap<string, MindmapNode>, done: () => void) {
+/** Ease moved branches and their edges together. An edited title already has its new width. */
+export function animateLayoutChange(host: HTMLElement, from: Layout, to: Layout, editedId: string | undefined, parents: ReadonlyMap<string, MindmapNode>, done: () => void) {
     if (from === to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         return;
     }
@@ -24,7 +24,7 @@ export function animateTitleChange(host: HTMLElement, from: Layout, to: Layout, 
         if (!before || !target || before.node !== target.node) {
             continue;
         }
-        const dx = key === id ? 0 : before.x - target.x;
+        const dx = key === editedId ? 0 : before.x - target.x;
         const dy = before.y - target.y;
         if (dx || dy) {
             moving.set(key, {element, target, box: {...target}, dx, dy});

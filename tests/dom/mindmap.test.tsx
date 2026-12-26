@@ -916,6 +916,88 @@ describe('Mindmap wheel gestures', () => {
 });
 
 describe('Mindmap keyboard and editing', () => {
+    it('moves whole branches on the same side, indents into a folded sibling and promotes after the parent', async () => {
+        const onChange = vi.fn();
+        const {tree, map, item} = await mount({onChange, data: {id: 'root', text: 'root', children: [
+            {id: 'a', text: 'A', side: 'right', collapsed: true, children: [{id: 'p', text: 'P'}]},
+            {id: 'l', text: 'L', side: 'left'},
+            {id: 'b', text: 'B', side: 'right', children: [{id: 'bb', text: 'BB'}]},
+            {id: 'm', text: 'M', side: 'left'},
+        ]}});
+        const before = map.getData()!;
+        const move = (key: string) => expect(fireEvent.keyDown(tree, {key, altKey: true})).toBe(false);
+        const order = (side: string) => map.getData()!.children!.filter(node => node.side === side).map(node => node.id);
+        fireEvent.click(item('b'));
+        move('ArrowUp');
+        expect(order('right')).toEqual(['b', 'a']);
+        expect(order('left')).toEqual(['l', 'm']);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({type: 'move', id: 'b',
+            from: {parentId: 'root', index: 2, side: 'right'}, to: {parentId: 'root', index: 0, side: 'right'}});
+        move('ArrowUp');
+        move('ArrowRight');
+        move('ArrowLeft');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        move('ArrowDown');
+        expect(order('right')).toEqual(['a', 'b']);
+        move('ArrowRight');
+        const nested = map.getData()!;
+        expect(nested.children![0]).toMatchObject({collapsed: false, children: [{id: 'p'}, {id: 'b', children: [{id: 'bb'}]}]});
+        expect(nested.children![0].children![1].side).toBeUndefined();
+        expect(item('b')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(item('a')).toHaveAttribute('aria-expanded', 'false');
+        expect(item('b')).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true, shiftKey: true});
+        expect(map.getData()).toEqual(nested);
+        move('ArrowLeft');
+        expect(map.getData()!.children![1]).toEqual(before.children![2]);
+        fireEvent.click(item('m'));
+        move('ArrowLeft');
+        expect(map.getData()!.children!.find(node => node.id === 'l')!.children![0].id).toBe('m');
+        move('ArrowRight');
+        expect(order('left')).toEqual(['l', 'm']);
+        expect(item('m')).toHaveAttribute('aria-selected', 'true');
+        act(() => {
+            while (map.canUndo()) {
+                map.undo();
+            }
+        });
+        expect(map.getData()).toEqual(before);
+    });
+
+    it('respects keyboard remapping, protected nodes, vetoes and native editor shortcuts', async () => {
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const {tree, item, map, input} = await mount({beforeChange, hotkeys: {moveUp: 'F7', moveDown: false}, data: {
+            id: 'root', text: 'root', children: [
+                {id: 'a', text: 'A', side: 'right', readonly: true},
+                {id: 'b', text: 'B', side: 'right'},
+            ],
+        }});
+        expect(fireEvent.keyDown(tree, {key: 'ArrowRight', altKey: true})).toBe(true);
+        fireEvent.click(item('root'));
+        fireEvent.keyDown(tree, {key: 'F7'});
+        fireEvent.click(item('a'));
+        fireEvent.keyDown(tree, {key: 'ArrowDown', altKey: true});
+        fireEvent.click(item('b'));
+        fireEvent.keyDown(tree, {key: 'ArrowRight', altKey: true});
+        fireEvent.keyDown(tree, {key: 'ArrowUp', altKey: true});
+        expect(beforeChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(tree, {key: 'F7'});
+        expect(beforeChange).toHaveBeenCalledTimes(1);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.click(item('b'));
+        expect(fireEvent.keyDown(input(), {key: 'F7'})).toBe(true);
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.keyDown(tree, {key: 'F7'});
+        expect(map.getData()!.children![0].id).toBe('b');
+        act(() => {
+            map.render({readonly: true, hotkeys: true});
+        });
+        fireEvent.keyDown(tree, {key: 'ArrowDown', altKey: true});
+        expect(beforeChange).toHaveBeenCalledTimes(2);
+        expect(map.getData()!.children![0].id).toBe('b');
+    });
+
     it('adds a child through the same guarded edit as Tab, without handling it as a node click', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onNodeClick = vi.fn();

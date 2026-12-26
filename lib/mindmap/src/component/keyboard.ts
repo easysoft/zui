@@ -1,16 +1,44 @@
 import {bindHotkeys, unbindHotkeys} from '@zui/core';
 
 import type {HotkeysBindingMap} from '@zui/core';
-import type {MindmapAction, MindmapOptions} from '../types';
+import type {Layout, LayoutNode} from '../layout';
+import type {MindmapModel} from '../model';
+import type {MindmapAction, MindmapOptions, MindmapPosition} from '../types';
 
 const shortcuts: Record<MindmapAction, string[]> = {
     selectPrev: ['ArrowUp'], selectNext: ['ArrowDown'], selectLeft: ['ArrowLeft'], selectRight: ['ArrowRight'],
+    moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
     search: ['Control+f', 'Meta+f'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
     zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
 };
+
+/** Work in visual order on one side, but return an index in the complete destination array. */
+export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>, item: LayoutNode, layout: Layout, model: MindmapModel): MindmapPosition | undefined {
+    const {node, side} = item;
+    const parent = model.parents.get(node.id);
+    if (!side || !parent) {
+        return;
+    }
+    if ((action === 'moveLeft' && side === 'right') || (action === 'moveRight' && side === 'left')) {
+        const owner = model.parents.get(parent.id);
+        if (owner && layout.items.has(owner.id)) {
+            return {parentId: owner.id, index: owner.children!.indexOf(parent) + 1, side: owner === model.root ? side : undefined};
+        }
+        return;
+    }
+    const siblings = layout.items.get(parent.id)!.children.filter(child => child.side === side);
+    const neighbor = siblings[siblings.indexOf(item) + (action === 'moveDown' ? 1 : -1)];
+    if (!neighbor) {
+        return;
+    }
+    if (action === 'moveUp' || action === 'moveDown') {
+        return {parentId: parent.id, index: parent.children!.indexOf(neighbor.node)};
+    }
+    return {parentId: neighbor.node.id};
+}
 
 export function bindKeyboard(host: HTMLElement, settings: MindmapOptions['hotkeys'], run: (action: MindmapAction) => boolean, type: (char: string) => boolean, escape: () => void) {
     const keys: HotkeysBindingMap = {};

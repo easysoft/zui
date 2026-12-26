@@ -56,6 +56,7 @@ export interface MindmapNodeRenderContext {
 }
 
 export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'selectRight'
+    | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'centerCanvas' | 'toggleNode'
     | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search';
 

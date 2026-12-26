@@ -10,9 +10,9 @@ import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
 import {interactive, MindmapDrag} from './drag';
-import {bindKeyboard} from './keyboard';
+import {bindKeyboard, keyboardPosition} from './keyboard';
 import {bindClipboard, copyBranch, matchesBranch} from './clipboard';
-import {animateTitleChange} from './title-motion';
+import {animateLayoutChange} from './layout-motion';
 
 import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
@@ -61,7 +61,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _clipboard?: ReturnType<typeof copyBranch>;
     private _editor = signal<{id: string; initialText?: string} | null>(null);
     private _focusEditor = false;
-    private _titleChange?: {id: string; from: Layout};
+    private _layoutChange?: {id: string; from: Layout; title?: boolean};
     private _finishMotion?: (layout?: Layout) => void;
     private _observer?: ResizeObserver;
     private _observed = new Set<HTMLElement>();
@@ -119,7 +119,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             markResults(this._observed, null);
             this._search.value = null;
         }
-        this._titleChange = undefined;
+        this._layoutChange = undefined;
         this._drag?.cancel();
         this._model = model;
         this._branchColor = createBranchPalette();
@@ -358,7 +358,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const input = host?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
         this._editor.value = null;
         if (commit && input && this.updateNode(editor.id, {text: input.value})) {
-            this._titleChange = {id: editor.id, from: this._layout.peek()};
+            this._layoutChange = {id: editor.id, from: this._layout.peek(), title: true};
         }
         if (returnFocus) {
             host?.focus({preventScroll: true});
@@ -592,13 +592,24 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const selected = this._selected.peek();
         const {root, parents} = this._model;
-        const {items} = this._layout.peek();
+        const layout = this._layout.peek();
+        const {items} = layout;
         const item = items.get(selected ?? root.id);
         if (!item) {
             return false;
         }
         const {id} = item.node;
         const parent = parents.get(id);
+        if (action === 'moveUp' || action === 'moveDown' || action === 'moveLeft' || action === 'moveRight') {
+            if (!selected) {
+                return false;
+            }
+            const position = keyboardPosition(action, item, layout, this._model);
+            if (position && this.moveNode(id, position)) {
+                this._layoutChange = {id, from: layout};
+            }
+            return true;
+        }
         if (action === 'addChild' || action === 'addBrother') {
             return !!selected && this._add(item.node, action === 'addBrother');
         }
@@ -771,7 +782,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (!this._observed.has(el)) {
                 this._observer?.observe(el);
             }
-            if (!this._sizes.has(el.dataset.id!) || el.dataset.id === this._titleChange?.id) {
+            if (!this._sizes.has(el.dataset.id!) || el.dataset.id === this._layoutChange?.id) {
                 added.push(el);
             }
         }
@@ -781,14 +792,14 @@ export class Mindmap extends HElement<MindmapOptions> {
             markResults(nodes, search);
         }
         this._measure(added);
-        // A changed title can schedule another layout. Start only once the DOM matches it.
-        const change = this._titleChange;
+        // New dimensions can schedule another layout. Animate only once the DOM matches it.
+        const change = this._layoutChange;
         if (change && this._layout.peek() === layout) {
-            this._titleChange = undefined;
+            this._layoutChange = undefined;
             if (change.id === this._selected.peek()) {
                 this._reveal(change.id);
             }
-            this._finishMotion = animateTitleChange(this._host.current!, change.from, layout, change.id, this._model.parents, () => {
+            this._finishMotion = animateLayoutChange(this._host.current!, change.from, layout, change.title ? change.id : undefined, this._model.parents, () => {
                 this._finishMotion = undefined;
             });
         }

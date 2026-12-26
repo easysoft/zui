@@ -336,6 +336,61 @@ async function checkConnection(parent: Locator, child: Locator, directlyAbove = 
     }, {id: parentId, above: directlyAbove})).toBeLessThan(1.5);
 }
 
+test('moves branches with Alt and arrows in visual order on both sides and keeps the whole branch connected', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.setViewportSize({width: 1440, height: 1000});
+    const host = page.locator('#mindmapHost');
+    await host.scrollIntoViewIfNeeded();
+    const before = await data(page);
+    const root = node(page, '新项目开发');
+    const source = node(page, '测试发布');
+    const sibling = node(page, '功能开发');
+    const child = node(page, '回归测试');
+    const left = node(page, '需求分析');
+    const other = node(page, '产品设计');
+    const tree = host.getByRole('tree');
+    await source.click();
+    const moved = await source.evaluateHandle((element) => {
+        const changes: string[] = [];
+        const observer = new MutationObserver(() => {
+            if (element.style.translate) {
+                changes.push(element.style.translate);
+                observer.disconnect();
+            }
+        });
+        observer.observe(element, {attributes: true, attributeFilter: ['style']});
+        return changes;
+    });
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect.poll(async () => (await center(source)).y - (await center(sibling)).y).toBeLessThan(0);
+    expect(await moved.jsonValue()).toHaveLength(1);
+    await moved.dispose();
+    await checkConnection(root, source);
+    await checkConnection(source, child);
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(source).toHaveAttribute('data-depth', '2');
+    await expect(source).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => source.evaluate(el => el.style.translate)).toBe('');
+    await checkConnection(sibling, source);
+    await checkConnection(source, child);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(source).toHaveAttribute('data-depth', '1');
+    await expect(source).toHaveAttribute('data-side', 'right');
+    await checkConnection(root, source);
+    await left.click();
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(left).toHaveAttribute('data-depth', '2');
+    await checkConnection(other, left);
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(left).toHaveAttribute('data-depth', '1');
+    await expect(left).toHaveAttribute('data-side', 'left');
+    await expect(left).toHaveAttribute('aria-selected', 'true');
+    await expect(tree).toBeFocused();
+    await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 6 次');
+    expect(await data(page)).toEqual(before);
+});
+
 test('slides a sibling subtree into its final position before committing the order once', async ({page, browserName}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.setViewportSize({width: 1440, height: 1000});
