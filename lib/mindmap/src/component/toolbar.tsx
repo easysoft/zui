@@ -248,11 +248,14 @@ interface ZoomButtonProps {
 interface ToolbarProps extends ZoomButtonProps {
     outline: boolean;
     filtered: boolean;
-    onMenu: (button: HTMLButtonElement) => void;
+    onMenu?: (button: HTMLButtonElement) => void;
     onFilter?: (button: HTMLButtonElement) => void;
 }
 
 export function Toolbar({outline, filtered, onMenu, onFilter, ...zoom}: ToolbarProps) {
+    if (outline && !onMenu && !onFilter) {
+        return null;
+    }
     const {translate} = zoom;
     const menu = translate(outline ? 'levels' : 'more');
     return (
@@ -263,7 +266,7 @@ export function Toolbar({outline, filtered, onMenu, onFilter, ...zoom}: ToolbarP
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
                 </button>
             )}
-            {(!outline || !filtered) && (
+            {onMenu && (
                 <button type="button" aria-label={menu} title={menu} aria-haspopup="menu" aria-expanded="false" onClick={event => onMenu(event.currentTarget)}>
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                         {outline

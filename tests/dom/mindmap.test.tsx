@@ -3756,6 +3756,43 @@ describe('Mindmap lifecycle and data', () => {
         expect(map.getData()).toEqual(before);
     });
 
+    it('filters both panes to matching paths and restores hidden selections and folds', async () => {
+        const {map, host, item} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Area', collapsed: true, children: [{id: 'a1', text: 'Match'}, {id: 'a2', text: 'Other'}]},
+            {id: 'b', text: 'Match B', children: [{id: 'b1', text: 'Child'}]},
+            {id: 'c', text: 'Unrelated'},
+        ]}});
+        const before = map.getData();
+        const panes = () => [...host.querySelectorAll('[role=tree]')].map(tree => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].map(el => el.dataset.id));
+        const original = panes();
+        act(() => {
+            map.selectNode('c');
+            map.openSearch('match', {matchesOnly: true});
+        });
+        expect(panes()).toEqual([['r', 'a', 'a1', 'b'], ['r', 'a', 'a1', 'b']]);
+        expect(host.querySelector('[role=tree][aria-activedescendant]')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['c']);
+        const search = host.querySelector('[type=search]')!;
+        fireEvent.input(search, {target: {value: 'absent'}});
+        expect(panes()).toEqual([['r'], ['r']]);
+        fireEvent.input(search, {target: {value: ''}});
+        expect(panes()).toEqual(original);
+        fireEvent.input(search, {target: {value: 'match'}});
+        fireEvent.keyDown(search, {key: 'Escape'});
+        expect(panes()).toEqual(original);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        act(() => {
+            map.openSearch('match', {matchesOnly: true, rootId: 'a'});
+        });
+        expect(panes()).toEqual([['r', 'a', 'a1'], ['r', 'a', 'a1']]);
+        fireEvent.keyDown(host.querySelector('[type=search]')!, {key: 'Enter', ctrlKey: true});
+        expect(map.getSelectedIds()).toEqual(['a1']);
+        expect(item('a2')).toBeInTheDocument();
+        expect(item('c')).toBeInTheDocument();
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('scopes ordinary search to a selected branch even in readonly mode and keeps the scope through replacement', async () => {
         const {map, host, item} = await mount({readonly: true, data: {id: 'root', text: 'Root', children: [
             {id: 'a', text: 'Area', collapsed: true, children: [{id: 'aa', text: 'Match'}]},

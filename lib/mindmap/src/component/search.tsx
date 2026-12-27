@@ -5,15 +5,16 @@ import {revealOption} from './move-to';
 
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
-import type {MindmapNode} from '../types';
+import type {MindmapNode, MindmapSearchOptions} from '../types';
 
-export interface SearchResults {
+export interface SearchResults extends MindmapSearchOptions {
     query: string;
     ids: string[];
     index: number;
     /** In replace mode each result is one editable occurrence. */
     offsets?: number[];
-    rootId?: string;
+    /** Present only while the query is actively narrowing the rendered tree. */
+    visible?: ReadonlySet<string>;
 }
 
 interface SearchProps {
@@ -24,7 +25,7 @@ interface SearchProps {
     replacementRef: (input: HTMLInputElement | null) => void;
     branch: (id?: string) => MindmapNode | undefined;
     resultPath: (id: string) => string[];
-    onMode: (replace: boolean, rootId?: string) => void;
+    onMode: (replace: boolean, options: MindmapSearchOptions) => void;
     onReplace?: (all: boolean) => void;
     onQuery: (value: string) => void;
     onStep: (direction: number) => void;
@@ -144,7 +145,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
     if (!state) {
         return null;
     }
-    const {query, ids, index} = state;
+    const {query, ids, index, rootId, matchesOnly} = state;
     const count = ids.length;
     const label = translate('search');
     const replacing = !!state.offsets && !!onReplace;
@@ -152,6 +153,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
     const path = count && !showList ? resultPath(ids[index]).join(' › ') : '';
     const scope = branch(state.rootId);
     const canScope = scope && (replacing || !!state.rootId || !!scope.children?.length);
+    const canFilter = !replacing && (!!query.trim() || matchesOnly);
     return (
         <div
             className="mindmap-search"
@@ -189,7 +191,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                     aria-label={translate('findReplace')}
                     title={translate('findReplace')}
                     aria-expanded={replacing}
-                    onClick={() => onMode(!replacing, state.rootId)}
+                    onClick={() => onMode(!replacing, state)}
                 >
                     <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" /></svg>
                 </button>
@@ -221,12 +223,20 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
             <button type="button" aria-label={translate('closeSearch')} title={translate('closeSearch')} onClick={onClose}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" /></svg>
             </button>
-            {canScope && (
+            {(canScope || canFilter) && (
                 <div className="mindmap-search-options">
-                    <label>
-                        <input type="checkbox" checked={!!state.rootId} onChange={e => onMode(replacing, e.currentTarget.checked ? scope.id : undefined)} />
-                        <span title={scope.text}>{translate('inBranch', [scope.text.trim() || scope.id])}</span>
-                    </label>
+                    {canScope && (
+                        <label>
+                            <input type="checkbox" checked={!!rootId} onChange={e => onMode(replacing, {rootId: e.currentTarget.checked ? scope.id : undefined, matchesOnly})} />
+                            <span title={scope.text}>{translate('inBranch', [scope.text.trim() || scope.id])}</span>
+                        </label>
+                    )}
+                    {canFilter && (
+                        <label>
+                            <input type="checkbox" checked={!!matchesOnly} onChange={e => onMode(false, {rootId, matchesOnly: e.currentTarget.checked})} />
+                            <span>{translate('matchesOnly')}</span>
+                        </label>
+                    )}
                 </div>
             )}
             {showList && (

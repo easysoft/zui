@@ -21,6 +21,8 @@ export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 export interface MindmapSearchOptions {
     /** Restrict the search to this node and its descendants within the current view. */
     rootId?: string;
+    /** Temporarily display only matching nodes and their ancestors while searching. */
+    matchesOnly?: boolean;
 }
 
 export interface MindmapReplaceOptions {
