@@ -287,38 +287,67 @@
 
 .mindmap[data-mindmap-view="split"] {
   --mindmap-outline-width: clamp(232px, 27%, 360px);
+  --mindmap-pane-width: clamp(180px, var(--mindmap-split-width, var(--mindmap-outline-width)), 100% - 340px);
+  --mindmap-pane-height: clamp(20%, var(--mindmap-split-height, 34%), max(34%, 100% - 240px));
 }
 
 [data-mindmap-view="split"] > .mindmap-outline {
   @apply -absolute -box-border;
 }
 
+.mindmap-divider {
+  @apply -absolute -flex -items-center -justify-center -select-none -outline-none;
+  z-index: 1;
+  touch-action: none;
+}
+
+.mindmap-divider::before,
+.mindmap-divider::after {
+  @apply -absolute -rounded-full;
+  content: "";
+  background: var(--mindmap-border);
+}
+
+.mindmap-divider:is(:hover, :focus-visible, :active)::before,
+.mindmap-divider:is(:hover, :focus-visible, :active)::after {
+  background: var(--mindmap-accent);
+}
+
 @container (width > 660px) {
   [data-mindmap-view="split"] > .mindmap-outline {
     @apply -right-auto;
-    width: var(--mindmap-outline-width);
-    border-right: 1px solid var(--mindmap-border);
+    width: var(--mindmap-pane-width);
+  }
+
+  .mindmap-divider {
+    @apply -inset-y-0;
+    width: 10px;
+    left: calc(var(--mindmap-pane-width) - 5px);
+    cursor: col-resize;
+  }
+
+  .mindmap-divider::before {
+    @apply -h-full;
+    width: 1px;
+  }
+
+  .mindmap-divider::after {
+    width: 4px;
+    height: 32px;
   }
 
   [data-mindmap-view="split"] > .mindmap-viewport:not(.mindmap-outline),
   [data-mindmap-view="split"] > .mindmap-view-switch {
-    left: var(--mindmap-outline-width);
+    left: var(--mindmap-pane-width);
   }
 
   [data-mindmap-view="split"] > .mindmap-controls {
-    left: calc(var(--mindmap-outline-width) + 14px);
-    max-width: calc(100% - var(--mindmap-outline-width) - 28px);
+    left: calc(var(--mindmap-pane-width) + 14px);
+    max-width: calc(100% - var(--mindmap-pane-width) - 28px);
   }
-}
 
-@container (660px < width <= 900px) {
-  [data-mindmap-view="split"] > .mindmap-controls:has(+ .mindmap-view-switch) {
-    bottom: calc(24px + var(--segmented-height));
-  }
-}
-
-@container (660px < width <= 820px) {
-  [data-mindmap-view="split"] > .mindmap-actions {
+  .mindmap-divider[data-compact] ~ .mindmap-controls:has(+ .mindmap-view-switch),
+  .mindmap-divider[data-compact] ~ .mindmap-actions {
     bottom: calc(24px + var(--segmented-height));
   }
 }
@@ -326,11 +355,27 @@
 @container (max-width: 660px) {
   [data-mindmap-view="split"] > .mindmap-outline {
     @apply -bottom-auto;
-    height: 34%;
-    border-bottom: 1px solid var(--mindmap-border);
+    height: var(--mindmap-pane-height);
+  }
+
+  .mindmap-divider {
+    @apply -inset-x-0;
+    height: 10px;
+    top: calc(var(--mindmap-pane-height) - 5px);
+    cursor: row-resize;
+  }
+
+  .mindmap-divider::before {
+    @apply -w-full;
+    height: 1px;
+  }
+
+  .mindmap-divider::after {
+    width: 32px;
+    height: 4px;
   }
 
   [data-mindmap-view="split"] > .mindmap-viewport:not(.mindmap-outline) {
-    top: 34%;
+    top: var(--mindmap-pane-height);
   }
 }

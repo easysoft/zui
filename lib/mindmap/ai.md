@@ -164,7 +164,7 @@ console.log(ref.current?.getData());
 | `--mindmap-border` | `var(--color-border, #dce1e9)` | 缩略图与工具栏的面板边框和分隔线颜色 | `.mindmap` | `.mindmap` |
 | `--mindmap-accent` | `var(--color-primary-600, #2764d8)` | 中心节点默认背景和选中强调色 | `.mindmap` | `.mindmap` |
 | `--mindmap-radius` | `6px` | 节点圆角长度 | `.mindmap` | `.mindmap` |
-| `--mindmap-outline-width` | `clamp(232px, 27%, 360px)` | 并列视图左右分栏时的列表宽度 | `.mindmap[data-mindmap-view="split"]` | `.mindmap[data-mindmap-view="split"]` |
+| `--mindmap-outline-width` | `clamp(232px, 27%, 360px)` | 并列视图左右分栏时的默认列表宽度 | `.mindmap[data-mindmap-view="split"]` | `.mindmap[data-mindmap-view="split"]` |
 | `--mindmap-node-padding` | `5px 9px` | 二级及更深节点的内边距，随 `density` 改变，主题中显式的 `node.padding` 优先 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
@@ -238,7 +238,7 @@ console.log(ref.current?.getData());
 
 `map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。单独显示列表时隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
 
-`map.setView('split')` 或 `view: 'split'` 在左侧显示可滚动的列表，右侧显示脑图。组件宽度不超过 660px 时上下排列。两侧都可编辑和拖动排序，选中节点、折叠和搜索定位同步。键盘按当前焦点所在视图操作。每个视图有独立的 `role="tree"`，通过各自的 `aria-activedescendant` 指向选中节点。
+`map.setView('split')` 或 `view: 'split'` 在左侧显示可滚动的列表，右侧显示脑图。组件宽度不超过 660px 时上下排列。拖动分隔线或聚焦后按方向键调整列表大小，双击或按 Enter 复位。宽度和高度的比例在实例内分别保留，切换视图不丢失，不写入数据或历史。两侧都可编辑和拖动排序，选中节点、折叠和搜索定位同步。键盘按当前焦点所在视图操作。每个视图有独立的 `role="tree"`，通过各自的 `aria-activedescendant` 指向选中节点。
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 

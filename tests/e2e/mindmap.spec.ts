@@ -25,7 +25,7 @@ function node(page: Page, name: string) {
     return page.locator('#mindmapHost .mindmap-node').filter({has: page.getByText(name, {exact: true})});
 }
 
-function viewOption(page: Page, name: '脑图' | '列表') {
+function viewOption(page: Page, name: '脑图' | '列表' | '并列') {
     return page.locator('#mindmapHost').getByRole('radiogroup', {name: '切换视图'}).getByText(name, {exact: true});
 }
 
@@ -675,6 +675,30 @@ test('previews JSON, preserves IDs on replacement and exports the complete tree'
     await expect(dialog.getByRole('alert')).toContainText('JSON');
     await expect(dialog.getByRole('button', {name: '确认替换'})).toHaveCount(0);
     expect(await data(page)).toEqual(before);
+});
+
+test('resizes the split list, remembers its width across views and resets it on double-click', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await viewOption(page, '并列').click();
+    const divider = host.getByRole('separator', {name: '调整列表大小'});
+    const list = host.getByRole('tree', {name: '大纲'});
+    const width = () => list.evaluate(el => el.offsetWidth);
+    await expect(divider).toHaveAttribute('aria-orientation', 'vertical');
+    const start = await width();
+    const box = (await divider.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2);
+    await page.mouse.up();
+    expect(await width()).toBeCloseTo(start + 80, 0);
+    await viewOption(page, '列表').click();
+    await viewOption(page, '并列').click();
+    expect(await width()).toBeCloseTo(start + 80, 0);
+    await divider.press('ArrowLeft');
+    expect(await width()).toBeLessThan(start + 80);
+    await divider.dblclick();
+    expect(await width()).toBe(start);
+    await expect(historyButton(page, '撤销')).toBeDisabled();
 });
 
 test('shares selection, editing, folds and history between the outline and the map', async ({page}) => {

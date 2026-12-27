@@ -9,6 +9,7 @@ import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, rev
 import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {Actions, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
+import {SplitHandle} from './split-handle';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
 import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
@@ -89,6 +90,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _sideOutline = createRef<HTMLDivElement>();
+    private _divider = createRef<SplitHandle>();
     private _sideActive = false;
     private _boundView?: MindmapView;
     private _controls = createRef<HTMLDivElement>();
@@ -2576,6 +2578,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         for (const element of elements) {
             const el = element as HTMLElement;
             if (host && el === host) {
+                this._divider.current?.sync();
                 this._size.value = {width: host.clientWidth, height: host.clientHeight};
                 resized = true;
                 continue;
@@ -3028,6 +3031,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return (
             <div
                 key={side ? 'side-outline' : 'primary'}
+                id={side ? `mindmap-outline-${this.gid}` : undefined}
                 className={outline ? 'mindmap-viewport mindmap-outline' : 'mindmap-viewport'}
                 data-multiple={multiple || undefined}
                 ref={side ? this._sideOutline : this._host}
@@ -3108,6 +3112,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return (
             <>
                 {this._mode === 'split' && this._viewport('outline', items, props, canAdd)}
+                {this._mode === 'split' && <SplitHandle ref={this._divider} controls={`mindmap-outline-${this.gid}`} translate={this._translate} />}
                 {this._viewport(outline ? 'outline' : 'map', items, props, canAdd)}
                 {!props.readonly && (
                     <>
