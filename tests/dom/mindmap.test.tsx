@@ -3554,6 +3554,48 @@ describe('Mindmap lifecycle and data', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 
+    it('confirms the current search path without saving folded ancestors or changing edit history', async () => {
+        const onChange = vi.fn();
+        const {map, host, item, tree} = await mount({onChange, data: {id: 'root', text: 'Root', children: [
+            {id: 'a', text: 'First', collapsed: true, children: [{id: 'aa', text: 'Match'}]},
+            {id: 'b', text: 'Second', collapsed: true, children: [{id: 'bb', text: 'Match'}]},
+        ]}});
+        const before = map.getData();
+        const path = () => host.querySelector<HTMLButtonElement>('.mindmap-search-result');
+        expect(map.goToSearchResult()).toBe(false);
+        act(() => {
+            map.openSearch('Match');
+        });
+        const input = host.querySelector<HTMLInputElement>('[type=search]')!;
+        expect(path()).toHaveTextContent('Root › First › Match');
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(path()).toHaveTextContent('Root › Second › Match');
+        const stage = host.querySelector<HTMLElement>('.mindmap-stage')!;
+        const camera = stage.style.transform;
+        fireEvent.keyDown(input, {key: 'Enter', ctrlKey: true, isComposing: true});
+        expect(input).toHaveFocus();
+        fireEvent.keyDown(input, {key: 'Enter', metaKey: true});
+        expect(tree).toHaveFocus();
+        expect(map.getSelectedIds()).toEqual(['bb']);
+        expect(item('aa')).toBeNull();
+        expect(item('bb')).toHaveAttribute('aria-selected', 'true');
+        expect(host.querySelector('[data-match], [type=search]')).toBeNull();
+        expect(stage.style.transform).toBe(camera);
+        act(() => {
+            map.openSearch('missing');
+        });
+        expect(path()).toBeNull();
+        expect(map.goToSearchResult()).toBe(false);
+        act(() => {
+            map.openSearch('First');
+        });
+        fireEvent.click(path()!);
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(before);
+    });
+
     it('keeps search paths separate from readonly overrides and edits to a located branch', async () => {
         const onChange = vi.fn();
         const {map, item, tree, host} = await mount({readonly: true, lang: 'zh-TW', onChange});

@@ -504,6 +504,24 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   border-color: var(--mindmap-accent);
 }
 
+.mindmap-search .mindmap-search-result {
+  @apply -flex -items-center -w-full -min-w-0;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--mindmap-fg) 77%, var(--mindmap-bg));
+}
+
+.mindmap-search-result span {
+  @apply -flex-1 -truncate -text-left;
+  /* Clip the start of very deep paths, keeping the matching title in view. */
+  direction: rtl;
+}
+
+.mindmap-search-result svg {
+  color: var(--mindmap-accent);
+}
+
 .mindmap-search input:not([type="checkbox"]) {
   @apply -min-w-0 -flex-1 -border-0 -outline-none -bg-transparent;
   color: inherit;
@@ -553,7 +571,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   border-radius: 4px;
 }
 
-.mindmap-search:has(.mindmap-replace) ~ .mindmap-notice {
+.mindmap-search:has(.mindmap-replace, .mindmap-search-result) ~ .mindmap-notice {
   top: auto;
   bottom: 52px;
 }

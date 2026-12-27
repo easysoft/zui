@@ -1687,6 +1687,27 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    goToSearchResult() {
+        const search = this._search.peek();
+        const id = search?.ids[search.index];
+        if (this._checking || !id || !this._layout.peek().items.has(id)) {
+            return false;
+        }
+        // Keep only the current result's path open, without editing stored fold flags.
+        for (const parent of this._searchPath) {
+            this._setTemporary(parent, false);
+        }
+        this._searchPath = [];
+        this._searchOrigin = undefined;
+        this._showResult(null);
+        this._activeHost?.focus({preventScroll: true});
+        if (this._layout.peek() !== this._lastLayout) {
+            this._pendingView = 'locate';
+        }
+        this._selectMany([id], id, false);
+        return true;
+    }
+
     private _query = (query: string) => {
         const search = this._search.peek();
         if (query !== search?.query) {
@@ -3171,10 +3192,12 @@ export class Mindmap extends HElement<MindmapOptions> {
                     inputRef={this._setSearchInput}
                     replacementRef={this._setReplaceInput}
                     branch={this._searchBranch}
+                    resultPath={id => this._model.path(id).map(node => node.text.trim() || node.id).join(' › ')}
                     onMode={this._searchMode}
                     onReplace={props.readonly ? undefined : this._replace}
                     onQuery={this._query}
                     onStep={this._step}
+                    onGoTo={() => this.goToSearchResult()}
                     onClose={() => this.closeSearch()}
                 />
                 <MapNotice

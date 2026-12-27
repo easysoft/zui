@@ -36,7 +36,7 @@ export function continuationKey(event: KeyboardEvent, settings: MindmapOptions['
     }
 }
 
-type Shortcut = MindmapAction | 'copy' | 'cut' | 'paste' | 'finishEditing';
+type Shortcut = MindmapAction | 'copy' | 'cut' | 'paste' | 'finishEditing' | 'goToResult';
 
 /** Use the actual bindings for both the help panel and the compact menu hints. */
 export function shortcutLabels(settings: MindmapOptions['hotkeys'], action: Shortcut): string[] {
@@ -44,8 +44,8 @@ export function shortcutLabels(settings: MindmapOptions['hotkeys'], action: Shor
         return [];
     }
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-    if (action === 'copy' || action === 'cut' || action === 'paste' || action === 'finishEditing') {
-        return [(mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V', finishEditing: 'Enter'}[action]];
+    if (action === 'copy' || action === 'cut' || action === 'paste' || action === 'finishEditing' || action === 'goToResult') {
+        return [(mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V', finishEditing: 'Enter', goToResult: 'Enter'}[action]];
     }
     let keys = bindings(settings, action);
     if (typeof settings !== 'object' || settings[action] === undefined) {

@@ -1,3 +1,5 @@
+import {shortcutLabel} from './keyboard';
+
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {MindmapNode} from '../types';
@@ -17,10 +19,12 @@ interface SearchProps {
     inputRef: (input: HTMLInputElement | null) => void;
     replacementRef: (input: HTMLInputElement | null) => void;
     branch: (id?: string) => MindmapNode | undefined;
+    resultPath: (id: string) => string;
     onMode: (replace: boolean, rootId?: string) => void;
     onReplace?: (all: boolean) => void;
     onQuery: (value: string) => void;
     onStep: (direction: number) => void;
+    onGoTo: () => void;
     onClose: () => void;
 }
 
@@ -67,13 +71,14 @@ export function markResults(elements: Iterable<HTMLElement>, results: SearchResu
     return clear;
 }
 
-export function SearchBar({results, translate, inputRef, replacementRef, branch, onMode, onReplace, onQuery, onStep, onClose}: SearchProps) {
+export function SearchBar({results, translate, inputRef, replacementRef, branch, resultPath, onMode, onReplace, onQuery, onStep, onGoTo, onClose}: SearchProps) {
     const state = results.value;
     if (!state) {
         return null;
     }
     const {query, ids, index} = state;
     const count = ids.length;
+    const path = count ? resultPath(ids[index]) : '';
     const label = translate('search');
     const replacing = !!state.offsets && !!onReplace;
     const scope = replacing ? branch(state.rootId) : undefined;
@@ -91,7 +96,11 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
                 } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'text') {
                     onReplace?.(false);
                 } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'search') {
-                    onStep(event.shiftKey ? -1 : 1);
+                    if (event.ctrlKey || event.metaKey) {
+                        onGoTo();
+                    } else {
+                        onStep(event.shiftKey ? -1 : 1);
+                    }
                 } else {
                     return;
                 }
@@ -135,6 +144,20 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
             <button type="button" aria-label={translate('closeSearch')} title={translate('closeSearch')} onClick={onClose}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" /></svg>
             </button>
+            {path && (
+                <button
+                    type="button"
+                    className="mindmap-search-result"
+                    aria-label={translate('goToResult')}
+                    aria-description={path}
+                    aria-keyshortcuts="Control+Enter Meta+Enter"
+                    title={`${path}\n${translate('goToResult')} · ${shortcutLabel(true, 'goToResult')}`}
+                    onClick={onGoTo}
+                >
+                    <span><bdi>{path}</bdi></span>
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13 3v5a2 2 0 0 1-2 2H3m4-4-4 4 4 4" /></svg>
+                </button>
+            )}
             {replacing && (
                 <div className="mindmap-replace">
                     <input

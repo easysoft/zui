@@ -403,6 +403,14 @@ export class MindmapModel {
         });
     }
 
+    path(id: string) {
+        const nodes: MindmapNode[] = [];
+        for (let node = this.nodes.get(id); node; node = this.parents.get(node.id)) {
+            nodes.push(node);
+        }
+        return nodes.reverse();
+    }
+
     contains(id: string | ReadonlySet<string>, target?: string | null): boolean {
         while (target) {
             if (typeof id === 'string' ? target === id : id.has(target)) {
