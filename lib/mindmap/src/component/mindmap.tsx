@@ -90,7 +90,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _sideOutline = createRef<HTMLDivElement>();
-    private _divider = createRef<SplitHandle>();
+    private _divider: SplitHandle | null = null;
     private _sideActive = false;
     private _boundView?: MindmapView;
     private _controls = createRef<HTMLDivElement>();
@@ -2578,7 +2578,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         for (const element of elements) {
             const el = element as HTMLElement;
             if (host && el === host) {
-                this._divider.current?.sync();
+                this._divider?.sync();
                 this._size.value = {width: host.clientWidth, height: host.clientHeight};
                 resized = true;
                 continue;
@@ -3112,7 +3112,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         return (
             <>
                 {this._mode === 'split' && this._viewport('outline', items, props, canAdd)}
-                {this._mode === 'split' && <SplitHandle ref={this._divider} controls={`mindmap-outline-${this.gid}`} translate={this._translate} />}
+                {this._mode === 'split' && (
+                    <SplitHandle
+                        ref={(divider) => {this._divider = divider;}}
+                        controls={`mindmap-outline-${this.gid}`}
+                        translate={this._translate}
+                    />
+                )}
                 {this._viewport(outline ? 'outline' : 'map', items, props, canAdd)}
                 {!props.readonly && (
                     <>
