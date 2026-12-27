@@ -17,7 +17,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
         'build', '--lib', 'mindmap', '--name', 'mindmap', '--out-dir', output,
     ], {cwd: Path.resolve(import.meta.dirname, '../..'), env: {...process.env, CI: '1'}});
     const css = await readFile(`${bundle}.css`, 'utf8');
-    for (const name of ['.mindmap-node', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '.mindmap-outline-item', '.mindmap-outline-grip', '.mindmap-outline-drop', '--mindmap-accent', '--mindmap-line-dash', '--mindmap-node-border']) {
+    for (const name of ['.mindmap-node', '.mindmap-task', '.mindmap-progress', '.mindmap-edge', '.mindmap-toolbar', '.mindmap-minimap', '.mindmap-search', '.mindmap-move-to', '.mindmap-focus', '.mindmap-menu', '.mindmap-outline-item', '.mindmap-outline-grip', '.mindmap-outline-drop', '--mindmap-accent', '--mindmap-line-dash', '--mindmap-node-border']) {
         expect(css).toContain(name);
     }
     await withBrowserGlobals(async (dom) => {
@@ -64,6 +64,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.closeSearch()).toBe(true);
                 expect(map.setTaskState(['calendar', 'batch-assign'], 'todo')).toBe(true);
                 expect(map.getData()!.children![4].children![0].taskState).toBe('todo');
+                expect(map.getTaskProgress('backlog')).toEqual({done: 0, total: 2});
                 expect(map.undo()).toBe(true);
                 expect(map.replaceText('日历', '日程', {all: true, rootId: 'backlog'})).toBe(1);
                 expect(map.getData()!.children![4].children![0].text).toBe('日程视图');

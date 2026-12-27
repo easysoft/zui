@@ -147,6 +147,11 @@
   outline: 1px solid var(--mindmap-accent);
 }
 
+.mindmap-outline-item > .mindmap-progress {
+  margin-top: 2px;
+}
+
+.mindmap-outline-item.is-editing > .mindmap-progress,
 .mindmap-outline-item.is-editing > .mindmap-content {
   @apply -hidden;
 }

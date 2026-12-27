@@ -679,6 +679,40 @@ describe('Mindmap multiple selection', () => {
 });
 
 describe('Mindmap tasks', () => {
+    it('shows descendant progress separately from the parent task and the fold count', async () => {
+        const {map, tree, item} = await mount({
+            data: {id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'Work', taskState: 'done', collapsed: true, children: [
+                    {id: 'b', text: 'Write', taskState: 'todo'}, {id: 'c', text: 'Notes'},
+                ]},
+            ]},
+            lang: 'en',
+        });
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 2});
+        expect(map.getTaskProgress('b')).toEqual({done: 0, total: 0});
+        expect(map.getTaskProgress('missing')).toBeNull();
+        map.getTaskProgress('a')!.done = 99;
+        expect(map.getTaskProgress('a')).toEqual({done: 0, total: 1});
+        const progress = () => item('a').querySelector('[role=progressbar]');
+        expect(progress()).toHaveAccessibleName('0/1 tasks completed');
+        expect(item('a').querySelector('.mindmap-toggle')).toHaveTextContent('+2');
+        act(() => {
+            map.setTaskState('b', 'done');
+        });
+        expect(progress()).toHaveAttribute('aria-valuenow', '1');
+        expect(map.getData()!.children![0].collapsed).toBe(true);
+        act(() => {
+            map.focusBranch('a');
+        });
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 1});
+        act(() => {
+            map.render({showTaskProgress: false, readonly: true});
+        });
+        expect(tree.querySelector('[role=progressbar]')).toBeNull();
+        expect(map.getTaskProgress('r')).toEqual({done: 2, total: 2});
+        map.destroy();
+    });
+
     it('shares tasks with custom renderers and honors veto, readonly and one-step undo', async () => {
         const onChange = vi.fn();
         const beforeChange = vi.fn(() => true);

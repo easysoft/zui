@@ -7,7 +7,7 @@ import type {JSX, RefCallback} from 'preact';
 import type {Translate} from '../i18n';
 import type {LayoutNode, SiblingGap, Size} from '../layout';
 import type {Viewport} from '../viewport';
-import type {MindmapNode, MindmapOptions, MindmapSide} from '../types';
+import type {MindmapNode, MindmapOptions, MindmapSide, MindmapTaskProgress} from '../types';
 
 export type InsertHint = SiblingGap & {view: Viewport};
 
@@ -78,6 +78,7 @@ interface NodeProps {
     grip: boolean;
     themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
+    progress?: MindmapTaskProgress;
     branchSide?: MindmapSide;
     renderNode?: MindmapNode;
     domId: string;
@@ -88,7 +89,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
@@ -96,8 +97,10 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
     const done = node.taskState === 'done';
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
+    const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
     const description = [
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
+        progressLabel,
         hidden,
     ].filter(Boolean).join(' · ') || undefined;
     const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
@@ -143,6 +146,20 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
                     </>
                 ) : <CustomContent content={content} />}
             </div>
+            {progress && progress.total > 0 && (
+                <span
+                    className="mindmap-progress"
+                    role="progressbar"
+                    aria-label={progressLabel}
+                    aria-valuemin={0}
+                    aria-valuemax={progress.total}
+                    aria-valuenow={progress.done}
+                    title={progressLabel}
+                >
+                    {`${progress.done}/${progress.total}`}
+                    <span><span style={{width: `${100 * progress.done / progress.total}%`}} /></span>
+                </span>
+            )}
             {editor && <TitleEditor {...editor} item={item} outline={outline} label={translate('title')} />}
             {grip && <span className="mindmap-outline-grip" title={translate('dragRow')} aria-hidden="true" data-mindmap-control="" />}
             {toggle && (

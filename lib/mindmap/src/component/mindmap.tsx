@@ -688,6 +688,15 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit(this._model.merge(ids, !!this._layout.peek().branchSide));
     }
 
+    getTaskProgress(id = this._viewRoot.id) {
+        const node = this._model.nodes.get(id);
+        if (!node) {
+            return null;
+        }
+        const {done, total} = this._model.counts(node);
+        return {done, total};
+    }
+
     setTaskState(ids: string | readonly string[], state: MindmapTaskState | null) {
         return !this.props.readonly && this._commit(this._model.setTaskState(typeof ids === 'string' ? [ids] : ids, state));
     }
@@ -2244,7 +2253,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._searchPath = this._collapsedParents(search.ids[search.index]);
             }
         }
-        const reflow = restoreFolds || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace;
+        const reflow = restoreFolds || next.showTaskProgress !== this.props.showTaskProgress || next.layout !== layout || next.density !== density || next.hSpace !== hSpace || next.vSpace !== vSpace;
         if (switching) {
             this._layout.value = this._compute(next);
         } else if (next.theme !== theme || reflow) {
@@ -2301,7 +2310,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (previous.zoom !== props.zoom || limits) {
             this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
         }
-        this._syncNodes(previous.theme !== props.theme || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
+        this._syncNodes(previous.theme !== props.theme || previous.showTaskProgress !== props.showTaskProgress || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
         if (this._focusEditor) {
             this._focusEditor = false;
             const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
@@ -2377,6 +2386,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         outline={outline}
                         grip={outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}
                         themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
+                        progress={props.showTaskProgress !== false && item.node.children ? this._model.counts(item.node) : undefined}
                         hiddenCount={item.collapsed && (props.showToggleButton ?? outline) ? this._model.countDescendants(item.node) : 0}
                         branchSide={branchSide}
                         renderNode={this._renderNodes?.get(item.node.id)}

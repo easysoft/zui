@@ -1,7 +1,8 @@
 import {parseOutline} from './markdown';
 
-import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTaskState, MindmapToggle} from './types';
+import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTaskProgress, MindmapTaskState, MindmapToggle} from './types';
 
+type BranchCounts = MindmapTaskProgress & {descendants: number};
 type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
 
 function isTaskState(value: unknown): value is MindmapTaskState {
@@ -208,7 +209,7 @@ export class MindmapModel {
     readonly root: MindmapNode;
     readonly nodes = new Map<string, MindmapNode>();
     readonly parents = new Map<string, MindmapNode>();
-    private _counts = new WeakMap<MindmapNode, number>();
+    private _counts = new WeakMap<MindmapNode, BranchCounts>();
 
     constructor(input: MindmapNodeInput) {
         this.root = normalizeTree(input);
@@ -299,7 +300,7 @@ export class MindmapModel {
         }
         const write = (key: 'previous' | 'patch') => {
             for (const change of changes) {
-                patchNode(this.nodes.get(change.id)!, change[key]);
+                this._updateFields(this.nodes.get(change.id)!, change[key]);
             }
         };
         return {change: groupChanges(changes), apply: () => write('patch'), revert: () => write('previous')};
@@ -314,14 +315,31 @@ export class MindmapModel {
         }, parent);
     }
 
-    /** Count the entire hidden branch once, independent of its nested folds. */
-    countDescendants(node: MindmapNode): number {
-        let count = this._counts.get(node);
-        if (count === undefined) {
-            count = node.children?.reduce((total, child) => total + 1 + this.countDescendants(child), 0) ?? 0;
-            this._counts.set(node, count);
+    /** Fold badges and task progress share one traversal, independent of what is visible. */
+    counts(node: MindmapNode): Readonly<BranchCounts> {
+        let counts = this._counts.get(node);
+        if (!counts) {
+            counts = {descendants: 0, total: 0, done: 0};
+            for (const child of node.children ?? []) {
+                const nested = this.counts(child);
+                counts.descendants += 1 + nested.descendants;
+                counts.total += Number(!!child.taskState) + nested.total;
+                counts.done += Number(child.taskState === 'done') + nested.done;
+            }
+            this._counts.set(node, counts);
         }
-        return count;
+        return counts;
+    }
+
+    countDescendants(node: MindmapNode) {
+        return this.counts(node).descendants;
+    }
+
+    private _updateFields(node: MindmapNode, patch: MindmapNodePatch) {
+        patchNode(node, patch);
+        if ('taskState' in patch) {
+            this._invalidateCounts(this.parents.get(node.id));
+        }
     }
 
     private _invalidateCounts(node: MindmapNode | undefined) {
@@ -688,8 +706,8 @@ export class MindmapModel {
         if (Object.keys(patch).length) {
             return {
                 change: {type: 'update', id, previous, patch},
-                apply: () => patchNode(node, patch),
-                revert: patch.readonly ? undefined : () => patchNode(node, previous),
+                apply: () => this._updateFields(node, patch),
+                revert: patch.readonly ? undefined : () => this._updateFields(node, previous),
             };
         }
     }

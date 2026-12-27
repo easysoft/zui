@@ -132,6 +132,33 @@
   text-decoration: line-through;
 }
 
+.mindmap-progress {
+  @apply -flex -flex-none -flex-col -text-center;
+  min-width: 24px;
+  margin-left: 9px;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+
+.mindmap-progress > span {
+  height: 3px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 2px;
+}
+
+.mindmap-progress > span > span {
+  @apply -block -h-full;
+  background: var(--mindmap-color);
+  border-radius: inherit;
+}
+
+.mindmap-node[data-depth="0"] .mindmap-progress > span > span {
+  background: currentColor;
+}
+
 .mindmap-title,
 .mindmap-caption {
   @apply -block;
@@ -197,6 +224,7 @@
 }
 
 .mindmap-node.is-editing > .mindmap-task,
+.mindmap-node.is-editing > .mindmap-progress,
 .mindmap-node.is-editing > .mindmap-content,
 .mindmap-node.is-editing > .mindmap-toggle {
   @apply -invisible;

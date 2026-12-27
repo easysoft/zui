@@ -339,6 +339,12 @@ map.setTaskState('alert', null); // 转回普通节点
 
 批量操作只修改选中的可编辑节点，不自动勾选后代。单个变化触发一次 `update`，多个变化触发一次 `batch`，都可以一次撤销。只读任务仍会显示状态。
 
+### 分支进度
+
+「功能开发」旁的 `1/2` 表示两项任务中已完成一项。勾选「消息提醒」后，它和中心节点的进度会一起更新。进度按全部后代任务统计，包括已折叠和只读的任务。分支自身的勾选状态只计入上级，普通节点不计入分母。
+
+脑图、大纲和 PNG 默认显示进度。没有后代任务时自动隐藏。可设置 `showTaskProgress: false` 隐藏所有进度，仍可调用 `map.getTaskProgress()` 获取统计。
+
 ## 编辑和浏览
 
 | 操作 | 结果 |
@@ -579,6 +585,7 @@ contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜�
 view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
 toolbar?: boolean = true; // 显示视图切换、层级和脑图缩放工具，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
+showTaskProgress?: boolean; // 在有后代任务的分支上显示已完成数和总数，默认开启。
 showToggleButton?: boolean; // 显示展开和折叠按钮，默认在大纲中显示，在脑图中隐藏。
 showAddButton?: boolean = true; // 显示节点外侧的添加子节点按钮和同级节点之间的插入按钮，独立于快捷键。
 hotkeys?: boolean | Partial&lt;Record&lt;MindmapAction, string | string[] | false&gt;&gt; = true; // 允许快捷键，也可以按动作改键或关闭。
@@ -647,6 +654,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
+| `getTaskProgress(id?)` | 返回[分支进度](#分支进度) `{done, total}`。省略 ID 时统计当前聚焦分支或整图，无后代任务时两项均为 0，未知 ID 返回 `null` |
 | `setTaskState(ids, state)` | 为单个 ID 或 ID 数组设置[任务状态](#任务节点)。传 `null` 转回普通节点。ID 无效、没有变化或被拒绝时返回 `false` |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
 | `splitNode(id, mode)` | 传 `'siblings'` 拆为同级，传 `'children'` 拆为子节点。至少需要两条非空行，中心主题及聚焦分支的根只能拆为子节点。返回是否成功 |

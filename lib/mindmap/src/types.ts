@@ -6,6 +6,12 @@ export type MindmapLayout = 'both' | MindmapSide;
 
 export type MindmapTaskState = 'todo' | 'done';
 
+/** Counts all descendant tasks, including hidden ones, but not the branch itself. */
+export interface MindmapTaskProgress {
+    done: number;
+    total: number;
+}
+
 export type MindmapView = 'map' | 'outline';
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
@@ -167,6 +173,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     toolbar?: boolean;
     minimap?: boolean;
     showToggleButton?: boolean;
+    /** Show completion counts on branches with tasks. Defaults to true. */
+    showTaskProgress?: boolean;
     showAddButton?: boolean;
     zoom?: number;
     zoomMin?: number;

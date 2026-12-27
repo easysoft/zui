@@ -98,6 +98,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.mergeNodes(ids) ?? false;
     }
 
+    getTaskProgress(id?: string) {
+        return this.$?.getTaskProgress(id) ?? null;
+    }
+
     setTaskState(ids: string | readonly string[], state: MindmapTaskState | null) {
         return this.$?.setTaskState(ids, state) ?? false;
     }

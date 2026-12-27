@@ -1793,6 +1793,32 @@ test('makes tasks from an exact outline range, completes and clears them in sing
     expect(await data(page)).toEqual(before);
 });
 
+test('tracks branch progress through task edits, folding and undo in either view', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    await expect(tree.getByRole('progressbar')).toHaveCount(0);
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const branch = tree.getByRole('treeitem', {name: '功能开发', exact: true});
+    const progress = branch.getByRole('progressbar');
+    const total = tree.getByRole('treeitem', {name: '版本发布', exact: true}).getByRole('progressbar');
+    await expect(tree.getByRole('progressbar')).toHaveCount(4);
+    await expect(total).toHaveText('3/6');
+    await expect(progress).toHaveText('1/3');
+    await tree.getByRole('treeitem', {name: '前端开发', exact: true}).getByRole('checkbox').click();
+    await expect(progress).toHaveText('2/3');
+    await expect(total).toHaveText('4/6');
+    await tree.press('ControlOrMeta+z');
+    await expect(total).toHaveText('3/6');
+    await branch.locator('.mindmap-toggle').click();
+    await expect(tree.getByRole('checkbox')).toHaveCount(3);
+    await expect(progress).toHaveText('1/3');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await expect(progress).toHaveAccessibleName('已完成 1/3 项任务');
+    await expect(total).toHaveText('3/6');
+    await page.locator('#mindmapReadonly').check();
+    await expect(progress).toBeVisible();
+});
+
 test('checks a task in place without editing, preserves it in both views and disables it in readonly mode', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const tree = page.locator('#mindmapHost').getByRole('tree');

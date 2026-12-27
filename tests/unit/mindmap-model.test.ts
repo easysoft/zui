@@ -366,6 +366,37 @@ describe('Mindmap batch edits', () => {
 });
 
 describe('Mindmap data', () => {
+    it('updates progress on both sides of a move, including hidden tasks and undo', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', taskState: 'done', collapsed: true, children: [
+                {id: 'b', text: 'B', collapsed: true, children: [{id: 'c', text: 'C', taskState: 'todo'}]},
+            ]},
+            {id: 'd', text: 'D', children: [{id: 'e', text: 'E', taskState: 'done', readonly: true}]},
+        ]});
+        const counts = (id: string) => model.counts(model.nodes.get(id)!);
+        const untouched = counts('d');
+        expect(counts('r')).toEqual({descendants: 5, total: 3, done: 2});
+        expect(counts('a')).toEqual({descendants: 2, total: 1, done: 0});
+        const update = model.update('c', {taskState: 'done'})!;
+        update.apply();
+        expect(counts('r').done).toBe(3);
+        expect(counts('d')).toBe(untouched);
+        const move = model.move('b', {parentId: 'd'})!;
+        move.apply();
+        expect(counts('a')).toEqual({descendants: 0, total: 0, done: 0});
+        expect(counts('d')).toEqual({descendants: 3, total: 2, done: 2});
+        const clear = model.setTaskState(['a', 'c'], null)!;
+        clear.apply();
+        expect(counts('r')).toEqual({descendants: 5, total: 1, done: 1});
+        clear.revert!();
+        expect(counts('r').total).toBe(3);
+        move.revert!();
+        expect(counts('a').done).toBe(1);
+        expect(counts('d')).toEqual(untouched);
+        update.revert!();
+        expect(counts('r')).toEqual({descendants: 5, total: 3, done: 2});
+    });
+
     it('counts all descendants across nested folds, edits and their inverses', () => {
         const model = new MindmapModel({id: 'r', text: 'Root', children: [
             {id: 'a', text: 'A', collapsed: true, children: [
