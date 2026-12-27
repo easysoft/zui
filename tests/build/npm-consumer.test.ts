@@ -94,7 +94,7 @@ import {
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
     Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
-    type MindmapTaskState, type MindmapTaskProgress, type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapImportOptions, type MindmapExportPreviewOptions, type MindmapView,
+    type MindmapTaskFilter, type MindmapTaskState, type MindmapTaskProgress, type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapImportOptions, type MindmapExportPreviewOptions, type MindmapView,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -130,6 +130,11 @@ map.setView('right');
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
+const taskFilter: MindmapTaskFilter = map.getTaskFilter();
+map.render({taskFilter, onTaskFilterChange: current => current satisfies MindmapTaskFilter});
+const filtered: boolean = map.setTaskFilter('todo');
+// @ts-expect-error filters must reference a supported task state
+map.setTaskFilter('open');
 const state: MindmapTaskState = 'todo';
 const progress: MindmapTaskProgress | null = map.getTaskProgress('1');
 const marked: boolean = map.setTaskState(['1', '2'], state);

@@ -37,18 +37,26 @@ interface ToolbarProps {
     onZoomOut: () => void;
     onCenter: () => void;
     onFit: () => void;
-    onLevels: (button: HTMLButtonElement) => void;
+    onLevels?: (button: HTMLButtonElement) => void;
+    onFilter?: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({outline, onSwitch, onLevels, ...zoom}: ToolbarProps) {
+export function Toolbar({outline, onSwitch, onLevels, onFilter, ...zoom}: ToolbarProps) {
     const {translate} = zoom;
     const switchLabel = translate(outline ? 'switchMap' : 'switchOutline');
     return (
         <div className="mindmap-toolbar" role="group" aria-label={translate(outline ? 'outline' : 'zoom')}>
             {!outline && <ZoomButtons {...zoom} />}
-            <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
-            </button>
+            {onLevels && (
+                <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
+                </button>
+            )}
+            {onFilter && (
+                <button type="button" aria-label={translate('filterTasks')} title={translate('filterTasks')} aria-haspopup="menu" aria-expanded="false" aria-pressed={!onLevels} onClick={event => onFilter(event.currentTarget)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
+                </button>
+            )}
             <button type="button" aria-label={switchLabel} title={switchLabel} onClick={onSwitch}>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                     <path d={outline ? 'M2 6h4v4H2zM6 8h3M9 3v10M9 3h5M9 8h5M9 13h5' : 'M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8'} />
@@ -59,7 +67,7 @@ export function Toolbar({outline, onSwitch, onLevels, ...zoom}: ToolbarProps) {
     );
 }
 
-function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onSwitch' | 'onLevels'>) {
+function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onSwitch' | 'onLevels' | 'onFilter'>) {
     const {zoom} = view.value;
     const percent = `${Math.round(zoom * 100)}%`;
     return (

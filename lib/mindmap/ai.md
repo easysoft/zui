@@ -26,7 +26,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","setTaskState","getTaskProgress","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","setTaskState","getTaskProgress","getTaskFilter","setTaskFilter","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -49,6 +49,7 @@
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
+| `getTaskFilter()`、`setTaskFilter(filter)` | 读取或切换 [MindmapTaskFilter](#types-options)。`'all'` 清除筛选，`'todo'` 仅未完成，`'done'` 仅已完成。重复或无效值返回 `false` |
 | `getTaskProgress(id?)` | 返回后代任务的 [MindmapTaskProgress](#types-node)。省略 ID 时统计当前聚焦分支或整图，未知 ID 返回 `null` |
 | `setTaskState(ids, state)` | 传单个字符串 ID 或 ID 数组和 [MindmapTaskState](#types-node) 或 `null`。只修改指定的可编辑节点。ID 无效、只读、无变化或被拦截时返回 `false` |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
@@ -176,7 +177,7 @@ console.log(ref.current?.getData());
 ### types-options
 
 ```json
-{"name":"MindmapOptions / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、布局方向和密度、持续适应画布、交互和回调选项。","keywords":["layout","density","紧凑","hSpace","vSpace","autoFit"]}
+{"name":"MindmapOptions / MindmapTaskFilter / MindmapLayout / MindmapDensity / MindmapAction / MindmapNodeRenderContext","summary":"初始数据、布局方向和密度、持续适应画布、交互和回调选项。","keywords":["layout","density","紧凑","hSpace","vSpace","autoFit"]}
 ```
 
 继承 [HElementProps](../core/ai.md#types-helement-props)，重新定义 `data`、`onChange`、`onSelect` 和 `onToggle`。支持 `lang` 和 `i18n`，内置 `zh_cn`、`zh_tw`、`en`。下表均为可选项。
@@ -184,6 +185,7 @@ console.log(ref.current?.getData());
 | 字段 | 类型 | 默认值 | 用途 |
 | --- | --- | --- | --- |
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
+| `taskFilter` | `MindmapTaskFilter` | `'all'` | `'todo'`、`'done'` 显示符合状态的任务及其上级。可在两种视图中切换 |
 | `view` | `MindmapView` | `'map'` | `'map'` 图形脑图或 `'outline'` 可编辑文字大纲。两者共用数据、选区、折叠、聚焦和历史 |
 | `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
@@ -211,7 +213,10 @@ console.log(ref.current?.getData());
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
 | `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
+| `onTaskFilterChange` | `(filter: MindmapTaskFilter) => void` | 无 | 用户或方法切换任务筛选时通知，载入新文档时清除筛选 |
 | `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
+
+有任务时工具栏显示筛选入口。`map.setTaskFilter('todo')` 临时展开当前分支或整图中的命中路径。勾选、改标题和撤销仍可用，查找替换限于可见节点，暂时隐藏结构编辑操作。分支进度、保存、复制和导出的范围不变。点击筛选计数、在画布按 Esc 或调用 `map.setTaskFilter('all')` 恢复原先的折叠、选区和视角。筛选不写入历史。
 
 `map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
 

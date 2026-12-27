@@ -679,6 +679,107 @@ describe('Mindmap multiple selection', () => {
 });
 
 describe('Mindmap tasks', () => {
+    it('filters through folds and restores the original selection without writing the view into history', async () => {
+        const onChange = vi.fn();
+        const onTaskFilterChange = vi.fn();
+        const {tree, map} = await mount({onChange, onTaskFilterChange, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Group', collapsed: true, children: [
+                {id: 'b', text: 'Item A', taskState: 'done', children: [{id: 'c', text: 'Item B', taskState: 'todo'}]},
+                {id: 'd', text: 'Item C', taskState: 'done'},
+            ]},
+            {id: 'e', text: 'Notes'},
+        ]}});
+        const visible = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].map(el => el.dataset.id);
+        const data = map.getData();
+        const markdown = map.exportMarkdown();
+        expect(map.getTaskFilter()).toBe('all');
+        expect(map.setTaskFilter('other' as never)).toBe(false);
+        act(() => {
+            map.selectNode('e');
+            expect(map.setTaskFilter('todo')).toBe(true);
+            expect(map.setTaskFilter('todo')).toBe(false);
+        });
+        expect(visible()).toEqual(['r', 'a', 'b', 'c']);
+        expect(tree.querySelector('.mindmap-toggle, .mindmap-add')).toBeNull();
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(map.getData()).toEqual(data);
+        expect(map.exportMarkdown()).toBe(markdown);
+        expect(map.getTaskProgress()).toEqual({done: 2, total: 3});
+        expect(map.canUndo()).toBe(false);
+        expect(map.collapseAll()).toBe(false);
+        expect(map.toggleNode('a')).toBe(false);
+        act(() => {
+            map.selectNode('c');
+        });
+        fireEvent.keyDown(tree, {key: 'Delete'});
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        fireEvent.paste(tree, clipboard());
+        expect(onChange).not.toHaveBeenCalled();
+        act(() => {
+            expect(map.replaceText('Item', 'Job', {all: true})).toBe(2);
+        });
+        expect(map.getData()!.children![0].children![1].text).toBe('Item C');
+        act(() => {
+            map.undo();
+            map.setTaskState('c', 'done');
+        });
+        expect(visible()).toEqual(['r']);
+        expect(map.getSelectedIds()).toEqual([]);
+        act(() => {
+            map.undo();
+            map.setTaskFilter('done');
+        });
+        expect(visible()).toEqual(['r', 'a', 'b', 'd']);
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(visible()).toEqual(['r', 'a', 'e']);
+        expect(map.getSelectedIds()).toEqual(['e']);
+        expect(map.getData()).toEqual(data);
+        expect(map.canUndo()).toBe(false);
+        expect(onTaskFilterChange.mock.calls).toEqual([['todo'], ['done'], ['all']]);
+        map.destroy();
+    });
+
+    it('supports initial, readonly and focused task filters without losing temporary folds', async () => {
+        const {tree, host, map} = await mount({view: 'outline', toolbar: false, readonly: true, taskFilter: 'todo', lang: 'en',
+            data: {id: 'r', text: 'Root', taskState: 'todo', children: [
+                {id: 'a', text: 'Group', children: [{id: 'b', text: 'Leaf', taskState: 'done'}]},
+            ]},
+        });
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(tree.querySelectorAll('[role=treeitem]')).toHaveLength(1);
+        const exit = host.querySelector('button[title="Clear task filter"]')!;
+        expect(exit).toHaveTextContent('Incomplete (1)');
+        fireEvent.click(exit);
+        act(() => {
+            map.toggleNode('a', true);
+            map.render({taskFilter: 'done'});
+        });
+        expect(map.getTaskFilter()).toBe('done');
+        expect(tree.querySelector('[data-id=b] .mindmap-task')).toBeDisabled();
+        expect(tree.querySelector('.mindmap-outline-grip')).toBeNull();
+        act(() => {
+            map.setTaskFilter('all');
+        });
+        expect(tree.querySelector('[data-id=b]')).toBeNull();
+        act(() => {
+            map.focusBranch('a');
+            map.setTaskFilter('todo');
+        });
+        expect(tree.querySelectorAll('[role=treeitem]')).toHaveLength(1);
+        expect(tree.querySelector('[data-id=a]')).toBeTruthy();
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(map.getTaskFilter()).toBe('all');
+        expect(tree.querySelector('[data-id=r]')).toBeNull();
+        expect(tree.querySelector('[data-id=b]')).toBeTruthy();
+        act(() => {
+            map.setTaskFilter('done');
+            map.setData({id: 'new', text: 'New'});
+        });
+        expect(map.getTaskFilter()).toBe('all');
+        expect(tree.querySelector('[data-id=new]')).toBeTruthy();
+        map.destroy();
+    });
+
     it('shows descendant progress separately from the parent task and the fold count', async () => {
         const {map, tree, item} = await mount({
             data: {id: 'r', text: 'Root', children: [

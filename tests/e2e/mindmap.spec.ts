@@ -1793,6 +1793,73 @@ test('makes tasks from an exact outline range, completes and clears them in sing
     expect(await data(page)).toEqual(before);
 });
 
+test('filters tasks live across views and restores selection, folds and zoom with Escape', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const filter = host.getByRole('button', {name: '筛选任务'});
+    await expect(filter).toHaveCount(0);
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    await row('功能开发').locator('.mindmap-toggle').click();
+    await row('原型设计').locator('.mindmap-title').click();
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    await expect(host.locator('.mindmap-percent')).toHaveText('80%');
+    const before = await data(page);
+    await filter.click();
+    await page.getByRole('menuitem', {name: '未完成'}).click();
+    await expect(host.getByRole('button', {name: '未完成 3 · 清除任务筛选'})).toBeVisible();
+    await expect(tree.getByRole('treeitem')).toHaveCount(6);
+    await expect(row('前端开发')).toBeVisible();
+    await expect(row('功能开发').getByRole('progressbar')).toHaveText('1/3');
+    await expect(row('原型设计')).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
+    await row('前端开发').getByRole('checkbox').click();
+    await expect(row('前端开发')).toHaveCount(0);
+    await expect(host.getByRole('button', {name: '未完成 2 · 清除任务筛选'})).toBeVisible();
+    await tree.press('ControlOrMeta+z');
+    await expect(row('前端开发')).toBeVisible();
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await expect(tree.getByRole('checkbox')).toHaveCount(3);
+    await filter.click();
+    await page.getByRole('menuitem', {name: '已完成'}).click();
+    await expect(tree.getByRole('checkbox', {checked: true})).toHaveCount(3);
+    await expect(row('测试发布')).toHaveCount(0);
+    await tree.press('ControlOrMeta+f');
+    await host.getByRole('searchbox').fill('开发');
+    await expect(host.getByRole('search').getByRole('status')).toHaveText('1 / 2');
+    await host.getByRole('searchbox').press('Escape');
+    await tree.press('Escape');
+    await expect(row('原型设计')).toHaveAttribute('aria-selected', 'true');
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
+    await host.getByRole('button', {name: '切换到脑图'}).click();
+    await expect(host.locator('.mindmap-percent')).toHaveText('80%');
+    expect(await data(page)).toEqual(before);
+});
+
+test('restores scroll after clearing an empty task filter on a readonly outline', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setData({text: 'List', children: Array.from({length: 70}, (_, i) => ({text: String(i), taskState: 'done'}))});
+        map.setView('outline');
+    });
+    await page.locator('#mindmapReadonly').check();
+    await expect(tree.getByRole('checkbox')).toHaveCount(70);
+    await tree.evaluate((el) => {
+        el.scrollTop = 500;
+    });
+    const position = await tree.evaluate(el => el.scrollTop);
+    expect(position).toBeGreaterThan(0);
+    await host.getByRole('button', {name: '筛选任务'}).click();
+    await page.getByRole('menuitem', {name: '未完成'}).click();
+    await expect(tree.getByRole('treeitem')).toHaveCount(1);
+    await host.getByRole('button', {name: '未完成 0 · 清除任务筛选'}).click();
+    await expect(tree.getByRole('checkbox')).toHaveCount(70);
+    await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBe(position);
+    await expect(tree).toBeFocused();
+});
+
 test('tracks branch progress through task edits, folding and undo in either view', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

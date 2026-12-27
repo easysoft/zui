@@ -76,6 +76,7 @@ interface NodeProps {
     item: LayoutNode;
     outline: boolean;
     grip: boolean;
+    filtering: boolean;
     themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
     progress?: MindmapTaskProgress;
@@ -89,11 +90,11 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
-    const expandable = !!(depth && node.children?.length);
-    const toggle = expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
+    const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
+    const toggle = !filtering && expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
     const done = node.taskState === 'done';
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
@@ -103,7 +104,7 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, progr
         progressLabel,
         hidden,
     ].filter(Boolean).join(' · ') || undefined;
-    const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
+    const add = !filtering && options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = outline
         ? {'--mindmap-depth': depth, '--mindmap-color': color}

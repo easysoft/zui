@@ -6,6 +6,8 @@ export type MindmapLayout = 'both' | MindmapSide;
 
 export type MindmapTaskState = 'todo' | 'done';
 
+export type MindmapTaskFilter = 'all' | MindmapTaskState;
+
 /** Counts all descendant tasks, including hidden ones, but not the branch itself. */
 export interface MindmapTaskProgress {
     done: number;
@@ -163,6 +165,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     data?: MindmapNodeInput;
     /** Start in the graphical map (default) or the editable text outline. */
     view?: MindmapView;
+    /** Narrow the current view to tasks with the given state and their ancestors. */
+    taskFilter?: MindmapTaskFilter;
     /** A built-in theme name or a partial theme. Changes do not edit the document. */
     theme?: MindmapThemeName | (string & {}) | MindmapTheme;
     readonly?: boolean;
@@ -199,4 +203,5 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     onNodeClick?: (id: string, event: MouseEvent) => void;
     onAutoFitChange?: (enabled: boolean) => void;
     onViewChange?: (view: MindmapView) => void;
+    onTaskFilterChange?: (filter: MindmapTaskFilter) => void;
 };

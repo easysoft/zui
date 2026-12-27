@@ -67,8 +67,17 @@ for (const mode of ['preview', 'copied']) {
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
         const task = host.getByRole('treeitem', {name: '消息提醒'}).getByRole('checkbox');
         await expect(task).not.toBeChecked();
+        const progress = host.locator('[data-id="build"] [role="progressbar"]');
+        await expect(progress).toHaveText('1/2');
+        await host.getByRole('button', {name: '筛选任务'}).click();
+        await page.getByRole('menuitem', {name: '未完成'}).click();
+        await expect(board).toHaveCount(0);
+        await expect(task).toBeVisible();
+        await host.getByRole('button', {name: /清除任务筛选/}).click();
+        await expect(board).toBeVisible();
         await task.click();
         await expect(task).toBeChecked();
+        await expect(progress).toHaveText('2/2');
         await readonly.check();
         await expect(task).toBeDisabled();
         const importButton = page.getByRole('button', {name: '导入 Markdown', exact: true});

@@ -345,6 +345,19 @@ map.setTaskState('alert', null); // 转回普通节点
 
 脑图、大纲和 PNG 默认显示进度。没有后代任务时自动隐藏。可设置 `showTaskProgress: false` 隐藏所有进度，仍可调用 `map.getTaskProgress()` 获取统计。
 
+### 任务筛选
+
+有任务时，工具栏会出现「筛选任务」。选择「未完成」或「已完成」后，脑图和大纲只保留符合条件的任务及其上级。折叠的路径会临时展开。勾选任务后，列表和计数立即更新。即使没有匹配项，也可以点击筛选计数旁的 × 或在画布上按 Esc 返回。
+
+```js
+map.setTaskFilter('todo');
+map.getTaskFilter(); // 'todo'
+map.setTaskFilter('done');
+map.setTaskFilter('all'); // 恢复筛选前的选区、折叠和视角
+```
+
+筛选范围是当前聚焦分支或整图。可继续修改标题、勾选任务、撤销和重做。查找与替换仅作用于可见节点。需要拖拽、增删或调整层级时，先清除筛选。进度、保存、复制和导出保留完整分支。筛选本身不写入编辑历史。
+
 ## 编辑和浏览
 
 | 操作 | 结果 |
@@ -582,6 +595,7 @@ readonly?: boolean = false; // 只读浏览，仍可选择、展开、平移和�
 draggable?: boolean = true; // 允许拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号或平移画布。
 autoPan?: boolean = true; // 拖到边缘时自动平移脑图或滚动大纲。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
+taskFilter?: 'all' | 'todo' | 'done' = "all"; // 按任务状态筛选，默认显示全部节点。
 view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
 toolbar?: boolean = true; // 显示视图切换、层级和脑图缩放工具，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 显示可拖动的缩略图。启用工具栏时，两者共用左下角面板，缩略图在上，工具栏在下。
@@ -615,6 +629,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onSelect(id, ids)` | 选区变化。首个参数为当前活动节点 ID，第二个参数为选区 ID 数组的副本。清空时分别为 `null` 和 `[]` |
 | `onNodeClick(id, event)` | 点击节点内容时收到节点 ID 和鼠标事件 |
 | `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
+| `onTaskFilterChange(filter)` | 用户或 `setTaskFilter` 切换筛选时通知。载入新文档时会清除已有筛选 |
 | `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'` 或 `'outline'` |
 
 `change` 含 `id` 和 `type`。`add`、`remove` 提供 `parentId`、`index` 和节点快照 `node`，`update` 提供 `previous` 和 `patch`，`move` 提供 `from` 和 `to`，`toggle` 提供 `collapsed`。新增后改名会分别触发一次 `add` 和一次 `update`。移动或新增到折叠分支时同时展开目标，仅提交一次结构变更。
@@ -654,6 +669,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
+| `getTaskFilter()`、`setTaskFilter(filter)` | 读取或切换[任务筛选](#任务筛选)。取值为 `'all'`、`'todo'` 或 `'done'`。重复或无效值返回 `false` |
 | `getTaskProgress(id?)` | 返回[分支进度](#分支进度) `{done, total}`。省略 ID 时统计当前聚焦分支或整图，无后代任务时两项均为 0，未知 ID 返回 `null` |
 | `setTaskState(ids, state)` | 为单个 ID 或 ID 数组设置[任务状态](#任务节点)。传 `null` 转回普通节点。ID 无效、没有变化或被拒绝时返回 `false` |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |

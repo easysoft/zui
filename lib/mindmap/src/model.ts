@@ -224,14 +224,14 @@ export class MindmapModel {
     }
 
     /** Search the live tree in order. With offsets, enumerate each editable occurrence. */
-    findTitles(query: string, root = this.root, offsets?: number[]) {
+    findTitles(query: string, root = this.root, offsets?: number[], include?: (node: MindmapNode) => boolean) {
         const pattern = titlePattern(query);
         const ids: string[] = [];
         if (!pattern) {
             return ids;
         }
         walk(root, (node) => {
-            if (offsets && node.readonly) {
+            if ((offsets && node.readonly) || (include && !include(node))) {
                 return;
             }
             pattern.lastIndex = 0;
@@ -329,6 +329,12 @@ export class MindmapModel {
             this._counts.set(node, counts);
         }
         return counts;
+    }
+
+    /** Unlike branch progress, a task filter also matches the branch itself. */
+    taskCount(node: MindmapNode, state: MindmapTaskState) {
+        const {done, total} = this.counts(node);
+        return (state === 'todo' ? total - done : done) + Number(node.taskState === state);
     }
 
     countDescendants(node: MindmapNode) {

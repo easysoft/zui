@@ -193,7 +193,7 @@ export function previewOrder(parent: LayoutNode, sources: ReadonlySet<LayoutNode
 export function layoutMindmap(
     root: MindmapNode, sizes: Map<string, Size>, folds: ReadonlyMap<string, boolean> | 'expand',
     hSpace = densities.medium.hSpace, vSpace = densities.medium.vSpace, branchColor = createBranchPalette(),
-    direction?: MindmapSide | 'outline', rootColor = 'var(--mindmap-accent)',
+    direction?: MindmapSide | 'outline', rootColor = 'var(--mindmap-accent)', include?: (node: MindmapNode) => boolean,
 ): Layout {
     // An outline follows document order. Its single indentation direction never changes stored sides.
     const branchSide = direction === 'outline' ? 'right' : direction;
@@ -207,7 +207,8 @@ export function layoutMindmap(
         const item: LayoutNode = {node, depth, side, color: node.color ?? color, children: [], span: height, collapsed, x: 0, y: 0, width, height};
         items.set(node.id, item);
         if (!collapsed && node.children) {
-            item.children = node.children.map(child => measure(child, depth + 1, side ?? branchSide ?? child.side, depth ? item.color : branchColor(child)));
+            const children = include ? node.children.filter(include) : node.children;
+            item.children = children.map(child => measure(child, depth + 1, side ?? branchSide ?? child.side, depth ? item.color : branchColor(child)));
             item.span = Math.max(height, span(item.children, gap));
         }
         return item;

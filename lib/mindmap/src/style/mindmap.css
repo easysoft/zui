@@ -658,6 +658,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mindmap-toolbar button[aria-pressed="true"],
 .mindmap-focus:hover,
 .mindmap-search button:not(:disabled):hover,
 .mindmap-toolbar button:not(:disabled):hover {

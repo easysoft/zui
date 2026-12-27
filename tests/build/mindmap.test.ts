@@ -65,6 +65,9 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.setTaskState(['calendar', 'batch-assign'], 'todo')).toBe(true);
                 expect(map.getData()!.children![4].children![0].taskState).toBe('todo');
                 expect(map.getTaskProgress('backlog')).toEqual({done: 0, total: 2});
+                expect(map.setTaskFilter('todo')).toBe(true);
+                expect(map.getTaskFilter()).toBe('todo');
+                expect(map.setTaskFilter('all')).toBe(true);
                 expect(map.undo()).toBe(true);
                 expect(map.replaceText('日历', '日程', {all: true, rootId: 'backlog'})).toBe(1);
                 expect(map.getData()!.children![4].children![0].text).toBe('日程视图');
