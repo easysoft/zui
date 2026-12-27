@@ -1817,10 +1817,20 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    goToSearchResult() {
+    goToSearchResult(index?: number) {
         const search = this._search.peek();
-        const id = search?.ids[search.index];
-        if (this._checking || !id || !this._layout.peek().items.has(id)) {
+        if (this._checking || !search) {
+            return false;
+        }
+        const position = index ?? search.index;
+        const id = search.ids[position];
+        if (!Number.isInteger(position) || !id) {
+            return false;
+        }
+        if (position !== search.index) {
+            this._showResult({...search, index: position});
+        }
+        if (!this._layout.peek().items.has(id)) {
             return false;
         }
         const origin = this._searchOrigin;
@@ -3351,17 +3361,18 @@ export class Mindmap extends HElement<MindmapOptions> {
                     onClose={focus => this.closeMoveTo(focus)}
                 />
                 <SearchBar
+                    listId={`mindmap-results-${this.gid}`}
                     results={this._search}
                     translate={this._translate}
                     inputRef={this._setSearchInput}
                     replacementRef={this._setReplaceInput}
                     branch={this._searchBranch}
-                    resultPath={id => this._model.path(id).map(node => node.text.trim() || node.id).join(' › ')}
+                    resultPath={id => this._model.path(id).map(node => node.text.trim() || node.id)}
                     onMode={this._searchMode}
                     onReplace={props.readonly ? undefined : this._replace}
                     onQuery={this._query}
                     onStep={this._step}
-                    onGoTo={() => this.goToSearchResult()}
+                    onGoTo={index => this.goToSearchResult(index)}
                     onClose={() => this.closeSearch()}
                 />
                 {showToolbar && (

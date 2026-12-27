@@ -213,8 +213,8 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.closeSearch() ?? false;
     }
 
-    goToSearchResult() {
-        return this.$?.goToSearchResult() ?? false;
+    goToSearchResult(index?: number) {
+        return this.$?.goToSearchResult(index) ?? false;
     }
 
     focusBranch(id?: string) {

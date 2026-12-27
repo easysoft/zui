@@ -597,6 +597,46 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   color: var(--mindmap-accent);
 }
 
+.mindmap-search-results {
+  @apply -relative -w-full -min-w-0 -overflow-y-auto;
+  max-height: clamp(48px, 50cqh - 106px, 220px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--mindmap-border);
+  margin-top: 3px;
+  padding-top: 3px;
+}
+
+.mindmap-search-results [role="option"] {
+  @apply -absolute -inset-x-0 -flex -flex-col -justify-center -cursor-pointer -box-border;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+
+.mindmap-search-results [role="option"]:hover {
+  background: color-mix(in srgb, var(--mindmap-fg) 6%, transparent);
+}
+
+.mindmap-search-results [aria-selected="true"] {
+  background: color-mix(in srgb, var(--mindmap-accent) 10%, transparent);
+}
+
+.mindmap-search-results [aria-selected="true"] span {
+  color: var(--mindmap-accent);
+  font-weight: 600;
+}
+
+.mindmap-search-results :is(span, small) {
+  @apply -block -truncate;
+}
+
+.mindmap-search-results small {
+  direction: rtl;
+  text-align: left;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--mindmap-fg) 74%, var(--mindmap-bg));
+}
+
 .mindmap-search input:not([type="checkbox"]) {
   @apply -min-w-0 -flex-1 -border-0 -outline-none -bg-transparent;
   color: inherit;
@@ -646,7 +686,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   border-radius: 4px;
 }
 
-.mindmap-search:has(.mindmap-replace, .mindmap-search-result) ~ .mindmap-notice,
+.mindmap-search:has(.mindmap-replace, .mindmap-search-result, .mindmap-search-results) ~ .mindmap-notice,
 .mindmap-navigation ~ .mindmap-notice {
   top: auto;
   bottom: 52px;

@@ -3724,9 +3724,12 @@ describe('Mindmap lifecycle and data', () => {
             map.openSearch('Match');
         });
         const input = host.querySelector<HTMLInputElement>('[type=search]')!;
-        expect(path()).toHaveTextContent('Root › First › Match');
+        const list = host.querySelector('[role=listbox]')!;
+        expect(list).toHaveAccessibleName('搜索结果');
+        expect(input).toHaveAttribute('aria-controls', list.id);
+        expect(list.querySelector('[aria-selected=true]')).toHaveAttribute('title', 'Root › First › Match');
         fireEvent.keyDown(input, {key: 'Enter'});
-        expect(path()).toHaveTextContent('Root › Second › Match');
+        expect(list.querySelector('[aria-selected=true]')).toHaveAttribute('title', 'Root › Second › Match');
         const stage = host.querySelector<HTMLElement>('.mindmap-stage')!;
         const camera = stage.style.transform;
         fireEvent.keyDown(input, {key: 'Enter', ctrlKey: true, isComposing: true});
@@ -3751,6 +3754,35 @@ describe('Mindmap lifecycle and data', () => {
         expect(map.canUndo()).toBe(false);
         expect(onChange).not.toHaveBeenCalled();
         expect(map.getData()).toEqual(before);
+    });
+
+    it('previews results from the search input and jumps to another folded match on click', async () => {
+        const {map, host, item} = await mount({readonly: true, data: {id: 'root', text: 'Root', children: [
+            {id: 'a', text: 'First', collapsed: true, children: [{id: 'aa', text: 'Match'}]},
+            {id: 'b', text: 'Second', collapsed: true, children: [{id: 'bb', text: 'Match'}]},
+        ]}});
+        act(() => {
+            map.selectNode('a');
+            map.openSearch('match');
+        });
+        const input = host.querySelector<HTMLInputElement>('[type=search]')!;
+        const matches = host.querySelectorAll('[role=option]');
+        expect(matches).toHaveLength(2);
+        expect(map.goToSearchResult(2)).toBe(false);
+        fireEvent.keyDown(input, {key: 'ArrowDown', isComposing: true});
+        expect(matches[0]).toHaveAttribute('aria-selected', 'true');
+        fireEvent.keyDown(input, {key: 'ArrowUp'});
+        expect(input).toHaveFocus();
+        expect(input).toHaveAttribute('aria-activedescendant', matches[1].id);
+        expect(item('bb')).toHaveAttribute('data-match', 'current');
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(map.canGoBack()).toBe(false);
+        fireEvent.click(matches[0]);
+        expect(input).not.toBeInTheDocument();
+        expect(item('bb')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['aa']);
+        expect(map.canGoBack()).toBe(true);
+        expect(map.canUndo()).toBe(false);
     });
 
     it('keeps search paths separate from readonly overrides and edits to a located branch', async () => {

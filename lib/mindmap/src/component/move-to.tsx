@@ -62,7 +62,7 @@ function focusInput(input: HTMLInputElement | null) {
     input?.focus({preventScroll: true});
 }
 
-function revealOption(option: HTMLDivElement | null) {
+export function revealOption(option: HTMLDivElement | null) {
     if (option) {
         const list = option.parentElement!;
         const bottom = option.offsetTop + option.offsetHeight;

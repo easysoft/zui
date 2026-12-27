@@ -1,4 +1,7 @@
+import {signal} from '@zui/core';
+import {Component} from 'preact';
 import {shortcutLabel} from './keyboard';
+import {revealOption} from './move-to';
 
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
@@ -14,17 +17,18 @@ export interface SearchResults {
 }
 
 interface SearchProps {
+    listId: string;
     results: ReadonlySignal<SearchResults | null>;
     translate: Translate;
     inputRef: (input: HTMLInputElement | null) => void;
     replacementRef: (input: HTMLInputElement | null) => void;
     branch: (id?: string) => MindmapNode | undefined;
-    resultPath: (id: string) => string;
+    resultPath: (id: string) => string[];
     onMode: (replace: boolean, rootId?: string) => void;
     onReplace?: (all: boolean) => void;
     onQuery: (value: string) => void;
     onStep: (direction: number) => void;
-    onGoTo: () => void;
+    onGoTo: (index?: number) => void;
     onClose: () => void;
 }
 
@@ -71,16 +75,81 @@ export function markResults(elements: Iterable<HTMLElement>, results: SearchResu
     return clear;
 }
 
-export function SearchBar({results, translate, inputRef, replacementRef, branch, resultPath, onMode, onReplace, onQuery, onStep, onGoTo, onClose}: SearchProps) {
+const rowHeight = 48;
+const pageSize = 16;
+
+interface MatchListProps extends Pick<SearchProps, 'listId' | 'resultPath' | 'onGoTo'> {
+    ids: string[];
+    index: number;
+    label: string;
+}
+
+/** Keep adjacent pages and the active option mounted, including when ↑ wraps to the last hit. */
+class MatchList extends Component<MatchListProps> {
+    private _page = signal(0);
+
+    render({listId, ids, index, label, resultPath, onGoTo}: MatchListProps) {
+        const page = Math.min(this._page.value, Math.floor((ids.length - 1) / pageSize));
+        const start = Math.max(0, (page - 1) * pageSize);
+        const end = Math.min(ids.length, (page + 2) * pageSize);
+        const indices = Array.from({length: end - start}, (_, i) => start + i);
+        if (index < start) {
+            indices.unshift(index);
+        } else if (index >= end) {
+            indices.push(index);
+        }
+        return (
+            <div
+                id={listId}
+                role="listbox"
+                className="mindmap-search-results"
+                aria-label={label}
+                tabIndex={-1}
+                onMouseDown={event => event.preventDefault()}
+                onScroll={(event) => {
+                    this._page.value = Math.floor(event.currentTarget.scrollTop / (rowHeight * pageSize));
+                }}
+            >
+                <div aria-hidden="true" style={{height: ids.length * rowHeight}} />
+                {indices.map((i) => {
+                    const id = ids[i];
+                    const names = resultPath(id);
+                    const title = names.at(-1);
+                    const path = names.slice(0, -1).join(' › ');
+                    return (
+                        <div
+                            key={id}
+                            id={`${listId}-${i}`}
+                            role="option"
+                            style={{top: i * rowHeight + 3, height: rowHeight}}
+                            aria-selected={i === index}
+                            aria-posinset={i + 1}
+                            aria-setsize={ids.length}
+                            ref={i === index ? revealOption : undefined}
+                            title={names.join(' › ')}
+                            onClick={() => onGoTo(i)}
+                        >
+                            <span>{title}</span>
+                            {path && <small><bdi>{path}</bdi></small>}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
+}
+
+export function SearchBar({listId, results, translate, inputRef, replacementRef, branch, resultPath, onMode, onReplace, onQuery, onStep, onGoTo, onClose}: SearchProps) {
     const state = results.value;
     if (!state) {
         return null;
     }
     const {query, ids, index} = state;
     const count = ids.length;
-    const path = count ? resultPath(ids[index]) : '';
     const label = translate('search');
     const replacing = !!state.offsets && !!onReplace;
+    const showList = count > 1 && !replacing;
+    const path = count && !showList ? resultPath(ids[index]).join(' › ') : '';
     const scope = replacing ? branch(state.rootId) : undefined;
     return (
         <div
@@ -95,11 +164,15 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
                     onClose();
                 } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'text') {
                     onReplace?.(false);
-                } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'search') {
-                    if (event.ctrlKey || event.metaKey) {
+                } else if (event.target instanceof HTMLInputElement && event.target.type === 'search') {
+                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                         onGoTo();
-                    } else {
+                    } else if (event.key === 'Enter') {
                         onStep(event.shiftKey ? -1 : 1);
+                    } else if (showList && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                        onStep(event.key === 'ArrowDown' ? 1 : -1);
+                    } else {
+                        return;
                     }
                 } else {
                     return;
@@ -124,6 +197,9 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
                 type="search"
                 ref={inputRef}
                 aria-label={label}
+                aria-controls={showList ? listId : undefined}
+                aria-activedescendant={showList ? `${listId}-${index}` : undefined}
+                aria-autocomplete={showList ? 'list' : undefined}
                 placeholder={label}
                 autoComplete="off"
                 value={query}
@@ -144,6 +220,17 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
             <button type="button" aria-label={translate('closeSearch')} title={translate('closeSearch')} onClick={onClose}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" /></svg>
             </button>
+            {showList && (
+                <MatchList
+                    key={query}
+                    listId={listId}
+                    label={translate('searchResults')}
+                    ids={ids}
+                    index={index}
+                    resultPath={resultPath}
+                    onGoTo={onGoTo}
+                />
+            )}
             {path && (
                 <button
                     type="button"
@@ -152,7 +239,7 @@ export function SearchBar({results, translate, inputRef, replacementRef, branch,
                     aria-description={path}
                     aria-keyshortcuts="Control+Enter Meta+Enter"
                     title={`${path}\n${translate('goToResult')} · ${shortcutLabel(true, 'goToResult')}`}
-                    onClick={onGoTo}
+                    onClick={() => onGoTo()}
                 >
                     <span><bdi>{path}</bdi></span>
                     <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13 3v5a2 2 0 0 1-2 2H3m4-4-4 4 4 4" /></svg>
