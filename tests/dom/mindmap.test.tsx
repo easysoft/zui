@@ -201,6 +201,35 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
+    it('keeps the toolbar history buttons in sync with edits and read-only mode', async () => {
+        const {host, map, tree, item, input} = await mount({data, hotkeys: {undo: 'F6', redo: false}});
+        const [undo, redo, fullscreen] = host.querySelectorAll<HTMLButtonElement>('.mindmap-actions button');
+        expect(undo).toHaveAttribute('title', '撤销 · F6');
+        expect(redo).toHaveAttribute('title', '重做');
+        expect(fullscreen).toHaveAccessibleName('进入全屏');
+        expect(undo).toBeDisabled();
+        expect(redo).toBeDisabled();
+        fireEvent.click(item('a').querySelector('.mindmap-toggle')!);
+        expect(undo).toBeEnabled();
+        fireEvent.click(undo);
+        expect(tree).toHaveFocus();
+        expect(item('a1')).not.toBeNull();
+        expect(undo).toBeDisabled();
+        expect(redo).toBeEnabled();
+        fireEvent.click(redo);
+        expect(item('a1')).toBeNull();
+        expect(redo).toBeDisabled();
+        act(() => {
+            map.editNode('a');
+        });
+        expect(undo).toBeDisabled();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(undo).toBeEnabled();
+        act(() => map.render({readonly: true}));
+        expect(undo).toBeDisabled();
+        map.destroy();
+    });
+
     it('shares selection, edits, undo and folds between the two panes of a split view', async () => {
         const onChange = vi.fn();
         const {host, map, item, input} = await mount({data, view: 'split', onChange});

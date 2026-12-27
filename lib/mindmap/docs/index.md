@@ -161,6 +161,8 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 
 ## 右下角工具栏
 
+点击全屏按钮左侧的「撤销」或「重做」，回退或恢复一步编辑。没有对应记录、正在编辑标题或整图只读时，按钮不可用。
+
 点击全屏按钮放大当前脑图，再次点击或按 Esc 退出。浏览器不支持或不允许原生全屏时，脑图会铺满当前页面的可视区域。切换全屏会保留选区、缩放和编辑历史。
 
 点击右侧的菜单按钮向上打开功能菜单。悬停或点击分类可打开子菜单，也可以用 ↑ / ↓ 选择、→ 进入、← 返回。
@@ -684,7 +686,7 @@ autoPan?: boolean = true; // 拖到边缘时自动平移脑图或滚动大纲。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
 taskFilter?: 'all' | 'todo' | 'done' = "all"; // 按任务状态筛选，默认显示全部节点。
 view?: 'map' | 'outline' | 'split' = "map"; // 初始显示脑图、列表或并列视图。
-toolbar?: boolean = true; // 显示视图切换、缩放与层级工具、全屏按钮和功能菜单，选中有子项的非根节点时显示聚焦入口。
+toolbar?: boolean = true; // 显示视图切换、缩放与层级工具、撤销、重做、全屏按钮和功能菜单，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 初始是否显示可拖动的缩略图。可在「…」菜单中切换。
 showTaskProgress?: boolean; // 在有后代任务的分支上显示已完成数和总数，默认开启。
 showToggleButton?: boolean; // 显示展开和折叠按钮，默认在大纲中显示，在脑图中隐藏。

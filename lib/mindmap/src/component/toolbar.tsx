@@ -10,17 +10,39 @@ import type {Viewport} from '../viewport';
 interface ActionsProps {
     forwardRef: RefObject<HTMLDivElement>;
     translate: Translate;
+    hotkeys: MindmapOptions['hotkeys'];
+    canUndo: boolean;
+    canRedo: boolean;
+    onHistory: (action: 'undo' | 'redo') => void;
     fullscreen: ReadonlySignal<boolean>;
     onFullscreen: () => void;
     onMenu: (button: HTMLButtonElement) => void;
 }
 
-export function Actions({forwardRef, translate, fullscreen, onFullscreen, onMenu}: ActionsProps) {
+export function Actions({forwardRef, translate, hotkeys, canUndo, canRedo, onHistory, fullscreen, onFullscreen, onMenu}: ActionsProps) {
     const active = fullscreen.value;
     const toggle = translate(active ? 'exitFullscreen' : 'enterFullscreen');
     const menu = translate('actions');
     return (
         <div ref={forwardRef} className="mindmap-actions" role="group" aria-label={translate('tools')}>
+            {(['undo', 'redo'] as const).map((action) => {
+                const name = translate(action);
+                const key = shortcutLabel(hotkeys, action);
+                return (
+                    <button
+                        key={action}
+                        type="button"
+                        aria-label={name}
+                        title={key ? `${name} · ${key}` : name}
+                        disabled={action === 'undo' ? !canUndo : !canRedo}
+                        onClick={() => onHistory(action)}
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <path transform={action === 'redo' ? 'translate(16 0) scale(-1 1)' : undefined} d="M5.5 2.5 2 6l3.5 3.5M2 6h7a5 5 0 0 1 5 5v2" />
+                        </svg>
+                    </button>
+                );
+            })}
             <button type="button" aria-label={toggle} title={toggle} aria-pressed={active} onClick={onFullscreen}>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                     <path d={active ? 'M2 5.5h3.5V2m5 0v3.5H14m0 5h-3.5V14m-5 0v-3.5H2' : 'M2 5.5V2h3.5m5 0H14v3.5m0 5V14h-3.5m-5 0H2v-3.5'} />

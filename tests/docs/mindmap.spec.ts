@@ -159,7 +159,7 @@ for (const mode of ['preview', 'copied']) {
         await expect(imported.getByRole('checkbox', {name: '未完成 · 首次发布'})).toBeDisabled();
         await imported.getByRole('button', {name: '导入', exact: true}).click();
         await expect(host.getByRole('treeitem', {name: '首次发布'}).getByRole('checkbox')).not.toBeChecked();
-        await host.getByRole('button', {name: '撤销'}).click();
+        await host.getByRole('status').getByRole('button', {name: '撤销'}).click();
         await expect(host.getByRole('treeitem', {name: '首次发布'})).toHaveCount(0);
         const custom = page.locator('#statusMap');
         await expect(custom.locator('.label')).toHaveText(['已完成', '进行中']);

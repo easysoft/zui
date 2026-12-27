@@ -583,6 +583,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this.canRedo() && this._commit(this._future.at(-1)?.op, 'redo');
     }
 
+    private _applyHistory = (action: 'undo' | 'redo') => {
+        if (this[action]()) {
+            this._activeHost?.focus({preventScroll: true});
+        }
+    };
+
     private _notice(message: Notice = null) {
         window.clearTimeout(this._noticeTimer);
         this._message.value = message;
@@ -3100,11 +3106,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 <MapNotice
                     message={this._message}
                     translate={this._translate}
-                    onUndo={() => {
-                        if (this.undo()) {
-                            this._activeHost?.focus({preventScroll: true});
-                        }
-                    }}
+                    onUndo={() => this._applyHistory('undo')}
                 />
                 {(showMinimap || showToolbar || showFocus || filter) && (
                     <div className="mindmap-controls" ref={this._controls}>
@@ -3171,6 +3173,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <Actions
                         forwardRef={this._actions}
                         translate={this._translate}
+                        hotkeys={props.hotkeys}
+                        canUndo={this.canUndo()}
+                        canRedo={this.canRedo()}
+                        onHistory={this._applyHistory}
                         fullscreen={this._fullscreen}
                         onFullscreen={this._toggleFullscreen}
                         onMenu={this._showActions}

@@ -3,7 +3,7 @@ import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
 import {createRef, h, render} from 'preact';
-import {Mindmap, type MindmapDensity, type MindmapLayout, type MindmapNode, type MindmapTheme} from './src/main';
+import {Mindmap, type MindmapDensity, type MindmapNode, type MindmapTheme, type MindmapThemeName} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
 import {largeProject, project, releasePlan} from './example-data';
 
@@ -42,28 +42,12 @@ function setup() {
     const {signal} = events;
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
-    const theme = document.querySelector<HTMLSelectElement>('#mindmapTheme')!;
-    const layout = document.querySelector<HTMLSelectElement>('#mindmapLayout')!;
+    const customTheme = document.querySelector<HTMLInputElement>('#mindmapCustomTheme')!;
     const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
-    const overview = document.querySelector<HTMLInputElement>('#mindmapOverview')!;
-    const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
-    const redo = document.querySelector<HTMLButtonElement>('#mindmapRedo')!;
-    const importButton = document.querySelector<HTMLButtonElement>('#mindmapImport')!;
-    importButton.addEventListener('click', () => {
-        if (!map!.openImportPreview()) {
-            status.textContent = '无法打开导入预览';
-        }
-    }, {signal});
-    const syncHistory = () => {
-        undo.disabled = !map?.canUndo();
-        redo.disabled = !map?.canRedo();
-    };
-    document.getElementById('mindmapSearch')!.addEventListener('click', () => map!.openSearch(), {signal});
-    undo.addEventListener('click', () => map!.undo(), {signal});
-    redo.addEventListener('click', () => map!.redo(), {signal});
     const load = document.querySelector<HTMLButtonElement>('#mindmapLoad')!;
     const details = document.querySelector<HTMLDetailsElement>('#mindmapDetails')!;
     const preview = document.getElementById('mindmapPreview')!;
+    let builtInTheme: MindmapThemeName = 'default';
     let saved: MindmapNode | null = null;
     let changes = 0;
     map = new Mindmap(host, {
@@ -71,17 +55,11 @@ function setup() {
         onAutoFitChange(enabled) {
             autoFit.checked = enabled;
         },
-        onMinimapChange(visible) {
-            overview.checked = visible;
-        },
-        onLayoutChange(value) {
-            layout.value = value;
-        },
         onThemeChange(value) {
-            theme.value = value;
+            builtInTheme = value;
+            customTheme.checked = false;
         },
         onChange() {
-            syncHistory();
             status.textContent = `已编辑 ${++changes} 次`;
         },
     });
@@ -89,56 +67,41 @@ function setup() {
     const restore = () => {
         const example = examples.value;
         map!.setData(example === 'tasks' ? releasePlan : example === 'project' ? project : largeProject(example === 'folded'));
-        syncHistory();
         changes = 0;
         status.textContent = '';
     };
     examples.addEventListener('change', restore, {signal});
-    theme.addEventListener('change', () => {
-        map!.render({theme: theme.value === 'custom' ? warmTheme : theme.value});
-    }, {signal});
-    layout.addEventListener('change', () => {
-        map!.render({layout: layout.value as MindmapLayout});
+    customTheme.addEventListener('change', () => {
+        map!.render({theme: customTheme.checked ? warmTheme : builtInTheme});
     }, {signal});
     const density = document.querySelector<HTMLSelectElement>('#mindmapDensity')!;
     density.addEventListener('change', () => {
         map!.render({density: density.value as MindmapDensity});
     }, {signal});
+    document.getElementById('mindmapSearch')!.addEventListener('click', () => map!.openSearch(), {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
-    for (const type of ['png', 'markdown'] as const) {
-        document.getElementById(type === 'png' ? 'mindmapPng' : 'mindmapMarkdown')!.addEventListener('click', () => {
-            if (!map!.openExportPreview({type})) {
-                status.textContent = '无法打开导出预览';
-            }
-        }, {signal});
-    }
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();
         preview.textContent = JSON.stringify(saved, null, 4);
         load.disabled = !saved;
         details.hidden = !saved;
         details.open = true;
-        status.textContent = '已导出当前快照';
+        status.textContent = '已保存快照';
     }, {signal});
     load.addEventListener('click', () => {
         if (saved) {
             map!.setData(saved);
-            syncHistory();
             changes = 0;
             status.textContent = '已载入快照';
         }
     }, {signal});
     for (const [selector, option] of [
-        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'], ['#mindmapAutoFit', 'autoFit'],
-        ['#mindmapOverview', 'minimap'], ['#mindmapToolbar', 'toolbar'],
+        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'],
+        ['#mindmapAutoFit', 'autoFit'], ['#mindmapToolbar', 'toolbar'],
     ]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
         checkbox.addEventListener('change', () => {
-            if (option === 'readonly') {
-                importButton.disabled = checkbox.checked;
-            }
             map!.render({[option]: checkbox.checked});
-            syncHistory();
         }, {signal});
     }
     custom = document.getElementById('mindmapCustom');

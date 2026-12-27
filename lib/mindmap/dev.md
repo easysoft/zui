@@ -18,19 +18,6 @@ Enter 在下方加同级，任务可连续录入。Shift + Enter 在上方插入
     <option value="large">1,000 个节点</option>
     <option value="folded">1,000 个节点 · 折叠</option>
   </select>
-  <select id="mindmapTheme" aria-label="脑图主题" title="脑图主题">
-    <option value="default">默认主题</option>
-    <option value="ink">水墨</option>
-    <option value="forest">森林</option>
-    <option value="candy">糖果</option>
-    <option value="midnight">午夜</option>
-    <option value="custom">自定义 · 暖橙</option>
-  </select>
-  <select id="mindmapLayout" aria-label="布局方向" title="布局方向">
-    <option value="both">双侧布局</option>
-    <option value="left">向左布局</option>
-    <option value="right">向右布局</option>
-  </select>
   <label>布局密度
     <select id="mindmapDensity">
       <option value="compact">紧凑</option>
@@ -41,24 +28,19 @@ Enter 在下方加同级，任务可连续录入。Shift + Enter 在上方插入
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
   <label><input id="mindmapAnimation" type="checkbox" checked> 动画</label>
   <label><input id="mindmapAutoFit" type="checkbox"> 持续适应画布</label>
-  <label><input id="mindmapOverview" type="checkbox" checked> 缩略图</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
+  <label><input id="mindmapCustomTheme" type="checkbox"> 自定义暖橙主题</label>
   <div class="flex flex-wrap items-center gap-1 size-sm ml-auto">
     <button class="btn" type="button" id="mindmapSearch" title="查找与替换 · Ctrl / ⌘ + F">搜索</button>
-    <button class="btn" type="button" id="mindmapUndo" title="Ctrl / ⌘ + Z" disabled>撤销</button>
-    <button class="btn" type="button" id="mindmapRedo" title="Ctrl / ⌘ + Shift + Z" disabled>重做</button>
-    <button class="btn" type="button" id="mindmapRestore">恢复示例</button>
+    <button class="btn" type="button" id="mindmapSave">保存快照</button>
     <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
-    <button class="btn" type="button" id="mindmapImport" aria-haspopup="dialog">导入 Markdown</button>
-    <button class="btn" type="button" id="mindmapPng" aria-haspopup="dialog">导出 PNG</button>
-    <button class="btn" type="button" id="mindmapMarkdown" aria-haspopup="dialog">导出 Markdown</button>
-    <button class="btn btn-primary" type="button" id="mindmapSave">导出数据</button>
+    <button class="btn" type="button" id="mindmapRestore">恢复示例</button>
   </div>
 </div>
 <div id="mindmapHost" class="border rounded"></div>
 <output id="mindmapStatus" aria-live="polite"></output>
 <details id="mindmapDetails" hidden>
-  <summary>导出快照</summary>
+  <summary>查看快照</summary>
   <pre id="mindmapPreview"></pre>
 </details>
 ```

@@ -674,17 +674,17 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   }
 }
 
-@container (max-width: 448px) {
+@container (max-width: 540px) {
   .mindmap-actions {
     bottom: calc(24px + var(--segmented-height));
   }
 
   :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
-    max-width: calc(100% - 94px);
+    max-width: calc(100% - 142px);
   }
 }
 
-@container (max-width: 260px) {
+@container (max-width: 308px) {
   :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
     bottom: calc(64px + var(--segmented-height));
     max-width: calc(100% - 28px);
@@ -777,7 +777,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 
 .mindmap-task-step:disabled,
 .mindmap-search button:disabled,
-.mindmap-toolbar button:disabled {
+:is(.mindmap-toolbar, .mindmap-actions) button:disabled {
   @apply -cursor-default;
   opacity: .38;
 }
