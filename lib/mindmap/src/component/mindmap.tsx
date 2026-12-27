@@ -47,6 +47,8 @@ interface TitleEdit {
     creation?: Creation;
 }
 
+type TaskStep = MindmapNode | 'back' | 'locate';
+
 interface TaskFilter {
     state: MindmapTaskState;
     branch?: MindmapNode;
@@ -91,7 +93,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _mode: MindmapView;
     private _filter?: TaskFilter;
     private _outlineTop = 0;
-    private _pendingView?: 'fit' | 'search' | 'reveal' | 'layout' | 'restore';
+    private _pendingView?: 'fit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
@@ -577,9 +579,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!op || (this.props.readonly && !viewOnly) || this._checking) {
             return false;
         }
-        // Editing children of a temporarily expanded root must not unfold it in the full map.
-        if (!history && op.expand && this._focus) {
-            op.expand = op.expand.filter(node => node !== this._focus!.node);
+        // Adding children under a temporarily opened path must not persist the navigation.
+        if (!history && op.expand) {
+            op.expand = op.expand.filter(node => node !== this._focus?.node && this._temporary.get(node.id) !== false);
         }
         const {expand} = op;
         const undo = history === 'undo';
@@ -610,6 +612,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!viewOnly) {
             this._renderNodes = undefined;
         }
+        // A fold restored by undo or redo supersedes a temporary reveal.
+        if (change.type === 'toggle') {
+            this._temporary.delete(change.id);
+        } else if (change.type === 'toggleMany') {
+            change.toggles.forEach(toggle => this._temporary.delete(toggle.id));
+        }
+
         const temporary = op.temporary?.map(({id, collapsed}) => ({id, collapsed: undo ? !collapsed : collapsed}))
             .filter(({id, collapsed}) => (this._temporary.get(id) ?? !!this._model.nodes.get(id)?.collapsed) !== collapsed);
         temporary?.forEach(({id, collapsed}) => this._setTemporary(id, collapsed));
@@ -761,12 +770,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         return !branch || (this._model.nodes.get(branch.id) === branch && this._model.contains(this._contentRoot.id, branch.id));
     }
 
-    private _stepTaskFilter(step: MindmapNode | 'back') {
-        if (step === 'back' ? !this._filter : !this._model.taskCount(step, 'todo', false)) {
+    private _stepTaskFilter(step: TaskStep) {
+        if (typeof step === 'string' ? !this._filter : !this._model.taskCount(step, 'todo', false)) {
             return false;
         }
         const before = this.getTaskFilter();
-        const state = step === 'back' ? this._filter?.previous?.state ?? 'all' : 'todo';
+        const state = step === 'locate' ? 'all' : step === 'back' ? this._filter?.previous?.state ?? 'all' : 'todo';
         if (!this._changeTaskFilter(state, this.props, step)) {
             return false;
         }
@@ -777,7 +786,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: MindmapNode | 'back') {
+    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: TaskStep) {
         if (this._checking || (!step && filter === this.getTaskFilter()) || (filter !== 'todo' && filter !== 'done' && filter !== 'all')) {
             return false;
         }
@@ -790,7 +799,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._cut.value = null;
         const previous = this._filter;
         let restore: TaskFilter | undefined;
-        if (filter === 'all' || step === 'back') {
+        if (filter === 'all' || typeof step === 'string') {
             // Escape unwinds one progress link. Selecting all nodes exits the entire filter.
             restore = previous;
             while (restore?.previous && (filter === 'all' || !this._hasTaskScope(restore.previous))) {
@@ -808,13 +817,25 @@ export class Mindmap extends HElement<MindmapOptions> {
                 top: this._mode === 'outline' ? this._host.current?.scrollTop ?? 0 : this._outlineTop,
             };
         }
-        if (previous?.branch !== this._filter?.branch) {
+        const target = step === 'locate' ? this._selected : null;
+        const focus = this._focus;
+        if (target) {
+            this._focus = undefined;
+            for (const id of this._collapsedParents(target)) {
+                this._setTemporary(id, false);
+            }
+        }
+        if (target || previous?.branch !== this._filter?.branch) {
             this._sizes.clear();
         }
         batch(() => {
             const layout = this._compute(props);
             this._layout.value = layout;
-            if (restore) {
+            if (target && restore) {
+                this._view.value = focus?.view ?? restore.view;
+                this._pendingView = this._mode === 'outline' ? 'reveal' : 'locate';
+                this._selectMany([target], target, false);
+            } else if (restore) {
                 this._view.value = restore.view;
                 this._outlineTop = restore.top;
                 this._pendingView = this._mode === 'outline' ? 'restore' : undefined;
@@ -990,7 +1011,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         collapsed = !current;
-        if (this.props.readonly || node.readonly) {
+        if (this.props.readonly || node.readonly || this._temporary.has(id)) {
             this._drag?.cancel();
             this._setTemporary(id, collapsed);
             this._startReflow(true, id);
@@ -1479,13 +1500,16 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._revealRow(item.node.id);
                 return;
             }
-            const size = this._size.peek();
-            const preferred = clampZoom(Math.max(1, this._view.peek().zoom), this.props.zoomMin, this.props.zoomMax);
-            const bounds = {x: item.x - item.width / 2, y: item.y - item.height / 2, width: item.width, height: item.height};
-            this._view.value = size.width && size.height
-                ? fitViewport(bounds, size, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, preferred)
-                : {x: -item.x * preferred, y: -item.y * preferred, zoom: preferred};
+            this._centerItem(item, clampZoom(Math.max(1, this._view.peek().zoom), this.props.zoomMin, this.props.zoomMax));
         }
+    }
+
+    private _centerItem(item: LayoutNode, preferred: number) {
+        const size = this._size.peek();
+        const bounds = {x: item.x - item.width / 2, y: item.y - item.height / 2, width: item.width, height: item.height};
+        this._view.value = size.width && size.height
+            ? fitViewport(bounds, size, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, preferred)
+            : {x: -item.x * preferred, y: -item.y * preferred, zoom: preferred};
     }
 
     setZoom(value: number) {
@@ -2107,6 +2131,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (editable && node === this._model.root && !this._layout.peek().branchSide && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
             view.push({text: label('balanceBranches'), run: () => this.balanceBranches()});
         }
+        if (single && this._filter) {
+            view.push({text: label('showInMap'), run: () => this._stepTaskFilter('locate')});
+        }
+
         if (single && (!this._filter || depth) && this._model.taskCount(node, 'todo', false)) {
             view.push({text: label('showBranchTasks'), run: () => this._stepTaskFilter(node)});
         }
@@ -2409,7 +2437,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
         this._canvasDrag?.resume();
-        if (this._canAutoFit) {
+        if (this._canAutoFit && this._pendingView !== 'locate') {
             this._pendingView = undefined;
             this._fitLayout(layout, change);
         } else if (change) {
@@ -2437,6 +2465,11 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._view.value = {...view, x: layoutOrigin(layout, view, this._size.peek())};
             } else if (action === 'reveal') {
                 this._reveal(this._selected);
+            } else if (action === 'locate') {
+                const item = this._selected && layout.items.get(this._selected);
+                if (item) {
+                    this._centerItem(item, this._view.peek().zoom);
+                }
             } else {
                 this._locate();
             }

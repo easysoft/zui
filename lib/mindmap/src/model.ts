@@ -803,7 +803,7 @@ export class MindmapModel {
             const collapsed = level === 'collapse' || level === depth;
             if ((overrides.get(node.id) ?? !!node.collapsed) !== collapsed) {
                 const toggle = {id: node.id, collapsed};
-                if (readonly || node.readonly) {
+                if (readonly || node.readonly || overrides.has(node.id)) {
                     temporary.push(toggle);
                 } else {
                     toggles.push(toggle);

@@ -1310,6 +1310,85 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('locates a filtered node across focus and nested scopes without saving folds or selecting intermediate roots', async () => {
+        const onSelect = vi.fn();
+        const onChange = vi.fn();
+        const onTaskFilterChange = vi.fn();
+        const {tree, map, item} = await mount({onSelect, onChange, onTaskFilterChange, data: {
+            id: 'r', text: 'Plan', children: [
+                {id: 'a', text: 'Group', collapsed: true, children: [
+                    {id: 'b', text: 'Nested', collapsed: true, children: [
+                        {id: 'c', text: 'Review', taskState: 'todo'},
+                        {id: 'd', text: 'Notes'},
+                    ]},
+                ]},
+                {id: 'e', text: 'Other', collapsed: true, children: [{id: 'f', text: 'Leave folded'}]},
+            ],
+        }});
+        const before = map.getData();
+        act(() => {
+            map.selectNode('e');
+            map.focusBranch('a');
+            map.setTaskFilter('todo');
+        });
+        fireEvent.click(item('b').querySelector('.mindmap-progress button')!);
+        expect(item('a')).toBeNull();
+        await open(item('c'));
+        onSelect.mockClear();
+        fireEvent.click(command('在原图中查看'));
+        expect(map.getTaskFilter()).toBe('all');
+        expect(map.exitFocus()).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(tree).toHaveFocus();
+        expect(item('r')).toBeTruthy();
+        expect(item('d')).toBeTruthy();
+        expect(item('f')).toBeNull();
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onTaskFilterChange.mock.calls).toEqual([['todo'], ['all']]);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        await open(item('c'));
+        expect(command('在原图中查看')).toBeNull();
+        fireEvent.keyDown(command('复制'), {key: 'Escape'});
+        act(() => {
+            expect(map.toggleNode('b', true)).toBe(true);
+        });
+        expect(item('c')).toBeNull();
+        expect(map.getData()).toEqual(before);
+        expect(onChange).not.toHaveBeenCalled();
+        act(() => {
+            expect(map.toggleNode('b', false)).toBe(true);
+        });
+        expect(item('c')).toBeTruthy();
+        expect(map.canUndo()).toBe(true);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        map.destroy();
+    });
+
+    it('reveals completed tasks temporarily in readonly maps and respects subsequent level commands', async () => {
+        const {map, item} = await mount({readonly: true, lang: 'en', taskFilter: 'done', data: {
+            id: 'r', text: 'Plan', children: [
+                {id: 'a', text: 'Group', collapsed: true, children: [{id: 'b', text: 'Done', taskState: 'done'}]},
+            ],
+        }});
+        const before = map.getData();
+        await open(item('b'));
+        fireEvent.click(command('Show in full map'));
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(item('b')).toBeTruthy();
+        expect(map.getTaskFilter()).toBe('all');
+        act(() => {
+            expect(map.collapseAll()).toBe(true);
+        });
+        expect(item('b')).toBeNull();
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('round trips task lists via Markdown clipboard, file import, copy and export as undoable edits', async () => {
         const {tree, map} = await mount({data: {id: 'r', text: 'Root'}});
         const original = map.getData();

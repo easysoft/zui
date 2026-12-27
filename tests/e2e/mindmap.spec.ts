@@ -1850,6 +1850,45 @@ test('follows unchecked tasks across map and outline without completing the next
     await expect(row('版本发布').getByRole('progressbar')).toHaveText('6/6');
 });
 
+test('locates the selected task in the full tree without saving folds, zoom or extra history', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    await row('功能开发').locator('.mindmap-toggle').click();
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    const before = await data(page);
+    await row('功能开发').locator('.mindmap-progress button').click();
+    await row('联调测试').locator('.mindmap-title').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '在原图中查看'}).click();
+    await expect(row('版本发布')).toBeVisible();
+    await expect(row('接口开发')).toBeVisible();
+    await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
+    await expect(host.locator('.mindmap-percent')).toHaveText('80%');
+    await expect(tree).toBeFocused();
+    await expect.poll(async () => {
+        const target = (await row('联调测试').boundingBox())!;
+        const viewport = (await tree.boundingBox())!;
+        return Math.abs(target.x + target.width / 2 - viewport.x - viewport.width / 2);
+    }).toBeLessThan(2);
+    expect(await data(page)).toEqual(before);
+    await row('功能开发').locator('.mindmap-toggle').click();
+    await expect(row('联调测试')).toHaveCount(0);
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await host.getByRole('button', {name: '筛选任务'}).click();
+    await page.getByRole('menuitem', {name: '已完成'}).click();
+    await row('接口开发').locator('.mindmap-title').click();
+    await tree.press('Shift+F10');
+    await page.getByRole('menuitem', {name: '在原图中查看'}).click();
+    await expect(host.getByRole('tree', {name: '大纲'})).toBeVisible();
+    await expect(row('接口开发')).toHaveAttribute('aria-selected', 'true');
+    await expect(row('回归测试')).toBeVisible();
+    expect(await data(page)).toEqual(before);
+    await tree.press('ControlOrMeta+z');
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'true');
+    expect((await data(page)).children![1].collapsed).toBeFalsy();
+});
+
 test('jumps between pending items by button or shortcut without changing completion or focus', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
