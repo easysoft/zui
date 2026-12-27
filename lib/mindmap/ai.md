@@ -250,6 +250,7 @@ console.log(ref.current?.getData());
 | `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
 | `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `prevTask`、`nextTask` | Ctrl / ⌘ + ↑、↓ 在「未完成」筛选中循环查看上一条、下一条待办，包含只读待办。也可点击计数旁的箭头，关闭工具栏后仍可使用快捷键 |
 | `toggleTask` | Ctrl / ⌘ + Enter 将选中的普通节点设为任务。全为任务时统一完成未完成项，全部已完成时改回未完成。编辑器中仍为保存并结束 |
 | `insertBefore` | Shift + Enter 在单选节点上方插入同级并编辑。中心主题和聚焦分支的根不可用。标题编辑框中仍为换行 |
 | `insertParent` | Shift + Tab 插入共同父节点并编辑标题。清除选择后可用 Shift + Tab 离开画布 |

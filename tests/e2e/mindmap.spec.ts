@@ -1850,6 +1850,34 @@ test('follows unchecked tasks across map and outline without completing the next
     await expect(row('版本发布').getByRole('progressbar')).toHaveText('6/6');
 });
 
+test('jumps between pending items by button or shortcut without changing completion or focus', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const selected = tree.getByRole('treeitem', {selected: true});
+    const previous = host.getByRole('button', {name: '上一条待办'});
+    const next = host.getByRole('button', {name: '下一条待办'});
+    const before = await data(page);
+    await expect(next).toHaveCount(0);
+    await host.getByRole('button', {name: '筛选任务'}).click();
+    await page.getByRole('menuitem', {name: '未完成'}).click();
+    await next.click();
+    await expect(selected).toHaveAccessibleName('前端开发');
+    await expect(tree).toBeFocused();
+    await tree.press('ControlOrMeta+ArrowUp');
+    await expect(selected).toHaveAccessibleName('回归测试');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await previous.click();
+    await expect(selected).toHaveAccessibleName('联调测试');
+    await tree.press('ControlOrMeta+ArrowDown');
+    await expect(selected).toHaveAccessibleName('回归测试');
+    expect(await data(page)).toEqual(before);
+    await tree.press('ControlOrMeta+Enter');
+    await expect(selected).toHaveAccessibleName('前端开发');
+    await tree.press('Escape');
+    await expect(previous).toHaveCount(0);
+});
+
 test('adds pending tasks from a filtered fold and from an empty scoped checklist in outline', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');

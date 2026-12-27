@@ -7,7 +7,7 @@ import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblin
 import {resolveTheme} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {SelectionButton, Toolbar} from './toolbar';
+import {SelectionButton, TaskFilterBar, Toolbar} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
@@ -1696,6 +1696,10 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _action = (action: MindmapAction) => {
+        if (action === 'prevTask' || action === 'nextTask') {
+            return this._stepTodo(action);
+        }
+
         if (action === 'toggleTask') {
             const command = this._taskCommands(this._selection.peek())[0];
             command?.run();
@@ -1938,13 +1942,27 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit({...op, nextTask: this._nextTask(ids[0])});
     }
 
-    private _nextTask(after?: string) {
+    private _stepTodo = (action: 'prevTask' | 'nextTask') => {
+        if (this._filter?.state !== 'todo' || this._editor.peek() || this._drag?.active) {
+            return false;
+        }
+        const next = this._nextTask(this._selected ?? undefined, action);
+        if (!next) {
+            return false;
+        }
+        this.closeSearch();
+        return this.selectNode(next);
+    };
+
+    private _nextTask(after?: string, action: 'prevTask' | 'nextTask' | 'auto' = 'auto') {
         let passed = !after;
         let nextTask: string | null = null;
-        for (const {node} of this._layout.peek().items.values()) {
+        const items = this._layout.peek().items.values();
+        // Explicit navigation also visits readonly tasks, while completion advances to editable tasks.
+        for (const {node} of action === 'prevTask' ? [...items].reverse() : items) {
             if (node.id === after) {
                 passed = true;
-            } else if (node.taskState === 'todo' && node !== this._filter?.branch && !node.readonly) {
+            } else if (node.taskState === 'todo' && node !== this._filter?.branch && (action !== 'auto' || !node.readonly)) {
                 if (passed) {
                     nextTask = node.id;
                     break;
@@ -2652,8 +2670,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const editor = this._editor.value;
         const filter = this._filter?.state;
         const canFilter = showToolbar && (filter || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
-        const filterExit = filter && this._translate(this._filter?.previous ? 'backToFilter' : 'clearTaskFilter');
-        const filterLabel = filter && this._translate(filter === 'todo' ? 'todoCount' : 'doneCount', [this._model.taskCount(this._viewRoot, filter, !this._filter?.branch)]);
+        const filterCount = filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0;
+        const onlyTodoSelected = filterCount === 1 && !!selected && selected !== this._filter?.branch?.id && layout.items.get(selected)?.node.taskState === 'todo';
         const canAdd = !filter && !props.readonly && props.showAddButton !== false && !multiple;
         const canInsert = !outline && canAdd && !editor;
         const showFocus = !filter && (!!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected)));
@@ -2772,16 +2790,15 @@ export class Mindmap extends HElement<MindmapOptions> {
                             />
                         )}
                         {filter && (
-                            <button
-                                type="button"
-                                className="mindmap-focus"
-                                aria-label={`${filterLabel} · ${filterExit}`}
-                                title={filterExit}
-                                onClick={() => this._stepTaskFilter('back')}
-                            >
-                                {filterLabel}
-                                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M4 12l8-8" /></svg>
-                            </button>
+                            <TaskFilterBar
+                                translate={this._translate}
+                                hotkeys={props.hotkeys}
+                                label={this._translate(filter === 'todo' ? 'todoCount' : 'doneCount', [filterCount])}
+                                exit={this._translate(this._filter?.previous ? 'backToFilter' : 'clearTaskFilter')}
+                                disabled={!filterCount || onlyTodoSelected || !!editor}
+                                onStep={filter === 'todo' && showToolbar ? this._stepTodo : undefined}
+                                onExit={() => this._stepTaskFilter('back')}
+                            />
                         )}
                         {showFocus && (
                             <button type="button" className="mindmap-focus" onClick={() => this._focus ? this.exitFocus() : this.focusBranch()}>

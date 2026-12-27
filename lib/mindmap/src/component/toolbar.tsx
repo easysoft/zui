@@ -1,3 +1,6 @@
+import {shortcutLabel} from './keyboard';
+
+import type {MindmapOptions} from '../types';
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
@@ -23,6 +26,44 @@ export function SelectionButton({count, preview, translate, onOpen}: SelectionBu
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
         </button>
     ) : null;
+}
+
+interface TaskFilterBarProps {
+    translate: Translate;
+    hotkeys: MindmapOptions['hotkeys'];
+    label: string;
+    exit: string;
+    disabled: boolean;
+    onStep?: (action: 'prevTask' | 'nextTask') => void;
+    onExit: () => void;
+}
+
+export function TaskFilterBar({translate, hotkeys, label, exit, disabled, onStep, onExit}: TaskFilterBarProps) {
+    return (
+        <div className="mindmap-task-filter">
+            {onStep && (['prevTask', 'nextTask'] as const).map((action) => {
+                const name = translate(action);
+                const key = shortcutLabel(hotkeys, action);
+                return (
+                    <button
+                        key={action}
+                        className="mindmap-task-step"
+                        type="button"
+                        aria-label={name}
+                        title={key ? `${name} · ${key}` : name}
+                        disabled={disabled}
+                        onClick={() => onStep(action)}
+                    >
+                        <svg aria-hidden="true" viewBox="0 0 16 16"><path d={action === 'prevTask' ? 'm3 10 5-5 5 5' : 'm3 6 5 5 5-5'} /></svg>
+                    </button>
+                );
+            })}
+            <button type="button" className="mindmap-focus" aria-label={`${label} · ${exit}`} title={exit} onClick={onExit}>
+                {label}
+                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M4 12l8-8" /></svg>
+            </button>
+        </div>
+    );
 }
 
 interface ToolbarProps {

@@ -774,6 +774,78 @@ describe('Mindmap tasks', () => {
         expect(map.getData()!.children!.at(-1)!.taskState).toBeUndefined();
     });
 
+    it('steps through visible todos relative to the selection without editing or leaving the scoped filter', async () => {
+        const onChange = vi.fn();
+        const {tree, item, map, host} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Group', taskState: 'todo', collapsed: true, children: [
+                {id: 'b', text: 'First', taskState: 'todo'},
+                {id: 'c', text: 'Title', children: [{id: 'd', text: 'Read only', taskState: 'todo', readonly: true}]},
+                {id: 'e', text: 'Done', taskState: 'done'},
+                {id: 'f', text: 'Last', taskState: 'todo'},
+            ]},
+            {id: 'g', text: 'Elsewhere', taskState: 'todo'},
+        ]}});
+        const before = map.getData();
+        const next = () => fireEvent.keyDown(tree, {key: 'ArrowDown', ctrlKey: true});
+        const prev = () => fireEvent.keyDown(tree, {key: 'ArrowUp', metaKey: true});
+        expect(next()).toBe(true);
+        fireEvent.click(item('a').querySelector('.mindmap-progress button')!);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(prev()).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['f']);
+        expect(next()).toBe(false);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        fireEvent.click(item('c'));
+        next();
+        expect(map.getSelectedIds()).toEqual(['d']);
+        act(() => {
+            map.selectNode(null);
+            map.setView('outline');
+        });
+        prev();
+        expect(map.getSelectedIds()).toEqual(['f']);
+        fireEvent.click(host.querySelector('[aria-label="下一条待办"]')!);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(tree).toHaveFocus();
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+        map.destroy();
+    });
+
+    it('supports keyboard-only todo navigation, custom bindings and empty readonly scopes', async () => {
+        const {tree, host, map} = await mount({taskFilter: 'todo', toolbar: false, readonly: true, lang: 'en',
+            hotkeys: {prevTask: false, nextTask: 'F6'}, data: {id: 'r', text: 'Root', children: [
+                {id: 'b', text: 'First', taskState: 'todo', readonly: true},
+                {id: 'c', text: 'Last', taskState: 'todo'},
+            ]}});
+        expect(host.querySelector('[aria-label="Next to-do"]')).toBeNull();
+        expect(fireEvent.keyDown(tree, {key: 'ArrowDown', metaKey: true})).toBe(true);
+        expect(fireEvent.keyDown(tree, {key: 'ArrowUp', ctrlKey: true})).toBe(true);
+        fireEvent.keyDown(tree, {key: 'F6'});
+        expect(map.getSelectedIds()).toEqual(['b']);
+        act(() => {
+            map.render({toolbar: true});
+        });
+        const button = () => host.querySelector<HTMLButtonElement>('[aria-label="Next to-do"]')!;
+        expect(button().title).toContain('F6');
+        fireEvent.click(button());
+        expect(map.getSelectedIds()).toEqual(['c']);
+        act(() => {
+            map.setData({text: 'Empty'});
+            map.setTaskFilter('todo');
+        });
+        expect(button()).toBeDisabled();
+        fireEvent.keyDown(tree, {key: 'F6'});
+        expect(map.getSelectedIds()).toEqual([]);
+        act(() => {
+            map.setTaskFilter('done');
+        });
+        expect(button()).toBeNull();
+        map.destroy();
+    });
+
     it('adds filtered todos in original order without persisting temporary expansion or losing the redo chain', async () => {
         const onToggle = vi.fn();
         const {tree, map, input} = await mount({onToggle, taskFilter: 'todo', data: {id: 'r', text: 'Plan', children: [

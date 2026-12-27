@@ -292,6 +292,7 @@
 }
 
 .mindmap-toggle,
+.mindmap-task-step,
 .mindmap-search button,
 .mindmap-toolbar button {
   @apply -inline-flex -items-center -justify-center -cursor-pointer -p-0 -m-0 -box-border;
@@ -635,8 +636,19 @@
   color: var(--mindmap-accent);
 }
 
+.mindmap-task-filter {
+  @apply -flex -items-center;
+  padding: 1px 3px;
+}
+
+.mindmap-task-filter .mindmap-focus {
+  padding: 4px 5px;
+  white-space: nowrap;
+}
+
 .mindmap-selection,
-.mindmap-focus:not(:only-child) {
+[data-mindmap-view="map"] .mindmap-task-filter:not(:only-child),
+.mindmap-controls > .mindmap-focus:not(:only-child) {
   border-bottom: 1px solid var(--mindmap-border);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -652,6 +664,7 @@
 }
 
 .mindmap-search button,
+.mindmap-task-step,
 .mindmap-toolbar button {
   @apply -flex-none;
   min-width: 20px;
@@ -660,6 +673,7 @@
   font: inherit;
 }
 
+.mindmap-task-step,
 .mindmap-search button {
   width: 26px;
 }
@@ -672,12 +686,14 @@
 
 .mindmap-toolbar button[aria-pressed="true"],
 .mindmap-focus:hover,
+.mindmap-task-step:not(:disabled):hover,
 .mindmap-search button:not(:disabled):hover,
 .mindmap-toolbar button:not(:disabled):hover {
   background: color-mix(in srgb, var(--mindmap-fg) 7%, var(--mindmap-bg));
   color: var(--mindmap-accent);
 }
 
+.mindmap-task-step:disabled,
 .mindmap-search button:disabled,
 .mindmap-toolbar button:disabled {
   @apply -cursor-default;
@@ -686,6 +702,7 @@
 
 .mindmap-selection svg,
 .mindmap-focus svg,
+.mindmap-task-step svg,
 .mindmap-search svg,
 .mindmap-toolbar svg,
 .mindmap-toggle svg {
