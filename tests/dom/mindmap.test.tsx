@@ -161,6 +161,46 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
+    it('uses a single controlled view switch independent of editing, forms and the zoom toolbar', async () => {
+        const onViewChange = vi.fn();
+        const {host, map, tree} = await mount({data, readonly: true, onViewChange});
+        const form = document.createElement('form');
+        document.body.append(form);
+        form.append(host);
+        const group = host.querySelector<HTMLElement>('.mindmap-view-switch.segmented[role="radiogroup"]')!;
+        expect(group).toHaveAccessibleName('切换视图');
+        expect(host.querySelector('.mindmap-controls .segmented')).toBeNull();
+        const [diagram, list] = group.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+        expect(diagram).toHaveAccessibleName('脑图');
+        expect(diagram).toBeChecked();
+        expect(list).toHaveAccessibleName('列表');
+        expect(list).not.toBeChecked();
+        expect(list.form).toBeNull();
+        fireEvent.click(list);
+        expect(map.getView()).toBe('outline');
+        expect(list).toBeChecked();
+        expect(onViewChange).toHaveBeenCalledExactlyOnceWith('outline');
+        expect(tree).toHaveClass('mindmap-outline');
+        fireEvent.click(list);
+        expect(onViewChange).toHaveBeenCalledTimes(1);
+        act(() => {
+            map.setView('map');
+        });
+        expect(diagram).toBeChecked();
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            map.render({toolbar: false, view: 'outline'});
+        });
+        expect(host.querySelector('.mindmap-view-switch')).toBeNull();
+        act(() => {
+            map.render({toolbar: true, lang: 'en'});
+        });
+        expect(host.querySelector('.mindmap-view-switch input:checked')).toHaveAccessibleName('List');
+        expect(map.getView()).toBe('outline');
+        expect(onViewChange.mock.calls).toEqual([['outline'], ['map']]);
+        map.destroy();
+    });
+
     it('uses one editable tree with stable selections, view callbacks and independent history', async () => {
         const onViewChange = vi.fn();
         const onChange = vi.fn();
@@ -3491,9 +3531,12 @@ describe('Mindmap lifecycle and data', () => {
             fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 4, clientY: 5});
             // Focusing the viewport schedules a jsdom selectionchange task.
             await vi.advanceTimersByTimeAsync(2);
-            expect(vi.getTimerCount()).toBe(timers);
+            // Core may already have scheduled autoDestroy checks for the mounted components.
+            const beforeDrag = vi.getTimerCount();
+            const frames = frame.mock.calls.length;
             fireEvent.mouseMove(document, {buttons: 1, clientX: 35, clientY: 50});
-            expect(vi.getTimerCount()).toBeGreaterThan(timers);
+            expect(frame.mock.calls.length).toBeGreaterThan(frames);
+            expect(vi.getTimerCount()).toBeGreaterThan(beforeDrag);
             const pending = frame.mock.results.at(-1)!.value;
             map.destroy();
             expect(cancel).toHaveBeenCalledWith(pending);
@@ -3504,7 +3547,9 @@ describe('Mindmap lifecycle and data', () => {
             await vi.advanceTimersByTimeAsync(110);
             expect(vi.getTimerCount()).toBe(timers);
         }
-        expect(disconnect).toHaveBeenCalledTimes(3);
+        // Each mount observes the diagram and the animated Segmented indicator separately.
+        expect(disconnect).toHaveBeenCalledTimes(6);
+        expect(new Set(disconnect.mock.contexts).size).toBe(6);
         const listeners = add.mock.calls.filter(([name]) => ['mousemove', 'mouseup', 'keydown'].includes(name));
         expect(listeners.length).toBeGreaterThanOrEqual(9);
         for (const [event, callback] of listeners) {

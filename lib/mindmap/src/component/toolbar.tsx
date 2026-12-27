@@ -1,6 +1,8 @@
+import {Segmented} from '@zui/segmented/react';
 import {shortcutLabel} from './keyboard';
 
-import type {MindmapOptions} from '../types';
+import type {RefObject} from 'preact';
+import type {MindmapOptions, MindmapView} from '../types';
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
@@ -66,10 +68,47 @@ export function TaskFilterBar({translate, hotkeys, label, exit, disabled, onStep
     );
 }
 
+interface ViewSwitchProps {
+    view: MindmapView;
+    forwardRef: RefObject<HTMLDivElement>;
+    translate: Translate;
+    animation: boolean;
+    onChange: (view: MindmapView, keyboard: boolean) => void;
+}
+
+export function ViewSwitch({view, forwardRef, translate, animation, onChange}: ViewSwitchProps) {
+    // WebKit can drop :focus-visible when an arrow key selects the other radio.
+    let keyboard = false;
+    return (
+        <Segmented
+            className="mindmap-view-switch"
+            forwardRef={forwardRef}
+            attrs={{
+                'aria-label': translate('switchView'),
+                onKeyDown: () => {keyboard = true;},
+                onPointerDown: () => {keyboard = false;},
+            }}
+            form=""
+            value={view}
+            animation={animation}
+            items={[
+                {
+                    value: 'map', text: translate('map'), title: translate('switchMap'),
+                    icon: <svg viewBox="0 0 16 16"><path d="M2 6h4v4H2zM6 8h3M9 3v10M9 3h5M9 8h5M9 13h5" /></svg>,
+                },
+                {
+                    value: 'outline', text: translate('list'), title: translate('switchOutline'),
+                    icon: <svg viewBox="0 0 16 16"><path d="M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8" /></svg>,
+                },
+            ]}
+            onChange={value => onChange(value as MindmapView, keyboard)}
+        />
+    );
+}
+
 interface ToolbarProps {
     view: ReadonlySignal<Viewport>;
     outline: boolean;
-    onSwitch: () => void;
     min: number;
     max: number;
     translate: Translate;
@@ -82,9 +121,8 @@ interface ToolbarProps {
     onFilter?: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({outline, onSwitch, onLevels, onFilter, ...zoom}: ToolbarProps) {
+export function Toolbar({outline, onLevels, onFilter, ...zoom}: ToolbarProps) {
     const {translate} = zoom;
-    const switchLabel = translate(outline ? 'switchMap' : 'switchOutline');
     return (
         <div className="mindmap-toolbar" role="group" aria-label={translate(outline ? 'outline' : 'zoom')}>
             {!outline && <ZoomButtons {...zoom} />}
@@ -98,17 +136,11 @@ export function Toolbar({outline, onSwitch, onLevels, onFilter, ...zoom}: Toolba
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
                 </button>
             )}
-            <button type="button" aria-label={switchLabel} title={switchLabel} onClick={onSwitch}>
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d={outline ? 'M2 6h4v4H2zM6 8h3M9 3v10M9 3h5M9 8h5M9 13h5' : 'M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8'} />
-                </svg>
-                {outline && translate('map')}
-            </button>
         </div>
     );
 }
 
-function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onSwitch' | 'onLevels' | 'onFilter'>) {
+function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onLevels' | 'onFilter'>) {
     const {zoom} = view.value;
     const percent = `${Math.round(zoom * 100)}%`;
     return (

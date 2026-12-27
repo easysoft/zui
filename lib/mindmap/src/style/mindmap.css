@@ -626,6 +626,35 @@
   bottom: 14px;
 }
 
+.mindmap > .mindmap-view-switch {
+  @apply -absolute -inset-x-0 -mx-auto -w-max -shadow;
+  bottom: 14px;
+  max-width: min(200px, 100% - 28px);
+  --segmented-radius: 6px;
+  --segmented-border-color: var(--mindmap-border);
+  --segmented-bg: color-mix(in srgb, var(--mindmap-fg) 6%, var(--mindmap-bg));
+  --segmented-color: var(--mindmap-fg);
+  --segmented-hover-bg: color-mix(in srgb, var(--mindmap-fg) 10%, var(--mindmap-bg));
+  --segmented-selected-bg: var(--mindmap-bg);
+  --segmented-selected-color: var(--mindmap-accent);
+}
+
+@container (max-width: 600px) {
+  [data-mindmap-view="map"] > .mindmap-controls:has(+ .mindmap-view-switch) {
+    bottom: calc(24px + var(--segmented-height));
+  }
+
+  .mindmap-controls:has(+ .mindmap-view-switch) .mindmap-minimap {
+    height: clamp(48px, 15cqh - var(--segmented-height), 72px);
+  }
+}
+
+@container (max-width: 220px) {
+  .mindmap-view-switch .segmented-label {
+    @apply -px-1;
+  }
+}
+
 .mindmap-selection,
 .mindmap-focus {
   @apply -flex -w-full -items-center -justify-center -cursor-pointer -box-border -border-0 -bg-transparent;
@@ -705,6 +734,7 @@
 .mindmap-task-step svg,
 .mindmap-search svg,
 .mindmap-toolbar svg,
+.mindmap-view-switch svg,
 .mindmap-toggle svg {
   width: 16px;
   height: 16px;

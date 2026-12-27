@@ -1489,6 +1489,9 @@ importers:
       '@zui/menu':
         specifier: workspace:*
         version: link:../menu
+      '@zui/segmented':
+        specifier: workspace:*
+        version: link:../segmented
       preact:
         specifier: ^10.27.2
         version: 10.28.2

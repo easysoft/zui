@@ -17,7 +17,7 @@
 
 ## setup
 
-- workspace 中，`@zui/mindmap` 导出原生类 `Mindmap` 和公开类型，注册原生与 Preact 组件。`@zui/mindmap/react` 导出 Preact 类组件和相同类型。两个入口都带样式，另有仅加载样式的 `@zui/mindmap/css`。推荐加载 `@zui/base` 提供主题，桌面拖动依赖 `@zui/dnd`，右键菜单使用 [ContextMenu](../contextmenu/ai.md) 和 `@zui/menu/css`。
+- workspace 中，`@zui/mindmap` 导出原生类 `Mindmap` 和公开类型，注册原生与 Preact 组件。`@zui/mindmap/react` 导出 Preact 类组件和相同类型。两个入口都带样式，另有仅加载样式的 `@zui/mindmap/css`。推荐加载 `@zui/base` 提供主题，桌面拖动依赖 `@zui/dnd`，右键菜单使用 [ContextMenu](../contextmenu/ai.md) 和 `@zui/menu/css`，视图切换使用 [Segmented](../segmented/ai.md#preact-segmented)。
 - browser 中，先加载含 mindmap 的 ZUI CSS 和 JS，再用 `new zui.Mindmap(host, options)`。声明式创建可用 `zui-create="Mindmap"`。给宿主明确的高度。
 - npm 中，包含本库的标准构建从 `zui` 导出原生类和类型，从 `zui/css` 加载样式。按目标版本核对导出。工作区的 `/react` 子路径供 Preact 使用。
 
@@ -152,7 +152,7 @@ console.log(ref.current?.getData());
 {"name":".mindmap","summary":"脑图视口、分支节点、连线、工具栏和缩略图的组件样式。","role":"js-component"}
 ```
 
-`.mindmap` 占满宿主，子元素由 Mindmap 创建并管理。`.mindmap-viewport` 内的 `.mindmap-stage` 同步变换 `.mindmap-node` 和 `.mindmap-lines` 内的 `.mindmap-edge`。通过节点 `className` 追加类。默认 `.mindmap-content` 内有 `.mindmap-title` 及可选的 `.mindmap-caption`。编辑时隐藏原内容并保留其占位。`.mindmap-edit-box` 内的 `.mindmap-editor` 使用原生 `textarea`，从节点原尺寸向外扩展并自动换行，输入期间不调整树布局。提交后分支和连线平滑移动，尊重系统减少动态效果的偏好。`.mindmap-toggle`、`.mindmap-toolbar`、`.mindmap-minimap` 由选项开启。选择、拖动、候选目标、折叠、视口框和放置标记由实例维护。
+`.mindmap` 占满宿主，子元素由 Mindmap 创建并管理。`.mindmap-viewport` 内的 `.mindmap-stage` 同步变换 `.mindmap-node` 和 `.mindmap-lines` 内的 `.mindmap-edge`。通过节点 `className` 追加类。默认 `.mindmap-content` 内有 `.mindmap-title` 及可选的 `.mindmap-caption`。编辑时隐藏原内容并保留其占位。`.mindmap-edit-box` 内的 `.mindmap-editor` 使用原生 `textarea`，从节点原尺寸向外扩展并自动换行，输入期间不调整树布局。提交后分支和连线平滑移动，尊重系统减少动态效果的偏好。`.mindmap-toggle`、`.mindmap-toolbar`、`.mindmap-minimap` 由选项开启。`.mindmap-view-switch` 在底部居中显示，跟随 `toolbar` 显隐。选择、拖动、候选目标、折叠、视口框和放置标记由实例维护。
 
 ## css-variables
 
@@ -193,8 +193,8 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 视图切换和显示层级。脑图中还提供缩放、复位、居中和适应画布。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
-| `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，共用左下角面板，缩略图在上，工具栏在下 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。左侧工具栏提供层级切换，脑图中还提供缩放、复位、居中和适应画布。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
+| `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，缩略图位于左下角的缩放工具上方 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
 | `showAddButton` | `boolean` | `true` | 在可编辑节点旁单击 `.mindmap-add` 追加子节点，拖动可选择插入位置。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |

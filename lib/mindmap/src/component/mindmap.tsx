@@ -7,7 +7,7 @@ import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblin
 import {resolveTheme} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {SelectionButton, TaskFilterBar, Toolbar} from './toolbar';
+import {SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
@@ -88,6 +88,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
+    private _viewSwitch = createRef<HTMLDivElement>();
     private _watchedPanel?: HTMLDivElement;
     private _autoFit: boolean;
     private _mode: MindmapView;
@@ -1592,7 +1593,10 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _panelBounds() {
         const panel = this._controls.current;
-        return panel ? {x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight} : undefined;
+        return panel ? {
+            x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight,
+            switchTop: this._viewSwitch.current?.offsetTop,
+        } : undefined;
     }
 
     isAutoFit() {
@@ -2864,10 +2868,6 @@ export class Mindmap extends HElement<MindmapOptions> {
                             <Toolbar
                                 view={this._view}
                                 outline={outline}
-                                onSwitch={() => {
-                                    this.setView(outline ? 'map' : 'outline');
-                                    this._host.current?.focus({preventScroll: true});
-                                }}
                                 min={props.zoomMin ?? 0.2}
                                 max={props.zoomMax ?? 4}
                                 translate={this._translate}
@@ -2881,6 +2881,20 @@ export class Mindmap extends HElement<MindmapOptions> {
                             />
                         )}
                     </div>
+                )}
+                {showToolbar && (
+                    <ViewSwitch
+                        view={this._mode}
+                        forwardRef={this._viewSwitch}
+                        translate={this._translate}
+                        animation={props.animation !== false}
+                        onChange={(view, keyboard) => {
+                            this.setView(view);
+                            if (!keyboard) {
+                                this._host.current?.focus({preventScroll: true});
+                            }
+                        }}
+                    />
                 )}
             </>
         );

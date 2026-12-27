@@ -252,6 +252,17 @@
   border-top: 1px solid var(--mindmap-border);
 }
 
+.mindmap-outline ~ .mindmap-controls:has(+ .mindmap-view-switch) {
+  min-height: calc(28px + var(--segmented-height));
+  padding-right: calc(50% + 112px);
+}
+
+@container (max-width: 600px) {
+  .mindmap-outline ~ .mindmap-controls:has(+ .mindmap-view-switch) {
+    padding: 4px 10px calc(22px + var(--segmented-height));
+  }
+}
+
 .mindmap-outline ~ .mindmap-controls .mindmap-toolbar {
   order: -1;
 }

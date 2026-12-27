@@ -9,15 +9,17 @@ export function clampZoom(zoom: number, min = 0.2, max = 4) {
     return Math.max(lower, Math.min(Number.isFinite(max) ? max : 4, Number.isFinite(zoom) ? zoom : 1));
 }
 
-/** Choose the larger unobstructed area above or beside the bottom-left controls. */
-export function fitViewport(bounds: Rect, size: Size, controls?: Rect, min?: number, max?: number, preferred = 1): Viewport {
+/** Keep the centered switch clear, then fit above or beside the bottom-left controls. */
+export function fitViewport(bounds: Rect, size: Size, controls?: Rect & {switchTop?: number}, min?: number, max?: number, preferred = 1): Viewport {
     const padding = Math.min(24, size.width / 8, size.height / 8);
     const width = size.width - 2 * padding;
-    const height = size.height - 2 * padding;
+    const limit = controls?.switchTop;
+    const floor = limit && limit > padding + 8 ? Math.min(size.height - padding, limit - 8) : size.height - padding;
+    const height = floor - padding;
     const scale = (w: number, h: number) => Math.min(w / bounds.width, h / bounds.height, preferred);
     let zoom = scale(width, height);
     let x = size.width / 2;
-    let y = size.height / 2;
+    let y = Math.min(size.height / 2, floor - bounds.height * zoom / 2);
     if (controls) {
         const left = controls.x + controls.width + 8;
         const bottom = controls.y - 8;

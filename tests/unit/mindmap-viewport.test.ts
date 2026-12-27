@@ -58,6 +58,16 @@ it('fits asymmetric bounds, avoids enlarging a small map and respects explicit l
     expect(fitViewport(tall, frame, undefined, 0.25).zoom).toBe(0.25);
 });
 
+it('keeps tall centered maps above the view switch without shifting a smaller map', () => {
+    const controls = {x: 14, y: 450, width: 160, height: 136, switchTop: 554};
+    const bounds = {x: -60, y: -500, width: 120, height: 1000};
+    const fit = fitViewport(bounds, frame, controls);
+    expect(fit.zoom).toBeCloseTo((554 - 8 - 24) / 1000);
+    expect(frame.height / 2 + fit.y + 500 * fit.zoom).toBeCloseTo(546);
+    const small = {...bounds, y: -70, height: 140};
+    expect(fitViewport(small, frame, controls)).toEqual(fitViewport(small, frame));
+});
+
 it('places wide maps above the controls and tall ones beside them', () => {
     const controls = {x: 14, y: 450, width: 176, height: 136};
     const wide = {x: -100, y: -200, width: 1000, height: 480};
