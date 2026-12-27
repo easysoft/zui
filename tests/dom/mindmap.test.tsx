@@ -2664,6 +2664,37 @@ describe('Mindmap clipboard', () => {
         expect(map.getData()).toEqual(after);
     });
 
+    it('binds a single pasted web address without turning pasted outlines or copied branches into links', async () => {
+        const link = 'https://example.com/path?q=1#item';
+        const {map, host, tree, item} = await mount({data: {id: 'r', text: 'Plan', children: [{id: 'a', text: link}]}});
+        const clip = clipboard();
+        clip.clipboardData.setData('text/plain', link);
+        fireEvent.click(item('r'));
+        expect(fireEvent.paste(tree, clip)).toBe(false);
+        expect(map.getData()!.link).toBe(link);
+        const anchor = host.querySelector('.mindmap-link');
+        expect(anchor).toHaveAttribute('href', link);
+        expect(anchor).toHaveAttribute('target', '_blank');
+        expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(map.updateNode('r', {link: 'javascript:alert(1)'})).toBe(false);
+        expect(map.updateNode('r', {link: 'https://user:pass@example.com'})).toBe(false);
+        act(() => {
+            map.undo();
+        });
+        expect(host.querySelector('.mindmap-link')).toBeNull();
+        fireEvent.click(item('a'));
+        fireEvent.copy(tree, clip);
+        fireEvent.click(item('r'));
+        fireEvent.paste(tree, clip);
+        expect(map.getData()!.children).toHaveLength(2);
+        const lines = clipboard();
+        lines.clipboardData.setData('text/plain', link + '\nOther');
+        fireEvent.click(item('r'));
+        fireEvent.paste(tree, lines);
+        expect(map.getData()!.children).toHaveLength(4);
+        expect(map.getData()!.link).toBeUndefined();
+    });
+
     it('guards an entire outline, expands once and restores the previous selection and folds on undo', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

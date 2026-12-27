@@ -9,6 +9,19 @@ function isTaskState(value: unknown): value is MindmapTaskState {
     return value === 'todo' || value === 'done';
 }
 
+/** Only a complete web address qualifies for the paste shortcut or an active anchor. */
+export function isWebLink(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^https?:\/\/[^/\\?#\s]/i.test(value) || /[\s\\]/.test(value)) {
+        return false;
+    }
+    try {
+        const url = new URL(value);
+        return !!url.hostname && !url.username && !url.password;
+    } catch {
+        return false;
+    }
+}
+
 const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
 
 export function snapshot<T>(value: T): T {
@@ -67,6 +80,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         }
         if (node.note !== undefined && typeof node.note !== 'string') {
             fail(path, 'expected a note string');
+        }
+        if (node.link !== undefined && !isWebLink(node.link)) {
+            fail(path, 'expected an HTTP or HTTPS link');
         }
         if (seen.has(node)) {
             fail(path, 'cycle or shared node');
@@ -753,6 +769,7 @@ export class MindmapModel {
         for (const [key, value] of Object.entries(fields)) {
             if (reserved.has(key) || (key === 'text' && value === undefined)
                 || (value !== undefined && ['caption', 'note', 'className', 'color'].includes(key) && typeof value !== 'string')
+                || (key === 'link' && value !== undefined && !isWebLink(value))
                 || (key === 'taskState' && value !== undefined && !isTaskState(value))
                 || ((key === 'readonly' || key === 'bookmarked') && value !== undefined && typeof value !== 'boolean')) {
                 return;

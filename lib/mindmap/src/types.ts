@@ -97,6 +97,8 @@ interface NodeFields {
     caption?: string;
     /** Multiline plain text shown on demand, outside the node's title. */
     note?: string;
+    /** An absolute HTTP or HTTPS URL opened from the link icon. */
+    link?: string;
     /** Omit this field for an ordinary node. */
     taskState?: MindmapTaskState;
     /** Show this node in the bookmark list when the search query is empty. */
@@ -127,7 +129,7 @@ export interface MindmapNode extends NodeFields {
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;

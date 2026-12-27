@@ -10,6 +10,7 @@
 
 .mindmap-detail-icon:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
   opacity: 1;
 }
 
@@ -71,6 +72,16 @@
 .mindmap-detail-input:read-only {
   margin-bottom: 16px;
   resize: none;
+}
+
+.mindmap-detail input.mindmap-detail-input[type="url"] {
+  cursor: text;
+  margin: 2px 18px;
+  height: 38px;
+}
+
+.mindmap-detail .mindmap-detail-input[aria-invalid="true"] {
+  outline-color: var(--color-danger-600, #c12c42);
 }
 
 .mindmap-detail-error:not(:empty) {

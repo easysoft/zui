@@ -1,4 +1,5 @@
 import {render} from 'preact';
+import {isWebLink} from '../model';
 import {createPreview} from './preview';
 
 import type {ReadonlySignal} from '@zui/core';
@@ -22,43 +23,70 @@ export function NotePreview({hint}: {hint: ReadonlySignal<NoteHint | null>}) {
     return <div className="mindmap-note-preview" role="tooltip" style={{left, top, bottom}}>{text}</div>;
 }
 
-export function showNote(host: HTMLElement, node: MindmapNode, translate: Translate, onClose: () => void, onSave?: (value?: string) => boolean) {
-    const initial = node.note ?? '';
-    const title = translate(!onSave ? 'viewNote' : initial ? 'editNote' : 'addNote');
+export function showNodeDetail(host: HTMLElement, node: MindmapNode, field: 'note' | 'link', translate: Translate, onClose: () => void, onSave?: (value?: string) => boolean) {
+    const initial = node[field] ?? '';
+    const link = field === 'link';
+    const title = translate(link ? (initial ? 'editLink' : 'addLink') : !onSave ? 'viewNote' : initial ? 'editNote' : 'addNote');
     const {dialog, heading, close} = createPreview(translate, title, node.text, onClose, translate('close'));
     dialog.classList.add('mindmap-detail');
+    const input = () => dialog.querySelector<HTMLTextAreaElement | HTMLInputElement>('.mindmap-detail-input')!;
     const save = (value: string) => {
-        const next = value.trim() ? value : undefined;
-        if (next === node.note || onSave?.(next)) {
+        const next = value.trim() ? (link ? value.trim() : value) : undefined;
+        const error = dialog.querySelector<HTMLElement>('[role="alert"]')!;
+        if (link && (next || !initial) && !isWebLink(next)) {
+            error.textContent = translate('invalidLink');
+            input().setAttribute('aria-invalid', 'true');
+            input().focus();
+        } else if (next === node[field] || onSave?.(next)) {
             close(true);
         } else {
-            dialog.querySelector<HTMLElement>('[role="alert"]')!.textContent = translate('saveBlocked');
+            error.textContent = translate('saveBlocked');
         }
     };
     render(
         <>
             {heading}
-            <textarea
-                className="mindmap-detail-input"
-                aria-label={translate('note')}
-                readOnly={!onSave}
-                value={initial}
-                rows={6}
-                onKeyDown={(event) => {
-                    if (onSave && event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
-                        event.preventDefault();
-                        save(event.currentTarget.value);
-                    }
-                }}
-            />
+            {link ? (
+                <input
+                    className="mindmap-detail-input"
+                    type="url"
+                    aria-label={translate('link')}
+                    placeholder="https://"
+                    value={initial}
+                    onInput={(event) => {
+                        event.currentTarget.removeAttribute('aria-invalid');
+                        dialog.querySelector<HTMLElement>('[role="alert"]')!.textContent = '';
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && !event.isComposing) {
+                            event.preventDefault();
+                            save(event.currentTarget.value);
+                        }
+                    }}
+                />
+            ) : (
+                <textarea
+                    className="mindmap-detail-input"
+                    aria-label={translate('note')}
+                    readOnly={!onSave}
+                    value={initial}
+                    rows={6}
+                    onKeyDown={(event) => {
+                        if (onSave && event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+                            event.preventDefault();
+                            save(event.currentTarget.value);
+                        }
+                    }}
+                />
+            )}
             {onSave && (
                 <>
                     <div className="mindmap-detail-error" role="alert" />
                     <div className="mindmap-export-footer">
-                        {initial && <button type="button" className="mindmap-detail-remove" onClick={() => save('')}>{translate('removeNote')}</button>}
+                        {initial && <button type="button" className="mindmap-detail-remove" onClick={() => save('')}>{translate(link ? 'removeLink' : 'removeNote')}</button>}
                         <span />
                         <button type="button" onClick={() => close()}>{translate('cancel')}</button>
-                        <button type="button" onClick={() => save(dialog.querySelector('textarea')!.value)}>{translate('save')}</button>
+                        <button type="button" onClick={() => save(input().value)}>{translate('save')}</button>
                     </div>
                 </>
             )}
@@ -68,9 +96,13 @@ export function showNote(host: HTMLElement, node: MindmapNode, translate: Transl
     host.append(dialog);
     dialog.showModal();
     if (onSave) {
-        const input = dialog.querySelector('textarea')!;
-        input.focus({preventScroll: true});
-        input.setSelectionRange(initial.length, initial.length);
+        const control = input();
+        control.focus({preventScroll: true});
+        if (link) {
+            control.select();
+        } else {
+            control.setSelectionRange(initial.length, initial.length);
+        }
     }
     return close;
 }

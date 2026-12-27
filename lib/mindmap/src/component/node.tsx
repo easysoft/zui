@@ -103,6 +103,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
     const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
     const description = [
         node.note && translate('note'),
+        node.link && translate('link'),
         node.bookmarked && translate('bookmarked'),
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
         progressLabel,
@@ -164,6 +165,22 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                         <path d="M3 1.75h10a1 1 0 0 1 1 1v7L9.5 14H3a1 1 0 0 1-1-1V2.75a1 1 0 0 1 1-1ZM9.5 14V9.5H14M5 5.25h6M5 8h2.5" />
                     </svg>
                 </button>
+            )}
+            {node.link && (
+                <a
+                    className="mindmap-detail-icon mindmap-link"
+                    href={node.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    draggable={false}
+                    tabIndex={-1}
+                    title={node.link}
+                    aria-label={`${translate('openLink')} · ${node.text}`}
+                >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="m6 10 4-4M6 6 9.25 2.75a2.83 2.83 0 1 1 4 4L11 9M10 10l-3.25 3.25a2.83 2.83 0 1 1-4-4L5 7" />
+                    </svg>
+                </a>
             )}
             {node.bookmarked && (
                 <svg className="mindmap-bookmark" viewBox="0 0 16 16" aria-hidden="true">

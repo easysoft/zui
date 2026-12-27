@@ -2,12 +2,12 @@ import {HElement, batch, dom, downloadFile, enterFullscreen, getFullscreenElemen
 import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {markdownRoot, parseMarkdown, toMarkdown} from '../markdown';
-import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
+import {isProtected, isWebLink, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, selectionBounds, siblingGap} from '../layout';
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {NotePreview, showNote, type NoteHint} from './node-detail';
+import {NotePreview, showNodeDetail, type NoteHint} from './node-detail';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -2424,17 +2424,18 @@ export class Mindmap extends HElement<MindmapOptions> {
             : {text, left, top: box.bottom - bounds.top + 6};
     };
 
-    private _showNote(node: MindmapNode) {
+    private _showNodeDetail(node: MindmapNode, field: 'note' | 'link') {
         const host = this._activeHost;
-        if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
+        const readonly = this.props.readonly || node.readonly;
+        if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal || (readonly && field === 'link')) {
             return;
         }
         this._closeMenu?.();
         this._noteHint.value = null;
         host.focus({preventScroll: true});
-        this._closeMenu = showNote(host.parentElement!, node, this._translate, () => {
+        this._closeMenu = showNodeDetail(host.parentElement!, node, field, this._translate, () => {
             this._closeMenu = undefined;
-        }, this.props.readonly || node.readonly ? undefined : note => this.updateNode(node.id, {note}));
+        }, readonly ? undefined : value => this.updateNode(node.id, {[field]: value}));
     }
 
     private _click = (event: MouseEvent) => {
@@ -2455,7 +2456,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (id && element.closest('.mindmap-note')) {
             const node = this._model.nodes.get(id);
             if (node) {
-                this._showNote(node);
+                this._showNodeDetail(node, 'note');
             }
             return;
         }
@@ -2649,13 +2650,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (single && !readonly && !node.readonly) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
-            edit.push({text: label(node.note ? 'editNote' : 'addNote'), run: () => this._showNote(node)});
+            edit.push({text: label(node.note ? 'editNote' : 'addNote'), run: () => this._showNodeDetail(node, 'note')});
+            edit.push({text: label(node.link ? 'editLink' : 'addLink'), run: () => this._showNodeDetail(node, 'link')});
             view.push({
                 text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'),
                 run: () => this.updateNode(id, {bookmarked: node.bookmarked ? undefined : true}),
             });
         } else if (single && node.note) {
-            view.push({text: label('viewNote'), run: () => this._showNote(node)});
+            view.push({text: label('viewNote'), run: () => this._showNodeDetail(node, 'note')});
+        }
+        if (single && node.link) {
+            view.push({text: label('openLink'), run: () => window.open(node.link, '_blank', 'noopener,noreferrer')});
         }
         if (single && !this._search.peek()?.visible && this._filter?.state === 'todo' && !readonly && !(parent ?? node).readonly) {
             edit.push({text: label(parent ? 'addSiblingTask' : 'addTask'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
@@ -2758,6 +2763,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private async _readClipboard(node: MindmapNode, parent?: MindmapNode) {
         const copy = this._clipboard;
+        const link = node.link;
         let text: string | undefined;
         try {
             text = await navigator.clipboard?.readText();
@@ -2765,7 +2771,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             // A local branch can still be pasted without permission to read the system clipboard.
         }
         if (!this._host.current || this._clipboard !== copy || this._model.nodes.get(node.id) !== node || node.id !== this._selected || this._selection.peek().length !== 1
-            || this._editor.peek() || this._drag?.active || this.props.readonly || (parent ?? node).readonly
+            || this._editor.peek() || this._drag?.active || this.props.readonly || (parent ?? node).readonly || (!parent && node.link !== link)
             || (parent && (this._model.parents.get(node.id) !== parent || node === this._viewRoot))) {
             return;
         }
@@ -2800,13 +2806,20 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _paste(parent: MindmapNode, data?: DataTransfer | string, after?: MindmapNode) {
+        const copy = this._clipboard;
+        const local = copy && (data === undefined || matchesCopy(data, copy));
+        const text = local ? '' : typeof data === 'string' ? data : data?.getData('text/markdown') || data?.getData('text/plain') || '';
+        const link = text.trim();
+        // Keep explicit sibling pastes and copied nodes (including URL titles) structural.
+        if (!after && isWebLink(link)) {
+            this._cut.value = null;
+            return parent.link === link || this.updateNode(parent.id, {link});
+        }
         if (this._filtering) {
             return false;
         }
         const parentId = parent.id;
         const side = parent === this._model.root ? after?.side : undefined;
-        const copy = this._clipboard;
-        const local = copy && (data === undefined || matchesCopy(data, copy));
         const cut = local && this._cut.peek();
         let index: number | undefined;
         if (after) {
@@ -2829,7 +2842,6 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
         } else {
             this._cut.value = null;
-            const text = typeof data === 'string' ? data : data?.getData('text/markdown') || data?.getData('text/plain') || '';
             op = this._model.pasteText(parentId, text, index, side);
             if (!op) {
                 return false;
