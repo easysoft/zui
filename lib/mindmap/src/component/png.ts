@@ -36,6 +36,9 @@ function copyContent(source: HTMLElement, styles: Map<string, string>, paper?: s
     } else {
         style.opacity = css.opacity;
         for (const child of source.childNodes) {
+            if (child instanceof HTMLButtonElement && source.classList.contains('mindmap-progress')) {
+                continue;
+            }
             if (child.nodeType === Node.TEXT_NODE) {
                 element.append(child.textContent!);
             } else if (child instanceof HTMLImageElement) {

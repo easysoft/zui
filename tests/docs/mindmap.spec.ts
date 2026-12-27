@@ -69,6 +69,11 @@ for (const mode of ['preview', 'copied']) {
         await expect(task).not.toBeChecked();
         const progress = host.locator('[data-id="build"] [role="progressbar"]');
         await expect(progress).toHaveText('1/2');
+        await host.getByRole('button', {name: '查看未完成任务 · 功能开发'}).click();
+        await expect(host.getByRole('treeitem')).toHaveCount(2);
+        await expect(host.getByRole('treeitem', {selected: true})).toHaveAccessibleName('消息提醒');
+        await host.getByRole('tree').press('Escape');
+        await expect(board).toHaveAttribute('aria-selected', 'true');
         await host.getByRole('button', {name: '筛选任务'}).click();
         await page.getByRole('menuitem', {name: '未完成'}).click();
         await expect(board).toHaveCount(0);

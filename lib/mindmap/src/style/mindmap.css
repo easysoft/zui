@@ -133,7 +133,7 @@
 }
 
 .mindmap-progress {
-  @apply -flex -flex-none -flex-col -text-center;
+  @apply -relative -flex -flex-none -flex-col -text-center;
   min-width: 24px;
   margin-left: 9px;
   gap: 2px;
@@ -143,19 +143,30 @@
   line-height: 14px;
 }
 
-.mindmap-progress > span {
+.mindmap-progress > button {
+  @apply -absolute -border-0 -p-0 -bg-transparent -cursor-pointer;
+  inset: -3px -4px;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.mindmap-progress > button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.mindmap-progress-track {
   height: 3px;
   background: color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 2px;
 }
 
-.mindmap-progress > span > span {
+.mindmap-progress-track > span {
   @apply -block -h-full;
   background: var(--mindmap-color);
   border-radius: inherit;
 }
 
-.mindmap-node[data-depth="0"] .mindmap-progress > span > span {
+.mindmap-node[data-depth="0"] .mindmap-progress-track > span {
   background: currentColor;
 }
 

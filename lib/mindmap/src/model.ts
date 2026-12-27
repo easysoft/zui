@@ -331,10 +331,10 @@ export class MindmapModel {
         return counts;
     }
 
-    /** Unlike branch progress, a task filter also matches the branch itself. */
-    taskCount(node: MindmapNode, state: MindmapTaskState) {
+    /** Progress links count descendants only. Ordinary filters also match the branch itself. */
+    taskCount(node: MindmapNode, state: MindmapTaskState, includeSelf = true) {
         const {done, total} = this.counts(node);
-        return (state === 'todo' ? total - done : done) + Number(node.taskState === state);
+        return (state === 'todo' ? total - done : done) + Number(includeSelf && node.taskState === state);
     }
 
     countDescendants(node: MindmapNode) {

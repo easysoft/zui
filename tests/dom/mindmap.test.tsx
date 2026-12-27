@@ -875,6 +875,95 @@ describe('Mindmap tasks', () => {
         map.destroy();
     });
 
+    it('uses branch progress to inspect just its incomplete descendants and restores the original view', async () => {
+        const onChange = vi.fn();
+        const onTaskFilterChange = vi.fn();
+        const {map, tree, item, host} = await mount({toolbar: false, readonly: true, onChange, onTaskFilterChange, data: {
+            id: 'r', text: 'Plan', children: [
+                {id: 'a', text: 'Build', taskState: 'todo', collapsed: true, children: [
+                    {id: 'b', text: 'Ready', taskState: 'done'},
+                    {id: 'c', text: 'Write', taskState: 'todo'},
+                    {id: 'd', text: 'Notes'},
+                ]},
+                {id: 'e', text: 'Later', taskState: 'todo'},
+            ],
+        }});
+        const visible = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].map(el => el.dataset.id);
+        const data = map.getData();
+        const markdown = map.exportMarkdown();
+        fireEvent.click(item('e'));
+        fireEvent.click(item('a').querySelector('.mindmap-progress button')!);
+        expect(visible()).toEqual(['a', 'c']);
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 4});
+        expect(host.querySelector('button[title="清除任务筛选"]')).toHaveTextContent('未完成 1');
+        expect(item('c').querySelector('[role=checkbox]')).toBeDisabled();
+        expect(map.exportMarkdown()).toBe(markdown);
+        expect(tree).toHaveFocus();
+        fireEvent.keyDown(tree, {key: 'Escape'});
+        expect(visible()).toEqual(['r', 'a', 'e']);
+        expect(map.getSelectedIds()).toEqual(['e']);
+        expect(map.getData()).toEqual(data);
+        expect(onTaskFilterChange.mock.calls).toEqual([['todo'], ['all']]);
+        expect(onChange).not.toHaveBeenCalled();
+        map.destroy();
+    });
+
+    it('steps back from nested progress without losing a prior filter or including the branch task', async () => {
+        const onTaskFilterChange = vi.fn();
+        const {map, tree, item} = await mount({onTaskFilterChange, data: {id: 'r', text: 'R', children: [
+            {id: 'a', text: 'Area', taskState: 'done', children: [
+                {id: 'b', text: 'Build', taskState: 'todo', children: [{id: 'c', text: 'Ship', taskState: 'todo'}]},
+                {id: 'd', text: 'Test', taskState: 'todo'},
+            ]},
+            {id: 'e', text: 'Done', taskState: 'done'},
+        ]}});
+        const visible = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].map(el => el.dataset.id);
+        const open = (id: string) => fireEvent.click(item(id).querySelector('.mindmap-progress button')!);
+        const back = () => fireEvent.keyDown(tree, {key: 'Escape'});
+        act(() => {
+            map.setTaskFilter('done');
+            map.selectNode('e');
+        });
+        open('a');
+        expect(visible()).toEqual(['a', 'b', 'c', 'd']);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        open('b');
+        expect(visible()).toEqual(['b', 'c']);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        back();
+        expect(visible()).toEqual(['a', 'b', 'c', 'd']);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        back();
+        expect(visible()).toEqual(['r', 'a', 'e']);
+        expect(map.getSelectedIds()).toEqual(['e']);
+        expect(onTaskFilterChange.mock.calls).toEqual([['done'], ['todo'], ['done']]);
+        open('a');
+        open('b');
+        act(() => {
+            map.setTaskFilter('all');
+        });
+        expect(visible()).toEqual(['r', 'a', 'b', 'c', 'd', 'e']);
+        expect(map.getTaskFilter()).toBe('all');
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('leaves a discarded progress scope on undo and never targets the removed branch', async () => {
+        const {map, tree, item} = await mount({data: {id: 'r', text: 'Plan'}});
+        act(() => {
+            map.addNode('r', {id: 'a', text: 'Work', children: [{id: 'b', text: 'Write', taskState: 'todo'}]});
+        });
+        fireEvent.click(item('a').querySelector('.mindmap-progress button')!);
+        expect(map.getTaskFilter()).toBe('todo');
+        fireEvent.keyDown(tree, {key: 'z', ctrlKey: true});
+        expect(map.getTaskFilter()).toBe('all');
+        expect(tree.querySelectorAll('[role=treeitem]')).toHaveLength(1);
+        expect(item('r')).toBeVisible();
+        expect(map.getTaskProgress('a')).toBeNull();
+        map.destroy();
+    });
+
     it('shows descendant progress separately from the parent task and the fold count', async () => {
         const {map, tree, item} = await mount({
             data: {id: 'r', text: 'Root', children: [

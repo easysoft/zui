@@ -99,6 +99,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
+    const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
     const description = [
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
         progressLabel,
@@ -148,17 +149,14 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                 ) : <CustomContent content={content} />}
             </div>
             {progress && progress.total > 0 && (
-                <span
-                    className="mindmap-progress"
-                    role="progressbar"
-                    aria-label={progressLabel}
-                    aria-valuemin={0}
-                    aria-valuemax={progress.total}
-                    aria-valuenow={progress.done}
-                    title={progressLabel}
-                >
-                    {`${progress.done}/${progress.total}`}
-                    <span><span style={{width: `${100 * progress.done / progress.total}%`}} /></span>
+                <span className="mindmap-progress" title={progressLabel}>
+                    <span role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+                        {`${progress.done}/${progress.total}`}
+                    </span>
+                    <span className="mindmap-progress-track"><span style={{width: `${100 * progress.done / progress.total}%`}} /></span>
+                    {showTasks && (
+                        <button type="button" tabIndex={-1} title={showTasks} aria-label={`${showTasks} · ${node.text}`} />
+                    )}
                 </span>
             )}
             {editor && <TitleEditor {...editor} item={item} outline={outline} label={translate('title')} />}

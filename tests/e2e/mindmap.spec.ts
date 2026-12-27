@@ -1917,6 +1917,46 @@ test('restores scroll after clearing an empty task filter on a readonly outline'
     await expect(tree).toBeFocused();
 });
 
+test('opens remaining branch tasks from progress and returns to the same selection, folds and zoom', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    await row('功能开发').locator('.mindmap-toggle').click();
+    await row('回归测试').locator('.mindmap-title').click();
+    await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
+    await expect(host.locator('.mindmap-percent')).toHaveText('80%');
+    const before = await data(page);
+    await expect(row('产品设计').locator('.mindmap-progress button')).toHaveCount(0);
+    await row('功能开发').getByRole('button', {name: '查看未完成任务 · 功能开发'}).click();
+    await expect(tree.getByRole('treeitem')).toHaveCount(3);
+    await expect(row('功能开发')).toHaveAttribute('aria-level', '1');
+    await expect(row('接口开发')).toHaveCount(0);
+    await expect(row('回归测试')).toHaveCount(0);
+    await expect(row('前端开发')).toHaveAttribute('aria-selected', 'true');
+    await expect(tree).toBeFocused();
+    expect(await data(page)).toEqual(before);
+    await tree.press('ControlOrMeta+Enter');
+    await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
+    await tree.press('ControlOrMeta+Enter');
+    await expect(host.getByRole('button', {name: '未完成 0 · 清除任务筛选'})).toBeVisible();
+    await tree.press('Escape');
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
+    await expect(row('回归测试')).toHaveAttribute('aria-selected', 'true');
+    await expect(host.locator('.mindmap-percent')).toHaveText('80%');
+    await expect(row('功能开发').getByRole('progressbar')).toHaveText('3/3');
+    await expect(row('功能开发').locator('.mindmap-progress button')).toHaveCount(0);
+    await tree.press('ControlOrMeta+z');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await row('功能开发').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '查看未完成任务'}).click();
+    await expect(tree.getByRole('treeitem')).toHaveCount(2);
+    await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
+    await host.getByRole('button', {name: '未完成 1 · 清除任务筛选'}).click();
+    await expect(row('回归测试')).toBeVisible();
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('tracks branch progress through task edits, folding and undo in either view', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
