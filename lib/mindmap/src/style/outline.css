@@ -126,7 +126,6 @@
 
 .mindmap-outline-item.is-selected {
   background: color-mix(in srgb, var(--mindmap-accent) 10%, transparent);
-  box-shadow: inset 3px 0 var(--mindmap-accent);
 }
 
 .mindmap-outline-item.is-selected:has(+ .mindmap-outline-item.is-selected) {

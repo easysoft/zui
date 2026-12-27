@@ -630,7 +630,6 @@
   @apply -absolute -inset-x-0 -mx-auto -w-max -shadow;
   bottom: 14px;
   max-width: min(200px, 100% - 28px);
-  --segmented-radius: 6px;
   --segmented-border-color: var(--mindmap-border);
   --segmented-bg: color-mix(in srgb, var(--mindmap-fg) 6%, var(--mindmap-bg));
   --segmented-color: var(--mindmap-fg);
@@ -684,7 +683,7 @@
 }
 
 .mindmap-toolbar {
-  @apply -flex -items-center -justify-between;
+  @apply -flex -flex-wrap -items-center -justify-between;
   padding: 3px 1px;
 }
 
@@ -696,19 +695,25 @@
 .mindmap-task-step,
 .mindmap-toolbar button {
   @apply -flex-none;
-  min-width: 20px;
-  height: 28px;
   border-radius: 4px;
   font: inherit;
 }
 
 .mindmap-task-step,
 .mindmap-search button {
+  min-width: 20px;
   width: 26px;
+  height: 28px;
+}
+
+.mindmap-toolbar button {
+  width: 24px;
+  height: 24px;
 }
 
 .mindmap-toolbar .mindmap-percent {
-  min-width: 36px;
+  width: auto;
+  padding: 0 2px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

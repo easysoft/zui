@@ -82,6 +82,7 @@ export function ViewSwitch({view, forwardRef, translate, animation, onChange}: V
     return (
         <Segmented
             className="mindmap-view-switch"
+            shape="round"
             forwardRef={forwardRef}
             attrs={{
                 'aria-label': translate('switchView'),
