@@ -1428,6 +1428,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         return [...this._selection.peek()];
     }
 
+    getBacklinks(id: string) {
+        return this._model.getBacklinks(id);
+    }
+
     private _selectMany(ids: readonly string[], anchor = ids.at(-1), revealSelection = true) {
         const previous = this._selection.peek();
         this._anchor = anchor;
@@ -2448,7 +2452,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     };
 
-    private _showReferences(node: MindmapNode) {
+    private _showReferences(node: MindmapNode, incoming = false) {
         const host = this._activeHost;
         if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
             return;
@@ -2458,10 +2462,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu = showReferences(host.parentElement!, {
             node,
             model: this._model,
+            sources: incoming ? this.getBacklinks(node.id) : undefined,
             listId: `mindmap-references-${this.gid}`,
             translate: this._translate,
             onJump: this._jumpToReference,
-            onChange: this.props.readonly || node.readonly ? undefined : ids => this.updateNode(node.id, {references: ids.length ? ids : undefined}),
+            onChange: incoming || this.props.readonly || node.readonly ? undefined : ids => this.updateNode(node.id, {references: ids.length ? ids : undefined}),
             onClose: () => {
                 this._closeMenu = undefined;
             },
@@ -2511,15 +2516,16 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
-        if (id && element.closest('.mindmap-reference')) {
+        if (id && element.closest('.mindmap-reference, .mindmap-backlinks')) {
             const node = this._model.nodes.get(id);
-            if (node?.references?.length) {
+            if (node) {
                 this._selectMany([id], id, false);
-                const [target] = node.references;
-                if (node.references.length === 1 && this._model.nodes.has(target)) {
+                const incoming = !!element.closest('.mindmap-backlinks');
+                const target = node.references?.length === 1 && node.references[0];
+                if (!incoming && target && this._model.nodes.has(target)) {
                     this._jumpToReference(target);
                 } else {
-                    this._showReferences(node);
+                    this._showReferences(node, incoming);
                 }
             }
             return;
@@ -2735,6 +2741,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (node.references?.length) {
                 view.push({text: label('references'), run: () => this._showReferences(node)});
             }
+        }
+        const backlinks = single && this._model.backlinkCount(id);
+        if (backlinks) {
+            view.push({text: label('backlinkCount', [backlinks]), run: () => this._showReferences(node, true)});
         }
         if (single && node.link) {
             view.push({text: label('openLink'), run: () => window.open(node.link, '_blank', 'noopener,noreferrer')});
@@ -3387,6 +3397,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         item={item}
                         onNotePreview={this._previewNote}
                         referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
+                        backlinkCount={this._model.backlinkCount(item.node.id)}
                         outline={outline}
                         filtering={!image && this._filtering}
                         grip={!this._filtering && outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}

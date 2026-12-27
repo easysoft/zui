@@ -29,7 +29,7 @@
 {"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","copyTodoList","openExportPreview","closeExportPreview","replaceText","setTaskState","getTaskProgress","getTaskFilter","setTaskFilter","moveNode","toggleNode"]}
 ```
 
-`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
+`new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 和 `getBacklinks(id)` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
 
 `data` 只用于初始化。更新选项、重置选项和父组件重绘都保留编辑结果。更换整图调用 `setData`。除读取、添加、替换、导出和继承方法外，下面的命令都返回 `boolean` 表示是否执行。重复设置、无效位置、只读拒绝和被拦截的修改返回 `false`。
 
@@ -63,6 +63,7 @@
 | `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。单侧布局、只读、聚焦、编辑、拖动或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
+| `getBacklinks(id: string)` | 按全图树顺序返回引用该目标的来源 ID 数组 `string[]`，包含折叠、聚焦或筛选隐藏的节点。目标不存在或没有来源时返回 `[]`。反向引用由 `references` 自动生成，点击计数可搜索并跳转到来源，只读时可用 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
 | `expandToLevel(level: number)` | 从当前中心向外展开到指定正整数层级并收起这一层。直接子项为第 1 层，更深的折叠状态保留 |
 | `expandAll()`、`collapseAll()` | 全部展开或折叠，包含隐藏分支。聚焦时作用于当前分支，当前中心保持展开 |

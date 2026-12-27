@@ -197,6 +197,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.getSelectedIds() ?? [];
     }
 
+    getBacklinks(id: string) {
+        return this.$?.getBacklinks(id) ?? [];
+    }
+
     editNode(id: string) {
         return this.$?.editNode(id) ?? false;
     }

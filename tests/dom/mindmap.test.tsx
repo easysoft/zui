@@ -1462,6 +1462,50 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('collects backlinks in tree order across folds and keeps the index in sync with history', async () => {
+        const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Source', references: ['t']},
+            {id: 'b', text: 'Area', collapsed: true, children: [{id: 'c', text: 'Source', references: ['t']}]},
+            {id: 't', text: 'Target', references: ['a']},
+        ]}});
+        const count = () => item('t').querySelector('.mindmap-backlinks');
+        expect(host.querySelectorAll('[aria-label="被引用 2 次 · Target"]')).toHaveLength(2);
+        expect(map.getBacklinks('t')).toEqual(['a', 'c']);
+        const target = map.getData()!.children![2];
+        expect(target.references).toEqual(['a']);
+        expect(target).not.toHaveProperty('backlinks');
+        act(() => {
+            map.moveNode('a', {parentId: 'r', index: 1});
+        });
+        expect(map.getBacklinks('t')).toEqual(['c', 'a']);
+        act(() => {
+            map.updateNode('a', {references: undefined});
+        });
+        expect(count()).toHaveTextContent('1');
+        act(() => {
+            map.removeNode('b');
+        });
+        expect(count()).toBeNull();
+        expect(map.getBacklinks('t')).toEqual([]);
+        act(() => {
+            map.undo();
+            map.undo();
+            map.removeNode('t');
+        });
+        expect(map.getBacklinks('t')).toEqual([]);
+        expect(map.getBacklinks('a')).toEqual([]);
+        act(() => {
+            map.undo();
+            map.render({readonly: true});
+        });
+        expect(map.getBacklinks('t')).toEqual(['c', 'a']);
+        expect(map.getBacklinks('a')).toEqual(['t']);
+        await open(item('t'));
+        expect(command('被引用 2 次')).toBeTruthy();
+        expect(command('节点引用')).toBeTruthy();
+        expect(command('管理引用')).toBeNull();
+    });
+
     it('jumps across focused, filtered and folded paths and goes back without editing the document', async () => {
         const {map, item, host} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Area', children: [{id: 'test', text: 'Test', taskState: 'todo', references: [1]}]},
@@ -1516,6 +1560,8 @@ describe('Mindmap node menu', () => {
             const copy = map.getData()!.children!.at(-1)!;
             expect(copy.id).not.toBe('a');
             expect(copy.references).toEqual([copy.children![0].id, 'b']);
+            expect(map.getBacklinks(copy.children![0].id)).toEqual([copy.id]);
+            expect(map.getBacklinks('b')).toHaveLength(2 + i);
         }
         act(() => {
             map.undo();
@@ -1523,6 +1569,7 @@ describe('Mindmap node menu', () => {
             map.undo();
         });
         expect(item('a').querySelector('.mindmap-reference')).toBeNull();
+        expect(map.getBacklinks('b')).toEqual([]);
     });
 
     it('previews plain-text notes in both views and keeps edits in document history', async () => {

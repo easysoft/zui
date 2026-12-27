@@ -246,6 +246,7 @@ export class MindmapModel {
     readonly nodes = new Map<string, MindmapNode>();
     readonly parents = new Map<string, MindmapNode>();
     private _counts = new WeakMap<MindmapNode, BranchCounts>();
+    private _backlinks = new Map<string, Set<string>>();
 
     constructor(input: MindmapNodeInput) {
         this.root = normalizeTree(input);
@@ -276,6 +277,28 @@ export class MindmapModel {
         const ids: string[] = [];
         walk(this.root, (node) => {
             if (!excluded.has(node.id)) {
+                ids.push(node.id);
+            }
+        });
+        return ids;
+    }
+
+    backlinkCount(id: string) {
+        return this._backlinks.get(id)?.size ?? 0;
+    }
+
+    /** Resolve tree order only when the list is opened, never for each rendered badge. */
+    getBacklinks(id: string) {
+        const sources = this._backlinks.get(id);
+        if (!sources || !this.nodes.has(id)) {
+            return [];
+        }
+        if (sources.size === 1) {
+            return [...sources];
+        }
+        const ids: string[] = [];
+        walk(this.root, (node) => {
+            if (sources.has(node.id)) {
                 ids.push(node.id);
             }
         });
@@ -365,13 +388,42 @@ export class MindmapModel {
         return {change: groupChanges(changes), apply: () => write('patch'), revert: () => write('previous')};
     }
 
-    private _index(node: MindmapNode, parent?: MindmapNode) {
-        walk(node, (child, owner) => {
-            this.nodes.set(child.id, child);
-            if (owner) {
-                this.parents.set(child.id, owner);
+    private _indexReferences(node: MindmapNode) {
+        node.references?.forEach((target) => {
+            let sources = this._backlinks.get(target);
+            if (!sources) {
+                sources = new Set();
+                this._backlinks.set(target, sources);
             }
-        }, parent);
+            sources.add(node.id);
+        });
+    }
+
+    private _unindexReferences(node: MindmapNode) {
+        node.references?.forEach((target) => {
+            const sources = this._backlinks.get(target);
+            if (sources?.delete(node.id) && !sources.size) {
+                this._backlinks.delete(target);
+            }
+        });
+    }
+
+    private _indexNode(node: MindmapNode, parent?: MindmapNode) {
+        this.nodes.set(node.id, node);
+        if (parent) {
+            this.parents.set(node.id, parent);
+        }
+        this._indexReferences(node);
+    }
+
+    private _unindexNode(node: MindmapNode) {
+        this.nodes.delete(node.id);
+        this.parents.delete(node.id);
+        this._unindexReferences(node);
+    }
+
+    private _index(node: MindmapNode, parent?: MindmapNode) {
+        walk(node, (child, owner) => this._indexNode(child, owner), parent);
     }
 
     /** Fold badges and task progress share one traversal, independent of what is visible. */
@@ -434,7 +486,13 @@ export class MindmapModel {
     }
 
     private _updateFields(node: MindmapNode, patch: MindmapNodePatch) {
+        if ('references' in patch) {
+            this._unindexReferences(node);
+        }
         patchNode(node, patch);
+        if ('references' in patch) {
+            this._indexReferences(node);
+        }
         if ('taskState' in patch) {
             this._invalidateCounts(this.parents.get(node.id));
         }
@@ -456,10 +514,7 @@ export class MindmapModel {
     private _remove(parent: MindmapNode, index: number, node: MindmapNode) {
         this._invalidateCounts(parent);
         detach(parent, index);
-        walk(node, (child) => {
-            this.nodes.delete(child.id);
-            this.parents.delete(child.id);
-        });
+        walk(node, child => this._unindexNode(child));
     }
 
     path(id: string) {
@@ -585,14 +640,12 @@ export class MindmapModel {
                     this.parents.set(node.id, wrapper);
                 }
                 parent.children!.splice(index, 0, wrapper);
-                this.nodes.set(wrapper.id, wrapper);
-                this.parents.set(wrapper.id, parent);
+                this._indexNode(wrapper, parent);
             },
             revert: () => {
                 this._invalidateCounts(wrapper);
                 parent.children!.splice(index, 1);
-                this.nodes.delete(wrapper.id);
-                this.parents.delete(wrapper.id);
+                this._unindexNode(wrapper);
                 for (const {node, index: at, side} of members) {
                     parent.children!.splice(at, 0, node);
                     if (side) {
@@ -761,8 +814,7 @@ export class MindmapModel {
                         (first.children ??= []).push(child);
                         this.parents.set(child.id, first);
                     }
-                    this.nodes.delete(node.id);
-                    this.parents.delete(node.id);
+                    this._unindexNode(node);
                 }
                 for (let i = rest.length - 1; i >= 0; i--) {
                     parent.children!.splice(rest[i].index, 1);
@@ -778,8 +830,7 @@ export class MindmapModel {
                 }
                 for (const {node, index} of rest) {
                     parent.children!.splice(index, 0, node);
-                    this.nodes.set(node.id, node);
-                    this.parents.set(node.id, parent);
+                    this._indexNode(node, parent);
                     node.children?.forEach(child => this.parents.set(child.id, node));
                 }
             },

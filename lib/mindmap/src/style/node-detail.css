@@ -95,7 +95,8 @@
   border: 0;
 }
 
-.mindmap-reference {
+.mindmap-reference,
+.mindmap-backlinks {
   gap: 2px;
   width: auto;
   min-width: 20px;

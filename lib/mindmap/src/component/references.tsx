@@ -11,6 +11,7 @@ interface ReferenceOptions {
     listId: string;
     node: MindmapNode;
     model: MindmapModel;
+    sources?: string[];
     translate: Translate;
     onJump: (id: string) => void;
     onChange?: (ids: string[]) => boolean;
@@ -35,22 +36,27 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
         }
     };
 
-    render({listId, node, model, targets, translate, onJump, onChange}: ReferencePicker['props']) {
+    render({listId, node, model, targets, sources, translate, onJump, onChange}: ReferencePicker['props']) {
         const references = node.references ?? [];
-        const current = !!references.length && !this._matches.value;
+        const current = !sources && !!references.length && !this._matches.value;
         const ids = this._matches.value ?? targets;
         const index = this._index.value;
-        const label = translate('findTarget');
+        const label = translate(sources ? 'findSource' : 'findTarget');
         const path = (id: string) => model.path(id).map(item => item.text.trim() || item.id);
-        const add = (i = index) => {
-            if (ids[i] && !current) {
+        const choose = (i = index) => {
+            if (current || !ids[i]) {
+                return;
+            }
+            if (sources) {
+                onJump(ids[i]);
+            } else {
                 this._change([...references, ids[i]]);
             }
         };
         const hasOptions = !current && !!ids.length;
         return (
             <div className="mindmap-references-body">
-                {onChange && !!targets.length && (
+                {!!targets.length && (
                     <input
                         className="mindmap-detail-input"
                         type="search"
@@ -72,7 +78,7 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
                             }
                             if (event.key === 'Enter') {
                                 event.preventDefault();
-                                add();
+                                choose();
                             } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                                 event.preventDefault();
                                 this._index.value = (index + (event.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length;
@@ -107,7 +113,7 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
                         })}
                     </div>
                 ) : hasOptions ? (
-                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={path} onGoTo={add} />
+                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={path} onGoTo={choose} />
                 ) : <div className="mindmap-references-empty" role="status">{translate(targets.length ? 'noResults' : 'noTargets')}</div>}
                 {this._blocked.value && <div className="mindmap-detail-error" role="alert">{translate('saveBlocked')}</div>}
             </div>
@@ -116,14 +122,14 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
 }
 
 export function showReferences(host: HTMLElement, options: ReferenceOptions) {
-    const {node, model, translate, onClose, onChange} = options;
-    const title = translate(!onChange ? 'references' : node.references?.length ? 'manageReferences' : 'addReference');
+    const {node, model, sources, translate, onClose, onChange} = options;
+    const title = translate(sources ? 'backlinks' : !onChange ? 'references' : node.references?.length ? 'manageReferences' : 'addReference');
     const {dialog, heading, close} = createPreview(translate, title, node.text, onClose, translate('close'));
     dialog.classList.add('mindmap-detail');
     render(
         <>
             {heading}
-            <ReferencePicker {...options} targets={onChange ? model.referenceTargets(node) : []} />
+            <ReferencePicker {...options} targets={sources ?? (onChange ? model.referenceTargets(node) : [])} />
         </>,
         dialog,
     );
