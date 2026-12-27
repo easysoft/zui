@@ -244,6 +244,9 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         if (options && Object.hasOwn(options, 'view')) {
             this.setView(options.view ?? 'map');
         }
+        if (options && Object.hasOwn(options, 'taskFilter')) {
+            this.setTaskFilter(options.taskFilter ?? 'all');
+        }
         if (options && Object.hasOwn(options, 'autoFit')) {
             this.setAutoFit(!!options.autoFit);
         }

@@ -1915,6 +1915,95 @@ test('checks a task in place without editing, preserves it in both views and dis
     await expect(task).not.toBeChecked();
 });
 
+test('keeps the last task menu item reachable by keyboard and pointer on short screens', async ({page}) => {
+    await page.setViewportSize({width: 1000, height: 390});
+    await page.locator('#mindmapExample').selectOption('tasks');
+    await page.evaluate(() => (window as Demo).mindmapDemo.setTaskState('build', 'todo'));
+    const target = node(page, '功能开发');
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeInViewport({ratio: 1});
+    await target.locator('.mindmap-title').click({button: 'right'});
+    const menu = page.getByRole('menu', {name: '节点操作'});
+    const last = menu.getByRole('menuitem', {name: '删除', exact: true});
+    await expect(menu.getByRole('menuitem', {name: '编辑标题'})).toBeFocused();
+    await expect(menu).toBeInViewport({ratio: 0.99});
+    await page.keyboard.press('End');
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ratio: 0.99});
+    await menu.getByRole('menuitem', {name: '标记为已完成'}).click();
+    await expect(target.getByRole('checkbox')).toBeChecked();
+    await expect(menu).toHaveCount(0);
+});
+
+test('previews Markdown task states, imports the list and downloads the edited checkboxes', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const before = await data(page);
+    const picker = page.waitForEvent('filechooser');
+    await page.locator('#mindmapImport').click();
+    await (await picker).setFiles({
+        name: '版本.md', mimeType: 'text/markdown',
+        buffer: Buffer.from('# 发布计划\n- [X] 需求确认\n- [ ] 上线\n  - [ ] 观察指标\n- 备注'),
+    });
+    const dialog = page.getByRole('dialog', {name: '导入 Markdown'});
+    await expect(dialog.getByRole('listitem')).toHaveText(['发布计划', '需求确认', '上线', '观察指标', '备注']);
+    await expect(dialog.getByRole('checkbox')).toHaveCount(3);
+    const done = dialog.getByRole('checkbox', {name: '已完成 · 需求确认'});
+    await expect(done).toBeChecked();
+    await expect(done).toBeDisabled();
+    await expect(dialog.getByRole('checkbox', {name: '未完成 · 上线'})).not.toBeChecked();
+    expect(await data(page)).toEqual(before);
+    await dialog.getByRole('combobox').selectOption('replace');
+    await dialog.getByRole('button', {name: '确认替换'}).click();
+    await expect(node(page, '发布计划').getByRole('progressbar')).toHaveText('1/3');
+    await node(page, '上线').getByRole('checkbox').click();
+    await expect(node(page, '发布计划').getByRole('progressbar')).toHaveText('2/3');
+    await expect(node(page, '上线').getByRole('progressbar')).toHaveText('0/1');
+    await page.getByRole('button', {name: '导出 Markdown'}).click();
+    const preview = page.getByRole('dialog', {name: '导出预览'});
+    const source = preview.getByRole('textbox', {name: 'Markdown 源码'});
+    const expected = '# 发布计划\n- [x] 需求确认\n- [x] 上线\n  - [ ] 观察指标\n- 备注';
+    await expect(source).toHaveValue('- 发布计划\n  - [x] 需求确认\n  - [x] 上线\n    - [ ] 观察指标\n  - 备注');
+    await preview.getByRole('combobox', {name: 'Markdown 格式'}).selectOption('heading');
+    await expect(source).toHaveValue(expected);
+    const pending = page.waitForEvent('download');
+    await preview.getByRole('button', {name: '下载 .md'}).click();
+    const download = await pending;
+    expect(await readFile(await download.path(), 'utf8')).toBe(expected);
+    await host.getByRole('tree').press('ControlOrMeta+z');
+    await host.getByRole('tree').press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
+test('pastes Markdown tasks as siblings in outline view and copies their states back from the menu', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const transfer = await clipboard(page);
+    const source = '- [ ] 打包\n  - [x] 检查清单\n- [x] 发布';
+    await transfer.evaluate((clip, text) => clip.setData('text/plain', text), source);
+    const before = await data(page);
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    const row = (name: string) => host.getByRole('treeitem', {name, exact: true});
+    await row('任务看板').locator('.mindmap-title').click();
+    await page.keyboard.press('ControlOrMeta+Shift+v');
+    await expect(row('打包').getByRole('checkbox')).not.toBeChecked();
+    await expect(row('检查清单').getByRole('checkbox')).toBeChecked();
+    await expect(row('发布').getByRole('checkbox')).toBeChecked();
+    await expect(row('打包')).toHaveAttribute('aria-selected', 'true');
+    await row('发布').click({modifiers: ['Shift']});
+    await row('打包').click({button: 'right'});
+    const received = await page.evaluateHandle(() => {
+        const texts: string[] = [];
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText: (text: string) => texts.push(text)}});
+        return texts;
+    });
+    await page.getByRole('menuitem', {name: '复制为 Markdown'}).click();
+    await expect(host.locator('.mindmap-notice')).toHaveText('已复制 Markdown');
+    expect(await received.jsonValue()).toEqual([source]);
+    await host.getByRole('tree').press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await received.dispose();
+    await transfer.dispose();
+});
+
 test('imports a Markdown file after preview, appending once at the selected fold and restoring it on undo', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const before = await data(page);

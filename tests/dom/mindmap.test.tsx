@@ -964,6 +964,50 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('round trips task lists via Markdown clipboard, file import, copy and export as undoable edits', async () => {
+        const {tree, map} = await mount({data: {id: 'r', text: 'Root'}});
+        const original = map.getData();
+        const transfer = clipboard();
+        const text = '- [ ] Ship\n  - [x] Design\n  - [ ] Develop\n- Notes';
+        transfer.clipboardData.setData('text/markdown', text);
+        transfer.clipboardData.setData('text/plain', 'Fallback');
+        act(() => {
+            map.selectNode('r');
+        });
+        fireEvent.paste(tree, transfer);
+        expect(map.getTaskProgress()).toEqual({total: 3, done: 1});
+        const branch = map.getData()!.children![0].id;
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        vi.stubGlobal('navigator', {clipboard: {writeText}});
+        await map.copyAsMarkdown({rootId: branch});
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('- [ ] Ship\n  - [x] Design\n  - [ ] Develop');
+        expect(map.exportMarkdown({format: 'heading'})).toBe('# Root\n' + text);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(original);
+        act(() => {
+            map.render({taskFilter: 'todo'});
+        });
+        act(() => {
+            expect(map.importMarkdown(text, {mode: 'replace', title: 'Root'})).toBe(true);
+        });
+        expect(map.getTaskFilter()).toBe('all');
+        act(() => {
+            map.render({taskFilter: 'todo'});
+        });
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(tree.querySelectorAll('[role=checkbox]')).toHaveLength(2);
+        expect(map.exportMarkdown({format: 'heading'})).toBe('# Root\n' + text);
+        expect(map.getTaskProgress()).toEqual({total: 3, done: 1});
+        expect(map.undo()).toBe(true);
+        expect(map.getData()).toEqual(original);
+        expect(map.redo()).toBe(true);
+        expect(map.getData()!.children![0].children![0].taskState).toBe('done');
+        map.destroy();
+    });
+
     it('copies Markdown for the current focus or a hidden node without exposing data or changing the map', async () => {
         const {map} = await mount({readonly: true, data: {id: 'r', text: 'Root', children: [
             {id: 'a', text: 'Branch', data: {owner: 'private'}, children: [{id: 'b', text: 'Child'}]},

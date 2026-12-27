@@ -319,7 +319,7 @@ export function applyTheme(map: Mindmap) {
 | `'append'` | `parentId: string` 必填 | 将顶层条目依次追加到指定节点，展开路径并选中首个新节点。不能越过聚焦范围 |
 | `'replace'` | `title?: string` | 单个顶层条目成为中心主题，多个条目以 `title` 或默认中心主题包裹。聚焦分支或含只读节点时不可用 |
 
-原生实例和 Preact 组件 ref 都可调用 `map.importMarkdown('# 计划\n- 发布', {mode: 'append', parentId: 'design'})`。解析沿用 Markdown 粘贴规则，生成新 ID，只导入标题和层级。空内容、只读、正在编辑标题、目标无效或被拦截时返回 `false`。两种模式都可一次撤销。打开已有数据且需清空历史时用 `setData`。
+原生实例和 Preact 组件 ref 都可调用 `map.importMarkdown('# 计划\n- 发布', {mode: 'append', parentId: 'design'})`。解析沿用 Markdown 粘贴规则，生成新 ID，导入标题、层级和任务状态。空内容、只读、正在编辑标题、目标无效或被拦截时返回 `false`。导入成功后会清除任务筛选，两种模式都可一次撤销。打开已有数据且需清空历史时用 `setData`。
 
 调用 `map.openImportPreview(file)` 或拖入 UTF-8 文件后，先在本地预览节点总数和层级，默认追加到活动节点，未选中时追加到当前中心。明确切换到替换模式并确认后才会替换整图。多个顶层条目以不含扩展名的文件名作为中心主题。按 Esc 取消。
 
@@ -332,9 +332,9 @@ export function applyTheme(map: Mindmap) {
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `rootId` | `string` | 当前视图中心主题 ID | 可指定隐藏节点，包含折叠的所有后代。无效 ID 导致 `RangeError` |
-| `format` | `'list' \| 'heading'` | `'list'` | 使用嵌套列表或一至六级标题，超过六级时接续嵌套列表 |
+| `format` | `'list' \| 'heading'` | `'list'` | 使用嵌套列表或一至六级标题。超过六级或同级含任务时，该组及其后代使用列表 |
 
-原生实例和 Preact 组件 ref 都可调用 `map.exportMarkdown({rootId: 'design', format: 'heading'})` 取得字符串。只含已确认的标题和层级，特殊符号转义，手动换行以 `<br>` 表示。调用 `map.openExportPreview({type: 'markdown'})` 或在单个节点右键菜单选择「导出 Markdown」可以预览源码、切换格式、复制和下载 `.md` 文件。
+原生实例和 Preact 组件 ref 都可调用 `map.exportMarkdown({rootId: 'design', format: 'heading'})` 取得字符串。包含已确认的标题、层级和任务状态，特殊符号转义，手动换行以 `<br>` 表示。调用 `map.openExportPreview({type: 'markdown'})` 或在单个节点右键菜单选择「导出 Markdown」可以预览源码、切换格式、复制和下载 `.md` 文件。
 
 在用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 直接复制，剪贴板写入不可用或被拒绝时 Promise 被拒绝。右键「复制为 Markdown」还可复制多个选中的分支，按树顺序去重。普通 Ctrl / ⌘ + C 仍使用原有分支复制。
 
@@ -472,6 +472,7 @@ const map = new Mindmap(host, {
 - 右击「粘贴为同级节点」或按 Ctrl / ⌘ + Shift + V 将整批分支插入所选节点之后，一级分支沿用目标存储的方向。要求父节点可写且位于当前视图。中心主题、聚焦分支根和多选时不可用。剪切时按移除原分支后的位置插入，不能以剪切中的分支或后代为目标。
 - 菜单的快捷键提示跟随 `hotkeys`。`hotkeys: false` 保留鼠标菜单。通过菜单粘贴或按同级粘贴快捷键时读取系统剪贴板，若权限不足则尝试使用当前实例保留的分支。更换数据或目标后忽略迟到的读取结果。
 - 「移动到…」打开 `.mindmap-move-to`，按标题或连续路径筛选，忽略大小写，可用空格或 `/` 分隔。包含当前视图的折叠子项，排除只读目标、选区自身及其后代和位置不变的目标。↑ / ↓ 选择，Enter 或单击确认，Esc 取消。确认后按树序追加到目标末尾，自动展开路径并保留选区。只读祖先临时展开，移动和展开可一次撤销。
+- 粘贴和导入 Markdown 时，列表项开头的 `[ ]`、`[x]` 或 `[X]` 转换为 `taskState`。标记后需空白或行尾。普通文本、标题、代码块和转义的方括号保持原意。导入预览显示只读复选框。复制为 Markdown 和导出时使用 `- [ ] 标题` 或 `- [x] 标题`。
 - 粘贴外部大纲时，每个非空行生成一个节点。自动识别 Markdown 一至六级 `#` 标题、`-`、`+`、`*` 和 `1.`、`1)` 列表，标记后需空白。标题按级别嵌套，其余行在当前标题下按空格和 Tab 缩进排列，Tab 按四列对齐。整段包裹在 md 或 markdown 围栏内时会去掉外层围栏。支持粘贴到子级或同级，在编辑器内保留原文。
 - 粘贴单个顶层节点使用 `add`，多个使用 `addMany`，统一拦截和撤销。默认选中第一个新节点。粘贴到根下时按左右分支数量自动分配方向。
 - 搜索框 `.mindmap-search` 中，Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。

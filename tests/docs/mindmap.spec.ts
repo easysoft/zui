@@ -102,7 +102,7 @@ for (const mode of ['preview', 'copied']) {
         await expect(preview).toHaveCount(0);
         await page.getByRole('button', {name: '导出 Markdown', exact: true}).click();
         await preview.getByRole('combobox', {name: 'Markdown 格式'}).selectOption('heading');
-        await expect(preview.getByRole('textbox', {name: 'Markdown 源码'})).toHaveValue(/^# 新项目开发\n## 产品设计\n### 事项看板[\s\S]+### 日历视图/);
+        await expect(preview.getByRole('textbox', {name: 'Markdown 源码'})).toHaveValue(/^# 新项目开发\n## 产品设计\n### 事项看板[\s\S]+- \[x\] 消息提醒[\s\S]+### 日历视图/);
         await page.keyboard.press('Escape');
         await expect(preview).toHaveCount(0);
         await page.getByRole('button', {name: '导出数据', exact: true}).click();
@@ -121,11 +121,12 @@ for (const mode of ['preview', 'copied']) {
         await board.click();
         const picker = page.waitForEvent('filechooser');
         await importButton.click();
-        await (await picker).setFiles({name: '需求.md', mimeType: 'text/markdown', buffer: Buffer.from('# 排期\n- 首次发布')});
+        await (await picker).setFiles({name: '需求.md', mimeType: 'text/markdown', buffer: Buffer.from('# 排期\n- [ ] 首次发布')});
         const imported = page.getByRole('dialog', {name: '导入 Markdown'});
         await expect(imported.locator('option:checked')).toHaveText('追加到「事项看板」');
+        await expect(imported.getByRole('checkbox', {name: '未完成 · 首次发布'})).toBeDisabled();
         await imported.getByRole('button', {name: '导入', exact: true}).click();
-        await expect(host.getByRole('treeitem', {name: '首次发布'})).toBeVisible();
+        await expect(host.getByRole('treeitem', {name: '首次发布'}).getByRole('checkbox')).not.toBeChecked();
         await host.getByRole('button', {name: '撤销'}).click();
         await expect(host.getByRole('treeitem', {name: '首次发布'})).toHaveCount(0);
         const custom = page.locator('#statusMap');

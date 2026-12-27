@@ -16,11 +16,11 @@ interface ImportProps {
 
 /** Keep the initial preview small, even for a large outline. */
 function previewRows(roots: MindmapNodeInput[]) {
-    const rows: {text: string; depth: number}[] = [];
+    const rows: {node: MindmapNodeInput; depth: number}[] = [];
     const stack = roots.map(node => ({node, depth: 0})).reverse();
     while (stack.length) {
         const {node, depth} = stack.pop()!;
-        rows.push({text: node.text, depth});
+        rows.push({node, depth});
         if (node.children) {
             for (let i = node.children.length - 1; i >= 0; i--) {
                 stack.push({node: node.children[i], depth: depth + 1});
@@ -61,8 +61,19 @@ export function showImportPreview(host: HTMLElement, {file, target, canReplace, 
                     {pending && <div role="status">{translate('readingFile')}</div>}
                     {!!rows.length && (
                         <ul aria-label={translate('outline')}>
-                            {rows.slice(0, limit).map(({text, depth}, index) => (
-                                <li key={index} aria-level={depth + 1} style={{paddingInlineStart: depth * 20}}>{text}</li>
+                            {rows.slice(0, limit).map(({node, depth}, index) => (
+                                <li key={index} aria-level={depth + 1} data-task={node.taskState} style={{paddingInlineStart: depth * 20}}>
+                                    {node.taskState && (
+                                        <span
+                                            className="mindmap-task"
+                                            role="checkbox"
+                                            aria-label={`${translate(node.taskState === 'done' ? 'taskDone' : 'taskTodo')} · ${node.text}`}
+                                            aria-checked={node.taskState === 'done'}
+                                            aria-disabled="true"
+                                        />
+                                    )}
+                                    {node.text}
+                                </li>
                             ))}
                         </ul>
                     )}

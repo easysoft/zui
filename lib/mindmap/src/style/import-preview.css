@@ -35,7 +35,18 @@
   line-height: 20px;
 }
 
-.mindmap-import-body li::before {
+.mindmap-import-body .mindmap-task {
+  @apply -pointer-events-none;
+  --mindmap-accent: var(--export-accent);
+  --mindmap-bg: var(--export-bg);
+  margin-top: 2px;
+}
+
+.mindmap-import-body .mindmap-task[aria-checked="true"]::before {
+  content: "✓";
+}
+
+.mindmap-import-body li:not([data-task])::before {
   @apply -block -flex-none -rounded-full;
   content: "";
   width: 6px;
@@ -48,7 +59,7 @@
   @apply -font-semibold;
 }
 
-.mindmap-import-body li[aria-level="1"]::before {
+.mindmap-import-body li[aria-level="1"]:not([data-task])::before {
   background: var(--export-accent);
 }
 

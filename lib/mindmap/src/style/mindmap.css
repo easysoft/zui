@@ -434,6 +434,7 @@
 
 .mindmap-menu {
   --menu-min-width: 184px;
+  max-height: calc(100dvh - 12px);
   margin: 0;
   font-size: 13px;
 }

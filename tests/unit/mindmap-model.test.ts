@@ -441,7 +441,7 @@ describe('Mindmap data', () => {
                     {text: '原型设计', children: [{text: '线框图', children: [{text: '首页'}]}, {text: '高保真'}]},
                     {text: '交互设计'},
                 ]},
-                {text: '功能开发', children: [{text: '前端开发', children: [{text: '[x] 测试'}]}, {text: '后端开发'}]},
+                {text: '功能开发', children: [{text: '前端开发', children: [{text: '测试', taskState: 'done'}]}, {text: '后端开发'}]},
             ]},
             {text: '总结'},
         ]);

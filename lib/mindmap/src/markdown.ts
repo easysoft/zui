@@ -1,20 +1,26 @@
-import type {MindmapMarkdownOptions, MindmapNode, MindmapNodeInput} from './types';
+import type {MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapTaskState} from './types';
 
-/** Serialize only titles, including folded descendants. Never pass DOM or business fields to other apps. */
+/** Serialize titles, task state and hierarchy without DOM, IDs or business data. */
 export function toMarkdown(roots: readonly MindmapNode[], format: MindmapMarkdownOptions['format'] = 'list') {
     const lines: string[] = [];
-    const headingLevels = format === 'heading' ? 6 : 0;
-    const visit = (node: MindmapNode, depth: number) => {
-        const text = node.text.replace(/^[ \t]+/, '')
-            .replace(/[\\`*_~[\]#<>&|]/g, '\\$&')
-            .replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
-            .replace(/^[-+](?=\s|$)|^-(?=--)/, '\\$&')
-            .replace(/\r\n?|\n/g, '<br>').trimEnd();
-        const prefix = depth < headingLevels ? '#'.repeat(depth + 1) : `${'  '.repeat(depth - headingLevels)}-`;
-        lines.push(`${prefix} ${text || '&#8203;'}`);
-        node.children?.forEach(child => visit(child, depth + 1));
+    const visit = (nodes: readonly MindmapNode[], depth: number, headings: number) => {
+        // Mixing headings and list items at the same depth would reparent the list under a sibling.
+        const levels = depth < headings && nodes.some(node => node.taskState) ? depth : headings;
+        const prefix = depth < levels ? '#'.repeat(depth + 1) : `${'  '.repeat(depth - levels)}-`;
+        for (const node of nodes) {
+            const text = node.text.replace(/^[ \t]+/, '')
+                .replace(/[\\`*_~[\]#<>&|]/g, '\\$&')
+                .replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
+                .replace(/^[-+](?=\s|$)|^-(?=--)/, '\\$&')
+                .replace(/\r\n?|\n/g, '<br>').trimEnd();
+            const task = node.taskState ? (node.taskState === 'done' ? '[x] ' : '[ ] ') : '';
+            lines.push(`${prefix} ${task}${text || '&#8203;'}`);
+            if (node.children) {
+                visit(node.children, depth + 1, levels);
+            }
+        }
     };
-    roots.forEach(node => visit(node, 0));
+    visit(roots, 0, format === 'heading' ? 6 : 0);
     return lines.join('\n');
 }
 
@@ -55,6 +61,7 @@ export function parseOutline(text: string) {
         }
         const heading = markdown && /^(#{1,6})[ \t]+(.+)$/.exec(content);
         let title = content;
+        let taskState: MindmapTaskState | undefined;
         let level: number;
         if (heading) {
             level = heading[1].length;
@@ -70,7 +77,12 @@ export function parseOutline(text: string) {
             if (markdown) {
                 const item = /^(?:[-+*]|\d{1,9}[.)])[ \t]+(.+)$/.exec(content);
                 if (item) {
-                    title = readTitle(item[1]);
+                    // Match only unescaped task markers at the start of real Markdown list items.
+                    const marker = /^\[([ xX])\](?:[ \t]+|$)/.exec(item[1]);
+                    if (marker) {
+                        taskState = marker[1] === ' ' ? 'todo' : 'done';
+                    }
+                    title = readTitle(marker ? item[1].slice(marker[0].length) : item[1]);
                 }
             }
         }
@@ -78,7 +90,11 @@ export function parseOutline(text: string) {
             stack.pop();
         }
         const children: MindmapNodeInput[] = [];
-        stack.at(-1)!.children.push({text: title, children});
+        const node: MindmapNodeInput = {text: title, children};
+        if (taskState) {
+            node.taskState = taskState;
+        }
+        stack.at(-1)!.children.push(node);
         stack.push({level, children});
     }
     return roots;

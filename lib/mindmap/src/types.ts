@@ -28,7 +28,7 @@ export interface MindmapReplaceOptions {
 export interface MindmapMarkdownOptions {
     /** Start at this node, including all folded descendants. Defaults to the current view root. */
     rootId?: string;
-    /** Nested lists by default. Headings deeper than level six continue as lists. */
+    /** Headings switch to lists at task groups and after level six. Defaults to nested lists. */
     format?: 'list' | 'heading';
 }
 

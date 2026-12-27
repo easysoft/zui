@@ -47,7 +47,8 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
     const menu = new ContextMenu(host, {
         trigger: 'manual', show: true, animation: false, destroyOnHide: true,
         element: button, triggerEvent: trigger instanceof MouseEvent ? trigger : undefined, placement: button ? 'top-end' : 'bottom-start',
-        strategy: 'fixed', shift: true, limitInScreen: true, elementShowClass: '',
+        // Clamp the full menu to the viewport. Limiting just the outer panel leaves its items offscreen.
+        strategy: 'fixed', shift: true, limitSize: false, limitInScreen: true, elementShowClass: '',
         menu: {
             className: 'mindmap-menu',
             attrs: {role: 'menu', 'aria-label': label, onKeyDown: keydown},

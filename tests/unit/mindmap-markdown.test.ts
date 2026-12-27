@@ -13,6 +13,49 @@ describe('Mindmap Markdown', () => {
         expect(parseMarkdown('not\0text')).toEqual([]);
     });
 
+    it('recognizes task markers on list items only, before decoding escaped title text', () => {
+        const source = [
+            '# [x] Heading', '- [ ] Parent', '  1. [X] Ready', '  2) [ ] Next', '+ [x]\tDone', '* [ ]',
+            '- \\[x\\] Literal', '- [X]word', '- [ ](url)', '- [y] Other', '[x] Note', '```txt', '- [x] Code', '```',
+        ].join('\r\n');
+        const [heading] = parseMarkdown('\uFEFF' + source);
+        expect(heading).not.toHaveProperty('taskState');
+        expect(heading.text).toBe('[x] Heading');
+        const nodes = heading.children!;
+        expect(nodes[0]).toMatchObject({text: 'Parent', taskState: 'todo', children: [
+            {text: 'Ready', taskState: 'done'}, {text: 'Next', taskState: 'todo'},
+        ]});
+        expect(nodes[1]).toMatchObject({text: 'Done', taskState: 'done'});
+        expect(nodes[2]).toMatchObject({text: '', taskState: 'todo'});
+        expect(nodes.slice(3).map(node => node.text)).toEqual(['[x] Literal', '[X]word', '[ ](url)', '[y] Other', '[x] Note', '```txt', '- [x] Code', '```']);
+        expect(nodes.slice(3).some(node => 'taskState' in node)).toBe(false);
+        expect(parseOutline('```markdown\n- [x] A\n```')).toMatchObject([{text: 'A', taskState: 'done'}]);
+    });
+
+    it('round trips task groups with ordinary siblings, empty titles and folded children in either format', () => {
+        const tree = normalizeTree({text: 'Plan', data: {private: true}, children: [
+            {text: 'Group', collapsed: true, children: [
+                {text: 'Notes'}, {text: 'Ship\ntoday', taskState: 'todo', children: [{text: '', taskState: 'done'}]},
+                {text: '[x] Literal'}, {text: 'Done', taskState: 'done'},
+            ]},
+            {text: 'End', children: [{text: 'More'}]},
+        ]});
+        const list = '- Plan\n  - Group\n    - Notes\n    - [ ] Ship<br>today\n      - [x] &#8203;\n    - \\[x\\] Literal\n    - [x] Done\n  - End\n    - More';
+        const heading = '# Plan\n## Group\n- Notes\n- [ ] Ship<br>today\n  - [x] &#8203;\n- \\[x\\] Literal\n- [x] Done\n## End\n### More';
+        expect(toMarkdown([tree])).toBe(list);
+        expect(toMarkdown([tree], 'heading')).toBe(heading);
+        expect(toMarkdown([tree.children![0].children![1]], 'heading')).toBe('- [ ] Ship<br>today\n  - [x] &#8203;');
+        for (const source of [list, heading]) {
+            const restored = normalizeTree(parseMarkdown(source)[0]);
+            expect(toMarkdown([restored])).toBe(list);
+            expect(toMarkdown([restored], 'heading')).toBe(heading);
+            expect(restored).not.toHaveProperty('data');
+        }
+        const html = new MarkdownIt().render(heading);
+        expect(html).toContain('<li>[ ] Ship');
+        expect(html).toContain('</ul>\n<h2>End</h2>');
+    });
+
     it('copies only titles, in tree order, including hidden nodes', () => {
         const root = normalizeTree({text: '项目', data: {owner: 'Private'}, children: [
             {text: '设计', collapsed: true, children: [{text: '草稿\n评审', caption: 'Internal'}]},

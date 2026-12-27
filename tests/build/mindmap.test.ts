@@ -73,8 +73,14 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 expect(map.getData()!.children![4].children![0].text).toBe('日程视图');
                 expect(map.undo()).toBe(true);
                 const original = map.getData();
-                expect(map.importMarkdown('# Release\n- Plan', {mode: 'replace'})).toBe(true);
-                expect(map.exportMarkdown()).toBe('- Release\n  - Plan');
+                map.render({taskFilter: 'todo'});
+                expect(map.importMarkdown('# Release\n- [X] Plan\n- [ ] Ship', {mode: 'replace'})).toBe(true);
+                expect(map.getTaskFilter()).toBe('all');
+                map.render({taskFilter: 'todo'});
+                expect(map.getTaskFilter()).toBe('todo');
+                expect(map.getTaskProgress()).toEqual({done: 1, total: 2});
+                expect(map.exportMarkdown()).toBe('- Release\n  - [x] Plan\n  - [ ] Ship');
+                expect(map.exportMarkdown({format: 'heading'})).toBe('# Release\n- [x] Plan\n- [ ] Ship');
                 expect(map.undo()).toBe(true);
                 expect(map.getData()).toEqual(original);
                 expect(map.focusBranch('backlog')).toBe(true);
