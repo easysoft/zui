@@ -17,7 +17,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     toggleTask: ['Control+Enter', 'Meta+Enter'],
     prevTask: ['Control+ArrowUp', 'Meta+ArrowUp'], nextTask: ['Control+ArrowDown', 'Meta+ArrowDown'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
-    zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
+    zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'], fitSelection: ['Shift+Digit2'],
 };
 
 function bindings(settings: MindmapOptions['hotkeys'], action: MindmapAction) {

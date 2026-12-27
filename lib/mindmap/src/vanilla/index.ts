@@ -276,6 +276,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
     fit() {
         return this.$?.fit() ?? false;
     }
+
+    fitSelection() {
+        return this.$?.fitSelection() ?? false;
+    }
 }
 
 Mindmap.register();

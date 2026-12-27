@@ -3,7 +3,7 @@ import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {markdownRoot, parseMarkdown, toMarkdown} from '../markdown';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
-import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
+import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, selectionBounds, siblingGap} from '../layout';
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
@@ -105,7 +105,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _filter?: TaskFilter;
     private _outlineTop = 0;
     private _splitFit?: Viewport;
-    private _pendingView?: 'fit' | 'fitSplit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
+    private _pendingView?: 'fit' | 'fitSelection' | 'fitSplit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
@@ -1141,6 +1141,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             groups.push([
                 {text: label('center'), shortcut: shortcutLabel(hotkeys, 'centerCanvas'), run: () => this.center()},
                 {text: label('fit'), shortcut: shortcutLabel(hotkeys, 'fitCanvas'), run: () => this.fit()},
+                ...(this._selection.peek().length ? [{text: label('fitSelection'), shortcut: shortcutLabel(hotkeys, 'fitSelection'), run: () => this.fitSelection()}] : []),
                 {text: label(minimap ? 'hideMinimap' : 'showMinimap'), run: () => this.setMinimap(!minimap)},
             ]);
         }
@@ -1945,8 +1946,16 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     fit() {
+        return this._requestFit('fit');
+    }
+
+    fitSelection() {
+        return this._requestFit('fitSelection');
+    }
+
+    private _requestFit(action: 'fit' | 'fitSelection') {
         const host = this._host.current;
-        if (this._mode === 'outline' || !host?.clientWidth || !host.clientHeight) {
+        if (this._mode === 'outline' || !host?.clientWidth || !host.clientHeight || (action === 'fitSelection' && !this._selection.peek().length)) {
             return false;
         }
         this._drag?.cancel();
@@ -1954,31 +1963,37 @@ export class Mindmap extends HElement<MindmapOptions> {
         const layout = this._layout.peek();
         if (layout !== this._lastLayout) {
             // setData(), expansion and title edits can still be waiting for DOM measurements.
-            this._pendingView = 'fit';
+            this._pendingView = action;
             return true;
         }
-        return this._fitLayout(layout);
+        return this._fitLayout(layout, undefined, action === 'fitSelection' ? new Set(this._selection.peek()) : undefined);
     }
 
-    private _fitLayout(layout: Layout, change?: LayoutChange) {
+    private _fitLayout(layout: Layout, change?: LayoutChange, selected?: ReadonlySet<string>) {
         const host = this._host.current;
         if (!host?.clientWidth || !host.clientHeight) {
             return false;
         }
+        const bounds = selected ? selectionBounds(layout, selected) : {...layout.bounds};
+        if (!bounds) {
+            return false;
+        }
         // Count badges can extend beyond the measured node box.
-        const bounds = {...layout.bounds};
         if (this.props.showToggleButton) {
             let right = bounds.x + bounds.width;
             for (const button of host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node > .mindmap-toggle[aria-expanded="false"]')) {
                 const parent = button.parentElement!;
-                const item = layout.items.get(parent.dataset.id!)!;
+                const item = layout.items.get(parent.dataset.id!);
+                if (!item || (selected && !selected.has(item.node.id))) {
+                    continue;
+                }
                 const x = item.x - item.width / 2 + parent.clientLeft + button.offsetLeft;
                 bounds.x = Math.min(bounds.x, x);
                 right = Math.max(right, x + button.offsetWidth);
             }
             bounds.width = right - bounds.x;
         }
-        const next = fitViewport(bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax);
+        const next = fitViewport(bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, selected ? 2 : 1);
         const current = this._view.peek();
         const from = change?.previous?.view ?? current;
         if (change && (next.x !== from.x || next.y !== from.y || next.zoom !== from.zoom)) {
@@ -1989,6 +2004,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (!change) {
             this._finishMotion?.();
+        }
+        if (selected) {
+            this.setAutoFit(false);
         }
         this._view.value = next;
         return true;
@@ -2047,11 +2065,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (action === 'search') {
             return this.openSearch();
         }
-        if (this._mode === 'outline' && (action === 'fitCanvas' || action === 'centerCanvas' || action.startsWith('zoom'))) {
+        if (this._mode === 'outline' && (action === 'fitCanvas' || action === 'fitSelection' || action === 'centerCanvas' || action.startsWith('zoom'))) {
             return false;
         }
-        if (action === 'fitCanvas') {
-            this.fit();
+        if (action === 'fitCanvas' || action === 'fitSelection') {
+            this._requestFit(action === 'fitCanvas' ? 'fit' : 'fitSelection');
             return true;
         }
         if (action === 'undo' || action === 'redo') {
@@ -2783,7 +2801,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         // New dimensions can schedule another layout. Animate only once the DOM matches it.
         this._canvasDrag?.resume();
-        if (this._canAutoFit && this._pendingView !== 'locate') {
+        if (this._canAutoFit && this._pendingView !== 'locate' && this._pendingView !== 'fitSelection') {
             this._pendingView = undefined;
             this._fitLayout(layout, change);
         } else if (change) {
@@ -2807,8 +2825,8 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (action === 'fitSplit') {
                 this.fit();
                 this._splitFit = this._view.peek();
-            } else if (action === 'fit') {
-                this.fit();
+            } else if (action === 'fit' || action === 'fitSelection') {
+                this._requestFit(action);
             } else if (action === 'layout') {
                 const view = this._view.peek();
                 this._view.value = {...view, x: layoutOrigin(layout, view, this._size.peek())};

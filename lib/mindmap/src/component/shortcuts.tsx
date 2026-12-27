@@ -64,6 +64,7 @@ export function showShortcuts(host: HTMLElement, translate: Translate, options: 
     const canvas = view !== 'outline' && group('canvas',
         row('center', keys('centerCanvas')),
         row('fit', keys('fitCanvas')),
+        command('fitSelection'),
         command('zoomIn'),
         command('zoomOut'),
         row('reset', keys('zoomReset')),

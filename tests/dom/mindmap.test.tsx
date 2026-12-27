@@ -3125,6 +3125,37 @@ describe('Mindmap layout direction', () => {
 });
 
 describe('Mindmap continuous fit', () => {
+    it('frames only the selected nodes across branches without changing the document', async () => {
+        const data: MindmapOptions['data'] = {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Left', side: 'left', children: [{id: 'child', text: 'Child'}]},
+            {id: 'b', text: 'Right', side: 'right'},
+        ]};
+        const {map, tree} = await mount({data, hSpace: 60, toolbar: false, readonly: true, autoFit: true});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        vi.spyOn(tree, 'clientWidth', 'get').mockReturnValue(408);
+        vi.spyOn(tree, 'clientHeight', 'get').mockReturnValue(320);
+        expect(map.fitSelection()).toBe(false);
+        expect(map.isAutoFit()).toBe(true);
+        act(() => {
+            map.selectNode('a');
+        });
+        fireEvent.keyDown(tree, {key: '@', code: 'Digit2', shiftKey: true});
+        expect(stage.style.transform).toBe('translate(280px, 0px) scale(2)');
+        expect(map.isAutoFit()).toBe(false);
+        expect(map.fitSelection()).toBe(false);
+        act(() => {
+            map.selectNodes(['a', 'b']);
+            expect(map.fitSelection()).toBe(true);
+        });
+        expect(stage.style.transform).toBe('translate(0px, 0px) scale(1)');
+        expect(map.getSelectedIds()).toEqual(['a', 'b']);
+        act(() => {
+            map.setView('outline');
+        });
+        expect(map.fitSelection()).toBe(false);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('fits measured content within explicit limits, exits on actual zoom and can resume the same option', async () => {
         const onAutoFitChange = vi.fn();
         const onChange = vi.fn();

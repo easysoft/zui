@@ -241,6 +241,24 @@ export function layoutMindmap(
     return {items, center, branchSide, gap, hSpace: Math.max(0, hSpace), bounds: {x: minX, y: minY, width: maxX - minX, height: maxY - minY}};
 }
 
+/** Use just the selected boxes, even when a selected parent has visible descendants. */
+export function selectionBounds({items}: Layout, ids: ReadonlySet<string>): Rect | undefined {
+    let x = Infinity;
+    let y = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (const id of ids) {
+        const item = items.get(id);
+        if (item) {
+            x = Math.min(x, item.x - item.width / 2);
+            y = Math.min(y, item.y - item.height / 2);
+            right = Math.max(right, item.x + item.width / 2);
+            bottom = Math.max(bottom, item.y + item.height / 2);
+        }
+    }
+    return x === Infinity ? undefined : {x, y, width: right - x, height: bottom - y};
+}
+
 export interface SiblingGap extends Rect {
     above: MindmapNode;
     below: MindmapNode;
