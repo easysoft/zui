@@ -624,6 +624,35 @@ test('centers the segmented view switch in both views and leaves the controls re
     await expect(host.locator('.mindmap-minimap')).toBeVisible();
 });
 
+test('shows configured shortcuts on demand and keeps question marks in the editor', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const dialog = host.getByRole('dialog', {name: '快捷键'});
+    await node(page, '产品设计').click();
+    await tree.press('Shift+Slash');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('添加子节点', {exact: true})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tree).toBeFocused();
+    await node(page, '产品设计').click();
+    const editor = host.locator('.mindmap-editor');
+    await editor.press('Shift+Slash');
+    await expect(editor).toHaveValue('?');
+    await expect(dialog).toHaveCount(0);
+    await editor.press('Escape');
+    await page.evaluate(() => {
+        (window as Demo).mindmapDemo.render({readonly: true, hotkeys: {showShortcuts: 'F6', search: 'F3', focusBranch: false}});
+    });
+    await tree.press('F6');
+    await expect(dialog.getByText('F3', {exact: true})).toBeVisible();
+    await expect(dialog.getByText('添加子节点')).toHaveCount(0);
+    await expect(dialog.getByText('聚焦分支')).toHaveCount(0);
+    await dialog.getByRole('button', {name: '关闭快捷键面板'}).click();
+    await host.getByRole('button', {name: '功能菜单'}).click();
+    await page.getByRole('menuitem', {name: '快捷键', exact: true}).click();
+    await expect(dialog.getByText('F6', {exact: true})).toBeVisible();
+});
+
 test('changes layout and theme from the actions menu in fullscreen without editing the tree', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const map = host.locator('.mindmap');
@@ -632,7 +661,7 @@ test('changes layout and theme from the actions menu in fullscreen without editi
     await expect(host.getByRole('button', {name: '退出全屏'})).toBeVisible();
     await host.getByRole('button', {name: '功能菜单'}).click();
     const menu = page.getByRole('menu', {name: '功能菜单'});
-    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导入', '导出']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导入', '导出', '快捷键?']);
     await menu.getByRole('menuitem', {name: '布局'}).press('ArrowRight');
     await expect(page.getByRole('menuitem', {name: '双侧自动'})).toBeFocused();
     await page.keyboard.press('End');
@@ -2511,7 +2540,7 @@ test('drops Markdown onto the outline and previews the new root before an explic
     await page.locator('#mindmapReadonly').check();
     await host.getByRole('button', {name: '功能菜单'}).click();
     const menu = page.getByRole('menu', {name: '功能菜单'});
-    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导出']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导出', '快捷键?']);
     await page.keyboard.press('Escape');
     expect(await drop('drop')).toBe(false);
     await expect(preview).toHaveCount(0);

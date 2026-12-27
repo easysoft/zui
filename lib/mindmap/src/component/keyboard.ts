@@ -13,7 +13,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     insertBefore: ['Shift+Enter'], insertParent: ['Shift+Tab'],
     pasteSibling: ['Control+Shift+v', 'Meta+Shift+v'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
-    search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'], showMenu: ['Shift+F10', 'ContextMenu'],
+    search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'], showMenu: ['Shift+F10', 'ContextMenu'], showShortcuts: ['?', 'Shift+?'],
     toggleTask: ['Control+Enter', 'Meta+Enter'],
     prevTask: ['Control+ArrowUp', 'Meta+ArrowUp'], nextTask: ['Control+ArrowDown', 'Meta+ArrowDown'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
@@ -36,34 +36,39 @@ export function continuationKey(event: KeyboardEvent, settings: MindmapOptions['
     }
 }
 
-export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: MindmapAction | 'copy' | 'cut' | 'paste') {
+type Shortcut = MindmapAction | 'copy' | 'cut' | 'paste' | 'finishEditing';
+
+/** Use the actual bindings for both the help panel and the compact menu hints. */
+export function shortcutLabels(settings: MindmapOptions['hotkeys'], action: Shortcut): string[] {
     if (settings === false) {
-        return;
+        return [];
     }
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-    if (action === 'search' && (typeof settings !== 'object' || settings.search === undefined)) {
-        return mac ? '⌘F' : 'Ctrl+F';
+    if (action === 'copy' || action === 'cut' || action === 'paste' || action === 'finishEditing') {
+        return [(mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V', finishEditing: 'Enter'}[action]];
     }
-    if ((action === 'undo' || action === 'redo') && (typeof settings !== 'object' || settings[action] === undefined)) {
-        return action === 'undo' ? (mac ? '⌘Z' : 'Ctrl+Z') : (mac ? '⌘⇧Z' : 'Ctrl+Shift+Z');
+    let keys = bindings(settings, action);
+    if (typeof settings !== 'object' || settings[action] === undefined) {
+        if (action === 'toggleNode') {
+            return ['+', '−'];
+        }
+        if (action === 'showShortcuts') {
+            return ['?'];
+        }
+        if (keys.some(key => key.startsWith('Meta+'))) {
+            keys = keys.filter(key => key.startsWith('Meta+') === mac);
+        }
     }
-    if (action === 'copy' || action === 'cut' || action === 'paste') {
-        return (mac ? '⌘' : 'Ctrl+') + {copy: 'C', cut: 'X', paste: 'V'}[action];
-    }
-    if (action === 'pasteSibling' && (typeof settings !== 'object' || settings.pasteSibling === undefined)) {
-        return mac ? '⌘⇧V' : 'Ctrl+Shift+V';
-    }
-    if ((action === 'prevTask' || action === 'nextTask') && (typeof settings !== 'object' || settings[action] === undefined)) {
-        return (mac ? '⌘' : 'Ctrl+') + (action === 'prevTask' ? '↑' : '↓');
-    }
+    return keys.map(key => key
+        .replace('$mod+', mac ? '⌘' : 'Ctrl+').replace('Meta+', mac ? '⌘' : 'Meta+')
+        .replace('Control+', 'Ctrl+').replace('Alt+', mac ? '⌥' : 'Alt+').replace('⌘Shift+', '⌘⇧')
+        .replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→')
+        .replace(/Digit(\d)/, '$1').replace(/\b[a-z]$/, letter => letter.toUpperCase()));
+}
 
-    if (action === 'toggleTask' && (typeof settings !== 'object' || settings.toggleTask === undefined)) {
-        return mac ? '⌘Enter' : 'Ctrl+Enter';
-    }
-    if (action === 'toggleNode' && (typeof settings !== 'object' || settings.toggleNode === undefined)) {
-        return '+ / −';
-    }
-    return bindings(settings, action)[0]?.replace('Control+', 'Ctrl+').replace('Meta+', mac ? '⌘' : 'Meta+').replace('Alt+', mac ? '⌥' : 'Alt+');
+export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Shortcut) {
+    const keys = shortcutLabels(settings, action);
+    return action === 'toggleNode' && keys.length ? keys.join(' / ') : keys[0];
 }
 
 /** Outline ranges can span parents. Move the outer branches together, relative to the leading edge. */

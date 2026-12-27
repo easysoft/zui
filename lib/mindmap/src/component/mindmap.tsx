@@ -16,6 +16,7 @@ import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag, type DragOptions} from './drag';
 import {OutlineDrag} from './outline-drag';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
+import {showShortcuts} from './shortcuts';
 import {showMenu, type MenuCommand, type MenuEntry} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, copyMarkdown, copyPng, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
@@ -1139,7 +1140,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             const minimap = this._minimap.peek();
             groups.push([
                 {text: label('center'), shortcut: shortcutLabel(hotkeys, 'centerCanvas'), run: () => this.center()},
-                {text: label('fit'), shortcut: shortcutLabel(hotkeys, 'fitCanvas')?.replace('Digit1', '1'), run: () => this.fit()},
+                {text: label('fit'), shortcut: shortcutLabel(hotkeys, 'fitCanvas'), run: () => this.fit()},
                 {text: label(minimap ? 'hideMinimap' : 'showMinimap'), run: () => this.setMinimap(!minimap)},
             ]);
         }
@@ -1303,7 +1304,22 @@ export class Mindmap extends HElement<MindmapOptions> {
             {text: 'Markdown', run: () => this._previewExport('markdown')},
             {text: label('json'), run: () => this._downloadJson()},
         ]});
-        this._showToolbarMenu(button, label('actions'), [settings, files]);
+        const help: MenuEntry[] = this.props.hotkeys !== false && typeof window.HTMLDialogElement?.prototype.showModal === 'function' ? [{
+            text: label('shortcuts'), shortcut: shortcutLabel(this.props.hotkeys, 'showShortcuts'), run: this._showShortcuts,
+        }] : [];
+        this._showToolbarMenu(button, label('actions'), [settings, files, help]);
+    };
+
+    private _showShortcuts = () => {
+        const host = this._activeHost;
+        if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
+            return false;
+        }
+        this._closeMenu?.();
+        this._closeMenu = showShortcuts(host.parentElement!, this._translate, this.props, this._mode, () => {
+            this._closeMenu = undefined;
+        });
+        return true;
     };
 
     private _previewExport(type: 'png' | 'markdown', rootId?: string) {
@@ -1989,6 +2005,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _action = (action: MindmapAction) => {
+        if (action === 'showShortcuts') {
+            return this._showShortcuts();
+        }
         if (action === 'prevTask' || action === 'nextTask') {
             return this._stepTodo(action);
         }

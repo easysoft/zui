@@ -1,0 +1,65 @@
+.mindmap-shortcuts {
+  width: min(744px, 100vw - 32px);
+}
+
+.mindmap-shortcuts-body {
+  @apply -grid -overflow-y-auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
+  gap: 18px 36px;
+  padding: 16px 20px 20px;
+  max-height: calc(100dvh - 88px);
+  box-sizing: border-box;
+  border-top: 1px solid var(--export-border);
+  overscroll-behavior: contain;
+}
+
+.mindmap-shortcuts-body:focus-visible {
+  outline-offset: -2px;
+}
+
+.mindmap-shortcuts section + section {
+  margin-top: 18px;
+}
+
+.mindmap-shortcuts h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mindmap-shortcuts dt {
+  font-weight: 400;
+}
+
+.mindmap-shortcuts dl,
+.mindmap-shortcuts dd {
+  @apply -m-0;
+}
+
+.mindmap-shortcuts dl > div {
+  @apply -flex -items-center -justify-between;
+  min-height: 28px;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.mindmap-shortcuts dd {
+  @apply -flex -flex-wrap -justify-end;
+  gap: 4px;
+  max-width: 65%;
+}
+
+.mindmap-shortcuts kbd {
+  @apply -box-border -text-center;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--export-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--export-fg) 4%, var(--export-bg));
+  color: var(--export-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}

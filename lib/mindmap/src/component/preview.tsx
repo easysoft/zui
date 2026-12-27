@@ -11,7 +11,7 @@ export interface PreviewDialog {
 }
 
 /** Keep native modal focus and keyboard handling separate from the live tree. */
-export function createPreview(translate: Translate, title: string, caption: string, onClose: (completed: boolean) => void): PreviewDialog {
+export function createPreview(translate: Translate, title: string, caption: string, onClose: (completed: boolean) => void, closeLabel = translate('closePreview')): PreviewDialog {
     const dialog = document.createElement('dialog');
     dialog.className = 'mindmap-export';
     dialog.setAttribute('aria-label', title);
@@ -28,7 +28,7 @@ export function createPreview(translate: Translate, title: string, caption: stri
         <div className="mindmap-export-heading">
             <strong>{title}</strong>
             <span>{caption}</span>
-            <button type="button" aria-label={translate('closePreview')} onClick={() => close()}>
+            <button type="button" aria-label={closeLabel} onClick={() => close()}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" /></svg>
             </button>
         </div>

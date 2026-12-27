@@ -199,7 +199,7 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表 / 并列」分段选择器，分别对应 `map`、`outline` 和 `split`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 依次提供搜索节点、撤销、重做、全屏切换和向上打开的功能菜单，包含布局、主题、显示设置、复制、导入和导出。「显示设置」可切换布局密度、布局动画和持续适应画布。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表 / 并列」分段选择器，分别对应 `map`、`outline` 和 `split`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 依次提供搜索节点、撤销、重做、全屏切换和向上打开的功能菜单，包含布局、主题、显示设置、复制、导入、导出和快捷键。「显示设置」可切换布局密度、布局动画和持续适应画布。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
 | `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过「…」菜单或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
@@ -212,7 +212,7 @@ console.log(ref.current?.getData());
 | `animation` | `boolean` | `true` | 切换方向、密度、间距、展开折叠和排序时，节点与连线同步过渡。设为 `false` 或系统启用减少动态效果时直接就位，保留拖动预览 |
 | `density` | `MindmapDensity` | `'medium'` | 布局密度。用 `map.render({density: 'compact'})` 切换，Preact 更新同名属性。保留选区、撤销记录和缩放倍率，不触发 `onChange`，不写入节点快照 |
 | `hSpace`、`vSpace` | `number` | 取决于 `density` | 分别覆盖父子水平间距及相邻子树垂直间距，单位 px。可单独传入，允许 0，设为 `undefined` 恢复预设 |
-| `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入。可将任一动作设为快捷键字符串、字符串数组或 `false` |
+| `hotkeys` | 布尔或动作映射 | `true` | `false` 关闭快捷键与直接键入，并隐藏快捷键菜单入口。可将任一动作设为快捷键字符串、字符串数组或 `false` |
 | `nodeRender` | `(node: Readonly<MindmapNode>, context: MindmapNodeRenderContext) => CustomContentProps['content']` | 无 | 返回 [CustomContent](../core/ai.md#preact-content) 内容，`undefined` 使用默认展示 |
 | `beforeChange` | `(change: MindmapChange) => boolean \| void` | 无 | 同步返回 `false` 拒绝整次写入 |
 | `onChange` | `(change: MindmapChange) => void` | 无 | 成功写入后通知一次 |
@@ -279,6 +279,7 @@ console.log(ref.current?.getData());
 | `centerCanvas` | Space 或 Control+1 |
 | `fitCanvas` | Shift+Digit1 |
 | `search` | Control+f 或 Meta+f |
+| `showShortcuts` | 脑图或列表获得焦点时按 `?` 打开快捷键面板，Esc 关闭。按当前配置显示按键，隐藏已禁用动作、只读时的编辑命令和列表视图中的画布命令。设为 `false` 只关闭按键，保留菜单入口 |
 | `showMenu` | Shift+F10 或 ContextMenu。↑ / ↓ 切换命令，Enter 执行，Esc 关闭并回到画布 |
 | `focusBranch` | Alt+Enter 聚焦所选分支。Esc 返回全图 |
 | `zoomIn`、`zoomOut`、`zoomReset` | Control+=、Control+-、Control+0 |
