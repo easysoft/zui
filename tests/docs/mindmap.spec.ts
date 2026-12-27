@@ -30,6 +30,20 @@ for (const mode of ['preview', 'copied']) {
         const board = host.locator('[data-id="board"].mindmap-node');
         await expect(host.getByRole('treeitem')).toHaveCount(8);
         await expect(host.locator('.mindmap-edge')).toHaveCount(7);
+        const branch = host.locator('[data-id="build"]');
+        const progress = branch.getByRole('progressbar');
+        await expect(progress).toHaveText('1/2');
+        await host.scrollIntoViewIfNeeded();
+        await branch.locator('.mindmap-title').click({button: 'right'});
+        await page.getByRole('menuitem', {name: '完成分支待办（1）'}).click();
+        await expect(progress).toHaveText('2/2');
+        await branch.locator('.mindmap-title').click({button: 'right'});
+        await page.getByRole('menuitem', {name: '重开分支任务（2）'}).click();
+        await expect(progress).toHaveText('0/2');
+        await host.getByRole('status').getByRole('button', {name: '撤销'}).click();
+        await expect(progress).toHaveText('2/2');
+        await host.getByRole('tree').press('ControlOrMeta+z');
+        await expect(progress).toHaveText('1/2');
         await board.click();
         await board.click();
         const editor = host.getByRole('textbox');
@@ -67,7 +81,6 @@ for (const mode of ['preview', 'copied']) {
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
         const task = host.getByRole('treeitem', {name: '消息提醒'}).getByRole('checkbox');
         await expect(task).not.toBeChecked();
-        const progress = host.locator('[data-id="build"] [role="progressbar"]');
         await expect(progress).toHaveText('1/2');
         await host.getByRole('button', {name: '查看未完成任务 · 功能开发'}).click();
         await expect(host.getByRole('treeitem')).toHaveCount(2);

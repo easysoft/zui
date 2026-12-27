@@ -66,7 +66,7 @@ interface BranchFocus {
     branchColor: ReturnType<typeof createBranchPalette>;
 }
 
-type Notice = {action: 'removed' | 'merged' | 'replaced' | 'imported'; count: number}
+type Notice = {action: 'removed' | 'merged' | 'replaced' | 'imported' | 'tasksCompleted' | 'tasksReopened'; count: number}
     | 'markdownFileRequired' | 'importUnavailable' | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
     | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed' | 'todosCopied' | 'copyTodosFailed'
     | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
@@ -2030,6 +2030,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         return commands;
     }
 
+    private _setBranchTasks(ids: string[], state: MindmapTaskState) {
+        const op = this._model.setTaskState(ids, state);
+        // An onChange callback may replace the tree or make a follow-up edit.
+        if (op && this._commit(op) && this._past.at(-1)?.op === op) {
+            this._notice({action: state === 'done' ? 'tasksCompleted' : 'tasksReopened', count: ids.length});
+        }
+    }
+
     private _showNodeMenu = (event?: MouseEvent, button?: HTMLButtonElement) => {
         const host = this._host.current!;
         const element = event?.target as Element | undefined;
@@ -2144,8 +2152,18 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (single && !depth && this._focus) {
             view.push({text: label('exitFocus'), shortcut: 'Esc', run: () => this.exitFocus()});
         }
+        const tasks = this._taskCommands(ids);
+        if (single && !readonly) {
+            const {todo, done} = this._model.branchTaskIds(node);
+            if (todo.length) {
+                tasks.push({text: label('completeBranchTasks', [todo.length]), run: () => this._setBranchTasks(todo, 'done')});
+            }
+            if (done.length) {
+                tasks.push({text: label('reopenBranchTasks', [done.length]), run: () => this._setBranchTasks(done, 'todo')});
+            }
+        }
         button?.setAttribute('aria-expanded', 'true');
-        this._closeMenu = showMenu(host, button ?? event!, label('nodeMenu'), [edit, this._taskCommands(ids), clip, view, remove], () => {
+        this._closeMenu = showMenu(host, button ?? event!, label('nodeMenu'), [edit, tasks, clip, view, remove], () => {
             button?.setAttribute('aria-expanded', 'false');
             this._closeMenu = undefined;
         });

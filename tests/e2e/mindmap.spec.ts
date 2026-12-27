@@ -1850,6 +1850,41 @@ test('follows unchecked tasks across map and outline without completing the next
     await expect(row('版本发布').getByRole('progressbar')).toHaveText('6/6');
 });
 
+test('completes and reopens a folded branch with a single undo across map, filter and outline', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    const build = row('功能开发');
+    const menu = async () => build.locator('.mindmap-title').click({button: 'right'});
+    await build.locator('.mindmap-toggle').click();
+    const before = await data(page);
+    await menu();
+    await expect(page.getByRole('menuitem', {name: '重开分支任务（1）'})).toBeVisible();
+    await page.getByRole('menuitem', {name: '完成分支待办（2）'}).click();
+    await expect(build.getByRole('progressbar')).toHaveText('3/3');
+    await expect(build).toHaveAttribute('aria-expanded', 'false');
+    await expect(row('版本发布').getByRole('progressbar')).toHaveText('5/6');
+    await host.getByRole('status').getByRole('button', {name: '撤销'}).click();
+    expect(await data(page)).toEqual(before);
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await build.locator('.mindmap-progress button').click();
+    await menu();
+    await page.getByRole('menuitem', {name: '完成分支待办（2）'}).click();
+    await expect(tree.getByRole('treeitem')).toHaveCount(1);
+    await expect(host.getByRole('button', {name: '未完成 0 · 清除任务筛选'})).toBeVisible();
+    await tree.press('Shift+F10');
+    await page.getByRole('menuitem', {name: '重开分支任务（3）'}).click();
+    await expect(tree.getByRole('checkbox', {checked: false})).toHaveCount(3);
+    await expect(build.getByRole('progressbar')).toHaveText('0/3');
+    await tree.press('ControlOrMeta+z');
+    await expect(tree.getByRole('treeitem')).toHaveCount(1);
+    await tree.press('ControlOrMeta+z');
+    await tree.press('Escape');
+    expect(await data(page)).toEqual(before);
+    await expect(build).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('locates the selected task in the full tree without saving folds, zoom or extra history', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');

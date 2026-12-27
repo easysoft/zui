@@ -337,6 +337,19 @@ export class MindmapModel {
         return (state === 'todo' ? total - done : done) + Number(includeSelf && node.taskState === state);
     }
 
+    /** Gather editable descendants for the branch menu. A branch never changes its own checkbox. */
+    branchTaskIds(root: MindmapNode) {
+        const ids: Record<MindmapTaskState, string[]> = {todo: [], done: []};
+        if (this.counts(root).total) {
+            walk(root, (node, parent) => {
+                if (parent && node.taskState && !node.readonly) {
+                    ids[node.taskState].push(node.id);
+                }
+            });
+        }
+        return ids;
+    }
+
     /** Keep the path to each pending task, treating completed ancestors as group titles. */
     todoBranches(nodes: readonly MindmapNode[]): MindmapNode[] {
         const roots: MindmapNode[] = [];

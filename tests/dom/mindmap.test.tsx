@@ -1310,6 +1310,95 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('changes editable tasks below a branch once, with counts, veto, undo and redo across folds', async () => {
+        const beforeChange = vi.fn();
+        const onChange = vi.fn();
+        const {map, host, tree, item} = await mount({beforeChange, onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Branch', taskState: 'todo', collapsed: true, children: [
+                {id: 'b', text: 'First', taskState: 'todo'},
+                {id: 'c', text: 'Locked', readonly: true, taskState: 'todo', children: [
+                    {id: 'd', text: 'Nested', taskState: 'todo'},
+                    {id: 'e', text: 'Keep', taskState: 'done', readonly: true},
+                ]},
+                {id: 'f', text: 'Done', taskState: 'done'},
+                {id: 'g', text: 'Notes'},
+            ]},
+            {id: 'h', text: 'Outside', taskState: 'todo'},
+        ]}});
+        const initial = map.getData();
+        await open(item('a'));
+        expect(command('完成分支待办（2）')).toBeTruthy();
+        expect(command('重开分支任务（1）')).toBeTruthy();
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.click(command('完成分支待办（2）'));
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo()).toBe(false);
+        expect(host.querySelector('.mindmap-notice')).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch', changes: [
+            expect.objectContaining({id: 'b', patch: {taskState: 'done'}}),
+            expect.objectContaining({id: 'd', patch: {taskState: 'done'}}),
+        ]}));
+        await open(item('a'));
+        fireEvent.click(command('完成分支待办（2）'));
+        expect(tree).toHaveFocus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(map.getTaskProgress('a')).toEqual({done: 4, total: 5});
+        expect(item('a')).toHaveAttribute('aria-expanded', 'false');
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('已完成 2 项任务');
+        const completed = map.getData();
+        expect(completed!.children!.map(n => n.taskState)).toEqual(['todo', 'todo']);
+        fireEvent.click(host.querySelector('.mindmap-notice button')!);
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(completed);
+        await open(item('a'));
+        expect(command('完成分支待办（1）')).toBeNull();
+        fireEvent.click(command('重开分支任务（3）'));
+        expect(map.getTaskProgress('a')).toEqual({done: 1, total: 5});
+        expect(host.querySelector('.mindmap-notice')).toHaveTextContent('已重开 3 项任务');
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(completed);
+        map.destroy();
+    });
+
+    it('keeps branch actions separate from the selected task, shortcut, multiple selection and readonly mode', async () => {
+        const {map, tree, item} = await mount({lang: 'en', data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Branch', taskState: 'todo', children: [{id: 'b', text: 'First', taskState: 'todo'}]},
+            {id: 'c', text: 'Locked', children: [{id: 'd', text: 'Keep', taskState: 'todo', readonly: true}]},
+        ]}});
+        fireEvent.click(item('a'));
+        fireEvent.keyDown(tree, {key: 'Enter', ctrlKey: true});
+        expect(map.getTaskProgress('a')).toEqual({done: 0, total: 1});
+        await open(item('a'));
+        fireEvent.click(command('Complete branch tasks (1)'));
+        expect(map.getTaskProgress('a')).toEqual({done: 1, total: 1});
+        act(() => {
+            map.undo();
+            map.selectNodes(['a', 'c']);
+        });
+        await open(item('a'));
+        expect(command('Complete branch tasks (1)')).toBeNull();
+        act(() => {
+            map.selectNode('c');
+        });
+        await open(item('c'));
+        expect(command('Complete branch tasks (1)')).toBeNull();
+        act(() => {
+            map.selectNode('a');
+            map.render({readonly: true});
+        });
+        await open(item('a'));
+        expect(command('Complete branch tasks (1)')).toBeNull();
+        expect(command('Copy to-do list')).toBeTruthy();
+        map.destroy();
+    });
+
     it('locates a filtered node across focus and nested scopes without saving folds or selecting intermediate roots', async () => {
         const onSelect = vi.fn();
         const onChange = vi.fn();
