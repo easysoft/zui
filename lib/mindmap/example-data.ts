@@ -32,6 +32,25 @@ export const project: MindmapNodeInput = {
     ],
 };
 
+export const releasePlan: MindmapNodeInput = {
+    id: 'release', text: '版本发布',
+    children: [
+        {id: 'design', text: '产品设计', side: 'left', children: [
+            {id: 'prototype', text: '原型设计', taskState: 'done'},
+            {id: 'review', text: '交互评审', taskState: 'done'},
+        ]},
+        {id: 'build', text: '功能开发', side: 'right', children: [
+            {id: 'api', text: '接口开发', taskState: 'done'},
+            {id: 'web', text: '前端开发', taskState: 'todo'},
+            {id: 'integration', text: '联调测试', taskState: 'todo'},
+        ]},
+        {id: 'qa', text: '测试发布', side: 'right', children: [
+            {id: 'test', text: '回归测试', taskState: 'todo'},
+            {id: 'notes', text: '发布说明'},
+        ]},
+    ],
+};
+
 export function largeProject(collapsed = false): MindmapNodeInput {
     return {
         text: '项目组合',

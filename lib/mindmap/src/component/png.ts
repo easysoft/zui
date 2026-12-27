@@ -30,7 +30,9 @@ function copyContent(source: HTMLElement, styles: Map<string, string>, paper?: s
                 style.backgroundColor = fill || 'transparent';
             }
         }
-        element.append(copyContent(source.querySelector<HTMLElement>(':scope > .mindmap-content')!, styles));
+        for (const child of source.querySelectorAll<HTMLElement>(':scope > .mindmap-task, :scope > .mindmap-content')) {
+            element.append(copyContent(child, styles));
+        }
     } else {
         style.opacity = css.opacity;
         for (const child of source.childNodes) {

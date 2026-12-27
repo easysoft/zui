@@ -165,7 +165,15 @@
   max-height: max(44px, 50cqh);
 }
 
-.mindmap-outline-item:not(:has(> .mindmap-outline-toggle))::before {
+.mindmap-outline-item > .mindmap-task {
+  margin-block: 3px;
+}
+
+.mindmap-outline-item:not(:has(> .mindmap-outline-toggle)) > .mindmap-task {
+  margin-inline: 4px;
+}
+
+.mindmap-outline-item:not(:has(> .mindmap-outline-toggle, > .mindmap-task))::before {
   @apply -flex-none -rounded-full;
   content: '';
   width: 6px;

@@ -1,6 +1,6 @@
 # 脑图 Mindmap
 
-工具栏最右侧切换大纲。拖动行首手柄，上下排序、左右调整层级。↑ / ↓ 逐行选择，← / → 折叠或展开。单击选中，再次单击编辑。单击「＋」添加子节点，拖动「＋」选择位置。右击可拆分、合并或移动节点。Ctrl / ⌘ + 单击多选，Shift + 单击或 Shift + ↑ / ↓ 在大纲中连选可见行，在脑图中连选同级。Shift + 拖动空白处框选。
+工具栏最右侧切换大纲。拖动行首手柄，上下排序、左右调整层级。↑ / ↓ 逐行选择，← / → 折叠或展开。单击选中，再次单击编辑。单击「＋」添加子节点，拖动「＋」选择位置。右击可设为任务、拆分、合并或移动节点。选中时 Ctrl / ⌘ + Enter 设置或勾选任务。Ctrl / ⌘ + 单击多选，Shift + 单击或 Shift + ↑ / ↓ 在大纲中连选可见行，在脑图中连选同级。Shift + 拖动空白处框选。
 
 拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。Alt / Option + 拖动复制分支。拖入 .md 文件可预览后导入。Ctrl / ⌘ + V 粘贴分支、Markdown 或缩进大纲为子节点，加按 Shift 粘贴为同级。双侧布局下右击中心主题可自动平衡左右分支。
 
@@ -14,6 +14,7 @@ Enter 在下方加同级，Shift + Enter 在上方插入，编辑时换行。Tab
 <div class="flex flex-wrap items-center gap-2 mb-3">
   <select id="mindmapExample" aria-label="选择示例">
     <option value="project">新项目开发</option>
+    <option value="tasks">版本发布清单</option>
     <option value="large">1,000 个节点</option>
     <option value="folded">1,000 个节点 · 折叠</option>
   </select>

@@ -65,7 +65,12 @@ for (const mode of ['preview', 'copied']) {
         await expect(board).toHaveCSS('padding-left', '6px');
         await expect(board).toHaveText('事项看板');
         const readonly = page.getByRole('checkbox', {name: '只读', exact: true});
+        const task = host.getByRole('treeitem', {name: '消息提醒'}).getByRole('checkbox');
+        await expect(task).not.toBeChecked();
+        await task.click();
+        await expect(task).toBeChecked();
         await readonly.check();
+        await expect(task).toBeDisabled();
         const importButton = page.getByRole('button', {name: '导入 Markdown', exact: true});
         await expect(importButton).toBeDisabled();
         await host.locator('[data-id="backlog"] .mindmap-toggle').click();

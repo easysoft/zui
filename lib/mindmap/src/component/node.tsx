@@ -93,7 +93,13 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && node.children?.length);
     const toggle = expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
-    const description = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
+    const done = node.taskState === 'done';
+    const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
+    const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
+    const description = [
+        node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
+        hidden,
+    ].filter(Boolean).join(' · ') || undefined;
     const add = options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = outline
@@ -104,6 +110,7 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
             className={classes(outline ? 'mindmap-outline-item' : 'mindmap-node', node.className, {'is-selected': selected, 'is-cut': cut, 'is-editing': editing, 'is-readonly': options.readonly || node.readonly})}
             data-id={node.id}
             data-depth={depth}
+            data-task={node.taskState}
             data-side={side}
             style={style}
             role="treeitem"
@@ -114,6 +121,20 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
             aria-expanded={expandable ? !collapsed : undefined}
             aria-description={description}
         >
+            {task && (
+                <button
+                    type="button"
+                    className="mindmap-task"
+                    role="checkbox"
+                    tabIndex={-1}
+                    disabled={options.readonly || node.readonly || editing}
+                    aria-label={`${task} · ${node.text}`}
+                    aria-checked={done}
+                    title={options.readonly || node.readonly ? description : task}
+                >
+                    {done && '✓'}
+                </button>
+            )}
             <div className="mindmap-content" id={`${domId}-label`} inert={editing || undefined}>
                 {content === undefined ? (
                     <>
@@ -130,8 +151,8 @@ export function MindmapItem({item, outline, grip, themeStyle, hiddenCount, branc
                     className={outline ? 'mindmap-outline-toggle' : 'mindmap-toggle'}
                     tabIndex={-1}
                     aria-label={`${toggle} ${node.text}`}
-                    aria-description={description}
-                    title={description ? `${toggle} · ${description}` : toggle}
+                    aria-description={hidden}
+                    title={hidden ? `${toggle} · ${hidden}` : toggle}
                     aria-expanded={!collapsed}
                 >
                     {outline ? (

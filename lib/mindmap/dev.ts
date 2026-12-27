@@ -5,7 +5,7 @@ import 'zui-dev';
 import {createRef, h, render} from 'preact';
 import {Mindmap, type MindmapDensity, type MindmapLayout, type MindmapNode, type MindmapTheme} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
-import {largeProject, project} from './example-data';
+import {largeProject, project, releasePlan} from './example-data';
 
 let map: Mindmap | undefined;
 let custom: HTMLElement | null;
@@ -75,7 +75,8 @@ function setup() {
     });
     demo.mindmapDemo = map;
     const restore = () => {
-        map!.setData(examples.value === 'project' ? project : largeProject(examples.value === 'folded'));
+        const example = examples.value;
+        map!.setData(example === 'tasks' ? releasePlan : example === 'project' ? project : largeProject(example === 'folded'));
         syncHistory();
         changes = 0;
         status.textContent = '';

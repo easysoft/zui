@@ -26,7 +26,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","setTaskState","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -49,6 +49,7 @@
 | `setData(data)` | 传 `MindmapNodeInput`，先完整校验再替换，清除选择、编辑、搜索、聚焦、临时折叠和拖动并恢复初始视口。允许只读时调用，无 `onChange` |
 | `addNode(parentId, node, index?)` | 传父级字符串 ID、输入子树、可选的零基索引。默认追加，返回新节点字符串 ID 或 `false` |
 | `insertParent(ids, node?)` | `ids` 为 `string \| readonly string[]`，须为同侧连续的可移动兄弟节点。可传不含子项的可编辑 `MindmapNodeInput`，默认标题为「父主题」。新父节点占据首项原位置并继承方向，返回新 ID 或 `false`。方法调用不打开编辑器 |
+| `setTaskState(ids, state)` | 传单个字符串 ID 或 ID 数组和 [MindmapTaskState](#types-node) 或 `null`。只修改指定的可编辑节点。ID 无效、只读、无变化或被拦截时返回 `false` |
 | `updateNode(id, patch)` | 传字符串 ID 和 `MindmapNodePatch`，顶层按字段替换，传 `undefined` 清除可选字段 |
 | `splitNode(id, mode)` | 传字符串 ID 和 `'siblings'` 或 `'children'`，将多行标题拆成同级或子节点，返回是否成功。中心主题和当前聚焦根只支持子节点 |
 | `mergeNodes(ids)` | 传 `readonly string[]`，合并同一父节点下、当前布局同侧连续的至少两个兄弟节点，返回是否成功。父节点、合并的节点和被移动的直接子节点须可编辑 |
@@ -237,6 +238,7 @@ console.log(ref.current?.getData());
 | `moveUp`、`moveDown` | Alt + ↑、↓ 在同侧同级中移动整个分支 |
 | `moveLeft`、`moveRight` | Alt + ←、→ 朝中心提升到原父节点之后，向外移入上一个同侧同级节点的末尾。遵循 `move` 拦截和撤销规则 |
 | `addBrother`、`addChild`、`deleteNode` | Enter、Tab 或 Insert、Delete 或 Backspace |
+| `toggleTask` | Ctrl / ⌘ + Enter 将选中的普通节点设为任务。全为任务时统一完成未完成项，全部已完成时改回未完成。编辑器中仍为保存并结束 |
 | `insertBefore` | Shift + Enter 在单选节点上方插入同级并编辑。中心主题和聚焦分支的根不可用。标题编辑框中仍为换行 |
 | `insertParent` | Shift + Tab 插入共同父节点并编辑标题。清除选择后可用 Shift + Tab 离开画布 |
 | `pasteSibling` | Ctrl / ⌘ + Shift + V 将分支或缩进大纲插在单选节点的下方，与它同级 |
@@ -364,14 +366,17 @@ export async function downloadMap(map: Mindmap) {
 ### types-node
 
 ```json
-{"name":"MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch","summary":"旧树兼容输入、可保存的新树和可编辑字段。"}
+{"name":"MindmapNodeInput / MindmapNode / MindmapSide / MindmapNodePatch / MindmapTaskState","summary":"旧树兼容输入、可保存的新树和可编辑字段。"}
 ```
 
 - 输入要求 `text: string`。`id?: string | number` 缺失时自动补，数字转字符串后校验全树唯一。`children?: readonly MindmapNodeInput[]` 按数组排序。`side?: MindmapSide` 仅一级分支生效，`MindmapSide` 为 `'left' | 'right'`，省略时优先数量较少的一侧，相等时从右侧开始。
+- 可选 `taskState?: MindmapTaskState`，取值为 `'todo'` 或 `'done'`，省略为普通节点。脑图和大纲共用状态。可点击任务框或在右键菜单中切换。
 - 可选 `caption: string`、`className: string`、`readonly: boolean`、`collapsed: boolean`、`color: string`、`data: Record<string, unknown>` 和可序列化业务字段。只读与折叠默认关闭。显式颜色优先，子级默认继承分支颜色。一级分支的默认颜色在排序时保持不变，重新载入时按输入顺序分配。需要持久保留颜色时设置 `color`。
 - 兼容旧 `subSide`、`collapesed`、`index` 和 `{h, s, l, a?}`、`{r, g, b, a?}` 数字颜色对象。旧树同级索引完整有效时稳定排序。两种拼写共存时优先 `collapesed`。忽略 `type`、`parent`、`count`、`ui`、`changed`、`deletions` 等旧运行字段。
 - 导出 `MindmapNode` 要求字符串 `id` 和 `text`，可选 `children: MindmapNode[]`，方向统一用 `side`，折叠统一用 `collapsed`，颜色仅存 CSS 字符串。旧树中与父级相同的后代颜色视为继承。
-- `MindmapNodePatch` 支持 `text`、`caption`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
+- `MindmapNodePatch` 支持 `text`、`taskState`、`caption`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
+
+原生实例和 Preact ref 均可调用 `map.setTaskState(['filter', 'alert'], 'done')` 批量完成或 `map.setTaskState('alert', null)` 转回普通节点。多选只处理选中的节点，跳过只读节点，父子同时选中时分别更新。单节点触发一次 `update`，多节点触发一次 `batch`，整批可一次撤销。
 
 ### types-change
 

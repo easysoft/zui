@@ -97,8 +97,8 @@ const data = {
             {id: 'detail', text: '任务详情页'},
         ]},
         {id: 'build', text: '功能开发', side: 'right', children: [
-            {id: 'filter', text: '负责人筛选'},
-            {id: 'alert', text: '消息提醒'},
+            {id: 'filter', text: '负责人筛选', taskState: 'done'},
+            {id: 'alert', text: '消息提醒', taskState: 'todo'},
         ]},
         {id: 'backlog', text: '后续迭代', side: 'right', collapsed: true, children: [
             {id: 'calendar', text: '日历视图'},
@@ -325,6 +325,20 @@ map.render({
 
 节点样式支持背景色 `background`、文字颜色 `color`、边框颜色 `borderColor`、边框宽度 `borderWidth`、圆角 `borderRadius`、内边距 `padding`、字号 `fontSize`、字重 `fontWeight` 和阴影 `boxShadow`。长度用数字表示像素，圆角、内边距和字号也接受 CSS 字符串。分支和子节点样式中可用 `var(--mindmap-color)` 引用当前分支色。
 
+## 任务节点
+
+在上面的示例中，点击「消息提醒」前的复选框即可完成任务。切换到大纲后，勾选结果保持同步。右击普通节点可选择「设为任务」，右击任务可将其转回普通节点。
+
+选中一个或多个节点后，按 Ctrl / ⌘ + Enter 将其中的普通节点设为任务。如果选中的都是任务，则完成未完成项。全部已完成时再次按下，可改回未完成。编辑标题时，这组按键仍然保存并结束编辑。
+
+```js
+map.setTaskState('alert', 'todo');
+map.setTaskState(['filter', 'alert'], 'done');
+map.setTaskState('alert', null); // 转回普通节点
+```
+
+批量操作只修改选中的可编辑节点，不自动勾选后代。单个变化触发一次 `update`，多个变化触发一次 `batch`，都可以一次撤销。只读任务仍会显示状态。
+
 ## 编辑和浏览
 
 | 操作 | 结果 |
@@ -544,6 +558,7 @@ children?: MindmapNodeInput[]; // 按顺序排列的子节点。
 side?: 'left' | 'right'; // 仅一级分支有效。省略时分到数量较少的一侧，相等时先右。
 collapsed?: boolean = false; // 非根分支是否折叠。
 caption?: string; // 标题下方的说明。
+taskState?: 'todo' | 'done'; // 未完成或已完成。省略时为普通节点。
 color?: string; // CSS 颜色。后代默认继承分支颜色。
 className?: string; // 添加在节点外层的类名。
 readonly?: boolean = false; // 保护本节点及其直接子项列表。
@@ -632,6 +647,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
+| `setTaskState(ids, state)` | 为单个 ID 或 ID 数组设置[任务状态](#任务节点)。传 `null` 转回普通节点。ID 无效、没有变化或被拒绝时返回 `false` |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
 | `splitNode(id, mode)` | 传 `'siblings'` 拆为同级，传 `'children'` 拆为子节点。至少需要两条非空行，中心主题及聚焦分支的根只能拆为子节点。返回是否成功 |
 | `mergeNodes(ids)` | 合并同一父节点下、当前布局同侧连续的至少两个兄弟节点。要求父节点、选中节点和需要移动的直接子节点可编辑。返回是否成功 |
@@ -688,8 +704,8 @@ const data = {
             {id: 'detail', text: '任务详情页'},
         ]},
         {id: 'build', text: '功能开发', side: 'right', children: [
-            {id: 'filter', text: '负责人筛选'},
-            {id: 'alert', text: '消息提醒'},
+            {id: 'filter', text: '负责人筛选', taskState: 'done'},
+            {id: 'alert', text: '消息提醒', taskState: 'todo'},
         ]},
         {id: 'backlog', text: '后续迭代', side: 'right', collapsed: true, children: [
             {id: 'calendar', text: '日历视图'},

@@ -4,6 +4,8 @@ export type MindmapSide = 'left' | 'right';
 
 export type MindmapLayout = 'both' | MindmapSide;
 
+export type MindmapTaskState = 'todo' | 'done';
+
 export type MindmapView = 'map' | 'outline';
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
@@ -78,6 +80,8 @@ export interface MindmapTheme {
 interface NodeFields {
     text: string;
     caption?: string;
+    /** Omit this field for an ordinary node. */
+    taskState?: MindmapTaskState;
     className?: string;
     readonly?: boolean;
     collapsed?: boolean;
@@ -104,7 +108,7 @@ export interface MindmapNode extends NodeFields {
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'taskState' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;
@@ -146,7 +150,7 @@ export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'select
     | 'extendPrev' | 'extendNext'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'insertBefore' | 'insertParent' | 'pasteSibling' | 'centerCanvas' | 'toggleNode'
-    | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
+    | 'toggleTask' | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'search' | 'focusBranch' | 'showMenu';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */

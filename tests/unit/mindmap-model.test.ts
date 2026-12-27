@@ -4,6 +4,34 @@ import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap batch edits', () => {
+    it('changes exact task IDs atomically and keeps unchecked tasks distinct from ordinary nodes', () => {
+        const model = new MindmapModel({id: 'r', text: 'R', children: [
+            {id: 'a', text: 'A', taskState: 'todo', children: [{id: 'b', text: 'B'}]},
+            {id: 'c', text: 'C', taskState: 'done', readonly: true},
+        ]});
+        const initial = snapshot(model.root);
+        const op = model.setTaskState(['a', 'b', 'a', 'c'], 'done')!;
+        expect(op.change).toEqual({type: 'batch', id: 'a', changes: [
+            {type: 'update', id: 'a', previous: {taskState: 'todo'}, patch: {taskState: 'done'}},
+            {type: 'update', id: 'b', previous: {taskState: undefined}, patch: {taskState: 'done'}},
+        ]});
+        expect(model.root).toEqual(initial);
+        op.apply();
+        expect(model.nodes.get('b')!.taskState).toBe('done');
+        expect(model.setTaskState(['b', 'c'], 'done')).toBeUndefined();
+        expect(model.setTaskState(['a', 'missing'], null)).toBeUndefined();
+        expect(model.setTaskState(['a'], undefined as never)).toBeUndefined();
+        expect(model.update('a', {taskState: 'bad' as never})).toBeUndefined();
+        expect(() => normalizeTree({text: 'test', taskState: 'bad' as never})).toThrow(/task state/);
+        const clear = model.setTaskState(['a', 'c'], null)!;
+        clear.apply();
+        expect(model.nodes.get('a')).not.toHaveProperty('taskState');
+        expect(model.nodes.get('c')!.taskState).toBe('done');
+        clear.revert!();
+        op.revert!();
+        expect(model.root).toStrictEqual(initial);
+    });
+
     it('splits a multiline title in place, preserving the original subtree and generating stable sibling IDs', () => {
         const text = '  A\r\n\tB\r \nC \n';
         const model = new MindmapModel({id: 'r', text: 'Root', children: [

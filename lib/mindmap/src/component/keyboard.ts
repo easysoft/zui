@@ -14,6 +14,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     pasteSibling: ['Control+Shift+v', 'Meta+Shift+v'],
     undo: ['Control+z', 'Meta+z'], redo: ['Control+Shift+z', 'Meta+Shift+z', 'Control+y'],
     search: ['Control+f', 'Meta+f'], focusBranch: ['Alt+Enter'], showMenu: ['Shift+F10', 'ContextMenu'],
+    toggleTask: ['Control+Enter', 'Meta+Enter'],
     toggleNode: ['+', 'Shift++', '-'], centerCanvas: ['Space', 'Control+1'],
     zoomIn: ['Control+='], zoomOut: ['Control+-'], zoomReset: ['Control+0'], fitCanvas: ['Shift+Digit1'],
 };
@@ -44,6 +45,9 @@ export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Mindm
     }
     if (action === 'pasteSibling' && (typeof settings !== 'object' || settings.pasteSibling === undefined)) {
         return mac ? '⌘⇧V' : 'Ctrl+Shift+V';
+    }
+    if (action === 'toggleTask' && (typeof settings !== 'object' || settings.toggleTask === undefined)) {
+        return mac ? '⌘Enter' : 'Ctrl+Enter';
     }
     if (action === 'toggleNode' && (typeof settings !== 'object' || settings.toggleNode === undefined)) {
         return '+ / −';

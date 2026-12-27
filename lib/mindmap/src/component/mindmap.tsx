@@ -28,7 +28,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -686,6 +686,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         return this._commit(this._model.merge(ids, !!this._layout.peek().branchSide));
+    }
+
+    setTaskState(ids: string | readonly string[], state: MindmapTaskState | null) {
+        return !this.props.readonly && this._commit(this._model.setTaskState(typeof ids === 'string' ? [ids] : ids, state));
     }
 
     updateNode(id: string, patch: MindmapNodePatch) {
@@ -1518,6 +1522,11 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _action = (action: MindmapAction) => {
+        if (action === 'toggleTask') {
+            const command = this._taskCommands(this._selection.peek())[0];
+            command?.run();
+            return !!command;
+        }
         if (action === 'showMenu') {
             return this._showNodeMenu();
         }
@@ -1693,6 +1702,14 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             return;
         }
+        if (id && element.closest('.mindmap-task')) {
+            const task = this._model.nodes.get(id)?.taskState;
+            if (task) {
+                this.setTaskState(id, task === 'done' ? 'todo' : 'done');
+                this._host.current?.focus({preventScroll: true});
+            }
+            return;
+        }
         if (id && element.closest('.mindmap-toggle, .mindmap-outline-toggle')) {
             this.toggleNode(id);
             this._host.current?.focus({preventScroll: true});
@@ -1720,6 +1737,39 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _canMove(nodes: MindmapNode[]) {
         return !this.props.readonly && !nodes.includes(this._viewRoot) && this._model.canMove(nodes);
+    }
+
+    private _taskCommands(ids: readonly string[]) {
+        const commands: MenuCommand[] = [];
+        if (this.props.readonly) {
+            return commands;
+        }
+        const plain: string[] = [];
+        const todo: string[] = [];
+        const done: string[] = [];
+        for (const id of ids) {
+            const node = this._model.nodes.get(id);
+            if (node && !node.readonly) {
+                (node.taskState === 'todo' ? todo : node.taskState === 'done' ? done : plain).push(id);
+            }
+        }
+        const label = this._translate;
+        if (plain.length) {
+            commands.push({text: label('makeTask'), run: () => this.setTaskState(plain, 'todo')});
+        }
+        if (todo.length) {
+            commands.push({text: label('completeTask'), run: () => this.setTaskState(todo, 'done')});
+        }
+        if (done.length) {
+            commands.push({text: label('reopenTask'), run: () => this.setTaskState(done, 'todo')});
+        }
+        if (todo.length || done.length) {
+            commands.push({text: label('clearTask'), run: () => this.setTaskState([...todo, ...done], null)});
+        }
+        if (commands.length) {
+            commands[0].shortcut = shortcutLabel(this.props.hotkeys, 'toggleTask');
+        }
+        return commands;
     }
 
     private _showNodeMenu = (event?: MouseEvent, button?: HTMLButtonElement) => {
@@ -1822,7 +1872,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             view.push({text: label('exitFocus'), shortcut: 'Esc', run: () => this.exitFocus()});
         }
         button?.setAttribute('aria-expanded', 'true');
-        this._closeMenu = showMenu(host, button ?? event!, label('nodeMenu'), [edit, clip, view, remove], () => {
+        this._closeMenu = showMenu(host, button ?? event!, label('nodeMenu'), [edit, this._taskCommands(ids), clip, view, remove], () => {
             button?.setAttribute('aria-expanded', 'false');
             this._closeMenu = undefined;
         });

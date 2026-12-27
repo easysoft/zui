@@ -94,7 +94,7 @@ import {
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
     Mindmap, type MindmapOptions, type MindmapNode, type MindmapChange, type MindmapDensity, type MindmapLayout,
-    type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapImportOptions, type MindmapExportPreviewOptions, type MindmapView,
+    type MindmapTaskState, type MindmapReplaceOptions, type MindmapPngOptions, type MindmapMarkdownOptions, type MindmapImportOptions, type MindmapExportPreviewOptions, type MindmapView,
 } from 'zui';
 
 const mapOptions: MindmapOptions = {
@@ -130,6 +130,12 @@ map.setView('right');
 const pngOptions: MindmapPngOptions = {rootId: '1', expandAll: true, scale: 2, padding: 16, background: 'transparent'};
 const png: Promise<Blob> = map.exportPng(pngOptions);
 const copiedImage: Promise<void> = map.copyAsImage(pngOptions);
+const state: MindmapTaskState = 'todo';
+const marked: boolean = map.setTaskState(['1', '2'], state);
+map.setTaskState('1', null);
+map.updateNode('1', {taskState: 'done'});
+// @ts-expect-error A task has one of two states, or no task state.
+map.setTaskState('1', 'blocked');
 const replaceOptions: MindmapReplaceOptions = {rootId: '1', all: true};
 const replacements: number = map.replaceText('Design', 'Plan', replaceOptions);
 // @ts-expect-error Replacement input is literal title text.

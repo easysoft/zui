@@ -678,6 +678,51 @@ describe('Mindmap multiple selection', () => {
     });
 });
 
+describe('Mindmap tasks', () => {
+    it('shares tasks with custom renderers and honors veto, readonly and one-step undo', async () => {
+        const onChange = vi.fn();
+        const beforeChange = vi.fn(() => true);
+        const {map, item, tree, input} = await mount({
+            data: {id: 'r', text: 'Root', children: [
+                {id: 'a', text: 'Work', data: {done: false}},
+                {id: 'b', text: 'End', taskState: 'done', readonly: true},
+            ]},
+            nodeRender: node => node.id === 'a' ? node.text + (node.taskState ?? '') : undefined,
+            beforeChange, onChange, lang: 'en',
+        });
+        const initial = map.getData();
+        act(() => {
+            map.selectNodes(['r', 'a', 'b']);
+            expect(map.setTaskState(map.getSelectedIds(), 'todo')).toBe(true);
+        });
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch'}));
+        expect(item('a')).toHaveTextContent('Worktodo');
+        expect(item('b').querySelector('button.mindmap-task')).toBeDisabled();
+        const task = () => item('a').querySelector<HTMLButtonElement>('.mindmap-task')!;
+        expect(task()).toHaveAccessibleName('Mark complete · Work');
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.click(task());
+        expect(task()).not.toBeChecked();
+        expect(onChange).toHaveBeenCalledOnce();
+        fireEvent.click(task());
+        expect(task()).toBeChecked();
+        expect(tree).toHaveFocus();
+        expect(map.getSelectedIds()).toEqual(['r', 'a', 'b']);
+        expect(input()).toBeNull();
+        expect(map.getData()!.children![0]).toMatchObject({taskState: 'done', data: {done: false}});
+        expect(map.undo() && map.undo()).toBe(true);
+        expect(map.getData()).toEqual(initial);
+        expect(map.redo()).toBe(true);
+        map.render({readonly: true});
+        expect(task()).toBeDisabled();
+        expect(map.setTaskState('a', null)).toBe(false);
+        expect(map.getData()!.children![0].taskState).toBe('todo');
+        map.destroy();
+        expect(map.setTaskState('r', 'todo')).toBe(false);
+    });
+});
+
 describe('Mindmap Markdown import', () => {
     const data = {id: 'root', text: 'Root', children: [
         {id: 'plan', text: 'Plan', collapsed: true, children: [{id: 'start', text: 'Start'}]},

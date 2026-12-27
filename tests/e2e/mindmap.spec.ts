@@ -1597,7 +1597,8 @@ test('offers batch actions for pointer and keyboard selections, with one undo an
     await expect(selected).toHaveText(['待办', '已完成']);
     await expect(tree.locator('.mindmap-add:visible')).toHaveCount(0);
     await first.click({button: 'right'});
-    await expect(menu.getByRole('menuitem')).toHaveCount(5);
+    await expect(menu.getByRole('menuitem')).toHaveCount(6);
+    await expect(menu.getByRole('menuitem', {name: '设为任务'})).toBeVisible();
     await expect(menu.getByRole('menuitem', {name: '移动到…'})).toBeVisible();
     await expect(menu.getByRole('menuitem', {name: '插入父节点'})).toHaveCount(0);
     await expect(menu.getByRole('menuitem', {name: '编辑标题'})).toHaveCount(0);
@@ -1765,6 +1766,60 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await page.keyboard.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
     await expect(host.locator('.is-selected')).toHaveCount(2);
+});
+
+test('makes tasks from an exact outline range, completes and clears them in single undo steps', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    const before = await data(page);
+    await row('产品设计').click();
+    await row('待办').click({modifiers: ['Shift']});
+    await row('任务看板').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '设为任务'}).click();
+    await expect(tree.getByRole('checkbox')).toHaveCount(3);
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveCount(3);
+    await tree.press('ControlOrMeta+Enter');
+    await expect(tree.getByRole('checkbox', {checked: true})).toHaveCount(3);
+    await row('产品设计').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '转为普通节点'}).click();
+    await expect(tree.getByRole('checkbox')).toHaveCount(0);
+    await tree.press('ControlOrMeta+z');
+    await expect(tree.getByRole('checkbox', {checked: true})).toHaveCount(3);
+    await tree.press('ControlOrMeta+z');
+    await expect(tree.getByRole('checkbox', {checked: false})).toHaveCount(3);
+    await tree.press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+});
+
+test('checks a task in place without editing, preserves it in both views and disables it in readonly mode', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const tree = page.locator('#mindmapHost').getByRole('tree');
+    const row = tree.getByRole('treeitem', {name: '前端开发', exact: true});
+    const task = row.getByRole('checkbox');
+    await expect(task).not.toBeChecked();
+    await row.locator('.mindmap-title').click();
+    await task.click();
+    await expect(task).toBeChecked();
+    await expect(row.locator('.mindmap-title')).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(tree).toBeFocused();
+    await expect(tree.getByRole('textbox')).toHaveCount(0);
+    await row.locator('.mindmap-title').click();
+    await tree.getByRole('textbox').press('ControlOrMeta+Enter');
+    await expect(task).toBeChecked();
+    await page.locator('#mindmapHost').getByRole('button', {name: '切换到大纲'}).click();
+    await expect(task).toBeChecked();
+    await task.click();
+    await expect(task).not.toBeChecked();
+    await page.locator('#mindmapReadonly').check();
+    await expect(task).toBeDisabled();
+    await row.click({button: 'right'});
+    await expect(page.getByRole('menuitem', {name: '复制', exact: true})).toBeVisible();
+    await expect(page.getByRole('menuitem', {name: '标记为已完成'})).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await tree.press('ControlOrMeta+Enter');
+    await expect(task).not.toBeChecked();
 });
 
 test('imports a Markdown file after preview, appending once at the selected fold and restoring it on undo', async ({page}) => {

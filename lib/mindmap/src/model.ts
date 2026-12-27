@@ -1,6 +1,12 @@
 import {parseOutline} from './markdown';
 
-import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapToggle} from './types';
+import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTaskState, MindmapToggle} from './types';
+
+type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
+
+function isTaskState(value: unknown): value is MindmapTaskState {
+    return value === 'todo' || value === 'done';
+}
 
 const reserved = new Set(['id', 'children', 'type', 'parent', 'count', 'index', 'order', 'ui', 'changed', 'deletions', 'subSide', 'side', 'collapesed', 'collapsed', '__proto__', 'constructor', 'prototype']);
 
@@ -51,6 +57,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
     function validate(node: MindmapNodeInput, path: string) {
         if (!node || typeof node !== 'object' || Array.isArray(node) || typeof node.text !== 'string') {
             fail(path, 'expected a node with a text string');
+        }
+        if (node.taskState !== undefined && !isTaskState(node.taskState)) {
+            fail(path, 'invalid task state');
         }
         if (seen.has(node)) {
             fail(path, 'cycle or shared node');
@@ -243,7 +252,7 @@ export class MindmapModel {
             return;
         }
         let count = 0;
-        const changes: Extract<MindmapBranchChange, {type: 'update'}>[] = [];
+        const changes: NodeUpdate[] = [];
         for (const id of new Set(ids)) {
             const node = this.nodes.get(id);
             if (!node || node.readonly) {
@@ -261,15 +270,39 @@ export class MindmapModel {
                 changes.push({type: 'update', id, previous: {text: previous}, patch: {text}});
             }
         }
+        const op = this._updates(changes);
+        return op && {count, op};
+    }
+
+    /** Apply to the exact selection, including selected descendants, without changing readonly nodes. */
+    setTaskState(ids: readonly string[], state: MindmapTaskState | null): Mutation | undefined {
+        if (!Array.isArray(ids) || (state !== null && !isTaskState(state))) {
+            return;
+        }
+        const changes: NodeUpdate[] = [];
+        const taskState = state ?? undefined;
+        for (const id of new Set(ids)) {
+            const node = this.nodes.get(id);
+            if (!node) {
+                return;
+            }
+            if (!node.readonly && node.taskState !== taskState) {
+                changes.push({type: 'update', id, previous: {taskState: node.taskState}, patch: {taskState}});
+            }
+        }
+        return this._updates(changes);
+    }
+
+    private _updates(changes: NodeUpdate[]) {
         if (!changes.length) {
             return;
         }
         const write = (key: 'previous' | 'patch') => {
             for (const change of changes) {
-                this.nodes.get(change.id)!.text = change[key].text!;
+                patchNode(this.nodes.get(change.id)!, change[key]);
             }
         };
-        return {count, op: {change: groupChanges(changes), apply: () => write('patch'), revert: () => write('previous')}};
+        return {change: groupChanges(changes), apply: () => write('patch'), revert: () => write('previous')};
     }
 
     private _index(node: MindmapNode, parent?: MindmapNode) {
@@ -639,6 +672,7 @@ export class MindmapModel {
         for (const [key, value] of Object.entries(fields)) {
             if (reserved.has(key) || (key === 'text' && value === undefined)
                 || (value !== undefined && ['caption', 'className', 'color'].includes(key) && typeof value !== 'string')
+                || (key === 'taskState' && value !== undefined && !isTaskState(value))
                 || (key === 'readonly' && value !== undefined && typeof value !== 'boolean')) {
                 return;
             }

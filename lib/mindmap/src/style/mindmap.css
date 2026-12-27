@@ -98,6 +98,40 @@
   @apply -min-w-0;
 }
 
+.mindmap-task {
+  @apply -inline-flex -flex-none -items-center -justify-center -box-border -p-0 -bg-transparent -cursor-pointer;
+  width: 16px;
+  height: 16px;
+  margin: 0 7px 0 0;
+  border: 1.5px solid color-mix(in srgb, currentColor 64%, transparent);
+  border-radius: 4px;
+  color: inherit;
+  font: bold 12px/1 system-ui, sans-serif;
+}
+
+.mindmap-task:disabled {
+  @apply -cursor-default;
+}
+
+.mindmap-task:hover:not(:disabled) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mindmap-accent) 16%, transparent);
+}
+
+.mindmap-task[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--mindmap-accent);
+  color: var(--mindmap-bg);
+}
+
+.mindmap-node[data-depth="0"] .mindmap-task[aria-checked="true"] {
+  background: var(--mindmap-bg);
+  color: var(--mindmap-accent);
+}
+
+[data-task="done"] > .mindmap-content > .mindmap-title {
+  text-decoration: line-through;
+}
+
 .mindmap-title,
 .mindmap-caption {
   @apply -block;
@@ -162,6 +196,7 @@
   @apply -z-20;
 }
 
+.mindmap-node.is-editing > .mindmap-task,
 .mindmap-node.is-editing > .mindmap-content,
 .mindmap-node.is-editing > .mindmap-toggle {
   @apply -invisible;
