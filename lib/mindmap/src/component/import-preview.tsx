@@ -9,6 +9,7 @@ import type {MindmapImportOptions, MindmapNode, MindmapNodeInput} from '../types
 
 interface ImportProps {
     file: File;
+    existing: ReadonlyMap<string, MindmapNode>;
     target: MindmapNode;
     canReplace: boolean;
     translate: Translate;
@@ -32,7 +33,7 @@ function previewRows(roots: MindmapNodeInput[]) {
     return rows;
 }
 
-export function showImportPreview(host: HTMLElement, {file, target, canReplace, translate, onImport, onClose}: ImportProps) {
+export function showImportPreview(host: HTMLElement, {file, existing, target, canReplace, translate, onImport, onClose}: ImportProps) {
     const reader = new FileReader();
     const json = /\.json$/i.test(file.name);
     const {dialog, heading, close} = createPreview(translate, translate(json ? 'importJson' : 'importMarkdown'), file.name, () => {
@@ -51,7 +52,7 @@ export function showImportPreview(host: HTMLElement, {file, target, canReplace, 
     function confirm() {
         const options: MindmapImportOptions = replace ? {mode: 'replace', title} : {mode: 'append', parentId: target.id};
         // Appending a snapshot of this document must not introduce duplicate node IDs.
-        const input = data && !replace ? cloneBranches([data]) : roots;
+        const input = data && !replace ? cloneBranches([data], existing) : roots;
         if (!onImport(input, options) && dialog.open) {
             feedback = translate('importBlocked');
             draw();

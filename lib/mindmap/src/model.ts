@@ -63,6 +63,14 @@ export function titleLines(text: string) {
 
 let serial = 0;
 
+export function nextNodeId(existing?: ReadonlyMap<string, MindmapNode>, reservedIds?: ReadonlySet<string>) {
+    let id: string;
+    do {
+        id = `mm-${++serial}`;
+    } while (reservedIds?.has(id) || existing?.has(id));
+    return id;
+}
+
 /** Never traverse a ZUI 1 ui object. Its references may point back into the live DOM. */
 export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<string, MindmapNode>, level = 0): MindmapNode {
     const seen = new Set<MindmapNodeInput>();
@@ -83,6 +91,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         }
         if (node.link !== undefined && !isWebLink(node.link)) {
             fail(path, 'expected an HTTP or HTTPS link');
+        }
+        if (node.references !== undefined && (!Array.isArray(node.references) || node.references.some(id => !(typeof id === 'string' && id) && !Number.isFinite(id)))) {
+            fail(path, 'expected an array of reference IDs');
         }
         if (seen.has(node)) {
             fail(path, 'cycle or shared node');
@@ -106,15 +117,18 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
     validate(input, 'data');
 
     function convert(source: MindmapNodeInput, depth: number, path: string, parentColor?: string): MindmapNode {
-        let id = source.id?.toString();
-        if (!id) {
-            do {
-                id = `mm-${++serial}`;
-            } while (ids.has(id) || existing?.has(id));
-        }
+        const id = source.id?.toString() ?? nextNodeId(existing, ids);
         const node: MindmapNode = {id, text: source.text};
         for (const [key, value] of Object.entries(source)) {
             if (reserved.has(key) || key === 'color' || key === 'text' || value === undefined || typeof value === 'function') {
+                continue;
+            }
+            if (key === 'references') {
+                const targets = new Set(source.references!.map(String));
+                targets.delete(id);
+                if (targets.size) {
+                    node.references = [...targets];
+                }
                 continue;
             }
             try {
@@ -249,6 +263,19 @@ export class MindmapModel {
         const ids: string[] = [];
         walk(root, (node) => {
             if (node.bookmarked && (!include || include(node))) {
+                ids.push(node.id);
+            }
+        });
+        return ids;
+    }
+
+    /** References are independent of folds, task filters and the current focus. */
+    referenceTargets(source: MindmapNode) {
+        const excluded = new Set(source.references);
+        excluded.add(source.id);
+        const ids: string[] = [];
+        walk(this.root, (node) => {
+            if (!excluded.has(node.id)) {
                 ids.push(node.id);
             }
         });
@@ -766,6 +793,15 @@ export class MindmapModel {
         }
         const previous: MindmapNodePatch = {};
         const patch: MindmapNodePatch = {};
+        const {references} = fields;
+        if (references !== undefined) {
+            // Preserve missing targets so a deleted branch can be restored with undo.
+            const known = new Set(node.references);
+            if (!Array.isArray(references) || new Set(references).size !== references.length
+                || references.some(target => target === id || (!this.nodes.has(target) && !known.has(target)))) {
+                return;
+            }
+        }
         for (const [key, value] of Object.entries(fields)) {
             if (reserved.has(key) || (key === 'text' && value === undefined)
                 || (value !== undefined && ['caption', 'note', 'className', 'color'].includes(key) && typeof value !== 'string')

@@ -8,6 +8,7 @@ import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {NotePreview, showNodeDetail, type NoteHint} from './node-detail';
+import {showReferences} from './references';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -398,6 +399,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this.closeImportPreview();
         this._closeImport = showImportPreview(host.parentElement!, {
             file,
+            existing: this._model.nodes,
             target,
             canReplace: !this._focus && !isProtected(this._model.root),
             translate: this._translate,
@@ -1055,7 +1057,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _drop = (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => {
         let op: Mutation | undefined;
         if (copy) {
-            const branches = cloneBranches(this._model.branches(ids));
+            const branches = cloneBranches(this._model.branches(ids), this._model.nodes);
             if (position.side) {
                 for (const branch of branches) {
                     branch.side = position.side;
@@ -2410,6 +2412,62 @@ export class Mindmap extends HElement<MindmapOptions> {
         }, 140);
     };
 
+    private _jumpToReference = (id: string) => {
+        const target = this._model.nodes.get(id);
+        if (!target || this._checking) {
+            return;
+        }
+        this._closeMenu?.();
+        this._drag?.cancel();
+        this.closeSearch();
+        this._finishMotion?.();
+        this._layoutChange = undefined;
+        const exitFocus = this._focus && !this._model.contains(this._focus.node.id, id);
+        const exitFilter = this._filter && (!this._model.contains(this._viewRoot.id, id) || !this._includeTask(target));
+        const path = this._filter && !exitFilter ? [] : this._collapsedParents(id, exitFocus ? this._model.root : this._contentRoot);
+        this._rememberView(path);
+        const root = this._viewRoot;
+        if (exitFilter) {
+            this._filter = undefined;
+        }
+        if (exitFocus) {
+            this._focus = undefined;
+        }
+        if (root !== this._viewRoot) {
+            this._sizes.clear();
+        }
+        path.forEach(parent => this._setTemporary(parent, false));
+        this._pendingView = this._mode === 'outline' ? 'reveal' : 'locate';
+        batch(() => {
+            this._layout.value = this._compute();
+            this._selectMany([id], id, false);
+        });
+        this._activeHost?.focus({preventScroll: true});
+        if (exitFilter) {
+            this.props.onTaskFilterChange?.('all');
+        }
+    };
+
+    private _showReferences(node: MindmapNode) {
+        const host = this._activeHost;
+        if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
+            return;
+        }
+        this._closeMenu?.();
+        host.focus({preventScroll: true});
+        this._closeMenu = showReferences(host.parentElement!, {
+            node,
+            model: this._model,
+            listId: `mindmap-references-${this.gid}`,
+            translate: this._translate,
+            onJump: this._jumpToReference,
+            onChange: this.props.readonly || node.readonly ? undefined : ids => this.updateNode(node.id, {references: ids.length ? ids : undefined}),
+            onClose: () => {
+                this._closeMenu = undefined;
+            },
+        });
+    }
+
     private _previewNote = (button?: HTMLButtonElement, text?: string) => {
         const root = this._host.current?.parentElement;
         if (!button || !text || !root || this._drag?.active || this._closeMenu) {
@@ -2453,6 +2511,19 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
+        if (id && element.closest('.mindmap-reference')) {
+            const node = this._model.nodes.get(id);
+            if (node?.references?.length) {
+                this._selectMany([id], id, false);
+                const [target] = node.references;
+                if (node.references.length === 1 && this._model.nodes.has(target)) {
+                    this._jumpToReference(target);
+                } else {
+                    this._showReferences(node);
+                }
+            }
+            return;
+        }
         if (id && element.closest('.mindmap-note')) {
             const node = this._model.nodes.get(id);
             if (node) {
@@ -2652,12 +2723,18 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
             edit.push({text: label(node.note ? 'editNote' : 'addNote'), run: () => this._showNodeDetail(node, 'note')});
             edit.push({text: label(node.link ? 'editLink' : 'addLink'), run: () => this._showNodeDetail(node, 'link')});
+            edit.push({text: label(node.references?.length ? 'manageReferences' : 'addReference'), run: () => this._showReferences(node)});
             view.push({
                 text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'),
                 run: () => this.updateNode(id, {bookmarked: node.bookmarked ? undefined : true}),
             });
-        } else if (single && node.note) {
-            view.push({text: label('viewNote'), run: () => this._showNodeDetail(node, 'note')});
+        } else if (single) {
+            if (node.note) {
+                view.push({text: label('viewNote'), run: () => this._showNodeDetail(node, 'note')});
+            }
+            if (node.references?.length) {
+                view.push({text: label('references'), run: () => this._showReferences(node)});
+            }
         }
         if (single && node.link) {
             view.push({text: label('openLink'), run: () => window.open(node.link, '_blank', 'noopener,noreferrer')});
@@ -2836,7 +2913,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             pasted = [...cut];
             op = this._model.moveNodes(pasted, {parentId, index, side});
         } else if (local) {
-            op = this._model.addMany(parentId, copy.branches, index, side);
+            op = this._model.addMany(parentId, cloneBranches(copy.branches, this._model.nodes), index, side);
             if (op?.change.type === 'addMany') {
                 pasted = op.change.nodes.map(node => node.id);
             }
@@ -3309,6 +3386,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         key={item.node.id}
                         item={item}
                         onNotePreview={this._previewNote}
+                        referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
                         outline={outline}
                         filtering={!image && this._filtering}
                         grip={!this._filtering && outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}

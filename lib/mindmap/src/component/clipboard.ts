@@ -1,8 +1,8 @@
 import {copy, nextGid} from '@zui/core';
-import {snapshot} from '../model';
+import {nextNodeId, snapshot} from '../model';
 import {interactive} from './drag';
 
-import type {MindmapNode, MindmapNodeInput} from '../types';
+import type {MindmapNode} from '../types';
 
 const format = 'application/x-zui-mindmap';
 
@@ -53,22 +53,37 @@ export function bindClipboard(host: HTMLElement, onClipboard: (event: ClipboardE
     };
 }
 
-/** Copy all business fields but let normalization assign fresh IDs to the entire forest. */
-export function cloneBranches(nodes: MindmapNode[], lines?: string[]) {
-    const branches: MindmapNodeInput[] = snapshot(nodes);
-    const visit = (child: MindmapNodeInput, indent: string) => {
-        delete child.id;
-        lines?.push(indent + child.text.replace(/[\r\n\t]+/g, ' '));
-        child.children?.forEach(item => visit(item, lines ? indent + '\t' : ''));
+/** Each paste remaps references inside the copied forest, keeping external targets intact. */
+export function cloneBranches(nodes: MindmapNode[], existing: ReadonlyMap<string, MindmapNode>) {
+    const ids = new Map<string, string>();
+    const linked: MindmapNode[] = [];
+    const clone = (node: MindmapNode): MindmapNode => {
+        const copy = {...node, id: nextNodeId(existing)};
+        ids.set(node.id, copy.id);
+        if (node.references) {
+            linked.push(copy);
+        }
+        if (node.children) {
+            copy.children = node.children.map(clone);
+        }
+        return copy;
     };
-    branches.forEach(branch => visit(branch, ''));
+    const branches = nodes.map(clone);
+    for (const copy of linked) {
+        copy.references = copy.references!.map(id => ids.get(id) ?? id);
+    }
     return branches;
 }
 
 /** Keep business fields in the instance. Other apps only receive the indented titles. */
 export function copyBranches(nodes: MindmapNode[], data?: DataTransfer) {
     const lines: string[] = [];
-    const branches = cloneBranches(nodes, lines);
+    const branches = snapshot(nodes);
+    const visit = (child: MindmapNode, indent: string) => {
+        lines.push(indent + child.text.replace(/[\r\n\t]+/g, ' '));
+        child.children?.forEach(item => visit(item, indent + '\t'));
+    };
+    branches.forEach(branch => visit(branch, ''));
     const text = lines.join('\n');
     const token = String(nextGid());
     if (data) {

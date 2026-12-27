@@ -74,7 +74,7 @@
   resize: none;
 }
 
-.mindmap-detail input.mindmap-detail-input[type="url"] {
+.mindmap-detail input.mindmap-detail-input[type] {
   cursor: text;
   margin: 2px 18px;
   height: 38px;
@@ -93,4 +93,79 @@
   padding: 0 5px;
   color: var(--color-danger-600, #c12c42);
   border: 0;
+}
+
+.mindmap-reference {
+  gap: 2px;
+  width: auto;
+  min-width: 20px;
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the search field still when the result list shrinks. */
+.mindmap-detail:has(.mindmap-references-body input) {
+  margin-top: max(16px, 50dvh - 202px);
+}
+
+.mindmap-references-body {
+  --mindmap-bg: var(--export-bg);
+  --mindmap-fg: var(--export-fg);
+  --mindmap-accent: var(--export-accent);
+  padding-bottom: 12px;
+}
+
+.mindmap-references-body .mindmap-search-results,
+.mindmap-reference-targets {
+  @apply -overflow-y-auto -box-border;
+  width: calc(100% - 24px);
+  max-height: min(290px, 50dvh);
+  margin: 9px 12px 0;
+  border: 0;
+}
+
+.mindmap-reference-targets:first-child {
+  margin-top: 0;
+}
+
+.mindmap-reference-row {
+  @apply -flex -items-center;
+  gap: 6px;
+}
+
+.mindmap-reference-row button:first-child {
+  @apply -flex-1 -flex-col -items-stretch -min-w-0 -text-left -h-auto -border-0;
+  padding: 6px 8px;
+  min-height: 44px;
+}
+
+.mindmap-reference-row :is(span, small) {
+  @apply -block -truncate;
+}
+
+.mindmap-reference-row small {
+  color: color-mix(in srgb, var(--export-fg) 74%, var(--export-bg));
+  direction: rtl;
+  text-align: left;
+  font-size: 12px;
+}
+
+.mindmap-reference-row .mindmap-detail-remove {
+  width: 30px;
+  height: 30px;
+}
+
+.mindmap-reference-row svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mindmap-references-empty {
+  @apply -text-center;
+  padding: 18px 12px 10px;
+  color: color-mix(in srgb, var(--export-fg) 74%, var(--export-bg));
 }

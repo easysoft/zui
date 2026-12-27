@@ -1462,6 +1462,69 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('jumps across focused, filtered and folded paths and goes back without editing the document', async () => {
+        const {map, item, host} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Area', children: [{id: 'test', text: 'Test', taskState: 'todo', references: [1]}]},
+            {id: 'b', text: 'Other', collapsed: true, children: [{id: 1, text: 'Target'}]},
+        ]}});
+        const original = map.getData();
+        expect(original!.children![0].children![0].references).toEqual(['1']);
+        act(() => {
+            map.focusBranch('a');
+            map.setTaskFilter('todo');
+        });
+        expect(host.querySelectorAll('.mindmap-reference')).toHaveLength(2);
+        fireEvent.click(item('test').querySelector('.mindmap-reference')!);
+        expect(map.getSelectedIds()).toEqual(['1']);
+        expect(map.getTaskFilter()).toBe('all');
+        expect(item('1')).toBeInTheDocument();
+        act(() => {
+            map.goBack();
+        });
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(map.getSelectedIds()).toEqual(['test']);
+        expect(item('r')).toBeNull();
+        act(() => {
+            map.goForward();
+        });
+        expect(map.getSelectedIds()).toEqual(['1']);
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('stores references by ID and remaps internal targets for each pasted branch', async () => {
+        const {map, tree, item} = await mount({data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Area', children: [{id: 't', text: 'Target'}]},
+            {id: 'b', text: 'Outside'},
+        ]}});
+        await open(item('a'));
+        expect(command('添加引用')).toBeTruthy();
+        expect(map.updateNode('a', {references: ['a']})).toBe(false);
+        expect(map.updateNode('a', {references: ['b', 'b']})).toBe(false);
+        expect(map.updateNode('a', {references: ['unknown']})).toBe(false);
+        act(() => {
+            map.updateNode('a', {references: ['t', 'b']});
+        });
+        expect(item('a').querySelector('.mindmap-reference')).toHaveTextContent('2');
+        const clip = clipboard();
+        tree.focus();
+        expect(fireEvent.copy(tree, clip)).toBe(false);
+        for (let i = 0; i < 2; i++) {
+            fireEvent.click(item('r'));
+            fireEvent.paste(tree, clip);
+            expect(map.getData()!.children).toHaveLength(3 + i);
+            const copy = map.getData()!.children!.at(-1)!;
+            expect(copy.id).not.toBe('a');
+            expect(copy.references).toEqual([copy.children![0].id, 'b']);
+        }
+        act(() => {
+            map.undo();
+            map.undo();
+            map.undo();
+        });
+        expect(item('a').querySelector('.mindmap-reference')).toBeNull();
+    });
+
     it('previews plain-text notes in both views and keeps edits in document history', async () => {
         const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', caption: 'Summary'}});
         const note = 'Review\n<strong>Draft</strong>';

@@ -74,6 +74,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 
 interface NodeProps {
     onNotePreview?: (button?: HTMLButtonElement, text?: string) => void;
+    referenceTarget?: MindmapNode;
     item: LayoutNode;
     outline: boolean;
     grip: boolean;
@@ -91,12 +92,15 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onNotePreview}: NodeProps) {
+export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onNotePreview, referenceTarget}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
     const toggle = !filtering && expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
     const done = node.taskState === 'done';
+    const referenceCount = node.references?.length ?? 0;
+    const reference = referenceTarget ? translate('jumpTo', [referenceTarget.text || referenceTarget.id])
+        : referenceCount ? `${translate('references')} · ${referenceCount}` : undefined;
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
@@ -104,6 +108,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
     const description = [
         node.note && translate('note'),
         node.link && translate('link'),
+        reference,
         node.bookmarked && translate('bookmarked'),
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
         progressLabel,
@@ -181,6 +186,14 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                         <path d="m6 10 4-4M6 6 9.25 2.75a2.83 2.83 0 1 1 4 4L11 9M10 10l-3.25 3.25a2.83 2.83 0 1 1-4-4L5 7" />
                     </svg>
                 </a>
+            )}
+            {reference && (
+                <button type="button" className="mindmap-detail-icon mindmap-reference" tabIndex={-1} title={reference} aria-label={`${reference} · ${node.text}`}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M2 3v5a3 3 0 0 0 3 3h9M10 7l4 4-4 4" />
+                    </svg>
+                    {referenceCount > 1 && <span>{referenceCount}</span>}
+                </button>
             )}
             {node.bookmarked && (
                 <svg className="mindmap-bookmark" viewBox="0 0 16 16" aria-hidden="true">

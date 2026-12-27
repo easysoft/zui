@@ -86,7 +86,7 @@ interface MatchListProps extends Pick<SearchProps, 'listId' | 'resultPath' | 'on
 }
 
 /** Keep adjacent pages and the active option mounted, including when ↑ wraps to the last hit. */
-class MatchList extends Component<MatchListProps> {
+export class MatchList extends Component<MatchListProps> {
     private _page = signal(0);
 
     render({listId, ids, index, label, resultPath, onGoTo}: MatchListProps) {

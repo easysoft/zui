@@ -114,6 +114,8 @@ interface NodeFields {
 /** Input also accepts ZUI 1 tree data, including its original spelling of collapesed. */
 export interface MindmapNodeInput extends NodeFields {
     id?: string | number;
+    /** IDs of other nodes in the same document, in display order. */
+    references?: readonly (string | number)[];
     children?: readonly MindmapNodeInput[];
     color?: string | {h: number; s: number; l: number; a?: number} | {r: number; g: number; b: number; a?: number};
     subSide?: MindmapSide;
@@ -124,12 +126,13 @@ export interface MindmapNodeInput extends NodeFields {
 /** A portable tree. Only immediate children of the root have a side. */
 export interface MindmapNode extends NodeFields {
     id: string;
+    references?: string[];
     children?: MindmapNode[];
     color?: string;
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'references' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;
