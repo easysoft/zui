@@ -18,16 +18,7 @@ Enter 在下方加同级，任务可连续录入。Shift + Enter 在上方插入
     <option value="large">1,000 个节点</option>
     <option value="folded">1,000 个节点 · 折叠</option>
   </select>
-  <label>布局密度
-    <select id="mindmapDensity">
-      <option value="compact">紧凑</option>
-      <option value="medium" selected>中等</option>
-      <option value="spacious">宽松</option>
-    </select>
-  </label>
   <label><input id="mindmapReadonly" type="checkbox"> 只读</label>
-  <label><input id="mindmapAnimation" type="checkbox" checked> 动画</label>
-  <label><input id="mindmapAutoFit" type="checkbox"> 持续适应画布</label>
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
   <label><input id="mindmapCustomTheme" type="checkbox"> 自定义暖橙主题</label>
   <div class="flex flex-wrap items-center gap-1 size-sm ml-auto">

@@ -1413,6 +1413,47 @@ describe('Mindmap node menu', () => {
     const menu = () => document.querySelector<HTMLElement>('.mindmap-menu');
     const command = (text: string) => menu()!.querySelector<HTMLElement>(`[role="menuitem"][aria-label="${text}"]`)!;
 
+    it('changes display settings independently of edits and honors explicit renders', async () => {
+        const onDensityChange = vi.fn();
+        const onAnimationChange = vi.fn();
+        const {map, host} = await mount({density: 'medium', animation: true, onDensityChange, onAnimationChange});
+        const canvas = host.querySelector('.mindmap')!;
+        const settings = async () => {
+            fireEvent.click(host.querySelector('[aria-label="功能菜单"]')!);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10);
+            });
+            command('显示设置').focus();
+            fireEvent.keyDown(command('显示设置'), {key: 'ArrowRight'});
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10);
+            });
+            return document.querySelector<HTMLElement>('[data-submenu-items]')!;
+        };
+        const before = map.getData();
+        let panel = await settings();
+        expect(panel.querySelector('[aria-label="中等"]')).toBeChecked();
+        fireEvent.click(panel.querySelector('[aria-label="紧凑"]')!);
+        expect(canvas).toHaveAttribute('data-mindmap-density', 'compact');
+        expect(onDensityChange).toHaveBeenCalledWith('compact');
+        panel = await settings();
+        fireEvent.click(panel.querySelector('[aria-label="布局动画"]')!);
+        expect(onAnimationChange).toHaveBeenCalledWith(false);
+        act(() => map.render({readonly: true}));
+        panel = await settings();
+        expect(panel.querySelector('[aria-label="布局动画"]')).not.toBeChecked();
+        expect(panel.querySelector('[aria-label="紧凑"]')).toBeChecked();
+        fireEvent.click(panel.querySelector('[aria-label="持续适应画布"]')!);
+        expect(map.isAutoFit()).toBe(true);
+        act(() => map.render({density: 'medium', animation: true}));
+        expect(canvas).toHaveAttribute('data-mindmap-density', 'medium');
+        expect(onDensityChange).toHaveBeenCalledTimes(1);
+        expect(onAnimationChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     async function open(node: HTMLElement) {
         expect(fireEvent.contextMenu(node)).toBe(false);
         await act(async () => {

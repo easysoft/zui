@@ -173,6 +173,7 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 | --- | --- |
 | 布局 | 「双侧自动」按一级分支原有方向排列。「左侧」和「右侧」临时把分支放在同一侧。在列表里选好布局后，切回脑图即可看到效果 |
 | 主题 | 选择默认主题、水墨、森林、糖果或午夜。当前使用的内置主题带有勾选标记 |
+| 显示设置 | 选择紧凑、中等或宽松布局，单独开关布局动画和持续适应画布。设置在三种视图间保留，不计入编辑历史 |
 | 复制 | 复制当前脑图或聚焦分支的图片、Markdown，或复制待办清单。没有待办时清单项不可用 |
 | 导入 | 选择 Markdown 或 JSON 文件，在预览中确认导入。只读时隐藏此入口 |
 | 导出 | 预览并下载 PNG、Markdown，或直接下载完整脑图的 JSON 数据 |
@@ -722,6 +723,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onMinimapChange(visible)` | 缩略图开关变化时通知，用于同步外部控件。切换视图不会改变这一设置 |
 | `onLayoutChange(layout)` | 用户从功能菜单切换布局后触发，参数为 `'both'`、`'left'` 或 `'right'` |
 | `onThemeChange(theme)` | 用户从功能菜单切换内置主题后触发，参数为主题名称 |
+| `onDensityChange(density)` | 用户在显示设置中切换密度后触发，参数为 `'compact'`、`'medium'` 或 `'spacious'` |
+| `onAnimationChange(enabled)` | 用户在显示设置中开关布局动画后触发，参数为布尔值 |
 | `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
 | `onTaskFilterChange(filter)` | 用户或 `setTaskFilter` 切换筛选时通知。载入新文档时会清除已有筛选 |
 | `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'`、`'outline'` 或 `'split'` |

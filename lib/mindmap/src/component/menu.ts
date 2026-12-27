@@ -4,12 +4,15 @@ import {getFullscreenElement} from '@zui/core';
 export interface MenuCommand {
     text: string;
     shortcut?: string;
+    role?: 'menuitemradio' | 'menuitemcheckbox';
+    checked?: boolean;
     danger?: boolean;
     disabled?: boolean;
     run: () => void;
 }
 
-export type MenuEntry = MenuCommand | {text: string; items: MenuCommand[]};
+type SubmenuEntry = MenuCommand | {type: 'heading'; text: string} | {type: 'divider'};
+export type MenuEntry = MenuCommand | {text: string; items: SubmenuEntry[]};
 
 /** Keep the popup outside the transformed canvas and release it along with its owner. */
 export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElement, label: string, groups: MenuEntry[][], onClose: () => void) {
@@ -34,7 +37,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
             return;
         }
         const current = e.currentTarget as HTMLElement;
-        const items = [...current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')];
+        const items = [...current.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')];
         const index = items.indexOf(document.activeElement as HTMLElement);
         const parent = menu.target.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]');
         const key = items[index]?.dataset.submenu;
@@ -43,7 +46,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
             parent.focus({preventScroll: true});
         } else if (key && (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ')) {
             void menu.menu?.toggle(key, true).then(() => {
-                menu.target?.querySelector<HTMLElement>('[data-submenu-items] [role="menuitem"]:not([aria-disabled="true"])')?.focus({preventScroll: true});
+                menu.target?.querySelector<HTMLElement>('[data-submenu-items] [role^="menuitem"]:not([aria-disabled="true"])')?.focus({preventScroll: true});
             });
         } else if (e.key === 'Escape' || e.key === 'Tab') {
             back();
@@ -59,11 +62,11 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
         e.stopPropagation();
         e.preventDefault();
     };
-    const command = ({text, shortcut, danger, disabled, run}: MenuCommand) => ({
-        text, disabled, trailing: shortcut ? {tag: 'span', className: 'mindmap-shortcut', children: shortcut} : undefined,
+    const command = ({text, shortcut, role, checked, danger, disabled, run}: MenuCommand) => ({
+        text, disabled, trailing: shortcut || checked ? {tag: 'span', className: 'mindmap-shortcut', children: checked ? '✓' : shortcut} : undefined,
         attrs: {role: 'none'},
         innerClass: danger ? 'is-danger' : undefined,
-        innerAttrs: {role: 'menuitem', tabIndex: -1, 'aria-label': text, 'aria-disabled': disabled || undefined},
+        innerAttrs: {role: role ?? 'menuitem', tabIndex: -1, 'aria-label': text, 'aria-disabled': disabled || undefined, 'aria-checked': checked},
         onClick(e: MouseEvent) {
             e.preventDefault();
             if (!disabled) {
@@ -98,7 +101,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
                     return {
                         key, text: entry.text, attrs: {role: 'none'},
                         innerAttrs: {role: 'menuitem', tabIndex: -1, 'aria-label': entry.text, 'aria-haspopup': 'menu', 'data-submenu': key},
-                        items: entry.items.map(command),
+                        items: entry.items.map(item => 'type' in item ? item : command(item)),
                         listProps: {
                             className, placement: 'left-end',
                             attrs: {role: 'menu', 'aria-label': entry.text, 'data-submenu-items': key, onKeyDown: keydown},

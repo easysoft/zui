@@ -487,7 +487,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   color: var(--color-fore, #202938);
 }
 
-.mindmap-menu [role="menuitem"]:focus-visible {
+.mindmap-menu [role^="menuitem"]:focus-visible {
   outline: 2px solid var(--color-primary-500, #2764d8);
   outline-offset: -2px;
 }

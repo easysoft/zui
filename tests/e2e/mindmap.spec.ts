@@ -38,10 +38,10 @@ async function canvasAction(page: Page, name: '居中' | '适应画布' | '显�
     await page.getByRole('menu', {name: '更多操作'}).getByRole('menuitem', {name, exact: true}).click();
 }
 
-async function mapAction(page: Page, group: string, name: string) {
+async function mapAction(page: Page, group: string, name: string, role: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox' = 'menuitem') {
     await page.locator('#mindmapHost').getByRole('button', {name: '功能菜单'}).click();
     await page.getByRole('menu', {name: '功能菜单'}).getByRole('menuitem', {name: group, exact: true}).click();
-    await page.getByRole('menu', {name: group, exact: true}).getByRole('menuitem', {name, exact: true}).click();
+    await page.getByRole('menu', {name: group, exact: true}).getByRole(role, {name, exact: true}).click();
 }
 
 async function center(locator: Locator) {
@@ -180,7 +180,7 @@ test('exports a branch PNG identical to focusing it without changing the live vi
 });
 
 test('expands stored and temporary folds only in the PNG for the map or a branch', async ({page}) => {
-    await page.locator('#mindmapAnimation').uncheck();
+    await mapAction(page, '显示设置', '布局动画', 'menuitemcheckbox');
     await page.locator('#mindmapReadonly').check();
     await node(page, '测试发布').click();
     const before = await data(page);
@@ -632,7 +632,7 @@ test('changes layout and theme from the actions menu in fullscreen without editi
     await expect(host.getByRole('button', {name: '退出全屏'})).toBeVisible();
     await host.getByRole('button', {name: '功能菜单'}).click();
     const menu = page.getByRole('menu', {name: '功能菜单'});
-    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '复制', '导入', '导出']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导入', '导出']);
     await menu.getByRole('menuitem', {name: '布局'}).press('ArrowRight');
     await expect(page.getByRole('menuitem', {name: '双侧自动'})).toBeFocused();
     await page.keyboard.press('End');
@@ -2487,7 +2487,7 @@ test('drops Markdown onto the outline and previews the new root before an explic
     await page.locator('#mindmapReadonly').check();
     await host.getByRole('button', {name: '功能菜单'}).click();
     const menu = page.getByRole('menu', {name: '功能菜单'});
-    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '复制', '导出']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '显示设置', '复制', '导出']);
     await page.keyboard.press('Escape');
     expect(await drop('drop')).toBe(false);
     await expect(preview).toHaveCount(0);
@@ -3160,7 +3160,7 @@ test('inserts a sibling from the gap on either side, including compact zoomed le
         ['回归测试', '小范围试用', 'right'],
     ]) {
         if (a === '访谈团队成员') {
-            await page.locator('#mindmapDensity').selectOption('compact');
+            await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
             await host.getByRole('button', {name: '放大'}).click();
         }
         const above = node(page, a);
@@ -3275,7 +3275,7 @@ test('drags quick add into a live child slot and edits exactly the previewed nod
 
 test('switches a new root branch across sides at reduced zoom and respects the painted slot', async ({page}) => {
     await mapAction(page, '主题', '森林');
-    await page.locator('#mindmapDensity').selectOption('compact');
+    await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
     await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
     const host = page.locator('#mindmapHost');
     const root = node(page, '新项目开发');
@@ -3415,7 +3415,7 @@ test('reveals folded children for quick add, cancels without effects and inserts
 
 test('reaches quick add on hover on both sides without moving the nodes or toggling the branch', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 1000});
-    await page.locator('#mindmapDensity').selectOption('compact');
+    await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
     const host = page.locator('#mindmapHost');
     await host.scrollIntoViewIfNeeded();
     const before = await data(page);
@@ -4108,7 +4108,7 @@ test('keeps the themed editor aligned and the draft, selection and viewport inta
     const host = page.locator('#mindmapHost');
     const branch = node(page, '产品设计');
     const editor = host.locator('.mindmap-editor');
-    await page.locator('#mindmapDensity').selectOption('compact');
+    await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
     await host.getByRole('button', {name: '放大'}).click();
     await branch.dblclick();
     const view = await host.locator('.mindmap-stage').getAttribute('style');
@@ -4312,11 +4312,11 @@ test('animates the measured layout and keeps moving edges attached, including on
 });
 
 test('switches layout density without resetting edits, selection or zoom', async ({page}) => {
-    const density = page.getByRole('combobox', {name: '布局密度'});
+    const density = page.locator('#mindmapHost .mindmap');
     const host = page.locator('#mindmapHost');
     const branch = node(page, '功能开发');
     const child = node(page, '拖拽排序');
-    await expect(density).toHaveValue('medium');
+    await expect(density).toHaveAttribute('data-mindmap-density', 'medium');
     await host.getByRole('button', {name: '展开 后续迭代'}).click();
     await branch.click();
     await host.getByRole('button', {name: '放大'}).click();
@@ -4328,7 +4328,8 @@ test('switches layout density without resetting edits, selection or zoom', async
         ['spacious', 68, 14, '7px 10px'],
         ['medium', 60, 8, '5px 9px'],
     ] as const) {
-        await density.selectOption(mode);
+        await mapAction(page, '显示设置', {compact: '紧凑', medium: '中等', spacious: '宽松'}[mode], 'menuitemradio');
+        await expect(density).toHaveAttribute('data-mindmap-density', mode);
         await expect(child).toHaveCSS('padding', padding);
         await checkConnection(branch, child);
         const [parent, first, second] = await Promise.all([branch, child, node(page, '按负责人筛选')].map(el => el.boundingBox()));
@@ -4518,17 +4519,17 @@ test('fits measured visible nodes above or beside the controls, including the fu
 
 test('continuously fits changed content, controls and container dimensions after a hidden start', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const option = page.getByRole('checkbox', {name: '持续适应画布'});
+    const enabled = () => page.evaluate(() => (window as Demo).mindmapDemo.isAutoFit());
     const fits = () => fitsCanvas(host);
     const percent = async () => parseFloat((await host.locator('.mindmap-percent').textContent())!);
-    await expect(option).not.toBeChecked();
+    expect(await enabled()).toBe(false);
     await host.evaluate((el) => {
         el.style.display = 'none';
         el.style.width = '460px';
         el.style.height = '350px';
     });
-    await option.check();
-    await expect.poll(() => page.evaluate(() => (window as Demo).mindmapDemo.isAutoFit())).toBe(true);
+    await page.evaluate(() => (window as Demo).mindmapDemo.setAutoFit(true));
+    await expect.poll(enabled).toBe(true);
     await host.evaluate((el) => {
         el.style.display = '';
     });
@@ -4542,7 +4543,7 @@ test('continuously fits changed content, controls and container dimensions after
     await expect.poll(percent).toBeGreaterThan(narrow);
     await expect.poll(fits).toBe(true);
     await mapAction(page, '布局', '左侧');
-    await page.locator('#mindmapDensity').selectOption('spacious');
+    await mapAction(page, '显示设置', '宽松', 'menuitemradio');
     await expect.poll(fits).toBe(true);
     await page.evaluate(() => (window as Demo).mindmapDemo.updateNode('backlog', {text: '下一阶段的改进计划'.repeat(8)}));
     await expect.poll(fits).toBe(true);
@@ -4563,27 +4564,26 @@ test('continuously fits changed content, controls and container dimensions after
     await canvasAction(page, '显示缩略图');
     await expect.poll(fits).toBe(true);
     expect(await page.evaluate(() => (window as Demo).mindmapDemo.fit())).toBe(false);
-    await expect(option).toBeChecked();
+    expect(await enabled()).toBe(true);
 });
 
 test('leaves continuous fit only for manual viewport changes and resumes on request', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
-    const option = page.locator('#mindmapAutoFit');
     const enabled = () => page.evaluate(() => (window as Demo).mindmapDemo.isAutoFit());
     const original = await data(page);
     const enable = async () => {
-        await option.check();
+        await mapAction(page, '显示设置', '持续适应画布', 'menuitemcheckbox');
         await expect.poll(enabled).toBe(true);
         await expect.poll(() => fitsCanvas(host)).toBe(true);
     };
     await enable();
     await node(page, '功能开发').click();
     await tree.press('Shift+Digit1');
-    await expect(option).toBeChecked();
+    expect(await enabled()).toBe(true);
     await page.evaluate(() => (window as Demo).mindmapDemo.openSearch('日历视图'));
     await expect(node(page, '日历视图')).toBeInViewport();
-    await expect(option).toBeChecked();
+    expect(await enabled()).toBe(true);
     await page.evaluate(() => (window as Demo).mindmapDemo.closeSearch());
     await expect(node(page, '日历视图')).toHaveCount(0);
     await expect.poll(() => fitsCanvas(host)).toBe(true);
@@ -4592,7 +4592,7 @@ test('leaves continuous fit only for manual viewport changes and resumes on requ
     await expect.poll(() => fitsCanvas(host)).toBe(true);
     await page.evaluate(() => (window as Demo).mindmapDemo.exitFocus());
     await expect(host.getByRole('treeitem')).toHaveCount(21);
-    await expect(option).toBeChecked();
+    expect(await enabled()).toBe(true);
     const pan = async (target: Locator) => {
         await target.scrollIntoViewIfNeeded();
         const box = (await target.boundingBox())!;
@@ -4610,10 +4610,9 @@ test('leaves continuous fit only for manual viewport changes and resumes on requ
         () => pan(host.locator('.mindmap-minimap')),
     ]) {
         await gesture();
-        await expect(option).not.toBeChecked();
         expect(await enabled()).toBe(false);
         await canvasAction(page, '适应画布');
-        await expect(option).not.toBeChecked();
+        expect(await enabled()).toBe(false);
         await enable();
     }
     expect(await data(page)).toEqual(original);
@@ -4621,7 +4620,7 @@ test('leaves continuous fit only for manual viewport changes and resumes on requ
     await expect(node(page, '任务详情页')).toHaveClass(/is-target/);
     await page.mouse.up();
     await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
-    await expect(option).toBeChecked();
+    expect(await enabled()).toBe(true);
     await expect.poll(() => fitsCanvas(host)).toBe(true);
 });
 
@@ -4632,7 +4631,7 @@ test('animates continuous fit and layout on the same frames without detaching ed
         el.style.width = '480px';
         el.style.height = '390px';
     });
-    await page.locator('#mindmapAutoFit').check();
+    await mapAction(page, '显示设置', '持续适应画布', 'menuitemcheckbox');
     await expect.poll(() => fitsCanvas(host)).toBe(true);
     const result = await host.evaluate(async (el) => {
         const map = (window as Demo).mindmapDemo;
@@ -4669,7 +4668,7 @@ test('keeps the outer branch between its fitted positions while folding a thousa
         el.style.width = '480px';
         el.style.height = '390px';
     });
-    await page.locator('#mindmapAutoFit').check();
+    await mapAction(page, '显示设置', '持续适应画布', 'menuitemcheckbox');
     await mapAction(page, '布局', '右侧');
     await page.locator('#mindmapExample').selectOption('large');
     await expect(host.getByRole('treeitem')).toHaveCount(1000);
@@ -4928,7 +4927,7 @@ test('keeps node and branch geometry stable until an edited title is committed',
         await expect(editor).toHaveCount(0);
         expect(await geometry()).toEqual(before);
     }
-    await page.locator('#mindmapDensity').selectOption('compact');
+    await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
     await host.getByRole('button', {name: '放大'}).click();
     const branch = node(page, '任务看板');
     await branch.click();
@@ -4986,7 +4985,7 @@ test('grows the title editor outwards, wraps the whole draft and shrinks to the 
 
 test('keeps the draft visible near a zoomed viewport edge and leaves the rest of the graph still', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await page.locator('#mindmapDensity').selectOption('compact');
+    await mapAction(page, '显示设置', '紧凑', 'menuitemradio');
     await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(2));
     await page.evaluate(() => {
         const map = (window as Demo).mindmapDemo;

@@ -3,7 +3,7 @@ import '@zui/label';
 import '@zui/utilities';
 import 'zui-dev';
 import {createRef, h, render} from 'preact';
-import {Mindmap, type MindmapDensity, type MindmapNode, type MindmapTheme, type MindmapThemeName} from './src/main';
+import {Mindmap, type MindmapNode, type MindmapTheme, type MindmapThemeName} from './src/main';
 import {Mindmap as MindmapView} from './src/main-react';
 import {largeProject, project, releasePlan} from './example-data';
 
@@ -43,7 +43,6 @@ function setup() {
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
     const customTheme = document.querySelector<HTMLInputElement>('#mindmapCustomTheme')!;
-    const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
     const load = document.querySelector<HTMLButtonElement>('#mindmapLoad')!;
     const details = document.querySelector<HTMLDetailsElement>('#mindmapDetails')!;
     const preview = document.getElementById('mindmapPreview')!;
@@ -52,9 +51,6 @@ function setup() {
     let changes = 0;
     map = new Mindmap(host, {
         data: project, showToggleButton: true, minimap: true,
-        onAutoFitChange(enabled) {
-            autoFit.checked = enabled;
-        },
         onThemeChange(value) {
             builtInTheme = value;
             customTheme.checked = false;
@@ -74,10 +70,6 @@ function setup() {
     customTheme.addEventListener('change', () => {
         map!.render({theme: customTheme.checked ? warmTheme : builtInTheme});
     }, {signal});
-    const density = document.querySelector<HTMLSelectElement>('#mindmapDensity')!;
-    density.addEventListener('change', () => {
-        map!.render({density: density.value as MindmapDensity});
-    }, {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();
@@ -94,10 +86,7 @@ function setup() {
             status.textContent = '已载入快照';
         }
     }, {signal});
-    for (const [selector, option] of [
-        ['#mindmapReadonly', 'readonly'], ['#mindmapAnimation', 'animation'],
-        ['#mindmapAutoFit', 'autoFit'], ['#mindmapToolbar', 'toolbar'],
-    ]) {
+    for (const [selector, option] of [['#mindmapReadonly', 'readonly'], ['#mindmapToolbar', 'toolbar']]) {
         const checkbox = document.querySelector<HTMLInputElement>(selector)!;
         checkbox.addEventListener('change', () => {
             map!.render({[option]: checkbox.checked});

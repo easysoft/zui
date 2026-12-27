@@ -28,7 +28,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -85,7 +85,7 @@ function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; trans
 export class Mindmap extends HElement<MindmapOptions> {
     static NAME = 'Mindmap';
     static i18n = mindmapI18n;
-    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onLayoutChange', 'onThemeChange', 'onViewChange', 'onTaskFilterChange'];
+    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onLayoutChange', 'onThemeChange', 'onDensityChange', 'onAnimationChange', 'onViewChange', 'onTaskFilterChange'];
 
     private _host = createRef<HTMLDivElement>();
     private _sideOutline = createRef<HTMLDivElement>();
@@ -118,6 +118,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _branchColor = createBranchPalette();
     private _theme: ReturnType<typeof resolveTheme>;
     private _direction: MindmapLayout;
+    private _density: MindmapDensity;
+    private _animation: Signal<boolean>;
     private _remeasureAppearance = false;
     private _layout: Signal<Layout>;
     private _view = signal({x: 0, y: 0, zoom: 1});
@@ -158,6 +160,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
         this._theme = resolveTheme(props.theme);
         this._direction = props.layout ?? 'both';
+        this._density = props.density ?? 'medium';
+        this._animation = signal(props.animation !== false);
         this._view.value = this._initialView();
         if (props.taskFilter === 'todo' || props.taskFilter === 'done') {
             this._filter = {state: props.taskFilter, view: this._view.peek(), selection: [], top: 0};
@@ -216,7 +220,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const branchPalette = root === this._focus?.node ? this._focus.branchColor : !image && this._filter?.branchColor;
         const palette = root === this._model.root ? this._branchColor : branchPalette || createBranchPalette();
         const {branchColors, rootColor} = this._theme;
-        const {hSpace, vSpace} = resolveDensity(props.density);
+        const {hSpace, vSpace} = resolveDensity(this._density);
         // A focused subtree inherits the original branch even after switching back to both sides.
         let branch = root === this._model.root ? undefined : root;
         while (branch && !branch.side) {
@@ -1198,13 +1202,27 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     };
 
+    private _setAnimation(enabled: boolean) {
+        if (enabled === this._animation.peek()) {
+            return false;
+        }
+        if (!enabled) {
+            this._finishMotion?.();
+            this._drag?.cancel();
+        }
+        this._animation.value = enabled;
+        return true;
+    }
+
     /** Apply an explicit setting even if the last prop still equals it after a menu change. */
-    syncAppearance(options: Pick<MindmapOptions, 'layout' | 'theme'>) {
+    syncAppearance(options: Pick<MindmapOptions, 'layout' | 'theme' | 'density' | 'animation'>) {
         const direction = options.layout ?? 'both';
         const layout = Object.hasOwn(options, 'layout') && direction !== this._direction;
         const theme = Object.hasOwn(options, 'theme') && options.theme !== this._theme.source;
-        if (!layout && !theme) {
-            return false;
+        const density = Object.hasOwn(options, 'density') && (options.density ?? 'medium') !== this._density;
+        const animation = Object.hasOwn(options, 'animation') && this._setAnimation(options.animation !== false);
+        if (!layout && !theme && !density) {
+            return animation;
         }
         this._closeMenu?.();
         this._drag?.cancel();
@@ -1215,7 +1233,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (theme) {
             this._theme = resolveTheme(options.theme);
         }
-        this._remeasureAppearance = theme || !!this.props.nodeRender;
+        if (density) {
+            this._density = options.density ?? 'medium';
+        }
+        this._remeasureAppearance = theme || density || !!this.props.nodeRender;
         this._layout.value = this._compute();
         return true;
     }
@@ -1240,6 +1261,27 @@ export class Mindmap extends HElement<MindmapOptions> {
                     }
                 },
             }))},
+            {text: label('display'), items: [
+                {type: 'heading', text: label('density')},
+                ...(['compact', 'medium', 'spacious'] as const).map((value): MenuCommand => ({
+                    text: label(value), role: 'menuitemradio', checked: value === this._density,
+                    run: () => {
+                        if (this.syncAppearance({density: value})) {
+                            this.props.onDensityChange?.(value);
+                        }
+                    },
+                })),
+                {type: 'divider'},
+                {
+                    text: label('animation'), role: 'menuitemcheckbox', checked: this._animation.peek(),
+                    run: () => {
+                        const enabled = !this._animation.peek();
+                        this._setAnimation(enabled);
+                        this.props.onAnimationChange?.(enabled);
+                    },
+                },
+                {text: label('autoFit'), role: 'menuitemcheckbox', checked: this._autoFit, run: () => this.setAutoFit(!this._autoFit)},
+            ]},
         ];
         const files: MenuEntry[] = [
             {text: label('copy'), items: [
@@ -2709,7 +2751,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (change.id === this._selected) {
                 this._reveal(change.id);
             }
-            if (motionEnabled(this.props.animation)) {
+            if (motionEnabled(this._animation.peek())) {
                 const area = visibleArea(this._view.peek(), this._size.peek());
                 this._finishMotion = animateLayoutChange(this._host.current!, change, layout, this._model.parents, area, () => {
                     this._finishMotion = undefined;
@@ -2758,7 +2800,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             layout: () => this._layout.peek(),
             model: () => this._model,
             enabled: () => !this._filter && !this.props.readonly && this.props.draggable !== false,
-            animation: () => this.props.animation !== false,
+            animation: () => this._animation.peek(),
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
             boxCount: this._boxCount,
@@ -2787,9 +2829,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (next.layout !== layout) {
             this._direction = next.layout ?? 'both';
         }
-        if (next.animation === false && this.props.animation !== false) {
-            this._finishMotion?.();
-            this._drag?.cancel();
+        if (next.density !== density) {
+            this._density = next.density ?? 'medium';
+        }
+        if (next.animation !== this.props.animation) {
+            this._setAnimation(next.animation !== false);
         }
         // Restore persisted folds before rendering so measurement and edges use the same tree.
         const restoreFolds = !!this.props.readonly && !next.readonly && this._temporary.size > 0;
@@ -2828,7 +2872,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.toolbar !== props.toolbar && props.toolbar === false && this._fullscreen.peek()) {
             void this._toggleFullscreen();
         }
-        if (previous.theme !== props.theme || previous.layout !== props.layout || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
+        if (previous.theme !== props.theme || previous.layout !== props.layout || previous.density !== props.density || previous.animation !== props.animation || previous.autoFit !== props.autoFit || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
             this._closeMenu?.();
         }
         if (previous.hotkeys !== props.hotkeys) {
@@ -2920,7 +2964,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             ...props,
             'data-mindmap-theme': this._theme.name,
             'data-mindmap-view': this._mode,
-            'data-mindmap-density': props.density ?? 'medium',
+            'data-mindmap-density': this._density,
             style: {...this._theme.style, ...props.style},
         };
     }
@@ -3160,7 +3204,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         view={this._mode}
                         forwardRef={this._viewSwitch}
                         translate={this._translate}
-                        animation={props.animation !== false}
+                        animation={this._animation.value}
                         onChange={(view, keyboard) => {
                             this.setView(view);
                             if (!keyboard) {

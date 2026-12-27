@@ -206,6 +206,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     /** A user selected a layout or built-in theme from the actions menu. */
     onLayoutChange?: (layout: MindmapLayout) => void;
     onThemeChange?: (theme: MindmapThemeName) => void;
+    onDensityChange?: (density: MindmapDensity) => void;
+    onAnimationChange?: (enabled: boolean) => void;
     onViewChange?: (view: MindmapView) => void;
     onTaskFilterChange?: (filter: MindmapTaskFilter) => void;
 };
