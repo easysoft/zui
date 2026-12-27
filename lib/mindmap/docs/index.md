@@ -111,6 +111,12 @@ const map = new zui.Mindmap('#projectMap', {
     onAutoFitChange(enabled) {
         autoFit.checked = enabled;
     },
+    onLayoutChange(value) {
+        document.querySelector('#mapLayout').value = value;
+    },
+    onThemeChange(value) {
+        document.querySelector('#mapTheme').value = value;
+    },
     $onInited() {
         this.fit();
     },
@@ -152,6 +158,29 @@ autoFit.onchange = () => map.setAutoFit(autoFit.checked);
 :::
 
 组件在创建时读取 `data`，之后独立维护编辑结果。`map.render({readonly: true})` 更新选项时保留这棵树。打开另一张脑图请调用 `map.setData(tree)`。需要在初次渲染后立即调用实例方法时使用 `$onInited`。离开页面时调用 `map.destroy()`，并移除页面自行添加的事件处理器。
+
+## 右下角工具栏
+
+点击全屏按钮放大当前脑图，再次点击或按 Esc 退出。浏览器不支持或不允许原生全屏时，脑图会铺满当前页面的可视区域。切换全屏会保留选区、缩放和编辑历史。
+
+点击右侧的菜单按钮向上打开功能菜单。悬停或点击分类可打开子菜单，也可以用 ↑ / ↓ 选择、→ 进入、← 返回。
+
+| 分类 | 操作 |
+| --- | --- |
+| 布局 | 「双侧自动」按一级分支原有方向排列。「左侧」和「右侧」临时把分支放在同一侧。在列表里选好布局后，切回脑图即可看到效果 |
+| 主题 | 选择默认主题、水墨、森林、糖果或午夜。当前使用的内置主题带有勾选标记 |
+| 复制 | 复制当前脑图或聚焦分支的图片、Markdown，或复制待办清单。没有待办时清单项不可用 |
+| 导入 | 选择 Markdown 或 JSON 文件，在预览中确认导入。只读时隐藏此入口 |
+| 导出 | 预览并下载 PNG、Markdown，或直接下载完整脑图的 JSON 数据 |
+
+### 保存和恢复 JSON 数据
+
+选择「导出 → 数据（.json）」下载 `mindmap.json`。文件内容与 `getData()` 一致，包含完整节点树、ID、折叠状态、任务和业务字段。聚焦、筛选和切换布局都不会缩小保存范围。主题、缩放和编辑历史不写入文件。
+
+选择「导入 → 数据（.json）」或拖入 UTF-8 编码的单根脑图文件。组件会先校验数据并显示预览，按 Esc 可取消。支持 ZUI 1 的旧版树形数据。
+
+- **替换整图**会保留文件中的节点 ID，点击「确认替换」后生效。聚焦分支或图中有只读节点时只能追加。
+- **追加到节点**会将整棵树作为一个新分支插入，并生成新 ID，以便重复使用同一份数据。
 
 ## 导出 PNG
 
@@ -447,7 +476,7 @@ map.setTaskFilter('all'); // 恢复筛选前的选区、折叠和视角
 | 拖到折叠节点中间停留半秒 | 临时展开，可逐层深入。移出分支或按 Esc 恢复折叠。放入分支后，按一次撤销可同时恢复位置和折叠状态 |
 | Alt / Option + 拖动节点 | 复制整条分支或选中的多条分支。拖动中按住该键显示加号，松开该键切回移动。按 Esc 取消 |
 | 拖住节点停在画布边缘 | 自动平移，越靠近边缘移动越快。移回中间或移出画布即停，按 Esc 取消拖动并恢复原视角 |
-| 缩放工具栏「…」左侧的缩略图按钮 | 显示或隐藏上方的缩略图，切换到列表再返回时保留设置 |
+| 「…」菜单中的「显示缩略图」或「隐藏缩略图」 | 切换工具栏上方的缩略图，切换到列表再返回时保留设置 |
 | 拖动空白处或缩略图 | 平移画布。按空格、Ctrl+1 或选择「…」中的「居中」回到中心 |
 | 触控板双指滑动 | 按滑动方向水平、垂直或斜向平移画布，保留惯性滚动 |
 | Shift + 1 或「…」菜单中的「适应画布」 | 按当前展开的内容缩放并居中，避开缩略图和工具栏 |
@@ -648,8 +677,8 @@ autoPan?: boolean = true; // 拖到边缘时自动平移脑图或滚动大纲。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
 taskFilter?: 'all' | 'todo' | 'done' = "all"; // 按任务状态筛选，默认显示全部节点。
 view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
-toolbar?: boolean = true; // 显示视图切换、层级和脑图缩放工具，选中有子项的非根节点时显示聚焦入口。
-minimap?: boolean = false; // 初始是否显示可拖动的缩略图。可在缩放工具栏上切换。
+toolbar?: boolean = true; // 显示视图切换、缩放与层级工具、全屏按钮和功能菜单，选中有子项的非根节点时显示聚焦入口。
+minimap?: boolean = false; // 初始是否显示可拖动的缩略图。可在「…」菜单中切换。
 showTaskProgress?: boolean; // 在有后代任务的分支上显示已完成数和总数，默认开启。
 showToggleButton?: boolean; // 显示展开和折叠按钮，默认在大纲中显示，在脑图中隐藏。
 showAddButton?: boolean = true; // 显示节点外侧的添加子节点按钮和同级节点之间的插入按钮，独立于快捷键。
@@ -680,6 +709,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onSelect(id, ids)` | 选区变化。首个参数为当前活动节点 ID，第二个参数为选区 ID 数组的副本。清空时分别为 `null` 和 `[]` |
 | `onNodeClick(id, event)` | 点击节点内容时收到节点 ID 和鼠标事件 |
 | `onMinimapChange(visible)` | 缩略图开关变化时通知，用于同步外部控件。切换视图不会改变这一设置 |
+| `onLayoutChange(layout)` | 用户从功能菜单切换布局后触发，参数为 `'both'`、`'left'` 或 `'right'` |
+| `onThemeChange(theme)` | 用户从功能菜单切换内置主题后触发，参数为主题名称 |
 | `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
 | `onTaskFilterChange(filter)` | 用户或 `setTaskFilter` 切换筛选时通知。载入新文档时会清除已有筛选 |
 | `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'` 或 `'outline'` |
@@ -712,7 +743,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getView()`、`setView(view)` | 读取或切换[脑图和大纲视图](#大纲视图)。参数为 `'map'` 或 `'outline'`，相同或无效视图返回 `false` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
-| `openImportPreview(file?)` | 点击时弹出文件选择器，传入 `File` 时直接打开[导入预览](#导入-markdown)。只读或浏览器不支持原生模态对话框时返回 `false` |
+| `openImportPreview(file?)` | 默认打开 Markdown 文件选择器，传入 `File` 可直接预览 [Markdown](#导入-markdown) 或 [JSON](#保存和恢复-json-数据)。只读或浏览器不支持原生模态对话框时返回 `false` |
 | `closeImportPreview()` | 取消文件读取并关闭导入预览，未打开时返回 `false` |
 | `importMarkdown(text, options)` | 按 `MindmapImportOptions` 将字符串追加到指定节点或替换整图。返回是否写入，详见[导入 Markdown](#导入-markdown) |
 | `copyAsMarkdown(options?)` | 将 Markdown 写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
@@ -795,6 +826,12 @@ const mapOptions = {
     data, showToggleButton: true, minimap: true,
     onAutoFitChange(enabled) {
         autoFit.value = enabled;
+    },
+    onLayoutChange(value) {
+        layout.value = value;
+    },
+    onThemeChange(value) {
+        theme.value = value;
     },
     $onInited() {
         this.fit();

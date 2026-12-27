@@ -203,6 +203,9 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     onNodeClick?: (id: string, event: MouseEvent) => void;
     onAutoFitChange?: (enabled: boolean) => void;
     onMinimapChange?: (visible: boolean) => void;
+    /** A user selected a layout or built-in theme from the actions menu. */
+    onLayoutChange?: (layout: MindmapLayout) => void;
+    onThemeChange?: (theme: MindmapThemeName) => void;
     onViewChange?: (view: MindmapView) => void;
     onTaskFilterChange?: (filter: MindmapTaskFilter) => void;
 };

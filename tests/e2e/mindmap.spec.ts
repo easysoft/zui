@@ -29,9 +29,15 @@ function viewOption(page: Page, name: '脑图' | '列表') {
     return page.locator('#mindmapHost').getByRole('radiogroup', {name: '切换视图'}).getByText(name, {exact: true});
 }
 
-async function canvasAction(page: Page, name: '居中' | '适应画布') {
+async function canvasAction(page: Page, name: '居中' | '适应画布' | '显示缩略图' | '隐藏缩略图') {
     await page.locator('#mindmapHost').getByRole('button', {name: '更多操作'}).click();
     await page.getByRole('menu', {name: '更多操作'}).getByRole('menuitem', {name, exact: true}).click();
+}
+
+async function mapAction(page: Page, group: string, name: string) {
+    await page.locator('#mindmapHost').getByRole('button', {name: '功能菜单'}).click();
+    await page.getByRole('menu', {name: '功能菜单'}).getByRole('menuitem', {name: group, exact: true}).click();
+    await page.getByRole('menu', {name: group, exact: true}).getByRole('menuitem', {name, exact: true}).click();
 }
 
 async function center(locator: Locator) {
@@ -589,6 +595,9 @@ test('centers the segmented view switch in both views and leaves the controls re
             expect(frame.y + frame.height - box.y - box.height).toBeCloseTo(15, 0);
             const panel = (await host.locator('.mindmap-toolbar').boundingBox())!;
             expect(panel.x + panel.width < box.x || panel.y + panel.height < box.y).toBe(true);
+            const tools = (await host.locator('.mindmap-actions').boundingBox())!;
+            expect(box.x + box.width < tools.x || tools.y + tools.height < box.y).toBe(true);
+            expect(panel.x + panel.width < tools.x || panel.y + panel.height < tools.y).toBe(true);
         };
         await checkPosition();
         await viewOption(page, '列表').click();
@@ -607,7 +616,61 @@ test('centers the segmented view switch in both views and leaves the controls re
     }
     await page.locator('#mindmapToolbar').uncheck();
     await expect(host.getByRole('radiogroup')).toHaveCount(0);
+    await expect(host.locator('.mindmap-actions')).toHaveCount(0);
     await expect(host.locator('.mindmap-minimap')).toBeVisible();
+});
+
+test('changes layout and theme from the actions menu in fullscreen without editing the tree', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const map = host.locator('.mindmap');
+    const before = await data(page);
+    await host.getByRole('button', {name: '进入全屏'}).click();
+    await expect(host.getByRole('button', {name: '退出全屏'})).toBeVisible();
+    await host.getByRole('button', {name: '功能菜单'}).click();
+    const menu = page.getByRole('menu', {name: '功能菜单'});
+    await expect(menu.getByRole('menuitem')).toHaveText(['布局', '主题', '复制', '导入', '导出']);
+    await menu.getByRole('menuitem', {name: '布局'}).press('ArrowRight');
+    await expect(page.getByRole('menuitem', {name: '双侧自动'})).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(host.locator('.mindmap-node[data-depth="1"][data-side="right"]')).toHaveCount(5);
+    await mapAction(page, '主题', '森林');
+    await expect(map).toHaveAttribute('data-mindmap-theme', 'forest');
+    await host.getByRole('button', {name: '退出全屏'}).click();
+    await expect(host.getByRole('button', {name: '进入全屏'})).toBeVisible();
+    await expect(page.locator('#mindmapLayout')).toHaveValue('right');
+    await expect(page.locator('#mindmapTheme')).toHaveValue('forest');
+    await page.locator('#mindmapLayout').selectOption('both');
+    await expect(host.locator('.mindmap-node[data-depth="1"][data-side="left"]')).toHaveCount(2);
+    expect(await data(page)).toEqual(before);
+});
+
+test('previews JSON, preserves IDs on replacement and exports the complete tree', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const before = await data(page);
+    const source = {id: 'plan', text: '计划', children: [
+        {id: 'build', text: '实现', taskState: 'done', side: 'left', data: {owner: '研发'}},
+        {id: 'check', text: '检查', taskState: 'todo', side: 'right'},
+    ]};
+    const pick = page.waitForEvent('filechooser');
+    await mapAction(page, '导入', '数据（.json）');
+    await (await pick).setFiles({name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(source))});
+    const dialog = host.getByRole('dialog', {name: '导入脑图数据'});
+    await expect(dialog.getByRole('listitem')).toHaveCount(3);
+    expect(await data(page)).toEqual(before);
+    await dialog.getByRole('button', {name: '确认替换'}).click();
+    expect(await data(page)).toEqual(source);
+    const pending = page.waitForEvent('download');
+    await mapAction(page, '导出', '数据（.json）');
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('mindmap.json');
+    expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toEqual(source);
+    await host.getByRole('tree').press('ControlOrMeta+z');
+    expect(await data(page)).toEqual(before);
+    await host.locator('input[type=file]').setInputFiles({name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"text":false}')});
+    await expect(dialog.getByRole('alert')).toContainText('JSON');
+    await expect(dialog.getByRole('button', {name: '确认替换'})).toHaveCount(0);
+    expect(await data(page)).toEqual(before);
 });
 
 test('shares selection, editing, folds and history between the outline and the map', async ({page}) => {
@@ -4285,7 +4348,7 @@ test('switches visible levels from the compact toolbar, including focused and re
     const before = await data(page);
     await more.click();
     await expect(popup).toBeVisible();
-    await expect(popup.getByRole('menuitem')).toHaveCount(7);
+    await expect(popup.getByRole('menuitem')).toHaveCount(8);
     const menu = (await popup.boundingBox())!;
     expect(menu.y + menu.height).toBeLessThanOrEqual((await more.boundingBox())!.y + 1);
     if (browserName === 'chromium') {
@@ -4361,12 +4424,12 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await expect(buttons.first()).toHaveAccessibleName('缩小');
     await expect(percent).toHaveAccessibleName('恢复 100%');
     await expect(buttons.nth(2)).toHaveAccessibleName('放大');
-    await expect(buttons.nth(3)).toHaveAccessibleName('隐藏缩略图');
+    await expect(buttons).toHaveCount(4);
     await expect(buttons.last()).toHaveAccessibleName('更多操作');
-    await buttons.nth(3).click();
+    await canvasAction(page, '隐藏缩略图');
     await expect(overviewOption).not.toBeChecked();
     await expect(minimap).toHaveCount(0);
-    await toolbar.getByRole('button', {name: '显示缩略图'}).click();
+    await canvasAction(page, '显示缩略图');
     await expect(overviewOption).toBeChecked();
     await expect(minimap).toBeVisible();
     const panelWidth = (await panel.boundingBox())!.width;

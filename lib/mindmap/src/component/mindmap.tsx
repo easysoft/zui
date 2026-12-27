@@ -1,13 +1,13 @@
-import {HElement, batch, dom, i18n, signal} from '@zui/core';
+import {HElement, batch, dom, downloadFile, enterFullscreen, getFullscreenElement, i18n, signal} from '@zui/core';
 import {createRef, render} from 'preact';
 import {mindmapI18n} from '../i18n';
 import {markdownRoot, parseMarkdown, toMarkdown} from '../markdown';
 import {isProtected, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblingGap} from '../layout';
-import {resolveTheme} from '../theme';
+import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
+import {Actions, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {Stage} from './stage';
 import {markResults, SearchBar, type SearchResults} from './search';
@@ -15,7 +15,7 @@ import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag, type DragOptions} from './drag';
 import {OutlineDrag} from './outline-drag';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
-import {showMenu, type MenuCommand} from './menu';
+import {showMenu, type MenuCommand, type MenuEntry} from './menu';
 import {bindClipboard, cloneBranches, copyBranches, copyMarkdown, copyPng, matchesCopy} from './clipboard';
 import {animateLayoutChange, motionEnabled, type LayoutChange} from './layout-motion';
 import {renderPng} from './png';
@@ -28,7 +28,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -69,7 +69,7 @@ interface BranchFocus {
 type Notice = {action: 'removed' | 'merged' | 'replaced' | 'imported' | 'tasksCompleted' | 'tasksReopened'; count: number}
     | 'markdownFileRequired' | 'importUnavailable' | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
     | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed' | 'todosCopied' | 'copyTodosFailed'
-    | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
+    | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | 'jsonSaved' | 'jsonFailed' | 'fullscreenFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
     const value = message.value;
@@ -84,11 +84,13 @@ function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; trans
 export class Mindmap extends HElement<MindmapOptions> {
     static NAME = 'Mindmap';
     static i18n = mindmapI18n;
-    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onViewChange', 'onTaskFilterChange'];
+    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onLayoutChange', 'onThemeChange', 'onViewChange', 'onTaskFilterChange'];
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
     private _viewSwitch = createRef<HTMLDivElement>();
+    private _actions = createRef<HTMLDivElement>();
+    private _fullscreen = signal(false);
     private _watchedPanel?: HTMLDivElement;
     private _autoFit: boolean;
     private _minimap: Signal<boolean>;
@@ -110,6 +112,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _temporary = new Map<string, boolean>();
     private _branchColor = createBranchPalette();
     private _theme: ReturnType<typeof resolveTheme>;
+    private _direction: MindmapLayout;
+    private _remeasureAppearance = false;
     private _layout: Signal<Layout>;
     private _view = signal({x: 0, y: 0, zoom: 1});
     private _size = signal({width: 0, height: 0});
@@ -148,6 +152,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._mode = props.view ?? 'map';
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
         this._theme = resolveTheme(props.theme);
+        this._direction = props.layout ?? 'both';
         this._view.value = this._initialView();
         if (props.taskFilter === 'todo' || props.taskFilter === 'done') {
             this._filter = {state: props.taskFilter, view: this._view.peek(), selection: [], top: 0};
@@ -198,7 +203,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         while (branch && !branch.side) {
             branch = this._model.parents.get(branch.id);
         }
-        const side = props.layout === 'left' || props.layout === 'right' ? props.layout : branch?.side;
+        const side = this._direction === 'left' || this._direction === 'right' ? this._direction : branch?.side;
         const include = !image && this._filter ? this._includeTask : undefined;
         return layoutMindmap(
             root, sizes, expandAll || include ? 'expand' : temporary, props.hSpace ?? hSpace, props.vSpace ?? vSpace,
@@ -292,20 +297,26 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
+    private _pickImport(format: 'markdown' | 'json') {
+        const picker = this._picker.current;
+        if (!picker || this.props.readonly || !window.HTMLDialogElement?.prototype.showModal) {
+            this._notice('importUnavailable');
+            return false;
+        }
+        picker.accept = format === 'json' ? '.json' : '.md,.markdown';
+        picker.click();
+        return true;
+    }
+
     openImportPreview(file?: File): boolean {
         const host = this._host.current;
         if (this._checking || this.props.readonly || !host?.isConnected || !window.HTMLDialogElement?.prototype.showModal) {
             return false;
         }
         if (!file) {
-            const picker = this._picker.current;
-            if (!picker) {
-                return false;
-            }
-            picker.click();
-            return true;
+            return this._pickImport('markdown');
         }
-        if (!/\.(md|markdown)$/i.test(file.name)) {
+        if (!/\.(md|markdown|json)$/i.test(file.name)) {
             this._notice('markdownFileRequired');
             return false;
         }
@@ -1050,7 +1061,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._setLevel('collapse');
     }
 
-    private _showToolbarMenu(button: HTMLButtonElement, label: string, groups: MenuCommand[][]) {
+    private _showToolbarMenu(button: HTMLButtonElement, label: string, groups: MenuEntry[][]) {
         const open = button.getAttribute('aria-expanded') === 'true';
         this._closeMenu?.();
         if (open) {
@@ -1078,9 +1089,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         const groups: MenuCommand[][] = [];
         if (this._mode === 'map') {
             const {hotkeys} = this.props;
+            const minimap = this._minimap.peek();
             groups.push([
                 {text: label('center'), shortcut: shortcutLabel(hotkeys, 'centerCanvas'), run: () => this.center()},
                 {text: label('fit'), shortcut: shortcutLabel(hotkeys, 'fitCanvas')?.replace('Digit1', '1'), run: () => this.fit()},
+                {text: label(minimap ? 'hideMinimap' : 'showMinimap'), run: () => this.setMinimap(!minimap)},
             ]);
         }
         if (!this._filter) {
@@ -1092,6 +1105,142 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._showToolbarMenu(button, label(this._mode === 'map' ? 'more' : 'levels'), groups);
     };
+
+    private _syncFullscreen = () => {
+        this._closeMenu?.();
+        const root = this._host.current?.parentElement;
+        this._fullscreen.value = !!root && (getFullscreenElement() === root || root.hasAttribute('data-mindmap-fullscreen'));
+    };
+
+    private _escapeFullscreen = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.isComposing || this._closeMenu || this._closeImport || this._closePreview
+            || this._editor.peek() || this._search.peek() || this._destinations.peek() || this._drag?.active) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        this._setPageFullscreen(false);
+    };
+
+    // An embedded document may not be allowed to enter native fullscreen.
+    private _setPageFullscreen(active: boolean) {
+        const target = this._host.current?.parentElement;
+        if (!target?.isConnected || (active && this.props.toolbar === false)) {
+            return;
+        }
+        target.toggleAttribute('data-mindmap-fullscreen', active);
+        if (active) {
+            document.addEventListener('keydown', this._escapeFullscreen, true);
+        } else {
+            document.removeEventListener('keydown', this._escapeFullscreen, true);
+        }
+        this._syncFullscreen();
+    }
+
+    private _toggleFullscreen = async () => {
+        const target = this._host.current?.parentElement;
+        if (!target) {
+            return;
+        }
+        this._closeMenu?.();
+        if (target.hasAttribute('data-mindmap-fullscreen')) {
+            this._setPageFullscreen(false);
+        } else if (getFullscreenElement() === target) {
+            try {
+                const exit = document.exitFullscreen ?? (document as Document & {webkitExitFullscreen?: () => void}).webkitExitFullscreen;
+                await exit.call(document);
+            } catch {
+                this._notice('fullscreenFailed');
+            }
+        } else {
+            await enterFullscreen({target, onError: () => this._setPageFullscreen(true)});
+        }
+    };
+
+    /** Apply an explicit setting even if the last prop still equals it after a menu change. */
+    syncAppearance(options: Pick<MindmapOptions, 'layout' | 'theme'>) {
+        const direction = options.layout ?? 'both';
+        const layout = Object.hasOwn(options, 'layout') && direction !== this._direction;
+        const theme = Object.hasOwn(options, 'theme') && options.theme !== this._theme.source;
+        if (!layout && !theme) {
+            return false;
+        }
+        this._closeMenu?.();
+        this._drag?.cancel();
+        this._startReflow();
+        if (layout) {
+            this._direction = direction;
+        }
+        if (theme) {
+            this._theme = resolveTheme(options.theme);
+        }
+        this._remeasureAppearance = theme || !!this.props.nodeRender;
+        this._layout.value = this._compute();
+        return true;
+    }
+
+    private _showActions = (button: HTMLButtonElement) => {
+        const label = this._translate;
+        const theme = typeof this._theme.source === 'object' ? undefined : this._theme.name;
+        const settings: MenuEntry[] = [
+            {text: label('layout'), items: (['both', 'left', 'right'] as const).map(value => ({
+                text: label(value), shortcut: this._direction === value ? '✓' : undefined,
+                run: () => {
+                    if (this.syncAppearance({layout: value})) {
+                        this.props.onLayoutChange?.(value);
+                    }
+                },
+            }))},
+            {text: label('theme'), items: themeNames.map(value => ({
+                text: label(value), shortcut: theme === value ? '✓' : undefined,
+                run: () => {
+                    if (theme !== value && this.syncAppearance({theme: value})) {
+                        this.props.onThemeChange?.(value);
+                    }
+                },
+            }))},
+        ];
+        const files: MenuEntry[] = [
+            {text: label('copy'), items: [
+                {text: label('image'), run: () => this._copyForMenu([this._contentRoot], 'png')},
+                {text: 'Markdown', run: () => this._copyForMenu([this._contentRoot], 'markdown')},
+                {text: label('todos'), disabled: !this._model.taskCount(this._viewRoot, 'todo'), run: () => this._copyForMenu([this._viewRoot], 'todo')},
+            ]},
+        ];
+        if (!this.props.readonly) {
+            files.push({text: label('confirmImport'), items: [
+                {text: 'Markdown', run: () => this._pickImport('markdown')},
+                {text: label('json'), run: () => this._pickImport('json')},
+            ]});
+        }
+        files.push({text: label('export'), items: [
+            {text: label('image'), run: () => this._previewExport('png')},
+            {text: 'Markdown', run: () => this._previewExport('markdown')},
+            {text: label('json'), run: () => this._downloadJson()},
+        ]});
+        this._showToolbarMenu(button, label('actions'), [settings, files]);
+    };
+
+    private _previewExport(type: 'png' | 'markdown', rootId?: string) {
+        if (!this.openExportPreview({type, rootId})) {
+            this._notice(type === 'png' ? 'exportFailed' : 'markdownFailed');
+        }
+    }
+
+    private async _downloadJson() {
+        const model = this._model;
+        const notice = this._noticeTimer;
+        let message: Notice = 'jsonSaved';
+        try {
+            const data = new Blob([JSON.stringify(model.root, null, 2)], {type: 'application/json;charset=utf-8'});
+            await downloadFile(data, 'mindmap.json');
+        } catch {
+            message = 'jsonFailed';
+        }
+        if (this._host.current && this._model === model && this._noticeTimer === notice) {
+            this._notice(message);
+        }
+    }
 
     private _reveal(id: string | null | undefined) {
         if (this._mode === 'outline') {
@@ -1607,7 +1756,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const panel = this._controls.current;
         return panel ? {
             x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight,
-            switchTop: this._viewSwitch.current?.offsetTop,
+            switchTop: this._viewSwitch.current ? Math.min(this._viewSwitch.current.offsetTop, this._actions.current?.offsetTop ?? Infinity) : undefined,
         } : undefined;
     }
 
@@ -2112,16 +2261,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const remove: MenuCommand[] = [];
         if (single) {
             clip.push({text: label('copyImage'), run: () => this._copyForMenu(nodes, 'png')});
-            clip.push({text: label('exportMarkdown'), run: () => {
-                if (!this.openExportPreview({type: 'markdown', rootId: id})) {
-                    this._notice('markdownFailed');
-                }
-            }});
-            clip.push({text: label('exportImage'), run: () => {
-                if (!this.openExportPreview({rootId: id})) {
-                    this._notice('exportFailed');
-                }
-            }});
+            clip.push({text: label('exportMarkdown'), run: () => this._previewExport('markdown', id)});
+            clip.push({text: label('exportImage'), run: () => this._previewExport('png', id)});
         }
         if (single && !readonly && !node.readonly) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
@@ -2521,6 +2662,8 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     componentDidMount() {
         const host = this._host.current!;
+        host.parentElement!.addEventListener('fullscreenchange', this._syncFullscreen);
+        host.parentElement!.addEventListener('webkitfullscreenchange', this._syncFullscreen);
         this._observer = dom.listenResize(host, entries => this._measure(entries.map(entry => entry.target)));
         this._watchPanel();
         this._measure([host]);
@@ -2561,6 +2704,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (next.theme !== theme) {
             this._theme = resolveTheme(next.theme);
         }
+        if (next.layout !== layout) {
+            this._direction = next.layout ?? 'both';
+        }
         if (next.animation === false && this.props.animation !== false) {
             this._finishMotion?.();
             this._drag?.cancel();
@@ -2599,7 +2745,10 @@ export class Mindmap extends HElement<MindmapOptions> {
     componentDidUpdate(previous: MindmapOptions) {
         this._hideInsert();
         const props = this.props;
-        if (previous.layout !== props.layout || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
+        if (previous.toolbar !== props.toolbar && props.toolbar === false && this._fullscreen.peek()) {
+            void this._toggleFullscreen();
+        }
+        if (previous.theme !== props.theme || previous.layout !== props.layout || previous.contextmenu !== props.contextmenu || previous.readonly !== props.readonly || previous.hotkeys !== props.hotkeys || previous.toolbar !== props.toolbar) {
             this._closeMenu?.();
         }
         if (previous.hotkeys !== props.hotkeys) {
@@ -2641,7 +2790,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (previous.zoom !== props.zoom || limits) {
             this.setZoom(previous.zoom !== props.zoom ? props.zoom ?? 1 : this._view.peek().zoom);
         }
-        this._syncNodes(previous.theme !== props.theme || previous.showTaskProgress !== props.showTaskProgress || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
+        this._syncNodes(this._remeasureAppearance || previous.theme !== props.theme || previous.showTaskProgress !== props.showTaskProgress || previous.density !== props.density || (previous.layout !== props.layout && !!props.nodeRender));
+        this._remeasureAppearance = false;
         if (this._focusEditor) {
             this._focusEditor = false;
             const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
@@ -2673,6 +2823,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._unbindClipboard?.();
         this._clipboard = undefined;
         this._host.current?.removeEventListener('wheel', this._wheel);
+        document.removeEventListener('keydown', this._escapeFullscreen, true);
+        this._host.current?.parentElement?.removeEventListener('fullscreenchange', this._syncFullscreen);
+        this._host.current?.parentElement?.removeEventListener('webkitfullscreenchange', this._syncFullscreen);
         super.componentWillUnmount();
     }
 
@@ -2898,9 +3051,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onZoom={value => this.setZoom(value)}
                                 onZoomIn={() => this.zoomIn()}
                                 onZoomOut={() => this.zoomOut()}
-                                minimap={showMinimap}
                                 filtered={!!filter}
-                                onToggleMinimap={() => this.setMinimap(!showMinimap)}
                                 onMenu={this._showViewMenu}
                                 onFilter={canFilter ? this._showTaskFilter : undefined}
                             />
@@ -2919,6 +3070,15 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 this._host.current?.focus({preventScroll: true});
                             }
                         }}
+                    />
+                )}
+                {showToolbar && (
+                    <Actions
+                        forwardRef={this._actions}
+                        translate={this._translate}
+                        fullscreen={this._fullscreen}
+                        onFullscreen={this._toggleFullscreen}
+                        onMenu={this._showActions}
                     />
                 )}
             </>

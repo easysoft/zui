@@ -41,6 +41,8 @@ const themes: Record<MindmapThemeName, MindmapTheme> = {
     },
 };
 
+export const themeNames = Object.keys(themes) as MindmapThemeName[];
+
 function pixels(value?: number) {
     return value !== undefined && Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
 }
@@ -77,7 +79,7 @@ export function resolveTheme(source?: MindmapOptions['theme']) {
         '--mindmap-line-dash': theme.lineDash,
     };
     return {
-        name, style,
+        name, source, style,
         branchColors: colors.length ? colors : base.branchColors,
         rootColor: theme.root?.background ?? base.root?.background,
         root: nodeStyle(base.root, options.root),

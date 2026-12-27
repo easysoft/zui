@@ -264,6 +264,9 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         if (options && Object.hasOwn(options, 'minimap')) {
             this.setMinimap(!!options.minimap);
         }
+        if (options && (Object.hasOwn(options, 'layout') || Object.hasOwn(options, 'theme'))) {
+            this.$?.syncAppearance(options);
+        }
     }
 
     fit() {

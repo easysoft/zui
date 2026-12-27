@@ -43,7 +43,7 @@
 | `getView()`、`setView(view)` | 读取或切换 `MindmapView`，可选 `'map'` 和 `'outline'`。切换时按失焦规则结束标题编辑，重复或无效值返回 `false` |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
-| `openImportPreview(file?)` | 在用户操作中打开文件选择器，传入 `File` 则直接预览。脑图和大纲也支持拖入一个 `.md` 或 `.markdown` 文件。只读或不支持原生模态对话框时返回 `false` |
+| `openImportPreview(file?)` | 在用户操作中打开 Markdown 文件选择器，传入 `File` 则直接预览。脑图和大纲也支持拖入一个 `.md`、`.markdown` 或 `.json` 文件。只读或不支持原生模态对话框时返回 `false` |
 | `closeImportPreview()` | 取消正在读取的文件并关闭导入预览。未打开时返回 `false` |
 | `importMarkdown(text, options)` | 按 [MindmapImportOptions](#types-import-options) 直接写入 Markdown 字符串，返回是否成功 |
 | `copyTodoList(rootId?)` | 按 Markdown 列表复制指定分支或当前视图根节点下的待办，包含根节点自身。返回 `Promise<boolean>`，无待办时返回 `false`，保留原剪贴板内容。只读时可用 |
@@ -198,8 +198,8 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。脑图左下角提供缩放、复位和缩略图开关，右侧「…」菜单向上展开，提供居中、适应画布和层级操作。列表保留层级按钮。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
-| `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过缩放工具栏或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 提供全屏切换和向上打开的功能菜单，包含布局、主题、复制、导入和导出。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
+| `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过「…」菜单或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
 | `showAddButton` | `boolean` | `true` | 在可编辑节点旁单击 `.mindmap-add` 追加子节点，拖动可选择插入位置。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |
@@ -219,6 +219,8 @@ console.log(ref.current?.getData());
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
 | `onMinimapChange` | `(visible: boolean) => void` | 无 | 缩略图开关变化时通知，可用于同步外部控件 |
+| `onLayoutChange` | `(layout: MindmapLayout) => void` | 无 | 用户在功能菜单中切换布局后通知 |
+| `onThemeChange` | `(theme: MindmapThemeName) => void` | 无 | 用户在功能菜单中切换内置主题后通知 |
 | `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
 | `onTaskFilterChange` | `(filter: MindmapTaskFilter) => void` | 无 | 用户或方法切换任务筛选时通知，载入新文档时清除筛选 |
 | `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
@@ -232,6 +234,8 @@ console.log(ref.current?.getData());
 单选时右击「在原图中查看」退出所有任务筛选和分支聚焦，选中目标并在脑图中居中或滚动到大纲对应行。定位只临时展开上级，保留保存数据和编辑历史，只读模式也可用。
 
 有任务时工具栏显示筛选入口。`map.setTaskFilter('todo')` 临时展开当前分支或整图中的命中路径。勾选、改标题和撤销仍可用，查找替换限于可见节点。「未完成」筛选中 Enter 连续添加同级待办，Shift + Enter 向前插入，选中当前根或无选区时 Enter 追加到当前根。保留原有折叠，拖拽、删除和调整层级仍需退出筛选。分支进度、保存、复制和导出的范围不变。点击筛选计数、在画布按 Esc 或调用 `map.setTaskFilter('all')` 恢复原先的折叠、选区和视角。筛选不写入历史。
+
+全屏仅作用于当前脑图，不支持原生全屏时铺满页面视口。功能菜单可切换布局和所有内置主题，无需重建实例。复制图片、Markdown 和待办清单沿用对应实例方法的范围，无待办时禁用清单项。导出 PNG 和 Markdown 时先打开预览。左下角提供缩放、复位和多选计数菜单，单选非根分支时显示 `.mindmap-focus` 聚焦入口。
 
 `map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
 
@@ -337,7 +341,9 @@ export function applyTheme(map: Mindmap) {
 
 原生实例和 Preact 组件 ref 都可调用 `map.importMarkdown('# 计划\n- 发布', {mode: 'append', parentId: 'design'})`。解析沿用 Markdown 粘贴规则，生成新 ID，导入标题、层级和任务状态。空内容、只读、正在编辑标题、目标无效或被拦截时返回 `false`。导入成功后会清除任务筛选，两种模式都可一次撤销。打开已有数据且需清空历史时用 `setData`。
 
-调用 `map.openImportPreview(file)` 或拖入 UTF-8 文件后，先在本地预览节点总数和层级，默认追加到活动节点，未选中时追加到当前中心。明确切换到替换模式并确认后才会替换整图。多个顶层条目以不含扩展名的文件名作为中心主题。按 Esc 取消。
+调用 `map.openImportPreview(file)` 或拖入 UTF-8 文件后，先在本地预览节点总数和层级。Markdown 默认追加到活动节点，未选中时追加到当前中心。明确切换到替换模式并确认后才会替换整图。多个顶层条目以不含扩展名的文件名作为中心主题。按 Esc 取消。
+
+右下角功能菜单可导入 JSON 单根树，兼容旧版数据。允许替换时默认预览替换整图，确认后保留节点 ID。追加时将整棵树作为新分支并生成新 ID。「导出 → 数据（.json）」直接下载 `mindmap.json`，内容与 `getData()` 一致，始终覆盖整图，不包含主题和视口。
 
 ### types-markdown-options
 

@@ -42,6 +42,8 @@ function setup() {
     const {signal} = events;
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
+    const theme = document.querySelector<HTMLSelectElement>('#mindmapTheme')!;
+    const layout = document.querySelector<HTMLSelectElement>('#mindmapLayout')!;
     const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
     const overview = document.querySelector<HTMLInputElement>('#mindmapOverview')!;
     const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
@@ -72,6 +74,12 @@ function setup() {
         onMinimapChange(visible) {
             overview.checked = visible;
         },
+        onLayoutChange(value) {
+            layout.value = value;
+        },
+        onThemeChange(value) {
+            theme.value = value;
+        },
         onChange() {
             syncHistory();
             status.textContent = `已编辑 ${++changes} 次`;
@@ -86,11 +94,9 @@ function setup() {
         status.textContent = '';
     };
     examples.addEventListener('change', restore, {signal});
-    const theme = document.querySelector<HTMLSelectElement>('#mindmapTheme')!;
     theme.addEventListener('change', () => {
         map!.render({theme: theme.value === 'custom' ? warmTheme : theme.value});
     }, {signal});
-    const layout = document.querySelector<HTMLSelectElement>('#mindmapLayout')!;
     layout.addEventListener('change', () => {
         map!.render({layout: layout.value as MindmapLayout});
     }, {signal});

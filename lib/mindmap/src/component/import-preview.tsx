@@ -1,5 +1,7 @@
 import {render} from 'preact';
 import {markdownRoot, parseMarkdown} from '../markdown';
+import {normalizeTree} from '../model';
+import {cloneBranches} from './clipboard';
 import {createPreview} from './preview';
 
 import type {Translate} from '../i18n';
@@ -32,21 +34,25 @@ function previewRows(roots: MindmapNodeInput[]) {
 
 export function showImportPreview(host: HTMLElement, {file, target, canReplace, translate, onImport, onClose}: ImportProps) {
     const reader = new FileReader();
-    const {dialog, heading, close} = createPreview(translate, translate('importMarkdown'), file.name, () => {
+    const json = /\.json$/i.test(file.name);
+    const {dialog, heading, close} = createPreview(translate, translate(json ? 'importJson' : 'importMarkdown'), file.name, () => {
         reader.abort();
         onClose();
     });
     dialog.classList.add('mindmap-import');
-    const title = file.name.replace(/\.(md|markdown)$/i, '').trim() || translate('root');
+    const title = file.name.replace(/\.(md|markdown|json)$/i, '').trim() || translate('root');
+    let data: MindmapNode | undefined;
     let roots: MindmapNodeInput[] = [];
     let rows: ReturnType<typeof previewRows> = [];
-    let replace = false;
+    let replace = json && canReplace;
     let limit = 100;
     let feedback = '';
 
     function confirm() {
         const options: MindmapImportOptions = replace ? {mode: 'replace', title} : {mode: 'append', parentId: target.id};
-        if (!onImport(roots, options) && dialog.open) {
+        // Appending a snapshot of this document must not introduce duplicate node IDs.
+        const input = data && !replace ? cloneBranches([data]) : roots;
+        if (!onImport(input, options) && dialog.open) {
             feedback = translate('importBlocked');
             draw();
         }
@@ -118,24 +124,27 @@ export function showImportPreview(host: HTMLElement, {file, target, canReplace, 
         );
     }
     function readFailed() {
-        feedback = translate('readFailed');
+        feedback = translate(json ? 'invalidJson' : 'readFailed');
         draw();
     }
 
     reader.onerror = readFailed;
     reader.onload = () => {
-        let text: string;
         try {
-            text = new TextDecoder('utf-8', {fatal: true}).decode(reader.result as ArrayBuffer);
+            const text = new TextDecoder('utf-8', {fatal: true}).decode(reader.result as ArrayBuffer);
+            if (json) {
+                data = normalizeTree(JSON.parse(text));
+                roots = [data];
+            } else {
+                roots = parseMarkdown(text);
+                if (!roots.length) {
+                    feedback = translate(text.includes('\0') ? 'readFailed' : 'emptyMarkdown');
+                }
+            }
+            rows = previewRows(roots);
         } catch {
             readFailed();
             return;
-        }
-        roots = parseMarkdown(text);
-        if (roots.length) {
-            rows = previewRows(roots);
-        } else {
-            feedback = translate(text.includes('\0') ? 'readFailed' : 'emptyMarkdown');
         }
         draw();
     };

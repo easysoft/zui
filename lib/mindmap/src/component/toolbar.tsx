@@ -7,6 +7,32 @@ import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
 
+interface ActionsProps {
+    forwardRef: RefObject<HTMLDivElement>;
+    translate: Translate;
+    fullscreen: ReadonlySignal<boolean>;
+    onFullscreen: () => void;
+    onMenu: (button: HTMLButtonElement) => void;
+}
+
+export function Actions({forwardRef, translate, fullscreen, onFullscreen, onMenu}: ActionsProps) {
+    const active = fullscreen.value;
+    const toggle = translate(active ? 'exitFullscreen' : 'enterFullscreen');
+    const menu = translate('actions');
+    return (
+        <div ref={forwardRef} className="mindmap-actions" role="group" aria-label={translate('tools')}>
+            <button type="button" aria-label={toggle} title={toggle} aria-pressed={active} onClick={onFullscreen}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={active ? 'M2 5.5h3.5V2m5 0v3.5H14m0 5h-3.5V14m-5 0v-3.5H2' : 'M2 5.5V2h3.5m5 0H14v3.5m0 5V14h-3.5m-5 0H2v-3.5'} />
+                </svg>
+            </button>
+            <button type="button" aria-label={menu} title={menu} aria-haspopup="menu" aria-expanded="false" onClick={event => onMenu(event.currentTarget)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" /></svg>
+            </button>
+        </div>
+    );
+}
+
 interface SelectionButtonProps {
     count: number;
     preview: ReadonlySignal<number | null>;
@@ -119,31 +145,20 @@ interface ZoomButtonProps {
 
 interface ToolbarProps extends ZoomButtonProps {
     outline: boolean;
-    minimap: boolean;
     filtered: boolean;
-    onToggleMinimap: () => void;
     onMenu: (button: HTMLButtonElement) => void;
     onFilter?: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({outline, minimap, filtered, onToggleMinimap, onMenu, onFilter, ...zoom}: ToolbarProps) {
+export function Toolbar({outline, filtered, onMenu, onFilter, ...zoom}: ToolbarProps) {
     const {translate} = zoom;
     const menu = translate(outline ? 'levels' : 'more');
-    const toggle = translate(minimap ? 'hideMinimap' : 'showMinimap');
     return (
         <div className="mindmap-toolbar" role="group" aria-label={translate(outline ? 'outline' : 'zoom')}>
             {!outline && <ZoomButtons {...zoom} />}
             {onFilter && (
                 <button type="button" aria-label={translate('filterTasks')} title={translate('filterTasks')} aria-haspopup="menu" aria-expanded="false" aria-pressed={filtered} onClick={event => onFilter(event.currentTarget)}>
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
-                </button>
-            )}
-            {!outline && (
-                <button type="button" aria-label={toggle} title={toggle} aria-pressed={minimap} onClick={onToggleMinimap}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-                        <rect x="4" y="7" width="5.5" height="4" rx=".5" stroke="none" fill="currentColor" />
-                    </svg>
                 </button>
             )}
             {(!outline || !filtered) && (
