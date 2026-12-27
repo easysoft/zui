@@ -4,7 +4,7 @@
 
 拖到节点上缘或下缘插入同级，拖到中间成为子节点。悬停半秒展开折叠分支。Alt / Option + 拖动复制分支。拖入 .md 文件可预览后导入，支持 `- [ ]` 和 `- [x]` 任务列表。Ctrl / ⌘ + V 粘贴分支、Markdown 或缩进大纲为子节点，加按 Shift 粘贴为同级。双侧布局下右击中心主题可自动平衡左右分支。
 
-Enter 在下方加同级，Shift + Enter 在上方插入，编辑时换行。Tab 加子节点，Shift + Tab 插入父节点。连续录入时，Esc 取消空占位，Ctrl / ⌘ + Enter 保存并结束。Alt + Enter 聚焦分支。Ctrl / ⌘ + F 搜索，点搜索框左侧箭头展开替换。双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
+Enter 在下方加同级，任务可连续录入。Shift + Enter 在上方插入，编辑时换行。Tab 加子节点，Shift + Tab 插入父节点。连续录入时，Esc 取消空占位，Ctrl / ⌘ + Enter 保存并结束。Alt + Enter 聚焦分支。Ctrl / ⌘ + F 搜索，点搜索框左侧箭头展开替换。双指平移，Ctrl / ⌘ + 滚轮缩放，Shift + 1 适应画布。
 
 ```html:example
 <style>

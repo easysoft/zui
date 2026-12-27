@@ -353,6 +353,8 @@ map.setTaskState(['filter', 'alert'], 'done');
 map.setTaskState('alert', null); // 转回普通节点
 ```
 
+选中任务后按 Enter，在下方新建未完成任务。输入标题后继续按 Enter 可逐条录入，按 Esc 取消最后一个空占位。Shift + Enter 在选中任务上方插入未完成任务。Tab 添加的子节点仍是普通节点。
+
 批量操作只修改选中的可编辑节点，不自动勾选后代。单个变化触发一次 `update`，多个变化触发一次 `batch`，都可以一次撤销。只读任务仍会显示状态。
 
 ### 分支进度

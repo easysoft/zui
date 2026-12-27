@@ -1602,12 +1602,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             parentId: (parent ?? node).id,
             index: parent ? parent.children!.indexOf(node) + Number(action === 'addBrother') : undefined,
             side: parent === this._model.root ? node.side : undefined,
-        });
+        }, parent && node.taskState ? 'todo' : undefined);
     }
 
-    private _create = ({parentId, index, side}: MindmapPosition) => {
+    private _create = ({parentId, index, side}: MindmapPosition, taskState?: MindmapTaskState) => {
         const text = this._translate(parentId === this._model.root.id ? 'branch' : 'node');
-        const op = this._model.add(parentId, {text, side}, index);
+        const op = this._model.add(parentId, {text, side, taskState}, index);
         if (!op) {
             return false;
         }

@@ -1768,6 +1768,32 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
     await expect(host.locator('.is-selected')).toHaveCount(2);
 });
 
+test('continues a checklist from a completed task and undoes each new task with its title', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const tree = page.locator('#mindmapHost').getByRole('tree');
+    const editor = tree.getByRole('textbox');
+    await node(page, '接口开发').locator('.mindmap-title').click();
+    await tree.press('Enter');
+    await editor.fill('联调准备');
+    await editor.press('Enter');
+    await editor.fill('用例评审');
+    await editor.press('Enter');
+    await editor.press('Escape');
+    await expect(node(page, '联调准备').getByRole('checkbox')).not.toBeChecked();
+    await expect(node(page, '功能开发').getByRole('progressbar')).toHaveText('1/5');
+    await tree.press('ControlOrMeta+z');
+    await expect(node(page, '功能开发').getByRole('progressbar')).toHaveText('1/4');
+    await page.locator('#mindmapHost').getByRole('button', {name: '切换到大纲'}).click();
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    await row('前端开发').locator('.mindmap-title').click();
+    await tree.press('Enter');
+    await editor.fill('上线确认');
+    await editor.press('ControlOrMeta+Enter');
+    await expect(row('上线确认').getByRole('checkbox')).not.toBeChecked();
+    await expect(row('功能开发').getByRole('progressbar')).toHaveText('1/5');
+    await expect(tree).toBeFocused();
+});
+
 test('makes tasks from an exact outline range, completes and clears them in single undo steps', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await host.getByRole('button', {name: '切换到大纲'}).click();

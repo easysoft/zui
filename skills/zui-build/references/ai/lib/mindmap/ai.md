@@ -427,6 +427,8 @@ export async function downloadMap(map: Mindmap) {
 
 每个实例记录最近 100 步成功的数据写入。撤销和重做沿用 `beforeChange` 和 `onChange`，通过 `history?: 'undo' | 'redo'` 区分来源。`type` 指实际操作，例如撤销删除为 `add`。拒绝时保留历史，成功的新写入清空重做记录。成功的 `setData`、新增含只读节点的分支或将节点设为只读会清空历史。全图只读期间保留历史，临时折叠、选择和视口变化不记录。删除提示中的撤销按钮仅短暂显示。
 
+在任务上通过界面新增同级节点时（包括 Enter 续建和 Shift + Enter 向前插入），新节点以 `taskState: 'todo'` 创建，不继承完成状态或业务字段。新建子节点和在根上按 Enter 默认创建普通节点。
+
 通过界面新增同级或子节点并首次命名时，`add` 和 `update` 仍分别通知，合并为一步撤销，重做直接恢复最终标题。Esc 取消未填写的占位节点时，通过 `history: 'undo'` 的 `remove` 恢复原来的选择、折叠与历史。两次写入间有其他数据变更时，不合并也不自动移除。调用 `addNode` 后再改名仍是两步。
 
 ## recipes

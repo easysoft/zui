@@ -679,6 +679,40 @@ describe('Mindmap multiple selection', () => {
 });
 
 describe('Mindmap tasks', () => {
+    it('continues tasks on either side of a sibling without copying its completion or metadata', async () => {
+        const onChange = vi.fn();
+        const {map, tree, input, item} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Done', side: 'left', taskState: 'done', data: {owner: 12}},
+            {id: 'b', text: 'Notes', side: 'right'},
+        ]}});
+        fireEvent.click(item('a'));
+        fireEvent.keyDown(tree, {key: 'Enter', shiftKey: true});
+        const draft = map.getData()!.children![0];
+        expect(draft).toMatchObject({side: 'left', taskState: 'todo'});
+        expect(draft.data).toBeUndefined();
+        expect(onChange.mock.calls[0][0]).toMatchObject({type: 'add', node: draft});
+        fireEvent.input(input(), {target: {value: 'Check'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 3});
+        expect(map.getData()!.children![1]).toMatchObject({side: 'left', taskState: 'todo'});
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 2});
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 1});
+        act(() => {
+            expect(map.redo()).toBe(true);
+        });
+        expect(map.getData()!.children![0]).toMatchObject({...draft, text: 'Check'});
+        fireEvent.keyDown(tree, {key: 'Tab'});
+        expect(map.getData()!.children![0].children![0].taskState).toBeUndefined();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        fireEvent.click(item('b'));
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        expect(map.getData()!.children!.at(-1)!.taskState).toBeUndefined();
+    });
+
     it('filters through folds and restores the original selection without writing the view into history', async () => {
         const onChange = vi.fn();
         const onTaskFilterChange = vi.fn();
