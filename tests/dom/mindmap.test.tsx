@@ -774,6 +774,96 @@ describe('Mindmap tasks', () => {
         expect(map.getData()!.children!.at(-1)!.taskState).toBeUndefined();
     });
 
+    it('adds filtered todos in original order without persisting temporary expansion or losing the redo chain', async () => {
+        const onToggle = vi.fn();
+        const {tree, map, input} = await mount({onToggle, taskFilter: 'todo', data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Group', collapsed: true, children: [
+                {id: 'b', text: 'First', taskState: 'todo'},
+                {id: 'c', text: 'Hidden', taskState: 'done'},
+                {id: 'd', text: 'Last', taskState: 'todo'},
+            ]},
+        ]}});
+        const before = map.getData();
+        const children = () => map.getData()!.children![0].children!;
+        act(() => {
+            map.selectNode('b');
+        });
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        expect(input()).toHaveFocus();
+        fireEvent.input(input(), {target: {value: 'Second'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(input()).toHaveFocus();
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(children().map(n => n.text)).toEqual(['First', 'Second', 'Hidden', 'Last']);
+        expect(children()[1].taskState).toBe('todo');
+        expect(map.getSelectedIds()).toEqual([children()[1].id]);
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(map.getData()!.children![0].collapsed).toBe(true);
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 4});
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(map.getData()).toEqual(before);
+        fireEvent.keyDown(tree, {key: 'Enter', shiftKey: true});
+        expect(children()[0].taskState).toBe('todo');
+        expect(children()[1].id).toBe('b');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getData()).toEqual(before);
+        act(() => {
+            expect(map.redo()).toBe(true);
+            map.setTaskFilter('all');
+        });
+        expect(children()[1].text).toBe('Second');
+        expect(tree.querySelector('[data-id=b]')).toBeNull();
+        expect(onToggle).not.toHaveBeenCalled();
+        map.destroy();
+    });
+
+    it('adds to an empty todo scope but respects readonly parents, filters, multi-selection and vetoes', async () => {
+        const beforeChange = vi.fn();
+        const {tree, map, item, input} = await mount({beforeChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Group', children: [{id: 'b', text: 'One', taskState: 'todo'}]},
+            {id: 'c', text: 'Locked', readonly: true, children: [{id: 'd', text: 'Two', taskState: 'todo'}]},
+        ]}});
+        const enter = () => fireEvent.keyDown(tree, {key: 'Enter'});
+        act(() => {
+            map.setTaskFilter('todo');
+            map.selectNodes(['d', 'b']);
+        });
+        enter();
+        act(() => {
+            map.selectNode('d');
+        });
+        enter();
+        expect(beforeChange).not.toHaveBeenCalled();
+        fireEvent.click(item('a').querySelector('.mindmap-progress button')!);
+        fireEvent.click(item('b').querySelector('[role=checkbox]')!);
+        expect(map.getSelectedIds()).toEqual([]);
+        const empty = map.getData();
+        beforeChange.mockReturnValueOnce(false);
+        enter();
+        expect(input()).toBeNull();
+        expect(map.getData()).toEqual(empty);
+        enter();
+        expect(input()).toHaveFocus();
+        expect(map.getData()!.children![0].children![1].taskState).toBe('todo');
+        fireEvent.keyDown(input(), {key: 'Escape'});
+        expect(map.getData()).toEqual(empty);
+        act(() => {
+            map.setTaskFilter('done');
+            map.selectNode('b');
+        });
+        enter();
+        expect(input()).toBeNull();
+        act(() => {
+            map.render({readonly: true, taskFilter: 'todo'});
+        });
+        enter();
+        expect(input()).toBeNull();
+        expect(map.getData()).toEqual(empty);
+        map.destroy();
+    });
+
     it('filters through folds and restores the original selection without writing the view into history', async () => {
         const onChange = vi.fn();
         const onTaskFilterChange = vi.fn();
@@ -807,7 +897,7 @@ describe('Mindmap tasks', () => {
             map.selectNode('c');
         });
         fireEvent.keyDown(tree, {key: 'Delete'});
-        fireEvent.keyDown(tree, {key: 'Enter'});
+        fireEvent.keyDown(tree, {key: 'Tab', shiftKey: true});
         fireEvent.paste(tree, clipboard());
         expect(onChange).not.toHaveBeenCalled();
         act(() => {

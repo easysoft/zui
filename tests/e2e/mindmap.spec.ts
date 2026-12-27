@@ -1850,6 +1850,46 @@ test('follows unchecked tasks across map and outline without completing the next
     await expect(row('版本发布').getByRole('progressbar')).toHaveText('6/6');
 });
 
+test('adds pending tasks from a filtered fold and from an empty scoped checklist in outline', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    const editor = tree.getByRole('textbox');
+    await row('功能开发').locator('.mindmap-toggle').click();
+    await row('功能开发').locator('.mindmap-progress button').click();
+    await expect(row('前端开发')).toHaveAttribute('aria-selected', 'true');
+    await tree.press('Enter');
+    await editor.fill('接口联调');
+    await editor.press('Enter');
+    await editor.fill('上线检查');
+    await editor.press('Enter');
+    await editor.press('Escape');
+    await expect(row('上线检查')).toHaveAttribute('aria-selected', 'true');
+    await expect(row('功能开发').getByRole('progressbar')).toHaveText('1/5');
+    const build = (await data(page)).children![1];
+    expect(build.collapsed).toBe(true);
+    expect(build.children!.map(n => n.text)).toEqual(['接口开发', '前端开发', '接口联调', '上线检查', '联调测试']);
+    await tree.press('ControlOrMeta+z');
+    await expect(row('上线检查')).toHaveCount(0);
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await row('联调测试').locator('.mindmap-title').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '添加同级待办'}).click();
+    await expect(editor).toBeFocused();
+    await editor.press('Escape');
+    for (let i = 0; i < 3; i++) {
+        await tree.press('ControlOrMeta+Enter');
+    }
+    await expect(tree.getByRole('treeitem')).toHaveCount(1);
+    await tree.press('Enter');
+    await editor.fill('补充测试');
+    await editor.press('ControlOrMeta+Enter');
+    await expect(row('补充测试').getByRole('checkbox')).not.toBeChecked();
+    await tree.press('Escape');
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
+    await expect(row('功能开发').getByRole('progressbar')).toHaveText('4/5');
+});
+
 test('filters tasks live across views and restores selection, folds and zoom with Escape', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');

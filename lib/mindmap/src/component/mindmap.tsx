@@ -1204,7 +1204,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (event?.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
             return;
         }
-        const next = editor.creation && event && continuationKey(event, this.props.hotkeys);
+        const next = editor.creation && event && (!this._filter || event.key === 'Enter') && continuationKey(event, this.props.hotkeys);
         if (event) {
             if (!next && event.key !== 'Enter' && event.key !== 'Escape') {
                 return;
@@ -1673,7 +1673,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             parentId: (parent ?? node).id,
             index: parent ? parent.children!.indexOf(node) + Number(action === 'addBrother') : undefined,
             side: parent === this._model.root ? node.side : undefined,
-        }, parent && node.taskState ? 'todo' : undefined);
+        }, this._filter?.state === 'todo' || (parent && node.taskState) ? 'todo' : undefined);
     }
 
     private _create = ({parentId, index, side}: MindmapPosition, taskState?: MindmapTaskState) => {
@@ -1681,6 +1681,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         const op = this._model.add(parentId, {text, side, taskState}, index);
         if (!op) {
             return false;
+        }
+        if (this._filter) {
+            // The path is already visible. Keep the stored fold when leaving the filter.
+            op.expand = undefined;
         }
         // A cancelled placeholder must not evict the oldest entry or clear an existing redo chain.
         const creation = {op, past: this._past.slice(), future: this._future.slice()};
@@ -1726,8 +1730,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             return true;
         }
-        // Filtered rows omit siblings and descendants. Structural shortcuts require the full tree.
-        if (this._filter && !action.startsWith('select') && !action.startsWith('extend')) {
+        // Only insert relative to the original sibling index. Other structural edits need the full tree.
+        const addTodo = this._filter?.state === 'todo' && (action === 'addBrother' || action === 'insertBefore');
+        if (this._filter && !addTodo && !action.startsWith('select') && !action.startsWith('extend')) {
             return action !== 'addChild' && action !== 'insertParent';
         }
         const selected = this._selected;
@@ -1752,7 +1757,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return true;
         }
         if (action === 'addChild' || action === 'addBrother' || action === 'insertBefore') {
-            return selection.length === 1 && this._add(item.node, action);
+            return (selection.length === 1 || (addTodo && !selected)) && this._add(item.node, action);
         }
         if (action === 'pasteSibling') {
             if (selection.length === 1 && parent && !parent.readonly && !this.props.readonly && !this._drag?.active) {
@@ -2045,6 +2050,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (single && !readonly && !node.readonly) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
+        }
+        if (single && this._filter?.state === 'todo' && !readonly && !(parent ?? node).readonly) {
+            edit.push({text: label(parent ? 'addSiblingTask' : 'addTask'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
         }
         if (editable) {
             edit.push({text: label('addChild'), shortcut: shortcut('addChild'), run: () => this._add(node)});
