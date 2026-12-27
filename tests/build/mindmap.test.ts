@@ -31,6 +31,9 @@ test('standalone Mindmap builds include styles and a complete native editor in E
             vi.unstubAllGlobals();
         });
         Object.assign(dom.window, {requestAnimationFrame, cancelAnimationFrame, ResizeObserver: Observer});
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(dom.window.navigator, 'clipboard', {value: {writeText}});
+        vi.spyOn(dom.window.document, 'hasFocus').mockReturnValue(true);
         const esm = await import(pathToFileURL(`${bundle}.esm.js`).href);
         dom.window.eval(await readFile(`${bundle}.js`, 'utf8'));
         const umd = (dom.window as unknown as {zui: typeof esm}).zui;
@@ -59,6 +62,7 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 map.render({view: 'map'});
                 expect(map.getView()).toBe('map');
                 expect(host.querySelectorAll('.mindmap-node')).toHaveLength(21);
+                expect(await map.copyTodoList('backlog')).toBe(false);
                 expect(map.openSearch('日历')).toBe(true);
                 expect(map.getData()!.children![4].collapsed).toBe(true);
                 expect(map.closeSearch()).toBe(true);
@@ -79,6 +83,8 @@ test('standalone Mindmap builds include styles and a complete native editor in E
                 map.render({taskFilter: 'todo'});
                 expect(map.getTaskFilter()).toBe('todo');
                 expect(map.getTaskProgress()).toEqual({done: 1, total: 2});
+                expect(await map.copyTodoList()).toBe(true);
+                expect(writeText).toHaveBeenLastCalledWith('- Release\n  - [ ] Ship');
                 expect(map.exportMarkdown()).toBe('- Release\n  - [x] Plan\n  - [ ] Ship');
                 expect(map.exportMarkdown({format: 'heading'})).toBe('# Release\n- [x] Plan\n- [ ] Ship');
                 expect(map.undo()).toBe(true);

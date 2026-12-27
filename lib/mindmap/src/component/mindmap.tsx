@@ -66,7 +66,7 @@ interface BranchFocus {
 
 type Notice = {action: 'removed' | 'merged' | 'replaced' | 'imported'; count: number}
     | 'markdownFileRequired' | 'importUnavailable' | 'pasteHint' | 'pasteSiblingHint' | 'balanced'
-    | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed'
+    | 'markdownCopied' | 'copyMarkdownFailed' | 'markdownSaved' | 'markdownFailed' | 'todosCopied' | 'copyTodosFailed'
     | 'imageCopied' | 'copyImageFailed' | 'imageSaved' | 'exportFailed' | null;
 
 function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; translate: Translate; onUndo: () => void}) {
@@ -369,6 +369,19 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     async copyAsMarkdown(options?: MindmapMarkdownOptions): Promise<void> {
         await copyMarkdown(this.exportMarkdown(options));
+    }
+
+    async copyTodoList(rootId?: string): Promise<boolean> {
+        return this._copyTodos([rootId === undefined ? this._viewRoot : this._exportRoot(rootId)]);
+    }
+
+    private async _copyTodos(nodes: readonly MindmapNode[]) {
+        const text = toMarkdown(this._model.todoBranches(nodes));
+        if (!text) {
+            return false;
+        }
+        await copyMarkdown(text);
+        return true;
     }
 
     /** Export the measured diagram, including nodes outside the viewport, without moving the camera. */
@@ -2013,6 +2026,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             {text: label('copy'), shortcut: shortcut('copy'), run: () => this._copy(nodes, false)},
             {text: label('copyMarkdown'), run: () => this._copyForMenu(nodes, 'markdown')},
         ];
+        if (nodes.some(branch => this._model.taskCount(branch, 'todo'))) {
+            clip.push({text: label('copyTodos'), run: () => this._copyForMenu(nodes, 'todo')});
+        }
         const remove: MenuCommand[] = [];
         if (single) {
             clip.push({text: label('copyImage'), run: () => this._copyForMenu(nodes, 'png')});
@@ -2082,12 +2098,17 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     };
 
-    private async _copyForMenu(nodes: MindmapNode[], format: 'png' | 'markdown') {
+    private async _copyForMenu(nodes: MindmapNode[], format: 'png' | 'markdown' | 'todo') {
         const model = this._model;
         const notice = this._noticeTimer;
         let message: Notice;
         try {
-            if (format === 'markdown') {
+            if (format === 'todo') {
+                if (!await this._copyTodos(nodes)) {
+                    return;
+                }
+                message = 'todosCopied';
+            } else if (format === 'markdown') {
                 await copyMarkdown(toMarkdown(nodes));
                 message = 'markdownCopied';
             } else {
@@ -2095,7 +2116,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 message = 'imageCopied';
             }
         } catch {
-            message = format === 'markdown' ? 'copyMarkdownFailed' : 'copyImageFailed';
+            message = format === 'todo' ? 'copyTodosFailed' : format === 'markdown' ? 'copyMarkdownFailed' : 'copyImageFailed';
         }
         if (this._host.current && this._model === model && this._noticeTimer === notice) {
             this._notice(message);

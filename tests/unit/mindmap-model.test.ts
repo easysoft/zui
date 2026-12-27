@@ -4,6 +4,29 @@ import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
 describe('Mindmap batch edits', () => {
+    it('retains only pending tasks and their ancestor titles across completion and undo', () => {
+        const model = new MindmapModel({id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Build', collapsed: true, taskState: 'done', children: [
+                {id: 'b', text: 'Review', taskState: 'todo', data: {owner: 'private'}},
+                {id: 'c', text: 'Notes'},
+            ]},
+            {id: 'd', text: 'Test', taskState: 'done'},
+        ]});
+        const initial = snapshot(model.root);
+        const pending = () => model.todoBranches([model.root]);
+        const expected = [{id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Build', children: [{id: 'b', text: 'Review', taskState: 'todo'}]},
+        ]}];
+        expect(pending()).toEqual(expected);
+        expect(model.root).toEqual(initial);
+        const op = model.setTaskState(['b'], 'done')!;
+        op.apply();
+        expect(pending()).toEqual([]);
+        op.revert!();
+        expect(pending()).toEqual(expected);
+        expect(model.root).toEqual(initial);
+    });
+
     it('changes exact task IDs atomically and keeps unchecked tasks distinct from ordinary nodes', () => {
         const model = new MindmapModel({id: 'r', text: 'R', children: [
             {id: 'a', text: 'A', taskState: 'todo', children: [{id: 'b', text: 'B'}]},

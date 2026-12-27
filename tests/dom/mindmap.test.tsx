@@ -1192,6 +1192,45 @@ describe('Mindmap node menu', () => {
         map.destroy();
     });
 
+    it('copies pending tasks from the current view or a specified branch without changing the tree or clearing the clipboard', async () => {
+        const {map, item} = await mount({readonly: true, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Build', taskState: 'done', collapsed: true, children: [
+                {id: 'b', text: '[x] Title\nDetails', taskState: 'todo', readonly: true},
+                {id: 'c', text: 'Notes'},
+            ]},
+            {id: 'd', text: 'Ship', taskState: 'todo', children: [{id: 'e', text: 'Sent', taskState: 'done'}]},
+        ]}});
+        const before = map.getData();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        vi.stubGlobal('navigator', {clipboard: {writeText}});
+        const todo = '- [ ] \\[x\\] Title<br>Details';
+        const pending = map.copyTodoList();
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('- Plan\n  - Build\n    ' + todo + '\n  - [ ] Ship');
+        expect(await pending).toBe(true);
+        fireEvent.click(item('a').querySelector('.mindmap-progress button')!);
+        expect(await map.copyTodoList()).toBe(true);
+        expect(writeText).toHaveBeenLastCalledWith('- Build\n  ' + todo);
+        expect(await map.copyTodoList('d')).toBe(true);
+        expect(writeText).toHaveBeenLastCalledWith('- [ ] Ship');
+        expect(await map.copyTodoList('e')).toBe(false);
+        await expect(map.copyTodoList('missing')).rejects.toThrow(RangeError);
+        expect(writeText).toHaveBeenCalledTimes(3);
+        act(() => {
+            map.setTaskFilter('all');
+            map.focusBranch('d');
+        });
+        expect(await map.copyTodoList()).toBe(true);
+        expect(writeText).toHaveBeenLastCalledWith('- [ ] Ship');
+        vi.stubGlobal('navigator', {});
+        expect(await map.copyTodoList('c')).toBe(false);
+        await expect(map.copyTodoList()).rejects.toThrow(/clipboard/);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+        await expect(map.copyTodoList()).rejects.toThrow(/mounted/);
+    });
+
     it('copies Markdown for the current focus or a hidden node without exposing data or changing the map', async () => {
         const {map} = await mount({readonly: true, data: {id: 'r', text: 'Root', children: [
             {id: 'a', text: 'Branch', data: {owner: 'private'}, children: [{id: 'b', text: 'Child'}]},

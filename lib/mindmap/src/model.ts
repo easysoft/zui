@@ -337,6 +337,26 @@ export class MindmapModel {
         return (state === 'todo' ? total - done : done) + Number(includeSelf && node.taskState === state);
     }
 
+    /** Keep the path to each pending task, treating completed ancestors as group titles. */
+    todoBranches(nodes: readonly MindmapNode[]): MindmapNode[] {
+        const roots: MindmapNode[] = [];
+        for (const node of nodes) {
+            const nested = this.taskCount(node, 'todo', false);
+            if (node.taskState !== 'todo' && !nested) {
+                continue;
+            }
+            const entry: MindmapNode = {id: node.id, text: node.text};
+            if (node.taskState === 'todo') {
+                entry.taskState = 'todo';
+            }
+            if (nested) {
+                entry.children = this.todoBranches(node.children!);
+            }
+            roots.push(entry);
+        }
+        return roots;
+    }
+
     countDescendants(node: MindmapNode) {
         return this.counts(node).descendants;
     }

@@ -30,7 +30,7 @@
 ### vanilla-mindmap
 
 ```json
-{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","openExportPreview","closeExportPreview","replaceText","setTaskState","getTaskProgress","getTaskFilter","setTaskFilter","moveNode","toggleNode"]}
+{"name":"Mindmap","summary":"创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。","keywords":["Mindmap.get","getData","setData","exportPng","copyAsImage","importMarkdown","openImportPreview","closeImportPreview","exportMarkdown","copyAsMarkdown","copyTodoList","openExportPreview","closeExportPreview","replaceText","setTaskState","getTaskProgress","getTaskFilter","setTaskFilter","moveNode","toggleNode"]}
 ```
 
 `new Mindmap(element, options?)` 使用可定位的空宿主和 [MindmapOptions](#types-options)。继承 [ComponentFromReact](../core/ai.md#vanilla-component-from-react) 的静态 `get/ensure`、`$` 视图引用、`render(options?, reset?)` 与 `destroy()`。实例名为 `Mindmap`。第一次渲染前和销毁后 `getData()` 返回 `null`，`getSelectedIds()` 返回空数组，`replaceText()` 返回 `0`，其他写入命令返回 `false`。创建后需要立即调用命令时使用 `$onInited`。
@@ -46,6 +46,7 @@
 | `openImportPreview(file?)` | 在用户操作中打开文件选择器，传入 `File` 则直接预览。脑图和大纲也支持拖入一个 `.md` 或 `.markdown` 文件。只读或不支持原生模态对话框时返回 `false` |
 | `closeImportPreview()` | 取消正在读取的文件并关闭导入预览。未打开时返回 `false` |
 | `importMarkdown(text, options)` | 按 [MindmapImportOptions](#types-import-options) 直接写入 Markdown 字符串，返回是否成功 |
+| `copyTodoList(rootId?)` | 按 Markdown 列表复制指定分支或当前视图根节点下的待办，包含根节点自身。返回 `Promise<boolean>`，无待办时返回 `false`，保留原剪贴板内容。只读时可用 |
 | `copyAsMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，在用户操作中复制 Markdown，返回 `Promise<void>`。只读时可用 |
 | `exportMarkdown(options?)` | 接受 [MindmapMarkdownOptions](#types-markdown-options)，同步返回 Markdown 字符串，包含折叠的后代 |
 | `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#types-png-options)，`type: 'markdown'` 打开 [Markdown 预览](#types-markdown-options)。按失焦规则结束标题编辑，画布不可用、根节点 ID 无效或浏览器不支持原生模态对话框时返回 `false` |
@@ -345,6 +346,8 @@ export function applyTheme(map: Mindmap) {
 原生实例和 Preact 组件 ref 都可调用 `map.exportMarkdown({rootId: 'design', format: 'heading'})` 取得字符串。包含已确认的标题、层级和任务状态，特殊符号转义，手动换行以 `<br>` 表示。调用 `map.openExportPreview({type: 'markdown'})` 或在单个节点右键菜单选择「导出 Markdown」可以预览源码、切换格式、复制和下载 `.md` 文件。
 
 在用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 直接复制，剪贴板写入不可用或被拒绝时 Promise 被拒绝。右键「复制为 Markdown」还可复制多个选中的分支，按树顺序去重。普通 Ctrl / ⌘ + C 仍使用原有分支复制。
+
+右击「复制待办清单」只复制未完成任务和必要的上级标题，多选时按树顺序去重。已完成的上级只显示标题，折叠的待办也会复制。在用户操作中调用 `await map.copyTodoList('build')` 指定分支，省略 ID 时使用正在查看进度的分支、聚焦分支或整图。复制成功返回 `true`，未知 ID、未挂载或剪贴板写入失败时 Promise 被拒绝。
 
 ### types-png-options
 

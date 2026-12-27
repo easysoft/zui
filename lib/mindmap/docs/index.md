@@ -238,6 +238,19 @@ map.importMarkdown(source, {mode: 'append', parentId: 'design'});
 
 在按钮点击等用户操作中调用 `await map.copyAsMarkdown({rootId: 'design'})` 可直接复制指定分支。省略 `rootId` 时复制当前聚焦分支或整图。页面需要焦点和剪贴板写入权限。普通 Ctrl / ⌘ + C 仍然复制可编辑的分支和 Tab 缩进大纲。
 
+## 复制待办清单
+
+右击「功能开发」，选择「复制待办清单」。初始示例中「负责人筛选」已完成，粘贴到 Markdown 文档后只会看到以下内容。
+
+```markdown
+- 功能开发
+  - [ ] 消息提醒
+```
+
+选中的分支和折叠的子节点都会参与查找。未完成任务保留复选框，普通或已完成的上级只保留必要的分组标题。多选时按原树顺序去重，只读时也可复制。没有待办时菜单隐藏此项。
+
+在按钮点击等用户操作中调用 `await map.copyTodoList('build')` 可复制指定分支。省略 ID 时，优先使用点击进度后正在查看的分支，其次是聚焦分支或整图。成功返回 `true`，没有待办时返回 `false` 并保留原剪贴板内容。节点不存在、组件未挂载或剪贴板写入失败时，Promise 被拒绝。
+
 ## 导出 Markdown
 
 点击「导出 Markdown」可查看整图的源码。聚焦后只导出当前分支。也可以右击某个节点，选择「导出 Markdown」，将它作为文档的根。预览中的「列表」和「标题」可随时切换，复制和下载 `.md` 文件使用同一份内容，包含折叠的后代。
@@ -688,6 +701,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `closeImportPreview()` | 取消文件读取并关闭导入预览，未打开时返回 `false` |
 | `importMarkdown(text, options)` | 按 `MindmapImportOptions` 将字符串追加到指定节点或替换整图。返回是否写入，详见[导入 Markdown](#导入-markdown) |
 | `copyAsMarkdown(options?)` | 将 Markdown 写入剪贴板，接受 `MindmapMarkdownOptions`，返回 `Promise<void>`。详见[复制为 Markdown](#复制为-markdown) |
+| `copyTodoList(rootId?)` | [复制待办清单](#复制待办清单)，返回 `Promise<boolean>`。可传入分支 ID，省略时使用当前视图的根节点 |
 | `exportMarkdown(options?)` | 接受 `MindmapMarkdownOptions`，返回字符串。详见[导出 Markdown](#导出-markdown) |
 | `openExportPreview(options?)` | 接受 `MindmapExportPreviewOptions`，默认打开 [PNG 预览](#导出-png)，`type: 'markdown'` 打开源码预览。目标无效、画布不可用或浏览器不支持原生模态对话框时返回 `false` |
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |

@@ -149,6 +149,7 @@ map.replaceText(/Design/, 'Plan');
 const markdownOptions: MindmapMarkdownOptions = {rootId: '1', format: 'heading'};
 const markdown: string = map.exportMarkdown(markdownOptions);
 const copiedMarkdown: Promise<void> = map.copyAsMarkdown(markdownOptions);
+const copiedTodos: Promise<boolean> = map.copyTodoList('1');
 const appendOptions: MindmapImportOptions = {mode: 'append', parentId: '1'};
 const imported: boolean = map.importMarkdown(markdown, appendOptions);
 map.importMarkdown(markdown, {mode: 'replace', title: 'Project'});

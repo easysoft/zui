@@ -56,6 +56,13 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$.copyAsMarkdown(options);
     }
 
+    async copyTodoList(rootId?: string): Promise<boolean> {
+        if (!this.$) {
+            throw new Error('Mindmap is not mounted.');
+        }
+        return this.$.copyTodoList(rootId);
+    }
+
     async exportPng(options?: MindmapPngOptions): Promise<Blob> {
         if (!this.$) {
             throw new Error('Mindmap is not mounted.');

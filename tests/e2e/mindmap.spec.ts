@@ -2101,6 +2101,51 @@ test('pastes Markdown tasks as siblings in outline view and copies their states 
     await transfer.dispose();
 });
 
+test('copies a pending checklist in tree order from folded and overlapping branches in either view', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const row = (name: string) => host.getByRole('treeitem', {name, exact: true});
+    const copy = page.getByRole('menuitem', {name: '复制待办清单'});
+    const received = await page.evaluateHandle(() => {
+        const texts: string[] = [];
+        Object.defineProperty(navigator, 'clipboard', {value: {
+            async writeText(text: string) {
+                if (texts.length === 2) {
+                    throw new Error('Denied');
+                }
+                texts.push(text);
+            },
+        }});
+        return texts;
+    });
+    await row('功能开发').locator('.mindmap-toggle').click();
+    const before = await data(page);
+    await row('功能开发').locator('.mindmap-title').click({button: 'right'});
+    await copy.click();
+    const build = '- 功能开发\n  - [ ] 前端开发\n  - [ ] 联调测试';
+    await expect(host.locator('.mindmap-notice')).toHaveText('已复制待办清单');
+    expect(await received.jsonValue()).toEqual([build]);
+    await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#mindmapReadonly').check();
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await row('产品设计').locator('.mindmap-title').click({button: 'right'});
+    await expect(page.getByRole('menuitem', {name: '复制为 Markdown'})).toBeVisible();
+    await expect(copy).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await row('回归测试').locator('.mindmap-title').click();
+    for (const name of ['测试发布', '功能开发']) {
+        await row(name).locator('.mindmap-title').click({modifiers: ['ControlOrMeta']});
+    }
+    await row('功能开发').locator('.mindmap-title').click({button: 'right'});
+    await copy.click();
+    await expect.poll(() => received.jsonValue()).toEqual([build, build + '\n- 测试发布\n  - [ ] 回归测试']);
+    await row('回归测试').locator('.mindmap-title').click({button: 'right'});
+    await copy.click();
+    await expect(host.locator('.mindmap-notice')).toHaveText('无法复制待办清单，请检查剪贴板权限');
+    expect(await data(page)).toEqual(before);
+    await received.dispose();
+});
+
 test('imports a Markdown file after preview, appending once at the selected fold and restoring it on undo', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const before = await data(page);

@@ -72,8 +72,17 @@ for (const mode of ['preview', 'copied']) {
         await host.getByRole('button', {name: '查看未完成任务 · 功能开发'}).click();
         await expect(host.getByRole('treeitem')).toHaveCount(2);
         await expect(host.getByRole('treeitem', {selected: true})).toHaveAccessibleName('消息提醒');
+        const copied = await page.evaluate(async () => {
+            const texts: string[] = [];
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: (text: string) => texts.push(text)}});
+            const ok = await (window as DocsWindow).zui.Mindmap.get('#projectMap')!.copyTodoList();
+            return {ok, texts};
+        });
+        expect(copied).toEqual({ok: true, texts: ['- 功能开发\n  - [ ] 消息提醒']});
         await host.getByRole('tree').press('Escape');
         await expect(board).toHaveAttribute('aria-selected', 'true');
+        // Scrolling the page closes popups. Bring the toolbar into view before opening one.
+        await host.scrollIntoViewIfNeeded();
         await host.getByRole('button', {name: '筛选任务'}).click();
         await page.getByRole('menuitem', {name: '未完成'}).click();
         await expect(board).toHaveCount(0);
@@ -83,6 +92,7 @@ for (const mode of ['preview', 'copied']) {
         await task.click();
         await expect(task).toBeChecked();
         await expect(progress).toHaveText('2/2');
+        expect(await page.evaluate(() => (window as DocsWindow).zui.Mindmap.get('#projectMap')!.copyTodoList('build'))).toBe(false);
         await readonly.check();
         await expect(task).toBeDisabled();
         const importButton = page.getByRole('button', {name: '导入 Markdown', exact: true});
