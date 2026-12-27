@@ -56,8 +56,8 @@ function highlightHit(element: HTMLElement, start: number, length: number) {
 
 /** Leave custom renderers and layout alone when only the search highlight changes. */
 export function markResults(elements: Iterable<HTMLElement>, results: SearchResults | null) {
-    const matches = new Set(results?.ids);
     const current = results?.ids[results.index];
+    const matches = new Set(results?.query.trim() ? results.ids : current ? [current] : []);
     let clear: (() => void) | undefined;
     for (const element of elements) {
         const {id, match} = element.dataset;
@@ -94,7 +94,7 @@ class MatchList extends Component<MatchListProps> {
         const start = Math.max(0, (page - 1) * pageSize);
         const end = Math.min(ids.length, (page + 2) * pageSize);
         const indices = Array.from({length: end - start}, (_, i) => start + i);
-        if (index < start) {
+        if (index >= 0 && index < start) {
             indices.unshift(index);
         } else if (index >= end) {
             indices.push(index);
@@ -149,7 +149,9 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
     const count = ids.length;
     const label = translate('search');
     const replacing = !!state.offsets && !!onReplace;
-    const showList = count > 1 && !replacing;
+    const bookmarks = !!count && !query.trim();
+    const showList = bookmarks || (count > 1 && !replacing);
+    const status = count ? `${index + 1} / ${count}` : query.trim() && translate(replacing ? 'noEditableHits' : 'noResults');
     const path = count && !showList ? resultPath(ids[index]).join(' › ') : '';
     const scope = branch(state.rootId);
     const canScope = scope && (replacing || !!state.rootId || !!scope.children?.length);
@@ -168,8 +170,8 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                 } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'text') {
                     onReplace?.(false);
                 } else if (event.target instanceof HTMLInputElement && event.target.type === 'search') {
-                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                        onGoTo();
+                    if (event.key === 'Enter' && (bookmarks || event.ctrlKey || event.metaKey)) {
+                        onGoTo(bookmarks && index < 0 ? 0 : undefined);
                     } else if (event.key === 'Enter') {
                         onStep(event.shiftKey ? -1 : 1);
                     } else if (showList && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -201,7 +203,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                 ref={inputRef}
                 aria-label={label}
                 aria-controls={showList ? listId : undefined}
-                aria-activedescendant={showList ? `${listId}-${index}` : undefined}
+                aria-activedescendant={showList && index >= 0 ? `${listId}-${index}` : undefined}
                 aria-autocomplete={showList ? 'list' : undefined}
                 placeholder={label}
                 autoComplete="off"
@@ -213,7 +215,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                 }}
                 onCompositionEnd={event => onQuery(event.currentTarget.value)}
             />
-            <span role="status" aria-atomic="true">{count ? `${index + 1} / ${count}` : query.trim() && translate(replacing ? 'noEditableHits' : 'noResults')}</span>
+            <span role="status" aria-atomic="true">{bookmarks ? `${translate('bookmarks')} ${index < 0 ? count : status}` : status}</span>
             <button type="button" aria-label={translate('previous')} title={translate('previous')} disabled={!count} onClick={() => onStep(-1)}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 10 5-5 5 5" /></svg>
             </button>
@@ -243,7 +245,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                 <MatchList
                     key={query}
                     listId={listId}
-                    label={translate('searchResults')}
+                    label={translate(bookmarks ? 'bookmarks' : 'searchResults')}
                     ids={ids}
                     index={index}
                     resultPath={resultPath}

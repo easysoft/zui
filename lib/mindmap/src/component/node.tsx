@@ -101,6 +101,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
     const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
     const description = [
+        node.bookmarked && translate('bookmarked'),
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
         progressLabel,
         hidden,
@@ -148,6 +149,11 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                     </>
                 ) : <CustomContent content={content} />}
             </div>
+            {node.bookmarked && (
+                <svg className="mindmap-bookmark" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 3a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 3v11.5L8 11l-5 3.5z" fill="currentColor" />
+                </svg>
+            )}
             {progress && progress.total > 0 && (
                 <span className="mindmap-progress" title={progressLabel}>
                     <span role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>

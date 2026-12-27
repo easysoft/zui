@@ -293,7 +293,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._mode = view;
         const search = this._search.peek();
         const {x, y, zoom} = this._view.peek();
-        if (search?.ids.length || search?.visible) {
+        if (search?.ids[search.index] || search?.visible) {
             this._pendingView = 'search';
         } else if (this._filter && view !== 'outline') {
             this._pendingView = 'fit';
@@ -1728,8 +1728,11 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _results(query: string, replace: boolean, {rootId, matchesOnly}: MindmapSearchOptions = {}, current?: string): SearchResults {
         const offsets: number[] | undefined = replace ? [] : undefined;
         const root = rootId ? this._model.nodes.get(rootId) : this._viewRoot;
-        const ids = root ? this._model.findTitles(query, root, offsets, this._filter ? this._includeTask : undefined) : [];
-        const index = current ? Math.max(0, ids.indexOf(current)) : 0;
+        const include = this._filter ? this._includeTask : undefined;
+        const bookmarks = !replace && !query.trim();
+        const ids = !root ? [] : bookmarks ? this._model.findBookmarks(root, include) : this._model.findTitles(query, root, offsets, include);
+        // Opening the bookmark list must not move the viewport or reveal a folded path.
+        const index = Math.max(bookmarks ? -1 : 0, current ? ids.indexOf(current) : -1);
         let visible: Set<string> | undefined;
         if (matchesOnly && !replace && query.trim()) {
             // Stop at an already included ancestor so shared paths are visited only once.
@@ -1891,7 +1894,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const search = this._search.peek();
         if (search?.ids.length) {
             const count = search.ids.length;
-            this._showResult({...search, index: (search.index + direction + count) % count});
+            const start = search.index < 0 && direction < 0 ? 0 : search.index;
+            this._showResult({...search, index: (start + direction + count) % count});
             this._searchInput?.focus({preventScroll: true});
         }
     };
@@ -1948,7 +1952,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _locate() {
         const search = this._search.peek();
-        if (!search || (!search.ids.length && !search.visible)) {
+        if (!search || (!search.ids[search.index] && !search.visible)) {
             return;
         }
         if (this._outlineHost && !this._searchOrigin) {
@@ -2609,6 +2613,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (single && !readonly && !node.readonly) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
+            view.push({
+                text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'),
+                run: () => this.updateNode(id, {bookmarked: node.bookmarked ? undefined : true}),
+            });
         }
         if (single && !this._search.peek()?.visible && this._filter?.state === 'todo' && !readonly && !(parent ?? node).readonly) {
             edit.push({text: label(parent ? 'addSiblingTask' : 'addTask'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});

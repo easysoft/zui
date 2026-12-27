@@ -568,6 +568,12 @@ map.setTaskFilter('all'); // 恢复筛选前的选区、折叠和视角
 
 支持一至六级 `#` 标题、`-`、`+`、`*` 列表以及 `1.`、`1)` 编号。标记和标题之间需要空白，列表按缩进嵌套，标题跳级时直接归入上一个较浅的标题。粘贴内容只作为文本处理。
 
+**节点书签**
+
+右击节点选择「添加书签」，标题旁会出现书签图标。打开搜索框，留空即可按树中顺序浏览书签及其路径。点击书签可直接定位，也可按 ↑ / ↓ 预览，再按 Enter 跳转。按 Esc 取消预览，跳转后可用「视角后退」返回。
+
+右击已标记的节点可移除书签。书签随脑图 JSON 保存，支持撤销和重做。只读时可以查看和跳转。聚焦分支、限定搜索范围或筛选任务时，只列出范围内的书签。
+
 **查找与替换**
 
 搜索框下方列出匹配的标题和上级路径，便于区分同名节点。按 ↑ / ↓ 预览，单个匹配只显示一行完整路径。点击任一结果或在搜索框中按 Ctrl / ⌘ + Enter，可关闭搜索并留在选中的节点上。定位只临时展开沿途的折叠分支，不改变保存的数据。
@@ -697,6 +703,7 @@ side?: 'left' | 'right'; // 仅一级分支有效。省略时分到数量较少�
 collapsed?: boolean = false; // 非根分支是否折叠。
 caption?: string; // 标题下方的说明。
 taskState?: 'todo' | 'done'; // 未完成或已完成。省略时为普通节点。
+bookmarked?: boolean = false; // 在空搜索框的书签列表中显示此节点。
 color?: string; // CSS 颜色。后代默认继承分支颜色。
 className?: string; // 添加在节点外层的类名。
 readonly?: boolean = false; // 保护本节点及其直接子项列表。
@@ -818,7 +825,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `openSearch(query?: string, options?: MindmapSearchOptions)` | 打开并聚焦搜索框，例如 `map.openSearch('任务', {rootId: 'design'})` 只查找指定节点和后代。节点不存在或超出当前视图范围时返回 `false` |
 | `replaceText(query, value, options?)` | 按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'backlog'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索，清除高亮，恢复原视角并将焦点交回画布 |
-| `goToSearchResult(index?: number)` | 关闭搜索并选中指定结果（序号从 0 开始），省略时选中当前结果。无匹配或序号无效时返回 `false` |
+| `goToSearchResult(index?: number)` | 关闭搜索并选中指定结果或书签（序号从 0 开始），省略时选中当前预览项。没有对应项时返回 `false` |
 | `focusBranch(id?: string)` | 聚焦可见的非根分支，例如 `map.focusBranch('backlog')`。省略 ID 时使用当前单选项。没有子项或目标不可见时返回 `false` |
 | `exitFocus()` | 退出聚焦。连续聚焦多层时一次返回全图，未聚焦时返回 `false` |
 | `goBack()` / `goForward()` | 后退或前进一个视角，恢复位置、倍率、持续适应、选区、列表滚动位置和聚焦或筛选范围。没有可用记录时返回 `false` |

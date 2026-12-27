@@ -78,7 +78,7 @@
 | `openSearch(query?: string, options?: MindmapSearchOptions)` | 打开并聚焦搜索框。按树中顺序查找标题，忽略大小写，包含折叠分支。传 `{rootId: 'design'}` 限定到指定节点及其后代。无效或越过当前范围的 ID 返回 `false` |
 | `replaceText(query, value, options?)` | 接受 [MindmapReplaceOptions](#types-replace-options)。按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'design'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
-| `goToSearchResult(index?: number)` | 传入从 0 开始的结果序号，省略时确认当前匹配，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索结果或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先，不改变数据或编辑历史。无匹配时返回 `false` |
+| `goToSearchResult(index?: number)` | 传入从 0 开始的结果或书签序号，省略时确认当前预览项，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索结果或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先，不改变数据或编辑历史。无匹配时返回 `false` |
 | `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。启用工具栏后，左上角的聚焦路径可跳回任一祖先，点击中心主题返回全图。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `goBack()` / `goForward()` | 后退或前进一个视角，恢复平移、倍率、持续适应、选区、列表滚动位置和聚焦或筛选范围。没有可用记录时返回 `false`。与编辑撤销、重做相互独立 |
@@ -416,10 +416,11 @@ export async function downloadMap(map: Mindmap) {
 - 输入要求 `text: string`。`id?: string | number` 缺失时自动补，数字转字符串后校验全树唯一。`children?: readonly MindmapNodeInput[]` 按数组排序。`side?: MindmapSide` 仅一级分支生效，`MindmapSide` 为 `'left' | 'right'`，省略时优先数量较少的一侧，相等时从右侧开始。
 - `MindmapTaskProgress` 为 `{done: number, total: number}`。统计全部后代任务，包括折叠和只读任务，排除分支自身与普通节点。无后代任务时两项为 0，隐藏进度不影响查询。
 - 可选 `taskState?: MindmapTaskState`，取值为 `'todo'` 或 `'done'`，省略为普通节点。脑图和大纲共用状态。可点击任务框或在右键菜单中切换。
+- `bookmarked?: boolean` 为真时在节点旁显示书签。右键添加或移除，也可用 `map.updateNode(id, {bookmarked: true})` 添加，用 `undefined` 清除。随 JSON 保存，支持撤销与重做。
 - 可选 `caption: string`、`className: string`、`readonly: boolean`、`collapsed: boolean`、`color: string`、`data: Record<string, unknown>` 和可序列化业务字段。只读与折叠默认关闭。显式颜色优先，子级默认继承分支颜色。一级分支的默认颜色在排序时保持不变，重新载入时按输入顺序分配。需要持久保留颜色时设置 `color`。
 - 兼容旧 `subSide`、`collapesed`、`index` 和 `{h, s, l, a?}`、`{r, g, b, a?}` 数字颜色对象。旧树同级索引完整有效时稳定排序。两种拼写共存时优先 `collapesed`。忽略 `type`、`parent`、`count`、`ui`、`changed`、`deletions` 等旧运行字段。
 - 导出 `MindmapNode` 要求字符串 `id` 和 `text`，可选 `children: MindmapNode[]`，方向统一用 `side`，折叠统一用 `collapsed`，颜色仅存 CSS 字符串。旧树中与父级相同的后代颜色视为继承。
-- `MindmapNodePatch` 支持 `text`、`taskState`、`caption`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
+- `MindmapNodePatch` 支持 `text`、`taskState`、`bookmarked`、`caption`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
 
 原生实例和 Preact ref 均可调用 `map.setTaskState(['filter', 'alert'], 'done')` 批量完成或 `map.setTaskState('alert', null)` 转回普通节点。多选只处理选中的节点，跳过只读节点，父子同时选中时分别更新。单节点触发一次 `update`，多节点触发一次 `batch`，整批可一次撤销。
 
@@ -517,6 +518,7 @@ const map = new Mindmap(host, {
 - 搜索框 `.mindmap-search` 中，多个匹配节点按树中顺序分批显示标题和上级路径。用 ↑ / ↓ 预览，点击结果直接定位。Enter 和 Shift + Enter 循环切换结果，Esc 关闭。可见匹配节点用 `data-match="other"` 标记，当前项为 `data-match="current"`。搜索定位临时展开当前路径，清空关键词或关闭后恢复，支持只读模式，不写入历史或触发 `onChange`、`onToggle`。
 - 单选分支时，勾选「仅在该分支」可限定搜索范围。切换查找与替换时保留范围，取消勾选或关闭搜索即可解除。只读时支持分支搜索，隐藏替换入口。展开替换后按可编辑的匹配位置计数，在替换框按 Enter 只改当前一处。
 - `map.openSearch('任务', {rootId: 'design', matchesOnly: true})` 同时限定搜索分支和筛选可见节点。脑图、列表和缩略图都保留路径，未命中时仅显示当前视图的中心主题。点击结果会结束筛选并定位。
+- `map.openSearch('')` 在普通查找下按树序列出当前范围内的书签，保留原视角。↑ / ↓ 预览，Enter 或点击定位。也可用 `map.goToSearchResult(0)` 跳到第一项。只读时允许导航。
 - 聚焦时临时展开分支根，子项沿用原方向，`nodeRender` 的 `depth` 从当前根的 0 开始。缩略图和搜索仅覆盖当前分支，编辑、撤销和 `getData()` 仍使用完整数据。进入和退出聚焦支持只读模式，不写入历史或触发 `onChange`、`onToggle`。聚焦根不能通过界面移动、删除、剪切或折叠。
 - 大纲跨层级选区只对最外层分支执行复制、删除和移动，保留各自子树。Alt + ↑ / ↓ 以上边界或下边界的同级节点为目标，Alt + ← / → 按第一条分支统一调整层级。整组移动只需撤销一次。
 - 大纲中拖动行首 `.mindmap-outline-grip` 手柄，上下选择顺序、左右调整层级。插入线按目标层级缩进，高亮目标父节点。支持多选，父子同时选中时仅移动最外层分支。松手时才提交 `move` 或 `batch`。按 Esc、窗口失焦或在大纲外松手可取消，恢复原滚动位置。

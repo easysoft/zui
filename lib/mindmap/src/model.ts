@@ -62,6 +62,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         if (node.taskState !== undefined && !isTaskState(node.taskState)) {
             fail(path, 'invalid task state');
         }
+        if (node.bookmarked !== undefined && typeof node.bookmarked !== 'boolean') {
+            fail(path, 'expected bookmarked to be a boolean');
+        }
         if (seen.has(node)) {
             fail(path, 'cycle or shared node');
         }
@@ -221,6 +224,16 @@ export class MindmapModel {
         const nodes = new Map<string, MindmapNode>();
         walk(snapshot(this.root), node => nodes.set(node.id, node));
         return nodes;
+    }
+
+    findBookmarks(root = this.root, include?: (node: MindmapNode) => boolean) {
+        const ids: string[] = [];
+        walk(root, (node) => {
+            if (node.bookmarked && (!include || include(node))) {
+                ids.push(node.id);
+            }
+        });
+        return ids;
     }
 
     /** Search the live tree in order. With offsets, enumerate each editable occurrence. */
@@ -738,7 +751,7 @@ export class MindmapModel {
             if (reserved.has(key) || (key === 'text' && value === undefined)
                 || (value !== undefined && ['caption', 'className', 'color'].includes(key) && typeof value !== 'string')
                 || (key === 'taskState' && value !== undefined && !isTaskState(value))
-                || (key === 'readonly' && value !== undefined && typeof value !== 'boolean')) {
+                || ((key === 'readonly' || key === 'bookmarked') && value !== undefined && typeof value !== 'boolean')) {
                 return;
             }
             try {

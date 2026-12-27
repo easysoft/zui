@@ -1462,6 +1462,42 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('stores bookmarks as undoable node updates and refreshes an open bookmark list', async () => {
+        const onChange = vi.fn();
+        const {map, host, item} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Draft'}, {id: 'b', text: 'Protected', readonly: true},
+        ]}});
+        await open(item('a'));
+        fireEvent.click(command('添加书签'));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()!.children![0].bookmarked).toBe(true);
+        expect(item('a')).toHaveAccessibleDescription('已添加书签');
+        act(() => {
+            map.openSearch('');
+        });
+        const options = () => host.querySelectorAll('[role=option]');
+        expect(options()).toHaveLength(1);
+        expect(options()[0]).toHaveAttribute('title', 'Plan › Draft');
+        act(() => {
+            map.updateNode('a', {text: 'Review'});
+        });
+        expect(options()[0]).toHaveAttribute('title', 'Plan › Review');
+        await open(item('a'));
+        fireEvent.click(command('移除书签'));
+        expect(options()).toHaveLength(0);
+        expect(map.getData()!.children![0]).not.toHaveProperty('bookmarked');
+        act(() => {
+            map.undo();
+        });
+        expect(options()).toHaveLength(1);
+        act(() => {
+            map.redo();
+        });
+        expect(options()).toHaveLength(0);
+        await open(item('b'));
+        expect(command('添加书签')).toBeNull();
+    });
+
     it('changes editable tasks below a branch once, with counts, veto, undo and redo across folds', async () => {
         const beforeChange = vi.fn();
         const onChange = vi.fn();
@@ -3754,6 +3790,41 @@ describe('Mindmap lifecycle and data', () => {
         expect(map.canUndo()).toBe(false);
         expect(onChange).not.toHaveBeenCalled();
         expect(map.getData()).toEqual(before);
+    });
+
+    it('previews scoped bookmarks only on demand and jumps to folded nodes in readonly mode', async () => {
+        const {map, host, item} = await mount({readonly: true, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Area', collapsed: true, children: [{id: 'aa', text: 'First', bookmarked: true}]},
+            {id: 'b', text: 'Last', bookmarked: true},
+        ]}});
+        const original = map.getData();
+        act(() => {
+            map.openSearch();
+        });
+        const search = host.querySelector('[type=search]')!;
+        expect(host.querySelector('[role=listbox]')).toHaveAccessibleName('书签');
+        expect(host.querySelectorAll('[role=option]')).toHaveLength(2);
+        expect(search).not.toHaveAttribute('aria-activedescendant');
+        expect(item('aa')).toBeNull();
+        expect(host.querySelector('[data-match]')).toBeNull();
+        fireEvent.keyDown(search, {key: 'ArrowUp'});
+        expect(item('b')).toHaveAttribute('data-match', 'current');
+        fireEvent.keyDown(search, {key: 'ArrowDown'});
+        expect(item('aa')).toHaveAttribute('data-match', 'current');
+        fireEvent.input(search, {target: {value: 'Last'}});
+        expect(host.querySelector('[role=listbox]')).toBeNull();
+        expect(item('aa')).toBeNull();
+        act(() => {
+            map.openSearch('', {rootId: 'a'});
+        });
+        expect(host.querySelectorAll('[role=option]')).toHaveLength(1);
+        expect(item('aa')).toBeNull();
+        fireEvent.keyDown(search, {key: 'ArrowDown'});
+        fireEvent.keyDown(search, {key: 'Enter'});
+        expect(map.getSelectedIds()).toEqual(['aa']);
+        expect(map.canGoBack()).toBe(true);
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
     });
 
     it('filters both panes to matching paths and restores hidden selections and folds', async () => {

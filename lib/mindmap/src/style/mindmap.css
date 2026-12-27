@@ -110,6 +110,18 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   @apply -min-w-0;
 }
 
+.mindmap-bookmark {
+  @apply -flex-none -pointer-events-none;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  color: var(--mindmap-accent);
+}
+
+.mindmap-node[data-depth="0"] > .mindmap-bookmark {
+  color: inherit;
+}
+
 .mindmap-task {
   @apply -inline-flex -flex-none -items-center -justify-center -box-border -p-0 -bg-transparent -cursor-pointer;
   width: 16px;
@@ -247,6 +259,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 }
 
 .mindmap-node.is-editing > .mindmap-task,
+.mindmap-node.is-editing > .mindmap-bookmark,
 .mindmap-node.is-editing > .mindmap-progress,
 .mindmap-node.is-editing > .mindmap-content,
 .mindmap-node.is-editing > .mindmap-toggle {
