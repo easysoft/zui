@@ -30,7 +30,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -1791,8 +1791,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         } : clear;
     }
 
-    openSearch(query?: string) {
-        if (!this._host.current) {
+    openSearch(query?: string, options?: MindmapSearchOptions) {
+        const rootId = options?.rootId;
+        if (!this._host.current || (rootId !== undefined && !this._model.contains(this._viewRoot.id, rootId))) {
             return false;
         }
         this._closeMenu?.();
@@ -1800,7 +1801,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._hideInsert();
         this._finish();
         this._notice();
-        if (query !== undefined || !this._search.peek()) {
+        const search = this._search.peek();
+        if (options) {
+            const scope = rootId === this._viewRoot.id ? undefined : rootId;
+            this._showResult(this._results(query ?? search?.query ?? '', !!search?.offsets, scope));
+        } else if (query !== undefined || !search) {
             this._query(query ?? '');
         }
         this._searchInput?.focus({preventScroll: true});
@@ -3108,7 +3113,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 this._host.current?.classList.remove('is-file-over');
                 this._sideOutline.current?.classList.remove('is-file-over');
                 if (this._search.peek()?.offsets) {
-                    this._searchMode(false);
+                    this._searchMode(false, this._search.peek()?.rootId);
                 }
                 this._cut.value = null;
                 this._editor.value = null;

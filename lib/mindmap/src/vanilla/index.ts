@@ -3,7 +3,7 @@ import {Mindmap as MindmapComponent} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent> {
     static NAME = 'Mindmap';
@@ -201,8 +201,8 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.editNode(id) ?? false;
     }
 
-    openSearch(query?: string) {
-        return this.$?.openSearch(query) ?? false;
+    openSearch(query?: string, options?: MindmapSearchOptions) {
+        return this.$?.openSearch(query, options) ?? false;
     }
 
     replaceText(query: string, value: string, options?: MindmapReplaceOptions) {

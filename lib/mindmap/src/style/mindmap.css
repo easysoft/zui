@@ -665,18 +665,22 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   padding: 0 7px;
 }
 
-.mindmap-replace label {
-  @apply -flex -items-center -w-full -min-w-0 -cursor-pointer;
+.mindmap-search-options {
+  @apply -flex -items-center -w-full -min-w-0;
   padding: 3px 6px;
-  gap: 6px;
   font-size: 12px;
 }
 
-.mindmap-replace label span {
+.mindmap-search-options label {
+  @apply -flex -items-center -min-w-0 -cursor-pointer;
+  gap: 6px;
+}
+
+.mindmap-search-options label span {
   @apply -truncate;
 }
 
-.mindmap-replace input[type="checkbox"] {
+.mindmap-search-options input[type="checkbox"] {
   @apply -m-0 -flex-none;
   accent-color: var(--mindmap-accent);
 }

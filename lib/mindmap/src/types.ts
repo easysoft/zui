@@ -18,6 +18,11 @@ export type MindmapView = 'map' | 'outline' | 'split';
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
+export interface MindmapSearchOptions {
+    /** Restrict the search to this node and its descendants within the current view. */
+    rootId?: string;
+}
+
 export interface MindmapReplaceOptions {
     /** Limit replacements to this branch. Defaults to the focused branch or the entire tree. */
     rootId?: string;

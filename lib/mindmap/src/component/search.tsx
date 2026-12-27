@@ -150,7 +150,8 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
     const replacing = !!state.offsets && !!onReplace;
     const showList = count > 1 && !replacing;
     const path = count && !showList ? resultPath(ids[index]).join(' › ') : '';
-    const scope = replacing ? branch(state.rootId) : undefined;
+    const scope = branch(state.rootId);
+    const canScope = scope && (replacing || !!state.rootId || !!scope.children?.length);
     return (
         <div
             className="mindmap-search"
@@ -188,7 +189,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                     aria-label={translate('findReplace')}
                     title={translate('findReplace')}
                     aria-expanded={replacing}
-                    onClick={() => onMode(!replacing)}
+                    onClick={() => onMode(!replacing, state.rootId)}
                 >
                     <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" /></svg>
                 </button>
@@ -220,6 +221,14 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
             <button type="button" aria-label={translate('closeSearch')} title={translate('closeSearch')} onClick={onClose}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" /></svg>
             </button>
+            {canScope && (
+                <div className="mindmap-search-options">
+                    <label>
+                        <input type="checkbox" checked={!!state.rootId} onChange={e => onMode(replacing, e.currentTarget.checked ? scope.id : undefined)} />
+                        <span title={scope.text}>{translate('inBranch', [scope.text.trim() || scope.id])}</span>
+                    </label>
+                </div>
+            )}
             {showList && (
                 <MatchList
                     key={query}
@@ -256,12 +265,6 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                     />
                     <button type="button" disabled={!count} onClick={() => onReplace(false)}>{translate('replace')}</button>
                     <button type="button" disabled={!count} onClick={() => onReplace(true)}>{translate('replaceAll')}</button>
-                    {scope && (
-                        <label>
-                            <input type="checkbox" checked={!!state.rootId} onChange={e => onMode(true, e.currentTarget.checked ? scope.id : undefined)} />
-                            <span title={scope.text}>{translate('inBranch', [scope.text || scope.id])}</span>
-                        </label>
-                    )}
                 </div>
             )}
         </div>

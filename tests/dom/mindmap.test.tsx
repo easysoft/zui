@@ -3623,7 +3623,7 @@ describe('Mindmap lifecycle and data', () => {
         expect(count()).toBe('1 / 4');
         fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
         expect(count()).toBe('1 / 5');
-        fireEvent.click(host.querySelector('.mindmap-replace [type=checkbox]')!);
+        fireEvent.click(host.querySelector('.mindmap-search-options [type=checkbox]')!);
         expect(count()).toBe('1 / 3');
         const value = host.querySelector<HTMLInputElement>('.mindmap-replace [type=text]')!;
         fireEvent.input(value, {target: {value: 'X'}});
@@ -3645,7 +3645,7 @@ describe('Mindmap lifecycle and data', () => {
         act(() => {
             map.selectNode('b');
         });
-        expect(host.querySelector('.mindmap-replace [type=checkbox]')).toBeChecked();
+        expect(host.querySelector('.mindmap-search-options [type=checkbox]')).toBeChecked();
         act(() => {
             map.removeNode('a');
         });
@@ -3754,6 +3754,44 @@ describe('Mindmap lifecycle and data', () => {
         expect(map.canUndo()).toBe(false);
         expect(onChange).not.toHaveBeenCalled();
         expect(map.getData()).toEqual(before);
+    });
+
+    it('scopes ordinary search to a selected branch even in readonly mode and keeps the scope through replacement', async () => {
+        const {map, host, item} = await mount({readonly: true, data: {id: 'root', text: 'Root', children: [
+            {id: 'a', text: 'Area', collapsed: true, children: [{id: 'aa', text: 'Match'}]},
+            {id: 'b', text: 'Other match'},
+        ]}});
+        act(() => {
+            map.selectNode('a');
+            map.openSearch('match');
+        });
+        const count = () => host.querySelector('.mindmap-search [role=status]')!.textContent;
+        const scope = () => host.querySelector<HTMLInputElement>('.mindmap-search-options [type=checkbox]')!;
+        expect(count()).toBe('1 / 2');
+        expect(scope()).toHaveAccessibleName('仅在「Area」分支');
+        fireEvent.click(scope());
+        expect(count()).toBe('1 / 1');
+        expect(item('aa')).toHaveAttribute('data-match', 'current');
+        expect(item('b')).not.toHaveAttribute('data-match');
+        act(() => map.render({readonly: false}));
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        expect(scope()).toBeChecked();
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        expect(count()).toBe('1 / 1');
+        fireEvent.click(scope());
+        expect(count()).toBe('1 / 2');
+        act(() => {
+            expect(map.openSearch('match', {rootId: 'a'})).toBe(true);
+        });
+        expect(count()).toBe('1 / 1');
+        expect(map.openSearch('match', {rootId: 'missing'})).toBe(false);
+        act(() => {
+            map.closeSearch();
+            map.focusBranch('a');
+        });
+        expect(map.openSearch('match', {rootId: 'b'})).toBe(false);
+        expect(host.querySelector('[role=search]')).toBeNull();
+        expect(map.canUndo()).toBe(false);
     });
 
     it('previews results from the search input and jumps to another folded match on click', async () => {
