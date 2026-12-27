@@ -674,17 +674,17 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   }
 }
 
-@container (max-width: 540px) {
+@container (max-width: 588px) {
   .mindmap-actions {
     bottom: calc(24px + var(--segmented-height));
   }
 
   :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
-    max-width: calc(100% - 142px);
+    max-width: calc(100% - 166px);
   }
 }
 
-@container (max-width: 308px) {
+@container (max-width: 332px) {
   :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
     bottom: calc(64px + var(--segmented-height));
     max-width: calc(100% - 28px);

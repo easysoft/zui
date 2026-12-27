@@ -78,7 +78,6 @@ function setup() {
     density.addEventListener('change', () => {
         map!.render({density: density.value as MindmapDensity});
     }, {signal});
-    document.getElementById('mindmapSearch')!.addEventListener('click', () => map!.openSearch(), {signal});
     document.getElementById('mindmapRestore')!.addEventListener('click', restore, {signal});
     document.getElementById('mindmapSave')!.addEventListener('click', () => {
         saved = map!.getData();

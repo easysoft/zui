@@ -3059,7 +3059,7 @@ test('locates folded results in a narrow thousand-node map without persisting th
     await page.locator('#mindmapReadonly').check();
     await expect(host.locator('.mindmap-node')).toHaveCount(10);
     const before = await data(page);
-    await page.locator('#mindmapSearch').click();
+    await host.getByRole('button', {name: '搜索节点'}).click();
     const input = host.getByRole('searchbox');
     await expect(input).toBeFocused();
     await input.fill('任务 9.10.10');

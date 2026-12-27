@@ -262,13 +262,13 @@
   }
 }
 
-@container (max-width: 540px) {
+@container (max-width: 588px) {
   [data-mindmap-view="outline"] > .mindmap-controls:has(+ .mindmap-view-switch) {
-    padding-right: 128px;
+    padding-right: 152px;
   }
 }
 
-@container (max-width: 308px) {
+@container (max-width: 332px) {
   [data-mindmap-view="outline"] > .mindmap-controls:has(+ .mindmap-view-switch) {
     padding: 4px 10px calc(62px + var(--segmented-height));
   }
@@ -317,7 +317,7 @@
   }
 }
 
-@container (660px < width <= 772px) {
+@container (660px < width <= 820px) {
   [data-mindmap-view="split"] > .mindmap-actions {
     bottom: calc(24px + var(--segmented-height));
   }

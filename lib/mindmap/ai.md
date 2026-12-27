@@ -195,7 +195,7 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表 / 并列」分段选择器，分别对应 `map`、`outline` 和 `split`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 依次提供撤销、重做、全屏切换和向上打开的功能菜单，包含布局、主题、复制、导入和导出。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表 / 并列」分段选择器，分别对应 `map`、`outline` 和 `split`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 依次提供搜索节点、撤销、重做、全屏切换和向上打开的功能菜单，包含布局、主题、复制、导入和导出。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
 | `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过「…」菜单或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |

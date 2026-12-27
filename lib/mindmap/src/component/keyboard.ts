@@ -41,6 +41,9 @@ export function shortcutLabel(settings: MindmapOptions['hotkeys'], action: Mindm
         return;
     }
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    if (action === 'search' && (typeof settings !== 'object' || settings.search === undefined)) {
+        return mac ? '⌘F' : 'Ctrl+F';
+    }
     if ((action === 'undo' || action === 'redo') && (typeof settings !== 'object' || settings[action] === undefined)) {
         return action === 'undo' ? (mac ? '⌘Z' : 'Ctrl+Z') : (mac ? '⌘⇧Z' : 'Ctrl+Shift+Z');
     }

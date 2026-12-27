@@ -3174,6 +3174,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                         forwardRef={this._actions}
                         translate={this._translate}
                         hotkeys={props.hotkeys}
+                        search={this._search}
+                        onSearch={() => this.openSearch()}
                         canUndo={this.canUndo()}
                         canRedo={this.canRedo()}
                         onHistory={this._applyHistory}

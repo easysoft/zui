@@ -31,7 +31,6 @@ Enter 在下方加同级，任务可连续录入。Shift + Enter 在上方插入
   <label><input id="mindmapToolbar" type="checkbox" checked> 工具栏</label>
   <label><input id="mindmapCustomTheme" type="checkbox"> 自定义暖橙主题</label>
   <div class="flex flex-wrap items-center gap-1 size-sm ml-auto">
-    <button class="btn" type="button" id="mindmapSearch" title="查找与替换 · Ctrl / ⌘ + F">搜索</button>
     <button class="btn" type="button" id="mindmapSave">保存快照</button>
     <button class="btn" type="button" id="mindmapLoad" disabled>载入快照</button>
     <button class="btn" type="button" id="mindmapRestore">恢复示例</button>

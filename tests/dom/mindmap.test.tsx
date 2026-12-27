@@ -203,7 +203,8 @@ describe('Mindmap outline', () => {
 
     it('keeps the toolbar history buttons in sync with edits and read-only mode', async () => {
         const {host, map, tree, item, input} = await mount({data, hotkeys: {undo: 'F6', redo: false}});
-        const [undo, redo, fullscreen] = host.querySelectorAll<HTMLButtonElement>('.mindmap-actions button');
+        const [search, undo, redo, fullscreen] = host.querySelectorAll<HTMLButtonElement>('.mindmap-actions button');
+        expect(search).toHaveAccessibleName('搜索节点');
         expect(undo).toHaveAttribute('title', '撤销 · F6');
         expect(redo).toHaveAttribute('title', '重做');
         expect(fullscreen).toHaveAccessibleName('进入全屏');
@@ -227,6 +228,13 @@ describe('Mindmap outline', () => {
         expect(undo).toBeEnabled();
         act(() => map.render({readonly: true}));
         expect(undo).toBeDisabled();
+        fireEvent.click(search);
+        const query = host.querySelector<HTMLInputElement>('[type=search]')!;
+        expect(query).toHaveFocus();
+        expect(search).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.keyDown(query, {key: 'Escape'});
+        expect(search).toHaveAttribute('aria-expanded', 'false');
+        expect(tree).toHaveFocus();
         map.destroy();
     });
 
@@ -3545,6 +3553,7 @@ describe('Mindmap lifecycle and data', () => {
         });
         nodeRender.mockClear();
         expect(fireEvent.keyDown(tree, {key: 'f', ctrlKey: true})).toBe(true);
+        expect(host.querySelector('.mindmap-actions button')).toHaveAttribute('title', '搜索节点 · F3');
         expect(fireEvent.keyDown(tree, {key: 'F3'})).toBe(false);
         const input = host.querySelector<HTMLInputElement>('[type=search]')!;
         fireEvent.input(input, {target: {value: 'ta'}, isComposing: true});

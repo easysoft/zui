@@ -6,11 +6,14 @@ import type {MindmapOptions, MindmapView} from '../types';
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
+import type {SearchResults} from './search';
 
 interface ActionsProps {
     forwardRef: RefObject<HTMLDivElement>;
     translate: Translate;
     hotkeys: MindmapOptions['hotkeys'];
+    search: ReadonlySignal<SearchResults | null>;
+    onSearch: () => void;
     canUndo: boolean;
     canRedo: boolean;
     onHistory: (action: 'undo' | 'redo') => void;
@@ -19,12 +22,20 @@ interface ActionsProps {
     onMenu: (button: HTMLButtonElement) => void;
 }
 
-export function Actions({forwardRef, translate, hotkeys, canUndo, canRedo, onHistory, fullscreen, onFullscreen, onMenu}: ActionsProps) {
+export function Actions({forwardRef, translate, hotkeys, search, onSearch, canUndo, canRedo, onHistory, fullscreen, onFullscreen, onMenu}: ActionsProps) {
     const active = fullscreen.value;
     const toggle = translate(active ? 'exitFullscreen' : 'enterFullscreen');
     const menu = translate('actions');
+    const find = translate('search');
+    const findKey = shortcutLabel(hotkeys, 'search');
     return (
         <div ref={forwardRef} className="mindmap-actions" role="group" aria-label={translate('tools')}>
+            <button type="button" aria-label={find} title={findKey ? `${find} · ${findKey}` : find} aria-expanded={!!search.value} onClick={onSearch}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="6.5" cy="6.5" r="4.75" />
+                    <path d="m10 10 4 4" />
+                </svg>
+            </button>
             {(['undo', 'redo'] as const).map((action) => {
                 const name = translate(action);
                 const key = shortcutLabel(hotkeys, action);
