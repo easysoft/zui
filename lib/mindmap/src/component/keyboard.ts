@@ -92,7 +92,8 @@ export function bindKeyboard(host: HTMLElement, settings: MindmapOptions['hotkey
     for (const name of Object.keys(shortcuts) as MindmapAction[]) {
         for (const key of bindings(settings, name)) {
             keys[key] = (event) => {
-                if (run(name)) {
+                // Holding a shortcut must not check off every task as selection advances.
+                if ((name === 'toggleTask' && event.repeat) || run(name)) {
                     event.preventDefault();
                 }
             };

@@ -220,6 +220,8 @@ console.log(ref.current?.getData());
 | `onTaskFilterChange` | `(filter: MindmapTaskFilter) => void` | 无 | 用户或方法切换任务筛选时通知，载入新文档时清除筛选 |
 | `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
 
+在「未完成」筛选中，通过复选框、右键或快捷键完成单项任务后，按树序循环选中下一项可编辑的未完成任务。没有可处理项时清空选择。多选、搜索、程序调用和撤销重做不触发自动跳转。
+
 有任务时工具栏显示筛选入口。`map.setTaskFilter('todo')` 临时展开当前分支或整图中的命中路径。勾选、改标题和撤销仍可用，查找替换限于可见节点，暂时隐藏结构编辑操作。分支进度、保存、复制和导出的范围不变。点击筛选计数、在画布按 Esc 或调用 `map.setTaskFilter('all')` 恢复原先的折叠、选区和视角。筛选不写入历史。
 
 `map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。

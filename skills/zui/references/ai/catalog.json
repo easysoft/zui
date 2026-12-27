@@ -5764,7 +5764,7 @@
     }
   },
   "lib/mindmap/ai.md": {
-    "integrity": "sha256-21ad1b37d1e38443e44e84a0c70670617ee41e8f45dc505fca12ca6965d6d1fa",
+    "integrity": "sha256-df9b1a3814e7aec58419c540d46eb4e63b17c8e9451f2b51dfb77722f61c3f41",
     "sections": {
       "meta": [
         174,
@@ -5804,19 +5804,19 @@
       ],
       "types": [
         9598,
-        24861
+        24948
       ],
       "recipes": [
-        24861,
-        25692
+        24948,
+        25779
       ],
       "constraints": [
-        25692,
-        28838
+        25779,
+        28925
       ],
       "references": [
-        28838,
-        29988
+        28925,
+        30075
       ]
     },
     "entries": {
@@ -5834,39 +5834,39 @@
       ],
       "types/types-options": [
         9608,
-        15571
+        15658
       ],
       "types/types-theme": [
-        15571,
-        17155
+        15658,
+        17242
       ],
       "types/types-replace-options": [
-        17155,
-        17693
+        17242,
+        17780
       ],
       "types/types-import-options": [
-        17693,
-        18483
+        17780,
+        18570
       ],
       "types/types-markdown-options": [
-        18483,
-        19310
+        18570,
+        19397
       ],
       "types/types-png-options": [
-        19310,
-        20826
+        19397,
+        20913
       ],
       "types/types-node": [
-        20826,
-        22287
+        20913,
+        22374
       ],
       "types/types-change": [
-        22287,
-        24861
+        22374,
+        24948
       ],
       "recipes/recipes-migrate": [
-        24873,
-        25692
+        24960,
+        25779
       ]
     }
   },

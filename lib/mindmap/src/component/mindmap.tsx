@@ -544,7 +544,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return restore;
     }
 
-    private _commit(op?: Mutation, history?: MindmapChange['history'], creation?: Creation): boolean {
+    private _commit(op?: Mutation & {nextTask?: string | null}, history?: MindmapChange['history'], creation?: Creation): boolean {
         const viewOnly = op?.change.type === 'toggleMany' && !op.change.toggles.length;
         if (!op || (this.props.readonly && !viewOnly) || this._checking) {
             return false;
@@ -634,6 +634,9 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (!this._restoreSelection(restore.selection)) {
                     this._reveal(this._selected);
                 }
+            } else if (op.nextTask !== undefined) {
+                this._selectMany(op.nextTask ? [op.nextTask] : [], undefined, false);
+                this._pendingView = 'reveal';
             } else if (change.type === 'replace') {
                 this._selectMany([change.id], change.id, false);
             } else if (selection.some(id => !layout.items.has(id))) {
@@ -1808,7 +1811,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (id && element.closest('.mindmap-task')) {
             const task = this._model.nodes.get(id)?.taskState;
             if (task) {
-                this.setTaskState(id, task === 'done' ? 'todo' : 'done');
+                if (task === 'todo') {
+                    this._completeTasks([id]);
+                } else {
+                    this.setTaskState(id, 'todo');
+                }
                 this._host.current?.focus({preventScroll: true});
             }
             return;
@@ -1842,6 +1849,28 @@ export class Mindmap extends HElement<MindmapOptions> {
         return !this._filter && !this.props.readonly && !nodes.includes(this._viewRoot) && this._model.canMove(nodes);
     }
 
+    private _completeTasks(ids: readonly string[]) {
+        const op = this._model.setTaskState(ids, 'done');
+        if (!op || this._filter?.state !== 'todo' || ids.length !== 1 || this._selection.peek().length > 1 || this._search.peek()) {
+            return this._commit(op);
+        }
+        // Use the old outline order while the checked item still has a position, even in map view.
+        let passed = false;
+        let nextTask: string | null = null;
+        for (const {node} of this._layout.peek().items.values()) {
+            if (node.id === ids[0]) {
+                passed = true;
+            } else if (node.taskState === 'todo' && !node.readonly) {
+                if (passed) {
+                    nextTask = node.id;
+                    break;
+                }
+                nextTask ??= node.id;
+            }
+        }
+        return this._commit({...op, nextTask});
+    }
+
     private _taskCommands(ids: readonly string[]) {
         const commands: MenuCommand[] = [];
         if (this.props.readonly) {
@@ -1861,7 +1890,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             commands.push({text: label('makeTask'), run: () => this.setTaskState(plain, 'todo')});
         }
         if (todo.length) {
-            commands.push({text: label('completeTask'), run: () => this.setTaskState(todo, 'done')});
+            commands.push({text: label('completeTask'), run: () => this._completeTasks(todo)});
         }
         if (done.length) {
             commands.push({text: label('reopenTask'), run: () => this.setTaskState(done, 'todo')});

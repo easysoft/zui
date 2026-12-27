@@ -679,6 +679,67 @@ describe('Mindmap multiple selection', () => {
 });
 
 describe('Mindmap tasks', () => {
+    it('advances to the next editable filtered task without selecting a context node or changing history twice', async () => {
+        const onSelect = vi.fn();
+        const onChange = vi.fn();
+        const {map, tree, item} = await mount({taskFilter: 'todo', onSelect, onChange, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'First', taskState: 'todo', children: [{id: 'b', text: 'Child', taskState: 'todo'}]},
+            {id: 'c', text: 'Read only', taskState: 'todo', readonly: true},
+            {id: 'd', text: 'Group', collapsed: true, children: [{id: 'e', text: 'Last', taskState: 'todo'}]},
+        ]}});
+        const check = (id: string) => fireEvent.click(item(id).querySelector('[role=checkbox]')!);
+        check('a');
+        expect(item('a')).toBeVisible();
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(onSelect.mock.calls).toEqual([['b', ['b']]]);
+        fireEvent.keyDown(tree, {key: 'Enter', ctrlKey: true, repeat: true});
+        expect(map.getSelectedIds()).toEqual(['b']);
+        fireEvent.keyDown(tree, {key: 'Enter', ctrlKey: true});
+        expect(map.getSelectedIds()).toEqual(['e']);
+        expect(onSelect.mock.calls).toHaveLength(2);
+        expect(onChange.mock.calls).toHaveLength(2);
+        act(() => {
+            map.undo();
+        });
+        expect(map.getSelectedIds()).toEqual(['b']);
+        act(() => {
+            map.redo();
+        });
+        expect(map.getSelectedIds()).toEqual(['e']);
+        check('e');
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(map.getTaskProgress()).toEqual({done: 3, total: 4});
+        expect(item('c').querySelector('[role=checkbox]')).toBeDisabled();
+        expect(tree).toHaveFocus();
+        map.destroy();
+    });
+
+    it('wraps after the last todo and leaves rejected, programmatic and multi-selection changes alone', async () => {
+        const {map, item, tree} = await mount({taskFilter: 'todo', data: {id: 'r', text: 'R', children: [
+            {id: 'a', text: 'First', taskState: 'todo'},
+            {id: 'b', text: 'Second', taskState: 'todo'},
+            {id: 'c', text: 'Third', taskState: 'todo'},
+            {id: 'd', text: 'Last', taskState: 'todo'},
+        ]}, beforeChange: change => change.id !== 'a'});
+        fireEvent.click(item('d').querySelector('[role=checkbox]')!);
+        expect(map.getSelectedIds()).toEqual(['a']);
+        fireEvent.keyDown(tree, {key: 'Enter', ctrlKey: true});
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(map.getTaskProgress()).toEqual({done: 1, total: 4});
+        act(() => {
+            map.setTaskState('b', 'done');
+        });
+        expect(map.getSelectedIds()).toEqual(['a']);
+        act(() => {
+            map.setTaskState('d', 'todo');
+            map.selectNodes(['c', 'd']);
+        });
+        fireEvent.keyDown(tree, {key: 'Enter', ctrlKey: true});
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(map.getTaskProgress()).toEqual({done: 3, total: 4});
+        map.destroy();
+    });
+
     it('continues tasks on either side of a sibling without copying its completion or metadata', async () => {
         const onChange = vi.fn();
         const {map, tree, input, item} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [

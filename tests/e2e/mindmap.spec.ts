@@ -1819,6 +1819,37 @@ test('makes tasks from an exact outline range, completes and clears them in sing
     expect(await data(page)).toEqual(before);
 });
 
+test('follows unchecked tasks across map and outline without completing the next one on key repeat', async ({page}) => {
+    await page.locator('#mindmapExample').selectOption('tasks');
+    const host = page.locator('#mindmapHost');
+    const tree = host.getByRole('tree');
+    const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
+    await host.getByRole('button', {name: '筛选任务'}).click();
+    await page.getByRole('menuitem', {name: '未完成'}).click();
+    await row('前端开发').getByRole('checkbox').click();
+    await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
+    await expect(tree).toBeFocused();
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Enter');
+    await expect(row('回归测试')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.keyboard.up('Control');
+    await expect(row('回归测试').getByRole('checkbox')).not.toBeChecked();
+    await tree.press('ControlOrMeta+z');
+    await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
+    await host.getByRole('button', {name: '切换到大纲'}).click();
+    await row('联调测试').click({button: 'right'});
+    await page.getByRole('menuitem', {name: '标记为已完成'}).click();
+    await expect(row('回归测试')).toHaveAttribute('aria-selected', 'true');
+    await expect(tree).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(host.getByRole('button', {name: '未完成 0 · 清除任务筛选'})).toBeVisible();
+    await expect(tree.getByRole('treeitem', {selected: true})).toHaveCount(0);
+    await tree.press('Escape');
+    await expect(row('版本发布').getByRole('progressbar')).toHaveText('6/6');
+});
+
 test('filters tasks live across views and restores selection, folds and zoom with Escape', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
