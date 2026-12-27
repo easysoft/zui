@@ -22,6 +22,11 @@ function sceneOptions(args: Args, api: StoryApi<Args>): MindmapOptions {
                 api.updateArgs({view});
             }
         },
+        onMinimapChange(minimap) {
+            if (minimap !== args.minimap) {
+                api.updateArgs({minimap});
+            }
+        },
         onAutoFitChange(autoFit) {
             if (autoFit !== args.autoFit) {
                 api.updateArgs({autoFit});

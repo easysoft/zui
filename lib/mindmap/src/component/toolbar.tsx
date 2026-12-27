@@ -107,41 +107,59 @@ export function ViewSwitch({view, forwardRef, translate, animation, onChange}: V
     );
 }
 
-interface ToolbarProps {
+interface ZoomButtonProps {
     view: ReadonlySignal<Viewport>;
-    outline: boolean;
     min: number;
     max: number;
     translate: Translate;
     onZoom: (value: number) => void;
     onZoomIn: () => void;
     onZoomOut: () => void;
-    onCenter: () => void;
-    onFit: () => void;
-    onLevels?: (button: HTMLButtonElement) => void;
+}
+
+interface ToolbarProps extends ZoomButtonProps {
+    outline: boolean;
+    minimap: boolean;
+    filtered: boolean;
+    onToggleMinimap: () => void;
+    onMenu: (button: HTMLButtonElement) => void;
     onFilter?: (button: HTMLButtonElement) => void;
 }
 
-export function Toolbar({outline, onLevels, onFilter, ...zoom}: ToolbarProps) {
+export function Toolbar({outline, minimap, filtered, onToggleMinimap, onMenu, onFilter, ...zoom}: ToolbarProps) {
     const {translate} = zoom;
+    const menu = translate(outline ? 'levels' : 'more');
+    const toggle = translate(minimap ? 'hideMinimap' : 'showMinimap');
     return (
         <div className="mindmap-toolbar" role="group" aria-label={translate(outline ? 'outline' : 'zoom')}>
             {!outline && <ZoomButtons {...zoom} />}
-            {onLevels && (
-                <button type="button" aria-label={translate('levels')} title={translate('levels')} aria-haspopup="menu" aria-expanded="false" onClick={event => onLevels(event.currentTarget)}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" /></svg>
+            {onFilter && (
+                <button type="button" aria-label={translate('filterTasks')} title={translate('filterTasks')} aria-haspopup="menu" aria-expanded="false" aria-pressed={filtered} onClick={event => onFilter(event.currentTarget)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
                 </button>
             )}
-            {onFilter && (
-                <button type="button" aria-label={translate('filterTasks')} title={translate('filterTasks')} aria-haspopup="menu" aria-expanded="false" aria-pressed={!onLevels} onClick={event => onFilter(event.currentTarget)}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3 1V8.5z" stroke-linejoin="round" /></svg>
+            {!outline && (
+                <button type="button" aria-label={toggle} title={toggle} aria-pressed={minimap} onClick={onToggleMinimap}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                        <rect x="4" y="7" width="5.5" height="4" rx=".5" stroke="none" fill="currentColor" />
+                    </svg>
+                </button>
+            )}
+            {(!outline || !filtered) && (
+                <button type="button" aria-label={menu} title={menu} aria-haspopup="menu" aria-expanded="false" onClick={event => onMenu(event.currentTarget)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        {outline
+                            ? <path d="m8 1 6 3-6 3-6-3zM2 8l6 3 6-3M2 12l6 3 6-3" />
+                            : <path d="M3 8h.01M8 8h.01M13 8h.01" stroke-width="2.6" />}
+                    </svg>
                 </button>
             )}
         </div>
     );
 }
 
-function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, onCenter, onFit}: Omit<ToolbarProps, 'outline' | 'onLevels' | 'onFilter'>) {
+function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut}: ZoomButtonProps) {
     const {zoom} = view.value;
     const percent = `${Math.round(zoom * 100)}%`;
     return (
@@ -154,16 +172,6 @@ function ZoomButtons({view, min, max, translate, onZoom, onZoomIn, onZoomOut, on
             </button>
             <button type="button" aria-label={translate('zoomIn')} title={translate('zoomIn')} disabled={zoom >= max} onClick={onZoomIn}>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" /></svg>
-            </button>
-            <button type="button" aria-label={translate('center')} title={translate('center')} onClick={onCenter}>
-                <svg aria-hidden="true" viewBox="0 0 16 16">
-                    <circle cx="8" cy="8" r="5" />
-                    <path d="M8 1v3m0 8v3M1 8h3m8 0h3" />
-                    <circle cx="8" cy="8" r="1" />
-                </svg>
-            </button>
-            <button type="button" aria-label={translate('fit')} title={translate('fit')} onClick={onFit}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" /></svg>
             </button>
         </>
     );

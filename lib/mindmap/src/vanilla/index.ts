@@ -237,6 +237,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.center() ?? false;
     }
 
+    setMinimap(visible: boolean) {
+        return this.$?.setMinimap(visible) ?? false;
+    }
+
     isAutoFit() {
         return this.$?.isAutoFit() ?? false;
     }
@@ -256,6 +260,9 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         }
         if (options && Object.hasOwn(options, 'autoFit')) {
             this.setAutoFit(!!options.autoFit);
+        }
+        if (options && Object.hasOwn(options, 'minimap')) {
+            this.setMinimap(!!options.minimap);
         }
     }
 

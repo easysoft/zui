@@ -19,7 +19,8 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(autoFit).toBeChecked();
         await canvas.getByRole('button', {name: '放大'}).click();
         await expect(autoFit).not.toBeChecked();
-        await canvas.getByRole('button', {name: '适应画布'}).click();
+        await canvas.getByRole('button', {name: '更多操作'}).click();
+        await canvas.getByRole('menuitem', {name: '适应画布'}).click();
         await page.locator('#control-toolbar').focus();
         await page.keyboard.press('Space');
         await expect(canvas.locator('.mindmap-toolbar')).toHaveCount(0);

@@ -70,6 +70,7 @@
 | `undo()`、`redo()` | 撤销或重做一步，恢复对应的选择、分支位置和折叠状态 |
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
+| `setMinimap(visible: boolean)` | 设置脑图缩略图的显示状态，设置发生变化时返回 `true`，不影响节点和编辑历史 |
 | `openSearch(query?: string)` | 打开并聚焦搜索框。按树中顺序查找包含关键词的标题，忽略大小写，包含折叠分支。传入关键词可直接定位，例如 `map.openSearch('日历')` |
 | `replaceText(query, value, options?)` | 接受 [MindmapReplaceOptions](#types-replace-options)。按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'design'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
@@ -193,8 +194,8 @@ console.log(ref.current?.getData());
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。左侧工具栏提供层级切换，脑图中还提供缩放、复位、居中和适应画布。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
-| `minimap` | `boolean` | `false` | 可拖动的缩略图。与 `toolbar` 同时开启时，缩略图位于左下角的缩放工具上方 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。脑图左下角提供缩放、复位和缩略图开关，右侧「…」菜单向上展开，提供居中、适应画布和层级操作。列表保留层级按钮。可从多选计数打开批量操作，单选非根分支时显示 `.mindmap-focus` 聚焦入口，聚焦后即使工具栏隐藏也可返回全图 |
+| `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过缩放工具栏或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
 | `showAddButton` | `boolean` | `true` | 在可编辑节点旁单击 `.mindmap-add` 追加子节点，拖动可选择插入位置。在同一父节点、同侧相邻节点之间悬停，点击 `.mindmap-insert` 插入同级。两者均进入标题编辑，独立于 `hotkeys` |
@@ -213,6 +214,7 @@ console.log(ref.current?.getData());
 | `onToggle` | `(info: {id: string, collapsed: boolean, temporary: boolean}) => void` | 无 | 实际展开或折叠后通知，临时操作仅通知此回调，不发数据变更 |
 | `onSelect` | `(id: string \| null, ids: string[]) => void` | 无 | 选区变化时传活动节点 ID 和选区副本，清空传 `null` 和 `[]` |
 | `onNodeClick` | `(id: string, event: MouseEvent) => void` | 无 | 点击节点内容时调用 |
+| `onMinimapChange` | `(visible: boolean) => void` | 无 | 缩略图开关变化时通知，可用于同步外部控件 |
 | `onAutoFitChange` | `(enabled: boolean) => void` | 无 | 持续适应状态改变时通知，用于同步外部开关 |
 | `onTaskFilterChange` | `(filter: MindmapTaskFilter) => void` | 无 | 用户或方法切换任务筛选时通知，载入新文档时清除筛选 |
 | `onViewChange` | `(view: MindmapView) => void` | 无 | 用户点击工具栏或调用 `setView` 切换视图时通知 |
@@ -429,7 +431,7 @@ export async function downloadMap(map: Mindmap) {
 
 中心主题菜单的「自动平衡左右分支」按需执行。只读的一级分支保持原位。每轮比较单个或两个分支换边后的高度差，只接受能缩小差距的调整。单个分支换边触发 `move`，多个触发一次 `batch`，各项 `from` 和 `to` 仅方向不同。没有调整时不触发变更事件，也不写入历史。
 
-调整层级时，工具栏提供第 1 至 3 层、全部展开和全部折叠。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
+脑图的「…」菜单和列表的「显示层级」按钮提供第 1 至 3 层、全部展开和全部折叠。任务筛选期间隐藏层级操作。一次操作只计算一次树变更，逐项通知 `onToggle`，可保存的变化只拦截、提交和撤销一次。只读节点仅改变临时状态，整批被拒绝时也不改变临时状态。
 
 新增和移入折叠分支会同时展开目标，只提交一条结构变更。标题改名为独立的 `update`。可持久化的折叠依次调用 `beforeChange`、`onToggle`、`onChange`。只读展开的 `temporary` 为 `true`，导出不受影响。被拒绝或未改变时没有提交通知。
 

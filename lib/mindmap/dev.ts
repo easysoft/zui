@@ -43,6 +43,7 @@ function setup() {
     const status = document.getElementById('mindmapStatus')!;
     const examples = document.querySelector<HTMLSelectElement>('#mindmapExample')!;
     const autoFit = document.querySelector<HTMLInputElement>('#mindmapAutoFit')!;
+    const overview = document.querySelector<HTMLInputElement>('#mindmapOverview')!;
     const undo = document.querySelector<HTMLButtonElement>('#mindmapUndo')!;
     const redo = document.querySelector<HTMLButtonElement>('#mindmapRedo')!;
     const importButton = document.querySelector<HTMLButtonElement>('#mindmapImport')!;
@@ -67,6 +68,9 @@ function setup() {
         data: project, showToggleButton: true, minimap: true,
         onAutoFitChange(enabled) {
             autoFit.checked = enabled;
+        },
+        onMinimapChange(visible) {
+            overview.checked = visible;
         },
         onChange() {
             syncHistory();

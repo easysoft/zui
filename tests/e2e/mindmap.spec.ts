@@ -29,6 +29,11 @@ function viewOption(page: Page, name: '脑图' | '列表') {
     return page.locator('#mindmapHost').getByRole('radiogroup', {name: '切换视图'}).getByText(name, {exact: true});
 }
 
+async function canvasAction(page: Page, name: '居中' | '适应画布') {
+    await page.locator('#mindmapHost').getByRole('button', {name: '更多操作'}).click();
+    await page.getByRole('menu', {name: '更多操作'}).getByRole('menuitem', {name, exact: true}).click();
+}
+
 async function center(locator: Locator) {
     const box = (await locator.boundingBox())!;
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
@@ -4267,24 +4272,26 @@ test('switches layout density without resetting edits, selection or zoom', async
 test('switches visible levels from the compact toolbar, including focused and readonly maps', async ({page, browserName}) => {
     const host = page.locator('#mindmapHost');
     const tree = host.getByRole('tree');
-    const levels = host.getByRole('button', {name: '显示层级'});
-    const popup = page.getByRole('menu', {name: '显示层级'});
+    const more = host.getByRole('button', {name: '更多操作'});
+    const popup = page.getByRole('menu', {name: '更多操作'});
     const select = async (name: string, count: number) => {
-        await levels.click();
-        await expect(levels).toHaveAttribute('aria-expanded', 'true');
+        await more.click();
+        await expect(more).toHaveAttribute('aria-expanded', 'true');
         await popup.getByRole('menuitem', {name}).click();
         await expect(popup).toHaveCount(0);
-        await expect(levels).toHaveAttribute('aria-expanded', 'false');
+        await expect(more).toHaveAttribute('aria-expanded', 'false');
         await expect(tree.getByRole('treeitem')).toHaveCount(count);
     };
     const before = await data(page);
-    await levels.click();
+    await more.click();
     await expect(popup).toBeVisible();
-    await expect(popup.getByRole('menuitem')).toHaveCount(5);
+    await expect(popup.getByRole('menuitem')).toHaveCount(7);
+    const menu = (await popup.boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual((await more.boundingBox())!.y + 1);
     if (browserName === 'chromium') {
         await host.screenshot({path: 'test-results/mindmap-evidence/levels.png', animations: 'disabled'});
     }
-    await levels.click();
+    await more.click();
     await expect(popup).toHaveCount(0);
     await select('展开到第 1 层', 6);
     await expect(page.locator('#mindmapStatus')).toHaveText('已编辑 1 次');
@@ -4325,7 +4332,7 @@ test('fits hidden descendant counts on both sides and updates them when a branch
         el.style.width = '432px';
         el.style.height = '410px';
     });
-    await host.getByRole('button', {name: '适应画布'}).click();
+    await canvasAction(page, '适应画布');
     await expect.poll(() => fitsCanvas(host)).toBe(true);
     await expect(host.locator('.mindmap-toggle')).toHaveText(Array(9).fill('+110'));
     for (const side of ['left', 'right']) {
@@ -4354,6 +4361,14 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
     await expect(buttons.first()).toHaveAccessibleName('缩小');
     await expect(percent).toHaveAccessibleName('恢复 100%');
     await expect(buttons.nth(2)).toHaveAccessibleName('放大');
+    await expect(buttons.nth(3)).toHaveAccessibleName('隐藏缩略图');
+    await expect(buttons.last()).toHaveAccessibleName('更多操作');
+    await buttons.nth(3).click();
+    await expect(overviewOption).not.toBeChecked();
+    await expect(minimap).toHaveCount(0);
+    await toolbar.getByRole('button', {name: '显示缩略图'}).click();
+    await expect(overviewOption).toBeChecked();
+    await expect(minimap).toBeVisible();
     const panelWidth = (await panel.boundingBox())!.width;
     expect(panelWidth).toBeLessThanOrEqual(160);
     await buttons.first().click();
@@ -4395,7 +4410,6 @@ test('stacks the minimap above the zoom toolbar and supports either control on i
 
 test('fits measured visible nodes above or beside the controls, including the full 1000-node example', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const fit = host.getByRole('button', {name: '适应画布'});
     const fits = () => fitsCanvas(host);
     await host.evaluate((el) => {
         el.style.width = '510px';
@@ -4410,7 +4424,7 @@ test('fits measured visible nodes above or beside the controls, including the fu
     await page.locator('#mindmapExample').selectOption('large');
     await expect(host.locator('.mindmap-node')).toHaveCount(1000);
     await page.locator('#mindmapReadonly').check();
-    await fit.click();
+    await canvasAction(page, '适应画布');
     await expect.poll(fits).toBe(true);
     const percent = parseFloat((await host.locator('.mindmap-percent').textContent())!);
     expect(percent).toBeGreaterThan(0);
@@ -4528,7 +4542,7 @@ test('leaves continuous fit only for manual viewport changes and resumes on requ
         await gesture();
         await expect(option).not.toBeChecked();
         expect(await enabled()).toBe(false);
-        await host.getByRole('button', {name: '适应画布'}).click();
+        await canvasAction(page, '适应画布');
         await expect(option).not.toBeChecked();
         await enable();
     }
@@ -4743,7 +4757,7 @@ test('pans at screen speed and reverses the minimap transform without changing d
     await startDrag(page, mini, {x: miniCenter.x + 18, y: miniCenter.y});
     await page.mouse.up();
     await expect.poll(async () => (await center(root)).x).toBeLessThan(before.x);
-    await host.getByRole('button', {name: '居中'}).click();
+    await canvasAction(page, '居中');
     await expect.poll(async () => Math.round((await center(root)).x)).toEqual(Math.round(before.x));
     await expect(host.locator('.mindmap-percent')).toHaveText('120%');
     await host.getByRole('button', {name: '恢复 100%'}).click();

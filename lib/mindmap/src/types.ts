@@ -202,6 +202,7 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     onSelect?: (id: string | null, ids: string[]) => void;
     onNodeClick?: (id: string, event: MouseEvent) => void;
     onAutoFitChange?: (enabled: boolean) => void;
+    onMinimapChange?: (visible: boolean) => void;
     onViewChange?: (view: MindmapView) => void;
     onTaskFilterChange?: (filter: MindmapTaskFilter) => void;
 };

@@ -84,13 +84,14 @@ function MapNotice({message, translate, onUndo}: {message: Signal<Notice>; trans
 export class Mindmap extends HElement<MindmapOptions> {
     static NAME = 'Mindmap';
     static i18n = mindmapI18n;
-    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onViewChange', 'onTaskFilterChange'];
+    static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onViewChange', 'onTaskFilterChange'];
 
     private _host = createRef<HTMLDivElement>();
     private _controls = createRef<HTMLDivElement>();
     private _viewSwitch = createRef<HTMLDivElement>();
     private _watchedPanel?: HTMLDivElement;
     private _autoFit: boolean;
+    private _minimap: Signal<boolean>;
     private _mode: MindmapView;
     private _filter?: TaskFilter;
     private _outlineTop = 0;
@@ -143,6 +144,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     constructor(props: MindmapOptions) {
         super(props);
         this._autoFit = !!props.autoFit;
+        this._minimap = signal(!!props.minimap);
         this._mode = props.view ?? 'map';
         this._model = new MindmapModel(props.data === undefined ? {text: this._translate('root')} : props.data);
         this._theme = resolveTheme(props.theme);
@@ -1071,14 +1073,24 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._showToolbarMenu(button, label('filterTasks'), [filters]);
     };
 
-    private _showLevels = (button: HTMLButtonElement) => {
+    private _showViewMenu = (button: HTMLButtonElement) => {
         const label = this._translate;
-        const levels = [1, 2, 3].map(level => ({text: label('level', [level]), run: () => this.expandToLevel(level)}));
-        const all = [
-            {text: label('expandAll'), run: () => this.expandAll()},
-            {text: label('collapseAll'), run: () => this.collapseAll()},
-        ];
-        this._showToolbarMenu(button, label('levels'), [levels, all]);
+        const groups: MenuCommand[][] = [];
+        if (this._mode === 'map') {
+            const {hotkeys} = this.props;
+            groups.push([
+                {text: label('center'), shortcut: shortcutLabel(hotkeys, 'centerCanvas'), run: () => this.center()},
+                {text: label('fit'), shortcut: shortcutLabel(hotkeys, 'fitCanvas')?.replace('Digit1', '1'), run: () => this.fit()},
+            ]);
+        }
+        if (!this._filter) {
+            groups.push([1, 2, 3].map(level => ({text: label('level', [level]), run: () => this.expandToLevel(level)})));
+            groups.push([
+                {text: label('expandAll'), run: () => this.expandAll()},
+                {text: label('collapseAll'), run: () => this.collapseAll()},
+            ]);
+        }
+        this._showToolbarMenu(button, label(this._mode === 'map' ? 'more' : 'levels'), groups);
     };
 
     private _reveal(id: string | null | undefined) {
@@ -1597,6 +1609,15 @@ export class Mindmap extends HElement<MindmapOptions> {
             x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight,
             switchTop: this._viewSwitch.current?.offsetTop,
         } : undefined;
+    }
+
+    setMinimap(visible: boolean) {
+        if (visible === this._minimap.peek()) {
+            return false;
+        }
+        this._minimap.value = visible;
+        this.props.onMinimapChange?.(visible);
+        return true;
     }
 
     isAutoFit() {
@@ -2606,6 +2627,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (previous.readonly && !props.readonly) {
             this._restoreSelection();
         }
+        if (previous.minimap !== props.minimap) {
+            this.setMinimap(!!props.minimap);
+        }
         if (previous.autoFit !== props.autoFit) {
             this.setAutoFit(!!props.autoFit);
         }
@@ -2716,7 +2740,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     protected _getChildren(props: RenderableProps<MindmapOptions>) {
         const layout = this._layout.value;
         const outline = this._mode === 'outline';
-        const showMinimap = !outline && props.minimap;
+        const showMinimap = !outline && this._minimap.value;
         const showToolbar = props.toolbar !== false;
         const items = [...layout.items.values()];
         const ids = this._selection.value;
@@ -2874,9 +2898,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onZoom={value => this.setZoom(value)}
                                 onZoomIn={() => this.zoomIn()}
                                 onZoomOut={() => this.zoomOut()}
-                                onCenter={() => this.center()}
-                                onFit={() => this.fit()}
-                                onLevels={filter ? undefined : this._showLevels}
+                                minimap={showMinimap}
+                                filtered={!!filter}
+                                onToggleMinimap={() => this.setMinimap(!showMinimap)}
+                                onMenu={this._showViewMenu}
                                 onFilter={canFilter ? this._showTaskFilter : undefined}
                             />
                         )}

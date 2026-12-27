@@ -73,7 +73,8 @@ for (const mode of ['preview', 'copied']) {
         await expect.poll(() => page.evaluate(() => (window as DocsWindow).zui.Mindmap.get('#projectMap')!.isAutoFit())).toBe(true);
         await host.getByRole('button', {name: '放大'}).click();
         await expect(autoFit).not.toBeChecked();
-        await host.getByRole('button', {name: '适应画布'}).click();
+        await host.getByRole('button', {name: '更多操作'}).click();
+        await page.getByRole('menuitem', {name: '适应画布'}).click();
         await expect(autoFit).not.toBeChecked();
         const density = page.getByRole('combobox', {name: '布局密度'});
         await expect(density).toHaveValue('medium');
