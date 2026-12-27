@@ -43,6 +43,7 @@ interface Creation {
 
 interface TitleEdit {
     id: string;
+    outline?: boolean;
     initialText?: string;
     creation?: Creation;
 }
@@ -87,6 +88,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     static customProps = ['onChange', 'onNodeClick', 'onSelect', 'onToggle', 'onAutoFitChange', 'onMinimapChange', 'onLayoutChange', 'onThemeChange', 'onViewChange', 'onTaskFilterChange'];
 
     private _host = createRef<HTMLDivElement>();
+    private _sideOutline = createRef<HTMLDivElement>();
+    private _sideActive = false;
+    private _boundView?: MindmapView;
     private _controls = createRef<HTMLDivElement>();
     private _viewSwitch = createRef<HTMLDivElement>();
     private _actions = createRef<HTMLDivElement>();
@@ -97,7 +101,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _mode: MindmapView;
     private _filter?: TaskFilter;
     private _outlineTop = 0;
-    private _pendingView?: 'fit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
+    private _splitFit?: Viewport;
+    private _pendingView?: 'fit' | 'fitSplit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
     private _search = signal<SearchResults | null>(null);
     private _destinations = signal<MoveChoices | null>(null);
     private _searchInput?: HTMLInputElement;
@@ -131,9 +136,9 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _observer?: ResizeObserver;
     private _observed = new Set<HTMLElement>();
     private _lastLayout?: Layout;
-    private _unbindKeys?: () => void;
-    private _unbindClipboard?: () => void;
-    private _drag?: MindmapDrag | OutlineDrag;
+    private _unbindInputs: (() => void)[] = [];
+    private _canvasDrag?: MindmapDrag;
+    private _outlineDrag?: OutlineDrag;
     private _lastWheelPan = -Infinity;
     private _checking = false;
     private _past: HistoryEntry[] = [];
@@ -160,6 +165,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._layout = signal(this._compute(props));
         if (this._filter) {
             this._pendingView = 'fit';
+        } else if (this._mode === 'split' && props.zoom === undefined) {
+            this._pendingView = 'fitSplit';
         } else if (!this._autoFit && this._layout.peek().branchSide) {
             this._pendingView = 'layout';
         }
@@ -182,8 +189,20 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._filter?.branch ?? this._contentRoot;
     }
 
-    private get _canvasDrag() {
-        return this._drag instanceof MindmapDrag ? this._drag : undefined;
+    private get _drag() {
+        return this._outlineDrag?.active ? this._outlineDrag : this._canvasDrag ?? this._outlineDrag;
+    }
+
+    private get _outlineHost() {
+        return this._mode === 'outline' ? this._host.current : this._sideOutline.current;
+    }
+
+    private get _inOutline() {
+        return this._mode === 'outline' || (this._mode === 'split' && this._sideActive);
+    }
+
+    private get _activeHost() {
+        return this._inOutline ? this._outlineHost : this._host.current;
     }
 
     private _compute(props: MindmapOptions = this.props, image?: {root: MindmapNode; sizes: Map<string, Size>; expandAll?: boolean}) {
@@ -220,7 +239,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     setView(view: MindmapView): boolean {
-        if (this._checking || view === this._mode || (view !== 'map' && view !== 'outline')) {
+        if (this._checking || view === this._mode || (view !== 'map' && view !== 'outline' && view !== 'split')) {
             return false;
         }
         this._changeView(view);
@@ -235,12 +254,27 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._finishMotion?.();
         this._finish();
         this._layoutChange = undefined;
-        if (this._mode === 'outline' && !this._searchOrigin) {
-            this._outlineTop = this._host.current?.scrollTop ?? 0;
+        if (this._outlineHost && !this._searchOrigin) {
+            this._outlineTop = this._outlineHost.scrollTop;
         }
+        // The initial fit belongs to the narrower pane. Keep subsequent user zoom/pan choices.
+        if (this._splitFit === this._view.peek()) {
+            this._view.value = this._initialView();
+        }
+        this._splitFit = undefined;
+        this._sideActive = false;
         this._mode = view;
         const search = this._search.peek();
-        this._pendingView = search?.ids.length ? 'search' : this._filter && view === 'map' ? 'fit' : this._selected ? 'reveal' : undefined;
+        const {x, y, zoom} = this._view.peek();
+        if (search?.ids.length) {
+            this._pendingView = 'search';
+        } else if (this._filter && view !== 'outline') {
+            this._pendingView = 'fit';
+        } else if (view === 'split' && !x && !y && zoom === 1 && this.props.zoom === undefined) {
+            this._pendingView = 'fitSplit';
+        } else {
+            this._pendingView = this._selected ? 'reveal' : undefined;
+        }
     }
 
     private _exportRoot(rootId?: string) {
@@ -365,7 +399,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!data?.types.includes('Files')) {
             return;
         }
-        const host = this._host.current!;
+        const host = event.currentTarget as HTMLElement;
         event.preventDefault();
         event.stopPropagation();
         data.dropEffect = this.props.readonly ? 'none' : 'copy';
@@ -412,7 +446,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             throw new Error('Mindmap must be mounted and visible to export a PNG.');
         }
         const root = this._exportRoot(options?.rootId);
-        if (!this._filter && this._mode === 'map' && root === this._viewRoot && (!options?.expandAll || ![...layout.items.values()].some(item => item.collapsed))) {
+        if (!this._filter && this._mode !== 'outline' && root === this._viewRoot && (!options?.expandAll || ![...layout.items.values()].some(item => item.collapsed))) {
             return renderPng(host, layout, options);
         }
 
@@ -426,7 +460,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const items = [...compute().items.values()];
         const props = {...this.props, showAddButton: false, showToggleButton: false};
         try {
-            render(<div className="mindmap-stage">{this._diagram(items, props, true)}</div>, layer);
+            render(<div className="mindmap-stage">{this._diagram(items, props, 'image')}</div>, layer);
             host.parentElement!.append(layer);
             for (const node of layer.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node')) {
                 sizes.set(node.dataset.id!, {width: node.offsetWidth, height: node.offsetHeight});
@@ -495,7 +529,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         batch(() => {
             this._installDocument(model);
             this._layout.value = this._compute();
-            this._pendingView = !this._autoFit && this._layout.peek().branchSide ? 'layout' : undefined;
+            this._pendingView = this._mode === 'split' && this.props.zoom === undefined ? 'fitSplit'
+                : !this._autoFit && this._layout.peek().branchSide ? 'layout' : undefined;
             this._selectMany([]);
         });
         if (filtered) {
@@ -514,8 +549,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._clipboard = undefined;
         this._searchOrigin = undefined;
         this._outlineTop = 0;
-        if (this._mode === 'outline' && this._host.current) {
-            this._host.current.scrollTop = 0;
+        if (this._outlineHost) {
+            this._outlineHost.scrollTop = 0;
         }
         this._searchPath = [];
         if (this._search.peek()) {
@@ -743,7 +778,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!Array.isArray(targets) || targets.includes(this._viewRoot.id) || this.props.readonly) {
             return false;
         }
-        const op = this._model.insertParent(targets, node, !!this._layout.peek().branchSide);
+        const op = this._model.insertParent(targets, node, this._inOutline || !!this._layout.peek().branchSide);
         return op && this._commit(op) ? op.change.id : false;
     }
 
@@ -765,7 +800,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this.props.readonly || !Array.isArray(ids) || ids.includes(this._viewRoot.id)) {
             return false;
         }
-        return this._commit(this._model.merge(ids, !!this._layout.peek().branchSide));
+        return this._commit(this._model.merge(ids, this._inOutline || !!this._layout.peek().branchSide));
     }
 
     getTaskFilter(): MindmapTaskFilter {
@@ -793,7 +828,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!this._changeTaskFilter(state, this.props, step)) {
             return false;
         }
-        this._host.current?.focus({preventScroll: true});
+        this._activeHost?.focus({preventScroll: true});
         if (before !== this.getTaskFilter()) {
             this.props.onTaskFilterChange?.(this.getTaskFilter());
         }
@@ -828,7 +863,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 branchColor: step && createBranchPalette(),
                 view: this._view.peek(),
                 selection: this._selection.peek(),
-                top: this._mode === 'outline' ? this._host.current?.scrollTop ?? 0 : this._outlineTop,
+                top: this._outlineHost?.scrollTop ?? this._outlineTop,
             };
         }
         const target = step === 'locate' ? this._selected : null;
@@ -852,7 +887,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             } else if (restore) {
                 this._view.value = restore.view;
                 this._outlineTop = restore.top;
-                this._pendingView = this._mode === 'outline' ? 'restore' : undefined;
+                this._pendingView = this._mode !== 'map' ? 'restore' : undefined;
                 this._selectMany(restore.selection.filter(id => layout.items.has(id)), undefined, false);
             } else {
                 const next = step && this._nextTask();
@@ -941,7 +976,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         if (focus) {
-            this._host.current?.focus({preventScroll: true});
+            this._activeHost?.focus({preventScroll: true});
         }
         return true;
     }
@@ -958,7 +993,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         op.animate = true;
         if (this._commit(op)) {
             this._pendingView = 'reveal';
-            this._host.current?.focus({preventScroll: true});
+            this._activeHost?.focus({preventScroll: true});
         }
     };
 
@@ -1068,7 +1103,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         button.setAttribute('aria-expanded', 'true');
-        this._closeMenu = showMenu(this._host.current!, button, label, groups, () => {
+        this._closeMenu = showMenu(this._activeHost!, button, label, groups, () => {
             button.setAttribute('aria-expanded', 'false');
             this._closeMenu = undefined;
         });
@@ -1087,7 +1122,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _showViewMenu = (button: HTMLButtonElement) => {
         const label = this._translate;
         const groups: MenuCommand[][] = [];
-        if (this._mode === 'map') {
+        if (this._mode !== 'outline') {
             const {hotkeys} = this.props;
             const minimap = this._minimap.peek();
             groups.push([
@@ -1103,7 +1138,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {text: label('collapseAll'), run: () => this.collapseAll()},
             ]);
         }
-        this._showToolbarMenu(button, label(this._mode === 'map' ? 'more' : 'levels'), groups);
+        this._showToolbarMenu(button, label(this._mode === 'outline' ? 'levels' : 'more'), groups);
     };
 
     private _syncFullscreen = () => {
@@ -1243,13 +1278,10 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _reveal(id: string | null | undefined) {
-        if (this._mode === 'outline') {
-            if (id) {
-                this._revealRow(id);
-            }
-            return;
+        if (id && this._mode !== 'map') {
+            this._revealRow(id);
         }
-        if (this._autoFit && !this._searchOrigin) {
+        if (this._mode === 'outline' || (this._autoFit && !this._searchOrigin)) {
             return;
         }
         const item = id && this._layout.peek().items.get(id);
@@ -1264,7 +1296,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = 'reveal';
             return;
         }
-        const host = this._host.current!;
+        const host = this._outlineHost!;
         const row = host.querySelector<HTMLElement>(`.mindmap-outline-item[data-id="${CSS.escape(id)}"]`);
         if (row) {
             const top = row.offsetTop;
@@ -1331,7 +1363,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!Array.isArray(ids) || ids.some(id => !items.has(id))) {
             return false;
         }
-        this._host.current?.focus({preventScroll: true});
+        this._activeHost?.focus({preventScroll: true});
         return this._selectMany([...new Set(ids)]);
     }
 
@@ -1341,7 +1373,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!anchor || !items.has(anchor)) {
             return this.selectNode(id);
         }
-        if (this._mode === 'outline') {
+        if (this._inOutline) {
             order ??= [...items.keys()];
         } else {
             const parent = this._model.parents.get(id);
@@ -1354,7 +1386,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const from = order.indexOf(anchor);
         const to = order.indexOf(id);
         const range = from <= to ? order.slice(from, to + 1) : order.slice(to, from + 1).reverse();
-        this._host.current?.focus({preventScroll: true});
+        this._activeHost?.focus({preventScroll: true});
         return this._selectMany(range, anchor);
     }
 
@@ -1374,7 +1406,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._notice();
         this._focusEditor = true;
-        this._editor.value = editor;
+        this._editor.value = {...editor, outline: this._inOutline};
         return true;
     }
 
@@ -1398,7 +1430,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 return;
             }
         }
-        const host = this._host.current;
+        const host = editor.outline ? this._outlineHost : this._host.current;
         const input = host?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
         const node = this._model.nodes.get(editor.id);
         this._editor.value = null;
@@ -1468,7 +1500,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._restoreSelection(item ? [item.node.id] : selection);
             this._view.value = item ? this._initialView() : view;
         });
-        this._host.current?.focus({preventScroll: true});
+        this._activeHost?.focus({preventScroll: true});
     }
 
     private _setSearchInput = (input: HTMLInputElement | null) => {
@@ -1554,7 +1586,13 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _markSearch(search: SearchResults | null) {
         this._clearHit?.();
-        this._clearHit = markResults(this._observed, search);
+        const clear = markResults(this._observed, search);
+        const rows = this._sideOutline.current?.querySelectorAll<HTMLElement>('.mindmap-outline-item');
+        const clearRows = rows && markResults(rows, search);
+        this._clearHit = clearRows ? () => {
+            clear?.();
+            clearRows();
+        } : clear;
     }
 
     openSearch(query?: string) {
@@ -1578,7 +1616,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!this._search.peek()) {
             return false;
         }
-        this._host.current?.focus({preventScroll: true});
+        this._activeHost?.focus({preventScroll: true});
         this._showResult(null);
         return true;
     }
@@ -1635,8 +1673,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (this._searchOrigin) {
             this._view.value = this._searchOrigin;
             this._searchOrigin = undefined;
-            if (this._mode === 'outline') {
-                this._host.current!.scrollTop = this._outlineTop;
+            if (this._outlineHost) {
+                this._outlineHost.scrollTop = this._outlineTop;
             }
             this._refit();
         }
@@ -1647,8 +1685,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!search?.ids.length) {
             return;
         }
-        if (this._mode === 'outline' && !this._searchOrigin) {
-            this._outlineTop = this._host.current!.scrollTop;
+        if (this._outlineHost && !this._searchOrigin) {
+            this._outlineTop = this._outlineHost.scrollTop;
         }
         this._searchOrigin ??= this._view.peek();
         const layout = this._layout.peek();
@@ -1658,11 +1696,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const item = layout.items.get(search.ids[search.index]);
         if (item) {
-            if (this._mode === 'outline') {
+            if (this._outlineHost) {
                 this._revealRow(item.node.id);
-                return;
             }
-            this._centerItem(item, clampZoom(Math.max(1, this._view.peek().zoom), this.props.zoomMin, this.props.zoomMax));
+            if (this._mode !== 'outline') {
+                this._centerItem(item, clampZoom(Math.max(1, this._view.peek().zoom), this.props.zoomMin, this.props.zoomMax));
+            }
         }
     }
 
@@ -1754,10 +1793,16 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _panelBounds() {
         const panel = this._controls.current;
-        return panel ? {
-            x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight,
-            switchTop: this._viewSwitch.current ? Math.min(this._viewSwitch.current.offsetTop, this._actions.current?.offsetTop ?? Infinity) : undefined,
-        } : undefined;
+        const host = this._host.current;
+        if (!panel || !host) {
+            return;
+        }
+        // The controls are siblings of the viewport, which starts after the outline in split view.
+        const top = host.offsetTop;
+        return {
+            x: panel.offsetLeft - host.offsetLeft, y: panel.offsetTop - top, width: panel.offsetWidth, height: panel.offsetHeight,
+            switchTop: this._viewSwitch.current ? Math.min(this._viewSwitch.current.offsetTop, this._actions.current?.offsetTop ?? Infinity) - top : undefined,
+        };
     }
 
     setMinimap(visible: boolean) {
@@ -1788,7 +1833,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _watchPanel() {
-        const panel = this._mode === 'map' && this._autoFit ? this._controls.current ?? undefined : undefined;
+        const panel = this._mode !== 'outline' && this._autoFit ? this._controls.current ?? undefined : undefined;
         if (panel === this._watchedPanel) {
             return false;
         }
@@ -1803,7 +1848,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private get _canAutoFit() {
-        return this._mode === 'map' && this._autoFit && !this._searchOrigin && !this._drag?.active;
+        return this._mode !== 'outline' && this._autoFit && !this._searchOrigin && !this._drag?.active;
     }
 
     private _refit() {
@@ -1952,7 +1997,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 return false;
             }
             const roots = this._model.branches(selection).map(node => items.get(node.id)!);
-            const position = keyboardPosition(action, roots, layout, this._model, this._mode === 'outline');
+            const position = keyboardPosition(action, roots, layout, this._model, this._inOutline);
             if (position && this.moveNodes(selection, position)) {
                 this._layoutChange = {id, from: layout};
             }
@@ -1969,7 +2014,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return true;
         }
         if (action === 'insertParent') {
-            if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection, !!layout.branchSide)) {
+            if (this.props.readonly || selection.includes(this._viewRoot.id) || !this._model.parentGroup(selection, this._inOutline || !!layout.branchSide)) {
                 return false;
             }
             this._insertParent(selection);
@@ -1988,7 +2033,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
         let target: string | undefined;
         const extend = action === 'extendPrev' || action === 'extendNext';
-        if (this._mode === 'outline') {
+        if (this._inOutline) {
             if (!selected) {
                 target = this._viewRoot.id;
             } else if (action === 'selectPrev' || action === 'selectNext' || extend) {
@@ -2063,7 +2108,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     };
 
     private _click = (event: MouseEvent) => {
-        if (this._canvasDrag?.suppressClick && event.detail) {
+        this._sideActive = event.currentTarget === this._sideOutline.current;
+        if (event.currentTarget === this._host.current && this._canvasDrag?.suppressClick && event.detail) {
             return;
         }
         const element = event.target as Element;
@@ -2098,13 +2144,13 @@ export class Mindmap extends HElement<MindmapOptions> {
                 } else {
                     this.setTaskState(id, 'todo');
                 }
-                this._host.current?.focus({preventScroll: true});
+                this._activeHost?.focus({preventScroll: true});
             }
             return;
         }
         if (id && element.closest('.mindmap-toggle, .mindmap-outline-toggle')) {
             this.toggleNode(id);
-            this._host.current?.focus({preventScroll: true});
+            this._activeHost?.focus({preventScroll: true});
             return;
         }
         if (element.closest(interactive)) {
@@ -2213,7 +2259,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _showNodeMenu = (event?: MouseEvent, button?: HTMLButtonElement) => {
-        const host = this._host.current!;
+        const host = this._activeHost!;
         const element = event?.target as Element | undefined;
         if (this.props.contextmenu === false || event?.defaultPrevented || element?.closest(interactive) || this._drag?.active) {
             return false;
@@ -2286,7 +2332,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('splitChildren'), run: () => this.splitNode(id, 'children')});
         }
         if (this._canMove(nodes)) {
-            const group = this._model.parentGroup(ids, !!this._layout.peek().branchSide);
+            const group = this._model.parentGroup(ids, this._inOutline || !!this._layout.peek().branchSide);
             if (group) {
                 edit.push({text: label('insertParent'), shortcut: shortcut('insertParent'), run: () => this._insertParent(ids)});
                 if (group.canMerge) {
@@ -2302,7 +2348,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
             }
         }
-        if (editable && node === this._model.root && !this._layout.peek().branchSide && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
+        if (editable && !this._inOutline && node === this._model.root && !this._layout.peek().branchSide && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {
             view.push({text: label('balanceBranches'), run: () => this.balanceBranches()});
         }
         if (single && this._filter) {
@@ -2463,12 +2509,16 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     };
 
-    private _bindKeys() {
-        this._unbindKeys?.();
-        this._unbindKeys = bindKeyboard(this._host.current!, this.props.hotkeys, this._action, (char) => {
-            const id = this._selected;
-            return !!id && this._selection.peek().length === 1 && this.editNode(id, char);
-        }, this._escape);
+    private _bindInputs() {
+        this._unbindInputs.splice(0).forEach(unbind => unbind());
+        for (const host of [this._host.current, this._sideOutline.current]) {
+            if (host) {
+                this._unbindInputs.push(bindKeyboard(host, this.props.hotkeys, this._action, (char) => {
+                    const id = this._selected;
+                    return !!id && this._selection.peek().length === 1 && this.editNode(id, char);
+                }, this._escape), bindClipboard(host, this._onClipboard));
+            }
+        }
     }
 
     private _measure = (elements: Iterable<Element>) => {
@@ -2506,13 +2556,19 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             this._layout.value = this._compute();
         } else if (resized) {
-            if (this._drag instanceof OutlineDrag) {
-                this._drag.cancel();
-            }
-            if (this._mode === 'outline' && this._searchOrigin) {
+            this._outlineDrag?.cancel();
+            if (this._outlineHost && this._searchOrigin) {
                 this._locate();
             } else {
-                this._refit();
+                if (this._mode === 'split' && this._splitFit === this._view.peek() && !this._drag?.active) {
+                    this._fitLayout(this._layout.peek());
+                    this._splitFit = this._view.peek();
+                } else {
+                    this._refit();
+                }
+                if (this._mode === 'split' && !this._drag?.active) {
+                    this._reveal(this._selected);
+                }
             }
         }
         this._reveal(this._editor.peek()?.id);
@@ -2558,13 +2614,23 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const host = this._host.current!;
         const outline = this._mode === 'outline';
-        if (!this._drag || outline !== (this._drag instanceof OutlineDrag)) {
-            this._drag?.destroy();
+        const list = this._outlineHost;
+        if (this._boundView !== this._mode) {
+            this._boundView = this._mode;
+            this._canvasDrag?.destroy();
+            this._outlineDrag?.destroy();
             host.scrollLeft = 0;
-            host.scrollTop = outline ? this._outlineTop : 0;
-            this._bindDrag(host, outline);
-        } else if (outline) {
-            this._drag.cancel();
+            host.scrollTop = 0;
+            if (list) {
+                list.scrollTop = this._outlineTop;
+            }
+            this._size.value = {width: host.clientWidth, height: host.clientHeight};
+            this._bindWheel();
+            this._bindInputs();
+            this._canvasDrag = outline ? undefined : new MindmapDrag(host, this._dragOptions(false));
+            this._outlineDrag = list ? new OutlineDrag(list, this._dragOptions(true)) : undefined;
+        } else {
+            this._outlineDrag?.cancel();
         }
         const change = this._layoutChange;
         const interrupted = this._finishMotion?.(layout);
@@ -2588,21 +2654,26 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (search) {
             this._markSearch(search);
         }
+        if (list) {
+            const action = this._pendingView;
+            if (action === 'restore') {
+                list.scrollTop = this._outlineTop;
+                this._pendingView = undefined;
+            } else if (action === 'search' && outline) {
+                this._locate();
+            } else if (action === 'fit' || action === 'fitSplit' || action === 'locate' || action === 'reveal' || change?.id === this._selected) {
+                if (action === 'fit' && this._filter) {
+                    list.scrollTop = 0;
+                }
+                if (this._selected) {
+                    this._revealRow(this._selected);
+                }
+            }
+        }
         // Outline rows use normal document flow. Their widths must never enter the diagram cache.
         if (outline) {
             this._layoutChange = undefined;
-            const action = this._pendingView;
             this._pendingView = undefined;
-            if (action === 'restore') {
-                host.scrollTop = this._outlineTop;
-            } else if (action === 'search') {
-                this._locate();
-            } else if (action === 'reveal' || action === 'fit' || change?.id === this._selected) {
-                if (action === 'fit' && this._filter) {
-                    host.scrollTop = 0;
-                }
-                this._reveal(this._selected);
-            }
             return;
         }
         const added: HTMLElement[] = [];
@@ -2642,7 +2713,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (this._pendingView) {
             const action = this._pendingView;
             this._pendingView = undefined;
-            if (action === 'fit') {
+            if (action === 'fitSplit') {
+                this.fit();
+                this._splitFit = this._view.peek();
+            } else if (action === 'fit') {
                 this.fit();
             } else if (action === 'layout') {
                 const view = this._view.peek();
@@ -2666,16 +2740,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         host.parentElement!.addEventListener('webkitfullscreenchange', this._syncFullscreen);
         this._observer = dom.listenResize(host, entries => this._measure(entries.map(entry => entry.target)));
         this._watchPanel();
-        this._measure([host]);
         this._syncNodes();
-        this._bindKeys();
-        this._unbindClipboard = bindClipboard(host, this._onClipboard);
         super.componentDidMount();
     }
 
-    private _bindDrag(host: HTMLElement, outline: boolean) {
-        this._bindWheel();
-        const options: DragOptions = {
+    private _dragOptions(outline: boolean): DragOptions {
+        return {
             view: this._view,
             pan: this._pan,
             onEnd: () => this._refit(),
@@ -2686,12 +2756,16 @@ export class Mindmap extends HElement<MindmapOptions> {
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
             boxCount: this._boxCount,
-            select: ids => this._selectMany(ids, ids.at(-1), outline),
+            select: (ids) => {
+                this._selectMany(ids, ids.at(-1), outline);
+                if (!outline && this._sideOutline.current && this._selected) {
+                    this._revealRow(this._selected);
+                }
+            },
             relayout: () => {this._layout.value = this._compute();},
             create: this._create,
             drop: this._drop,
         };
-        this._drag = outline ? new OutlineDrag(host, options) : new MindmapDrag(host, options);
     }
 
     componentWillReceiveProps(next: MindmapOptions) {
@@ -2752,7 +2826,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._closeMenu?.();
         }
         if (previous.hotkeys !== props.hotkeys) {
-            this._bindKeys();
+            this._bindInputs();
             if (props.hotkeys === false) {
                 this._cut.value = null;
             }
@@ -2765,6 +2839,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (props.readonly) {
                 this.closeImportPreview();
                 this._host.current?.classList.remove('is-file-over');
+                this._sideOutline.current?.classList.remove('is-file-over');
                 if (this._search.peek()?.offsets) {
                     this._searchMode(false);
                 }
@@ -2794,7 +2869,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._remeasureAppearance = false;
         if (this._focusEditor) {
             this._focusEditor = false;
-            const input = this._host.current?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
+            const host = this._editor.peek()?.outline ? this._outlineHost : this._host.current;
+            const input = host?.querySelector<HTMLTextAreaElement>('.mindmap-editor');
             if (input && this._editor.peek()) {
                 input.focus({preventScroll: true});
                 if (this._editor.peek()?.initialText === undefined) {
@@ -2815,12 +2891,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._finishMotion?.();
         window.clearTimeout(this._noticeTimer);
         this._past.length = this._future.length = 0;
-        this._drag?.destroy();
+        this._canvasDrag?.destroy();
+        this._outlineDrag?.destroy();
         this._observer?.disconnect();
         this._watchedPanel = undefined;
         this._observed.clear();
-        this._unbindKeys?.();
-        this._unbindClipboard?.();
+        this._unbindInputs.forEach(unbind => unbind());
         this._clipboard = undefined;
         this._host.current?.removeEventListener('wheel', this._wheel);
         document.removeEventListener('keydown', this._escapeFullscreen, true);
@@ -2843,12 +2919,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         };
     }
 
-    private _nodeId(index: number, image = false) {
-        return `mindmap-${this.gid}-${image ? 'export-' : ''}${index}`;
+    private _nodeId(index: number, pane: 'map' | 'outline' | 'image') {
+        const prefix = pane === 'image' ? 'export-' : pane === 'outline' ? 'outline-' : '';
+        return `mindmap-${this.gid}-${prefix}${index}`;
     }
 
-    private _diagram(items: LayoutNode[], props: MindmapOptions, image = false) {
-        const outline = !image && this._mode === 'outline';
+    private _diagram(items: LayoutNode[], props: MindmapOptions, pane: 'map' | 'outline' | 'image') {
+        const image = pane === 'image';
+        const outline = pane === 'outline';
         const branchSide = image ? undefined : this._layout.peek().branchSide;
         const selection = image ? null : new Set(this._selection.value);
         const cut = image ? null : this._cut.value;
@@ -2875,10 +2953,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                         hiddenCount={item.collapsed && (props.showToggleButton ?? outline) ? this._model.countDescendants(item.node) : 0}
                         branchSide={branchSide}
                         renderNode={this._renderNodes?.get(item.node.id)}
-                        domId={this._nodeId(index, image)}
+                        domId={this._nodeId(index, pane)}
                         selected={!!selection?.has(item.node.id)}
                         cut={!!cut && this._model.contains(cut, item.node.id)}
-                        editor={editor?.id === item.node.id ? {
+                        editor={editor?.outline === outline && editor.id === item.node.id ? {
                             initialText: editor.initialText, view: this._view, size: this._size, onFinish: this._finish,
                             inputRef: outline ? this._watchOutlineEditor : undefined,
                         } : undefined}
@@ -2887,6 +2965,72 @@ export class Mindmap extends HElement<MindmapOptions> {
                     />
                 ))}
             </>
+        );
+    }
+
+    private _viewport(pane: 'map' | 'outline', items: LayoutNode[], props: MindmapOptions, canAdd: boolean) {
+        const outline = pane === 'outline';
+        const side = outline && this._mode === 'split';
+        const multiple = this._selection.value.length > 1;
+        const selected = this._selected;
+        const canInsert = !outline && canAdd && !this._editor.value;
+        const treeLabel = outline ? (props.readonly ? 'readonlyOutline' : 'outline') : (props.readonly ? 'readonlyMap' : 'map');
+        return (
+            <div
+                key={side ? 'side-outline' : 'primary'}
+                className={outline ? 'mindmap-viewport mindmap-outline' : 'mindmap-viewport'}
+                data-multiple={multiple || undefined}
+                ref={side ? this._sideOutline : this._host}
+                onFocusCapture={() => {this._sideActive = side;}}
+                role="tree"
+                aria-multiselectable="true"
+                tabIndex={0}
+                onPointerDown={(event) => {
+                    this._sideActive = side;
+                    if (!(event.target as Element).closest('.mindmap-insert')) {
+                        this._hideInsert();
+                    }
+                    this._finishMotion?.();
+                    event.currentTarget.classList.add('is-pointer-focus');
+                }}
+                onMouseMove={canInsert ? this._hoverInsert : undefined}
+                onMouseLeave={this._hideInsert}
+                onKeyDownCapture={this._hideInsert}
+                onBlurCapture={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                        event.currentTarget.classList.remove('is-pointer-focus');
+                    }
+                }}
+                onDragOver={this._fileDrag}
+                onDragLeave={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                        event.currentTarget.classList.remove('is-file-over');
+                    }
+                }}
+                onDrop={this._fileDrag}
+                onClick={this._click}
+                onContextMenu={(event) => {
+                    this._sideActive = side;
+                    this._showNodeMenu(event);
+                }}
+                aria-label={this._translate(treeLabel)}
+                aria-activedescendant={selected ? this._nodeId(items.findIndex(item => item.node.id === selected), pane) : undefined}
+            >
+                {outline ? this._diagram(items, props, pane) : (
+                    <Stage view={this._view}>
+                        {this._diagram(items, props, pane)}
+                        {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
+                        {canAdd && props.draggable !== false && (
+                            <>
+                                <span className="mindmap-draft" data-depth="1" style={this._theme.branch} hidden aria-hidden="true">{this._translate(this._focus ? 'node' : 'branch')}</span>
+                                <span className="mindmap-draft" data-depth="2" style={this._theme.node} hidden aria-hidden="true">{this._translate('node')}</span>
+                            </>
+                        )}
+                        <div className="mindmap-drop" hidden />
+                    </Stage>
+                )}
+                {outline ? <div className="mindmap-outline-drop" hidden aria-hidden="true"><span /></div> : <div className="mindmap-selection-box" hidden aria-hidden="true" />}
+            </div>
         );
     }
 
@@ -2905,9 +3049,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const filterCount = filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0;
         const onlyTodoSelected = filterCount === 1 && !!selected && selected !== this._filter?.branch?.id && layout.items.get(selected)?.node.taskState === 'todo';
         const canAdd = !filter && !props.readonly && props.showAddButton !== false && !multiple;
-        const canInsert = !outline && canAdd && !editor;
         const showFocus = !filter && (!!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected)));
-        const treeLabel = outline ? (props.readonly ? 'readonlyOutline' : 'outline') : (props.readonly ? 'readonlyMap' : 'map');
         if (props.nodeRender) {
             this._renderNodes ??= this._model.snapshotNodes();
         } else {
@@ -2915,55 +3057,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         return (
             <>
-                <div
-                    className={outline ? 'mindmap-viewport mindmap-outline' : 'mindmap-viewport'}
-                    data-multiple={multiple || undefined}
-                    ref={this._host}
-                    role="tree"
-                    aria-multiselectable="true"
-                    tabIndex={0}
-                    onPointerDown={(event) => {
-                        if (!(event.target as Element).closest('.mindmap-insert')) {
-                            this._hideInsert();
-                        }
-                        this._finishMotion?.();
-                        event.currentTarget.classList.add('is-pointer-focus');
-                    }}
-                    onMouseMove={canInsert ? this._hoverInsert : undefined}
-                    onMouseLeave={this._hideInsert}
-                    onKeyDownCapture={this._hideInsert}
-                    onBlurCapture={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                            event.currentTarget.classList.remove('is-pointer-focus');
-                        }
-                    }}
-                    onDragOver={this._fileDrag}
-                    onDragLeave={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                            event.currentTarget.classList.remove('is-file-over');
-                        }
-                    }}
-                    onDrop={this._fileDrag}
-                    onClick={this._click}
-                    onContextMenu={this._showNodeMenu}
-                    aria-label={this._translate(treeLabel)}
-                    aria-activedescendant={selected ? this._nodeId(items.findIndex(item => item.node.id === selected)) : undefined}
-                >
-                    {outline ? this._diagram(items, props) : (
-                        <Stage view={this._view}>
-                            {this._diagram(items, props)}
-                            {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
-                            {canAdd && props.draggable !== false && (
-                                <>
-                                    <span className="mindmap-draft" data-depth="1" style={this._theme.branch} hidden aria-hidden="true">{this._translate(this._focus ? 'node' : 'branch')}</span>
-                                    <span className="mindmap-draft" data-depth="2" style={this._theme.node} hidden aria-hidden="true">{this._translate('node')}</span>
-                                </>
-                            )}
-                            <div className="mindmap-drop" hidden />
-                        </Stage>
-                    )}
-                    {outline ? <div className="mindmap-outline-drop" hidden aria-hidden="true"><span /></div> : <div className="mindmap-selection-box" hidden aria-hidden="true" />}
-                </div>
+                {this._mode === 'split' && this._viewport('outline', items, props, canAdd)}
+                {this._viewport(outline ? 'outline' : 'map', items, props, canAdd)}
                 {!props.readonly && (
                     <>
                         <span className="mindmap-import-drop" aria-hidden="true">{this._translate('dropMarkdown')}</span>
@@ -3007,7 +3102,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     translate={this._translate}
                     onUndo={() => {
                         if (this.undo()) {
-                            this._host.current?.focus({preventScroll: true});
+                            this._activeHost?.focus({preventScroll: true});
                         }
                     }}
                 />
@@ -3067,7 +3162,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         onChange={(view, keyboard) => {
                             this.setView(view);
                             if (!keyboard) {
-                                this._host.current?.focus({preventScroll: true});
+                                this._activeHost?.focus({preventScroll: true});
                             }
                         }}
                     />

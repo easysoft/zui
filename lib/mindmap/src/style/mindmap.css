@@ -655,7 +655,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 .mindmap > .mindmap-view-switch {
   @apply -absolute -inset-x-0 -mx-auto -w-max -shadow;
   bottom: 14px;
-  max-width: min(200px, 100% - 28px);
+  max-width: min(288px, 100% - 28px);
   --segmented-border-color: var(--mindmap-border);
   --segmented-bg: color-mix(in srgb, var(--mindmap-fg) 6%, var(--mindmap-bg));
   --segmented-color: var(--mindmap-fg);
@@ -664,8 +664,8 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   --segmented-selected-color: var(--mindmap-accent);
 }
 
-@container (max-width: 600px) {
-  [data-mindmap-view="map"] > .mindmap-controls:has(+ .mindmap-view-switch) {
+@container (max-width: 660px) {
+  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
     bottom: calc(24px + var(--segmented-height));
   }
 
@@ -674,26 +674,30 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   }
 }
 
-@container (max-width: 360px) {
+@container (max-width: 448px) {
   .mindmap-actions {
     bottom: calc(24px + var(--segmented-height));
   }
 
-  [data-mindmap-view="map"] > .mindmap-controls:has(+ .mindmap-view-switch) {
+  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
     max-width: calc(100% - 94px);
   }
 }
 
 @container (max-width: 260px) {
-  [data-mindmap-view="map"] > .mindmap-controls:has(+ .mindmap-view-switch) {
+  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
     bottom: calc(64px + var(--segmented-height));
     max-width: calc(100% - 28px);
   }
 }
 
-@container (max-width: 220px) {
+@container (max-width: 300px) {
   .mindmap-view-switch .segmented-label {
     @apply -px-1;
+  }
+
+  .mindmap-view-switch svg {
+    @apply -hidden;
   }
 }
 

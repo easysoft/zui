@@ -7,7 +7,7 @@
   font-size: 16px;
 }
 
-.mindmap-viewport.is-file-over + .mindmap-import-drop {
+.mindmap-viewport.is-file-over ~ .mindmap-import-drop {
   @apply -flex;
 }
 

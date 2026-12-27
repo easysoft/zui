@@ -4,7 +4,7 @@ category: lib/data
 
 # 脑图
 
-Mindmap 可以在图形脑图和文字大纲之间切换。两种视图共用一棵树，选中的节点、折叠状态和撤销记录会一起保留。
+Mindmap 可以单独显示脑图或列表，也可以并列显示。切换视图时会保留选中的节点、折叠状态和撤销记录。
 
 ## 基础用法
 
@@ -298,17 +298,24 @@ map.openExportPreview({type: 'markdown', rootId: 'design', format: 'heading'});
 点击画布底部中央的「列表」，以缩进大纲查看和编辑节点。选中「产品设计」，按 ↓ 移到「任务看板」，再次单击可修改标题。点击底部「脑图」回到画布，按 Ctrl / ⌘ + Z 可以撤销刚才的修改。
 
 - 大纲按树中的顺序逐行排列，缩进表示层级。↑ / ↓ 选择上一行或下一行。← 折叠当前分支，已折叠时回到父节点。→ 展开分支，已展开时进入第一个子节点。
-- 两种视图都支持多选、添加和编辑节点、粘贴 Markdown、搜索、聚焦分支和右键菜单。大纲中用 Alt / Option + ↑ / ↓ 调整同级顺序，用 Alt / Option + ← / → 减少或增加缩进。
+- 三种视图都支持多选、添加和编辑节点、粘贴 Markdown、搜索、聚焦分支和右键菜单。大纲中用 Alt / Option + ↑ / ↓ 调整同级顺序，用 Alt / Option + ← / → 减少或增加缩进。
 - 按住 Shift 单击另一行或按 Shift + ↑ / ↓，按可见顺序跨层级连选。反向移动可以缩小选区。折叠的子项不占选中行数，复制、移动或删除父项时仍随分支一起处理。
 - 拖动选中行的手柄可整组移动。用 Alt / Option + ↑ 或 ↓ 分别按第一条或最后一条分支的位置上移、下移。← 或 → 配合 Alt / Option，以第一条分支为准统一调整层级。父子同时选中只处理最外层分支。
 - 悬停或选中一行，拖动行首手柄。上下移动选择插入位置，左右移动调整缩进。插入线标出新位置，目标父节点会高亮。松手后按一次撤销即可还原。
 - 拖到大纲上下边缘可自动滚动，按 Esc 或在大纲外松手可取消并恢复滚动位置。框选、缩放和缩略图在脑图中使用。大纲中导出 PNG 仍生成图形脑图。
 
-用 Tab 聚焦底部的分段选择器，按 ← / → 切换「脑图」和「列表」。设置 `view: 'outline'` 可直接打开列表。设置 `toolbar: false` 会隐藏分段选择器和工具栏，仍可通过实例方法切换。切换本身不计入撤销历史，正在编辑的标题按失焦规则提交。只读时展开或折叠的节点在两个视图中都临时生效。
+用 Tab 聚焦底部的分段选择器，按 ← / → 切换「脑图」「列表」「并列」。设置 `view: 'outline'` 可直接打开列表。设置 `toolbar: false` 会隐藏分段选择器和工具栏，仍可通过实例方法切换。切换本身不计入撤销历史，正在编辑的标题按失焦规则提交。只读时展开或折叠的节点仅临时生效。
+
+### 并列视图
+
+点击「并列」或初始化时设置 `view: 'split'`，左侧显示可滚动的列表，右侧显示脑图。组件宽度不超过 660px 时，列表移到脑图上方。
+
+在列表里选中「任务看板」，脑图会同时选中并显示该节点。按 ↓ 逐行选择，或在脑图中点击节点让列表跟随定位。两侧共用折叠状态、搜索结果和撤销记录。在任一侧改名、拖动排序或勾选任务，另一侧都会同步更新。键盘操作跟随当前焦点，缩放和缩略图只控制脑图。
 
 ```js
+map.setView('split');
+const current = map.getView(); // 'split'
 map.setView('outline');
-const current = map.getView(); // 'outline'
 map.setView('map');
 ```
 
@@ -676,7 +683,7 @@ draggable?: boolean = true; // 允许拖动脑图节点、加号和大纲手柄�
 autoPan?: boolean = true; // 拖到边缘时自动平移脑图或滚动大纲。
 contextmenu?: boolean = true; // 右击节点或按 Shift + F10 打开操作菜单。
 taskFilter?: 'all' | 'todo' | 'done' = "all"; // 按任务状态筛选，默认显示全部节点。
-view?: 'map' | 'outline' = "map"; // 使用图形脑图或文字大纲打开。
+view?: 'map' | 'outline' | 'split' = "map"; // 初始显示脑图、列表或并列视图。
 toolbar?: boolean = true; // 显示视图切换、缩放与层级工具、全屏按钮和功能菜单，选中有子项的非根节点时显示聚焦入口。
 minimap?: boolean = false; // 初始是否显示可拖动的缩略图。可在「…」菜单中切换。
 showTaskProgress?: boolean; // 在有后代任务的分支上显示已完成数和总数，默认开启。
@@ -713,7 +720,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `onThemeChange(theme)` | 用户从功能菜单切换内置主题后触发，参数为主题名称 |
 | `onAutoFitChange(enabled)` | 持续适应状态改变时通知，手动平移或缩放退出时收到 `false` |
 | `onTaskFilterChange(filter)` | 用户或 `setTaskFilter` 切换筛选时通知。载入新文档时会清除已有筛选 |
-| `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'` 或 `'outline'` |
+| `onViewChange(view)` | 工具栏或 `setView` 切换视图后，收到 `'map'`、`'outline'` 或 `'split'` |
 
 `change` 含 `id` 和 `type`。`add`、`remove` 提供 `parentId`、`index` 和节点快照 `node`，`update` 提供 `previous` 和 `patch`，`move` 提供 `from` 和 `to`，`toggle` 提供 `collapsed`。新增后改名会分别触发一次 `add` 和一次 `update`。移动或新增到折叠分支时同时展开目标，仅提交一次结构变更。
 
@@ -740,7 +747,7 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | 方法 | 用途 |
 | --- | --- |
 | `getData()`、`setData(tree)` | 获取快照或校验后替换整图。载入会退出聚焦，清空选择、草稿与临时展开，恢复初始视口，不触发 `onChange` |
-| `getView()`、`setView(view)` | 读取或切换[脑图和大纲视图](#大纲视图)。参数为 `'map'` 或 `'outline'`，相同或无效视图返回 `false` |
+| `getView()`、`setView(view)` | 读取或切换[脑图、列表或并列视图](#大纲视图)。参数为 `'map'`、`'outline'` 或 `'split'`，相同或无效视图返回 `false` |
 | `exportPng(options?)` | 接受 `MindmapPngOptions`，返回 `Promise<Blob>`。详见[导出 PNG](#导出-png) |
 | `copyAsImage(options?)` | 将 PNG 写入系统剪贴板，接受 `MindmapPngOptions`，返回 `Promise<void>`。详见[复制为图片](#复制为图片) |
 | `openImportPreview(file?)` | 默认打开 Markdown 文件选择器，传入 `File` 可直接预览 [Markdown](#导入-markdown) 或 [JSON](#保存和恢复-json-数据)。只读或浏览器不支持原生模态对话框时返回 `false` |

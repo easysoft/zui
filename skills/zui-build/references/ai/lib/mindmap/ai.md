@@ -10,8 +10,8 @@
 {
   "schemaVersion": 1,
   "library": "mindmap",
-  "summary": "在图形脑图与文字大纲间切换，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 导出和 Markdown 导入导出。",
-  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "大纲视图", "Mindmap", "mind map", "outline", "ZUI 1", "exportPng", "PNG", "Markdown"]
+  "summary": "单独或并列显示脑图和列表，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 导出和 Markdown 导入导出。",
+  "keywords": ["脑图", "思维导图", "分支", "脑图主题", "大纲视图", "并列视图", "Mindmap", "mind map", "outline", "ZUI 1", "exportPng", "PNG", "Markdown"]
 }
 ```
 
@@ -40,7 +40,7 @@
 | 方法 | 参数与结果 |
 | --- | --- |
 | `getData()` | 返回 `MindmapNode` 的独立深拷贝，含隐藏节点、显式样式和业务字段。载入后原 ID 保持稳定 |
-| `getView()`、`setView(view)` | 读取或切换 `MindmapView`，可选 `'map'` 和 `'outline'`。切换时按失焦规则结束标题编辑，重复或无效值返回 `false` |
+| `getView()`、`setView(view)` | 读取或切换 `MindmapView`，可选 `'map'`、`'outline'` 和 `'split'`。切换时按失焦规则结束标题编辑，重复或无效值返回 `false` |
 | `exportPng(options?)` | 传 [MindmapPngOptions](#types-png-options)，返回 `Promise<Blob>`。使用当前展开状态及聚焦范围，包含视口外节点。只读时也可调用 |
 | `copyAsImage(options?)` | 与 `exportPng` 共用 [MindmapPngOptions](#types-png-options)，返回 `Promise<void>`。在用户操作中直接调用，将 PNG 写入系统剪贴板 |
 | `openImportPreview(file?)` | 在用户操作中打开 Markdown 文件选择器，传入 `File` 则直接预览。脑图和大纲也支持拖入一个 `.md`、`.markdown` 或 `.json` 文件。只读或不支持原生模态对话框时返回 `false` |
@@ -168,6 +168,7 @@ console.log(ref.current?.getData());
 | `--mindmap-border` | `var(--color-border, #dce1e9)` | 缩略图与工具栏的面板边框和分隔线颜色 | `.mindmap` | `.mindmap` |
 | `--mindmap-accent` | `var(--color-primary-600, #2764d8)` | 中心节点默认背景和选中强调色 | `.mindmap` | `.mindmap` |
 | `--mindmap-radius` | `6px` | 节点圆角长度 | `.mindmap` | `.mindmap` |
+| `--mindmap-outline-width` | `clamp(232px, 27%, 360px)` | 并列视图左右分栏时的列表宽度 | `.mindmap[data-mindmap-view="split"]` | `.mindmap[data-mindmap-view="split"]` |
 | `--mindmap-node-padding` | `5px 9px` | 二级及更深节点的内边距，随 `density` 改变，主题中显式的 `node.padding` 优先 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
@@ -191,14 +192,14 @@ console.log(ref.current?.getData());
 | 字段 | 类型 | 默认值 | 用途 |
 | --- | --- | --- | --- |
 | `data` | `MindmapNodeInput` | 本地化的单根主题 | 仅作初值，见[树数据](#types-node) |
-| `taskFilter` | `MindmapTaskFilter` | `'all'` | `'todo'`、`'done'` 显示符合状态的任务及其上级。可在两种视图中切换 |
-| `view` | `MindmapView` | `'map'` | `'map'` 图形脑图或 `'outline'` 可编辑文字大纲。两者共用数据、选区、折叠、聚焦和历史 |
+| `taskFilter` | `MindmapTaskFilter` | `'all'` | `'todo'`、`'done'` 显示符合状态的任务及其上级。可在三种视图中切换 |
+| `view` | `MindmapView` | `'map'` | `'map'` 脑图、`'outline'` 列表或 `'split'` 并列显示。三种视图共用数据、选区、折叠、聚焦和历史 |
 | `theme` | `string \| MindmapTheme` | `'default'` | 传入[内置主题名称或自定义配置](#types-theme)，可在运行中切换 |
 | `readonly` | `boolean` | `false` | 禁止写入，保留选择、临时折叠和视口操作 |
 | `draggable` | `boolean` | `true` | 控制拖动脑图节点、加号和大纲手柄。关闭后仍可单击加号、平移画布或编辑标题 |
 | `autoPan` | `boolean` | `true` | 拖到边缘时自动平移脑图或滚动大纲。移回中间或移出画布即停，Esc 取消拖动并恢复原视角 |
 | `contextmenu` | `boolean` | `true` | 右击节点打开 `.mindmap-menu`，按权限提供编辑、添加、移动、复制、剪切、粘贴、聚焦、折叠与删除。空白处和交互控件保留原生右键行为 |
-| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表」分段选择器，分别对应 `map` 和 `outline`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 提供全屏切换和向上打开的功能菜单，包含布局、主题、复制、导入和导出。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
+| `toolbar` | `boolean` | `true` | 底部居中显示「脑图 / 列表 / 并列」分段选择器，分别对应 `map`、`outline` 和 `split`。左下角「…」菜单提供居中、适应画布、缩略图开关和层级操作。列表保留层级按钮。右下角 `.mindmap-actions` 提供全屏切换和向上打开的功能菜单，包含布局、主题、复制、导入和导出。只读时隐藏导入。关闭工具栏后仍可退出聚焦 |
 | `minimap` | `boolean` | `false` | 初始是否显示可拖动的缩略图。可通过「…」菜单或 `setMinimap` 切换。列表中暂时隐藏，返回脑图时保留开关状态 |
 | `showTaskProgress` | `boolean` | `true` | 在有后代任务的分支显示完成进度，适用于脑图、大纲和 PNG |
 | `showToggleButton` | `boolean` | 脑图关闭，大纲开启 | 在分支旁显示折叠按钮。折叠后用 `+N` 标出隐藏的全部后代节点数 |
@@ -237,7 +238,9 @@ console.log(ref.current?.getData());
 
 全屏仅作用于当前脑图，不支持原生全屏时铺满页面视口。功能菜单可切换布局和所有内置主题，无需重建实例。复制图片、Markdown 和待办清单沿用对应实例方法的范围，无待办时禁用清单项。导出 PNG 和 Markdown 时先打开预览。左下角提供缩放、复位和多选计数菜单，单选非根分支时显示 `.mindmap-focus` 聚焦入口。
 
-`map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。大纲使用原生滚动，隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
+`map.setView('outline')` 切换到文字大纲，`map.setView('map')` 返回脑图。视图切换不写入历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。保留编辑、快捷键移动、多选、搜索、右键菜单与导出。单独显示列表时隐藏缩略图和缩放控件，框选仅在脑图中可用。PNG 始终按脑图布局生成。
+
+`map.setView('split')` 或 `view: 'split'` 在左侧显示可滚动的列表，右侧显示脑图。组件宽度不超过 660px 时上下排列。两侧都可编辑和拖动排序，选中节点、折叠和搜索定位同步。键盘按当前焦点所在视图操作。每个视图有独立的 `role="tree"`，通过各自的 `aria-activedescendant` 指向选中节点。
 
 `MindmapLayout` 为 `'both' | 'left' | 'right'`。切换方向不触发 `onChange`，保留选区和历史。单侧排序保留一级分支原有的 `side`。渲染回调的 `context.side` 表示当前可见方向，`node.side` 和 `getData()` 反映保存的方向。
 

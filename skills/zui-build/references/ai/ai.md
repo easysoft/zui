@@ -1136,9 +1136,9 @@ node <skill-root>/references/ai/read.mjs --lib menu --section constraints --runt
 
 包：`@zui/mindmap`；状态：无额外构建标记。
 
-[使用参考](lib/mindmap/ai.md) — 在图形脑图与文字大纲间切换，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 导出和 Markdown 导入导出。
+[使用参考](lib/mindmap/ai.md) — 单独或并列显示脑图和列表，支持双侧或单侧布局、主题切换、旧数据导入、键盘编辑、拖动分支、缩略图、数据快照、PNG 导出和 Markdown 导入导出。
 
-关键词：脑图、思维导图、分支、脑图主题、大纲视图、Mindmap、mind map、outline、ZUI 1、exportPng、PNG、Markdown。
+关键词：脑图、思维导图、分支、脑图主题、大纲视图、并列视图、Mindmap、mind map、outline、ZUI 1、exportPng、PNG、Markdown。
 
 - [Mindmap](lib/mindmap/ai.md#vanilla-mindmap)（vanilla）：创建原生脑图，在组件内编辑单根树，用实例方法保存数据、预览、导出和复制图片或 Markdown。 关键词：Mindmap.get、getData、setData、exportPng、copyAsImage、importMarkdown、openImportPreview、closeImportPreview、exportMarkdown、copyAsMarkdown、copyTodoList、openExportPreview、closeExportPreview、replaceText、setTaskState、getTaskProgress、getTaskFilter、setTaskFilter、moveNode、toggleNode。
 - [Mindmap](lib/mindmap/ai.md#preact-mindmap)（preact）：通过 Preact 类组件、ref 和 nodeRender 显示和编辑脑图。

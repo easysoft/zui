@@ -69,7 +69,9 @@ export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>
     if (!side || !parent || (!outline && items.some(child => child.side !== side || model.parents.get(child.node.id) !== parent))) {
         return;
     }
-    if ((action === 'moveLeft' && side === 'right') || (action === 'moveRight' && side === 'left')) {
+    // Outline rows always indent to the right, including branches on the left of the map.
+    const outdent = outline || side === 'right' ? 'moveLeft' : 'moveRight';
+    if (action === outdent) {
         const owner = model.parents.get(parent.id);
         if (owner && layout.items.has(owner.id)) {
             // A mixed range may already contain first-level branches. Keep their saved sides.
@@ -78,7 +80,7 @@ export function keyboardPosition(action: Extract<MindmapAction, `move${string}`>
         }
         return;
     }
-    const siblings = layout.items.get(parent.id)!.children.filter(child => child.side === side);
+    const siblings = layout.items.get(parent.id)!.children.filter(child => outline || child.side === side);
     const neighbor = siblings[siblings.indexOf(item) + (down ? 1 : -1)];
     if (!neighbor) {
         return;

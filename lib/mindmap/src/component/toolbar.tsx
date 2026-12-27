@@ -127,6 +127,10 @@ export function ViewSwitch({view, forwardRef, translate, animation, onChange}: V
                     value: 'outline', text: translate('list'), title: translate('switchOutline'),
                     icon: <svg viewBox="0 0 16 16"><path d="M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8" /></svg>,
                 },
+                {
+                    value: 'split', text: translate('split'), title: translate('switchSplit'),
+                    icon: <svg viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13zM6.5 2.5v11" /></svg>,
+                },
             ]}
             onChange={value => onChange(value as MindmapView, keyboard)}
         />

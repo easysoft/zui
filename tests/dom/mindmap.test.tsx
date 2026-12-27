@@ -201,6 +201,40 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
+    it('shares selection, edits, undo and folds between the two panes of a split view', async () => {
+        const onChange = vi.fn();
+        const {host, map, item, input} = await mount({data, view: 'split', onChange});
+        const panes = [...host.querySelectorAll<HTMLElement>('[role=tree]')];
+        expect(panes).toHaveLength(2);
+        expect(host.querySelector('.mindmap-view-switch input:checked')).toHaveAccessibleName('并列');
+        const row = panes[0].querySelector<HTMLElement>('[data-id="a1"]')!;
+        fireEvent.click(row);
+        for (const pane of panes) {
+            const selected = pane.querySelector<HTMLElement>('[aria-selected=true]')!;
+            expect(selected.dataset.id).toBe('a1');
+            expect(document.getElementById(pane.getAttribute('aria-activedescendant')!)).toBe(selected);
+        }
+        fireEvent.click(row);
+        expect(host.querySelectorAll('.mindmap-editor')).toHaveLength(1);
+        expect(row).toContainElement(input());
+        fireEvent.input(input(), {target: {value: 'Updated'}});
+        fireEvent.keyDown(input(), {key: 'Enter'});
+        expect(item('a1')).toHaveTextContent('Updated');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(row).toHaveTextContent('Child');
+        fireEvent.click(item('a').querySelector('.mindmap-toggle')!);
+        expect(host.querySelectorAll('[role=treeitem][data-id="a1"]')).toHaveLength(0);
+        act(() => {
+            expect(map.setView('map')).toBe(true);
+        });
+        expect(host.querySelectorAll('[role=tree]')).toHaveLength(1);
+        expect(host.querySelector('.mindmap-outline')).toBeNull();
+        map.destroy();
+    });
+
     it('uses one editable tree with stable selections, view callbacks and independent history', async () => {
         const onViewChange = vi.fn();
         const onChange = vi.fn();
