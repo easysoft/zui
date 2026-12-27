@@ -95,6 +95,8 @@ export interface MindmapTheme {
 interface NodeFields {
     text: string;
     caption?: string;
+    /** Multiline plain text shown on demand, outside the node's title. */
+    note?: string;
     /** Omit this field for an ordinary node. */
     taskState?: MindmapTaskState;
     /** Show this node in the bookmark list when the search query is empty. */
@@ -125,7 +127,7 @@ export interface MindmapNode extends NodeFields {
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;

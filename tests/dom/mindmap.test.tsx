@@ -1462,6 +1462,37 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('previews plain-text notes in both views and keeps edits in document history', async () => {
+        const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', caption: 'Summary'}});
+        const note = 'Review\n<strong>Draft</strong>';
+        await open(item('r'));
+        expect(command('添加备注')).toBeTruthy();
+        act(() => {
+            expect(map.updateNode('r', {note})).toBe(true);
+        });
+        const icons = () => host.querySelectorAll('.mindmap-note');
+        expect(icons()).toHaveLength(2);
+        fireEvent.mouseEnter(icons()[0]);
+        const hint = host.querySelector('[role=tooltip]')!;
+        expect(hint.textContent).toBe(note);
+        expect(hint.children).toHaveLength(0);
+        fireEvent.mouseLeave(icons()[0]);
+        expect(host.querySelector('[role=tooltip]')).toBeNull();
+        act(() => {
+            map.undo();
+        });
+        expect(icons()).toHaveLength(0);
+        act(() => {
+            map.redo();
+            map.render({readonly: true});
+        });
+        expect(map.getData()).toMatchObject({note, caption: 'Summary'});
+        await open(item('r'));
+        expect(command('查看备注')).toBeTruthy();
+        expect(command('编辑备注')).toBeNull();
+        expect(map.updateNode('r', {note: undefined})).toBe(false);
+    });
+
     it('stores bookmarks as undoable node updates and refreshes an open bookmark list', async () => {
         const onChange = vi.fn();
         const {map, host, item} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [

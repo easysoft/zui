@@ -65,6 +65,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         if (node.bookmarked !== undefined && typeof node.bookmarked !== 'boolean') {
             fail(path, 'expected bookmarked to be a boolean');
         }
+        if (node.note !== undefined && typeof node.note !== 'string') {
+            fail(path, 'expected a note string');
+        }
         if (seen.has(node)) {
             fail(path, 'cycle or shared node');
         }
@@ -749,7 +752,7 @@ export class MindmapModel {
         const patch: MindmapNodePatch = {};
         for (const [key, value] of Object.entries(fields)) {
             if (reserved.has(key) || (key === 'text' && value === undefined)
-                || (value !== undefined && ['caption', 'className', 'color'].includes(key) && typeof value !== 'string')
+                || (value !== undefined && ['caption', 'note', 'className', 'color'].includes(key) && typeof value !== 'string')
                 || (key === 'taskState' && value !== undefined && !isTaskState(value))
                 || ((key === 'readonly' || key === 'bookmarked') && value !== undefined && typeof value !== 'boolean')) {
                 return;

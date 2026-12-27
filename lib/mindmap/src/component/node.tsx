@@ -73,6 +73,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 }
 
 interface NodeProps {
+    onNotePreview?: (button?: HTMLButtonElement, text?: string) => void;
     item: LayoutNode;
     outline: boolean;
     grip: boolean;
@@ -90,7 +91,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate}: NodeProps) {
+export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onNotePreview}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -101,6 +102,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
     const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
     const description = [
+        node.note && translate('note'),
         node.bookmarked && translate('bookmarked'),
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
         progressLabel,
@@ -149,6 +151,20 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                     </>
                 ) : <CustomContent content={content} />}
             </div>
+            {node.note && (
+                <button
+                    type="button"
+                    className="mindmap-detail-icon mindmap-note"
+                    tabIndex={-1}
+                    aria-label={`${translate(options.readonly || node.readonly ? 'viewNote' : 'editNote')} · ${node.text}`}
+                    onMouseEnter={event => onNotePreview?.(event.currentTarget, node.note)}
+                    onMouseLeave={() => onNotePreview?.()}
+                >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M3 1.75h10a1 1 0 0 1 1 1v7L9.5 14H3a1 1 0 0 1-1-1V2.75a1 1 0 0 1 1-1ZM9.5 14V9.5H14M5 5.25h6M5 8h2.5" />
+                    </svg>
+                </button>
+            )}
             {node.bookmarked && (
                 <svg className="mindmap-bookmark" viewBox="0 0 16 16" aria-hidden="true">
                     <path d="M3 3a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 3v11.5L8 11l-5 3.5z" fill="currentColor" />

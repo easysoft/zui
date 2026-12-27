@@ -7,6 +7,7 @@ import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, select
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
+import {NotePreview, showNote, type NoteHint} from './node-detail';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -149,6 +150,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _clipboard?: ReturnType<typeof copyBranches>;
     private _editor = signal<TitleEdit | null>(null);
     private _insertHint = signal<InsertHint | null>(null);
+    private _noteHint = signal<NoteHint | null>(null);
     private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
@@ -2408,6 +2410,33 @@ export class Mindmap extends HElement<MindmapOptions> {
         }, 140);
     };
 
+    private _previewNote = (button?: HTMLButtonElement, text?: string) => {
+        const root = this._host.current?.parentElement;
+        if (!button || !text || !root || this._drag?.active || this._closeMenu) {
+            this._noteHint.value = null;
+            return;
+        }
+        const bounds = root.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        const left = Math.max(8, Math.min(box.left - bounds.left + box.width / 2 - 140, bounds.width - 288));
+        this._noteHint.value = box.top - bounds.top > bounds.height / 2
+            ? {text, left, bottom: bounds.bottom - box.top + 6}
+            : {text, left, top: box.bottom - bounds.top + 6};
+    };
+
+    private _showNote(node: MindmapNode) {
+        const host = this._activeHost;
+        if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
+            return;
+        }
+        this._closeMenu?.();
+        this._noteHint.value = null;
+        host.focus({preventScroll: true});
+        this._closeMenu = showNote(host.parentElement!, node, this._translate, () => {
+            this._closeMenu = undefined;
+        }, this.props.readonly || node.readonly ? undefined : note => this.updateNode(node.id, {note}));
+    }
+
     private _click = (event: MouseEvent) => {
         this._sideActive = event.currentTarget === this._sideOutline.current;
         if (event.currentTarget === this._host.current && this._canvasDrag?.suppressClick && event.detail) {
@@ -2423,6 +2452,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
+        if (id && element.closest('.mindmap-note')) {
+            const node = this._model.nodes.get(id);
+            if (node) {
+                this._showNote(node);
+            }
+            return;
+        }
         if (id && element.closest('.mindmap-add, .mindmap-outline-add')) {
             const node = this._model.nodes.get(id);
             if (node) {
@@ -2613,10 +2649,13 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (single && !readonly && !node.readonly) {
             edit.push({text: label('edit'), run: () => this.editNode(id)});
+            edit.push({text: label(node.note ? 'editNote' : 'addNote'), run: () => this._showNote(node)});
             view.push({
                 text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'),
                 run: () => this.updateNode(id, {bookmarked: node.bookmarked ? undefined : true}),
             });
+        } else if (single && node.note) {
+            view.push({text: label('viewNote'), run: () => this._showNote(node)});
         }
         if (single && !this._search.peek()?.visible && this._filter?.state === 'todo' && !readonly && !(parent ?? node).readonly) {
             edit.push({text: label(parent ? 'addSiblingTask' : 'addTask'), shortcut: shortcut('addBrother'), run: () => this._add(node, 'addBrother')});
@@ -2944,6 +2983,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             change.previous = interrupted;
         }
         this._lastLayout = layout;
+        this._noteHint.value = null;
         const nodes = new Set(host.querySelectorAll<HTMLElement>(outline ? '.mindmap-outline-item' : '.mindmap-stage > .mindmap-node'));
         for (const el of this._observed) {
             if (!nodes.has(el)) {
@@ -3256,6 +3296,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <MindmapItem
                         key={item.node.id}
                         item={item}
+                        onNotePreview={this._previewNote}
                         outline={outline}
                         filtering={!image && this._filtering}
                         grip={!this._filtering && outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}
@@ -3398,6 +3439,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         />
                     </>
                 )}
+                <NotePreview hint={this._noteHint} />
                 <MoveToMenu
                     state={this._destinations}
                     listId={`mindmap-destinations-${this.gid}`}
