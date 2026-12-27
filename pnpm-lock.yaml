@@ -1477,6 +1477,9 @@ importers:
 
   lib/mindmap:
     dependencies:
+      '@zui/breadcrumb':
+        specifier: workspace:*
+        version: link:../breadcrumb
       '@zui/contextmenu':
         specifier: workspace:*
         version: link:../contextmenu

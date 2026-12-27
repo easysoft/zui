@@ -2899,6 +2899,36 @@ describe('Mindmap levels', () => {
 });
 
 describe('Mindmap branch focus', () => {
+    it('opens any ancestor from the focus path and restores the original selection at the root', async () => {
+        const onChange = vi.fn();
+        const {map, host, tree, item} = await mount({onChange, readonly: true, data: {
+            id: 'root', text: 'Root', children: [
+                {id: 'a', text: 'Area', children: [
+                    {id: 'b', text: 'Plan', children: [{id: 'c', text: 'Step', children: [{text: 'Task'}]}]},
+                ]},
+                {id: 'd', text: 'Other'},
+            ],
+        }});
+        const path = () => host.querySelector('nav[aria-label="聚焦路径"]')!;
+        fireEvent.click(item('d'));
+        expect(path()).toBeNull();
+        act(() => {
+            expect(map.focusBranch('c')).toBe(true);
+        });
+        expect(Array.from(path().querySelectorAll('li'), el => el.textContent)).toEqual(['Root', 'Area', 'Plan', 'Step']);
+        expect(path().querySelector('[aria-current]')).toHaveTextContent('Step');
+        fireEvent.click(path().querySelectorAll('button')[1]);
+        expect(item('a')).toHaveAttribute('aria-level', '1');
+        expect(path().querySelector('[aria-current]')).toHaveTextContent('Area');
+        expect(map.getSelectedIds()).toEqual(['a']);
+        expect(tree).toHaveFocus();
+        fireEvent.click(path().querySelector('button')!);
+        expect(path()).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['d']);
+        expect(map.canUndo()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('temporarily opens a folded branch, scopes search and restores the readonly viewport and selection', async () => {
         const onChange = vi.fn();
         const onToggle = vi.fn();

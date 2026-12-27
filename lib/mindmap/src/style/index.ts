@@ -1,3 +1,4 @@
+import '@zui/breadcrumb';
 import '@zui/menu/css';
 import './mindmap.css';
 import './outline.css';

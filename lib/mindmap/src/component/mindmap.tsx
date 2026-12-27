@@ -7,7 +7,7 @@ import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, siblin
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {Actions, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
+import {Actions, FocusPath, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
 import {Stage} from './stage';
@@ -1535,7 +1535,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (!item || this._checking) {
             return false;
         }
-        this._changeFocus(item);
+        this._changeFocus(item.node);
         return true;
     }
 
@@ -1547,7 +1547,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _changeFocus(item?: LayoutNode) {
+    private _changeFocus(node?: MindmapNode) {
         this.setTaskFilter('all');
         this.closeImportPreview();
         this._closeMenu?.();
@@ -1559,12 +1559,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._notice();
         this._sizes.clear();
         const {view, selection} = this._focus ?? {view: this._view.peek(), selection: this._selection.peek()};
-        this._focus = item ? {node: item.node, view, selection, branchColor: createBranchPalette()} : undefined;
-        this._pendingView = item ? 'fit' : undefined;
+        this._focus = node ? {node, view, selection, branchColor: createBranchPalette()} : undefined;
+        this._pendingView = node ? 'fit' : undefined;
         batch(() => {
             this._layout.value = this._compute();
-            this._restoreSelection(item ? [item.node.id] : selection);
-            this._view.value = item ? this._initialView() : view;
+            this._restoreSelection(node ? [node.id] : selection);
+            this._view.value = node ? this._initialView() : view;
         });
         this._activeHost?.focus({preventScroll: true});
     }
@@ -3200,6 +3200,13 @@ export class Mindmap extends HElement<MindmapOptions> {
                     onGoTo={() => this.goToSearchResult()}
                     onClose={() => this.closeSearch()}
                 />
+                {showToolbar && !filter && this._focus && (
+                    <FocusPath
+                        path={this._model.path(this._focus.node.id)}
+                        translate={this._translate}
+                        onJump={node => this._changeFocus(node === this._model.root ? undefined : node)}
+                    />
+                )}
                 <MapNotice
                     message={this._message}
                     translate={this._translate}

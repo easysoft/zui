@@ -11,6 +11,7 @@
     },
     "files": ["./src/**/*"],
     "dependencies": {
+        "@zui/breadcrumb": "workspace:*",
         "@zui/contextmenu": "workspace:*",
         "@zui/core": "workspace:*",
         "@zui/dnd": "workspace:*",

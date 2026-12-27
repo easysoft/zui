@@ -79,7 +79,7 @@
 | `replaceText(query, value, options?)` | 接受 [MindmapReplaceOptions](#types-replace-options)。按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'design'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
 | `goToSearchResult()` | 确认当前匹配，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索框下的完整路径或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先，不改变数据或编辑历史。无匹配时返回 `false` |
-| `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。无子项、不可见或已是当前中心时返回 `false` |
+| `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。启用工具栏后，左上角的聚焦路径可跳回任一祖先，点击中心主题返回全图。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 | `setAutoFit(enabled: boolean)` | 开关持续适应画布。开启后立即适应，关闭时保留当前视角。状态改变时返回 `true` |

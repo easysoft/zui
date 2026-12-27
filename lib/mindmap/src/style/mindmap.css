@@ -446,6 +446,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 }
 
 .mindmap-search,
+.mindmap-navigation,
 .mindmap-notice,
 .mindmap-actions,
 .mindmap-controls {
@@ -502,6 +503,69 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 
 .mindmap-search:focus-within {
   border-color: var(--mindmap-accent);
+}
+
+.mindmap-navigation {
+  @apply -flex -items-center;
+  --breadcrumb-divider: '›';
+  --breadcrumb-divider-color: var(--mindmap-fg);
+  top: 14px;
+  left: calc(var(--mindmap-nav-offset, 0px) + 14px);
+  max-width: calc(100% - var(--mindmap-nav-offset, 0px) - var(--mindmap-nav-reserved, 0px) - 28px);
+  padding: 3px;
+}
+
+.mindmap-navigation .breadcrumb {
+  @apply -items-center -min-w-0 -m-0 -overflow-x-auto;
+  scrollbar-width: thin;
+  line-height: 26px;
+}
+
+.mindmap-navigation li {
+  @apply -flex-none;
+}
+
+.mindmap-navigation li > * {
+  @apply -block -truncate;
+  padding: 0 6px;
+  max-width: 160px;
+}
+
+.mindmap-navigation button {
+  @apply -cursor-pointer -border-0 -bg-transparent;
+  font: inherit;
+  color: inherit;
+  border-radius: 4px;
+}
+
+.mindmap-navigation button:hover {
+  color: var(--mindmap-accent);
+  background: color-mix(in srgb, var(--mindmap-accent) 8%, transparent);
+}
+
+.mindmap-navigation button:focus-visible {
+  outline: 2px solid var(--mindmap-accent);
+  outline-offset: -2px;
+}
+
+.mindmap-navigation [aria-current] {
+  font-weight: 600;
+}
+
+:is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-search ~ .mindmap-navigation {
+  --mindmap-nav-reserved: 312px;
+}
+
+.mindmap-move-to ~ .mindmap-navigation,
+.mindmap-divider[data-compact] ~ .mindmap-search ~ .mindmap-navigation {
+  @apply -hidden;
+}
+
+@container (max-width: 660px) {
+  [data-mindmap-view="map"] > .mindmap-search ~ .mindmap-navigation,
+  [data-mindmap-view="split"] > .mindmap-search ~ .mindmap-navigation {
+    @apply -hidden;
+  }
 }
 
 .mindmap-search .mindmap-search-result {
@@ -571,7 +635,8 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   border-radius: 4px;
 }
 
-.mindmap-search:has(.mindmap-replace, .mindmap-search-result) ~ .mindmap-notice {
+.mindmap-search:has(.mindmap-replace, .mindmap-search-result) ~ .mindmap-notice,
+.mindmap-navigation ~ .mindmap-notice {
   top: auto;
   bottom: 52px;
 }

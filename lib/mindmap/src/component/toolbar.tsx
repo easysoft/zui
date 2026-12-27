@@ -2,11 +2,40 @@ import {Segmented} from '@zui/segmented/react';
 import {shortcutLabel} from './keyboard';
 
 import type {RefObject} from 'preact';
-import type {MindmapOptions, MindmapView} from '../types';
+import type {MindmapNode, MindmapOptions, MindmapView} from '../types';
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
 import type {SearchResults} from './search';
+
+interface FocusPathProps {
+    path: MindmapNode[];
+    translate: Translate;
+    onJump: (node: MindmapNode) => void;
+}
+
+function revealCurrentBranch(list: HTMLOListElement | null) {
+    if (list) {
+        list.scrollLeft = list.scrollWidth;
+    }
+}
+
+export function FocusPath({path, translate, onJump}: FocusPathProps) {
+    return (
+        <nav className="mindmap-navigation" aria-label={translate('focusPath')}>
+            <ol className="breadcrumb" key={path.at(-1)?.id} ref={revealCurrentBranch}>
+                {path.map((node, index) => {
+                    const name = node.text.trim() || node.id;
+                    return index === path.length - 1 ? (
+                        <li key={node.id} aria-current="location"><span title={name}>{name}</span></li>
+                    ) : (
+                        <li key={node.id}><button type="button" title={name} onClick={() => onJump(node)}>{name}</button></li>
+                    );
+                })}
+            </ol>
+        </nav>
+    );
+}
 
 interface ActionsProps {
     forwardRef: RefObject<HTMLDivElement>;
