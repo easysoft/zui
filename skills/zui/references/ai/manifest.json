@@ -4,11 +4,11 @@
     "kind": "source-snapshot",
     "repository": "https://github.com/easysoft/zui",
     "version": "3.1.0",
-    "revision": "1086a94bcb0e8cac29d806bac4d1ef605427e52d",
-    "contentHash": "sha256-55cd8b7847eab8bd5af7c4b4feff127eabf59ed324a5696956c3add46e4674c3",
+    "revision": "40870aaf01fdab538afc52830e5258fe894b6c0b",
+    "contentHash": "sha256-de64d4a7ecfc235f2ab196e25e3fb7508368b7eee53022585dc7eec78a45f8ae",
     "modified": true
   },
   "compatibility": "verify-target-runtime",
   "bundledRuntime": null,
-  "catalogIntegrity": "sha256-bba968a6b4d0494de54e9c75929753d0c3b63b517f08d8c27c7a2da308b86fd4"
+  "catalogIntegrity": "sha256-07ae3aeca0356f5ac1fe1d981afd902b0f0ce79eac01bbe929ac02a557f564b2"
 }

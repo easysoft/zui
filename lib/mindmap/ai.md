@@ -77,6 +77,8 @@
 | `goToSearchResult()` | 确认当前匹配，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索框下的完整路径或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先，不改变数据或编辑历史。无匹配时返回 `false` |
 | `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。启用工具栏后，左上角的聚焦路径可跳回任一祖先，点击中心主题返回全图。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
+| `goBack()` / `goForward()` | 后退或前进一个视角，恢复平移、倍率、持续适应、选区、列表滚动位置和聚焦或筛选范围。没有可用记录时返回 `false`。与编辑撤销、重做相互独立 |
+| `canGoBack()` / `canGoForward()` | 查询是否有上一个或下一个视角。每个实例最多保留 50 次跳转，新跳转清空前进记录，替换整图清空视角历史 |
 | `fit()` | 按可见节点边界居中并缩放，避开左下角面板。默认最多放大到 100%，允许低于默认 20%，显式倍率限制仍优先。隐藏宿主返回 `false` |
 | `fitSelection()` | 将可见选中节点一起缩放并居中，默认最多 200%，遵守显式倍率限制。视角改变时退出持续适应。无选区、列表视图、宿主不可见或视角不变时返回 `false` |
 | `setAutoFit(enabled: boolean)` | 开关持续适应画布。开启后立即适应，关闭时保留当前视角。状态改变时返回 `true` |
@@ -277,6 +279,7 @@ console.log(ref.current?.getData());
 | `centerCanvas` | Space 或 Control+1 |
 | `fitCanvas` | Shift+Digit1 |
 | `fitSelection` | Shift+Digit2 |
+| `viewBack` / `viewForward` | Alt+Shift+ArrowLeft / Alt+Shift+ArrowRight，等同于左上角的视角后退、前进按钮 |
 | `search` | Control+f 或 Meta+f |
 | `showShortcuts` | 脑图或列表获得焦点时按 `?` 打开快捷键面板，Esc 关闭。按当前配置显示按键，隐藏已禁用动作、只读时的编辑命令和列表视图中的画布命令。设为 `false` 只关闭按键，保留菜单入口 |
 | `showMenu` | Shift+F10 或 ContextMenu。↑ / ↓ 切换命令，Enter 执行，Esc 关闭并回到画布 |

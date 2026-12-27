@@ -8,9 +8,14 @@ import type {Translate} from '../i18n';
 import type {Viewport} from '../viewport';
 import type {SearchResults} from './search';
 
-interface FocusPathProps {
-    path: MindmapNode[];
+type ViewAction = 'viewBack' | 'viewForward';
+
+interface NavigationProps {
+    path?: MindmapNode[];
+    history: ReadonlySignal<Record<ViewAction, readonly unknown[]>>;
+    hotkeys: MindmapOptions['hotkeys'];
     translate: Translate;
+    onNavigate: (action: ViewAction) => void;
     onJump: (node: MindmapNode) => void;
 }
 
@@ -20,20 +25,51 @@ function revealCurrentBranch(list: HTMLOListElement | null) {
     }
 }
 
-export function FocusPath({path, translate, onJump}: FocusPathProps) {
+export function Navigation({path, history, hotkeys, translate, onNavigate, onJump}: NavigationProps) {
+    const stacks = history.value;
+    const hasHistory = !!(stacks.viewBack.length || stacks.viewForward.length);
+    if (!hasHistory && !path) {
+        return null;
+    }
     return (
-        <nav className="mindmap-navigation" aria-label={translate('focusPath')}>
-            <ol className="breadcrumb" key={path.at(-1)?.id} ref={revealCurrentBranch}>
-                {path.map((node, index) => {
-                    const name = node.text.trim() || node.id;
-                    return index === path.length - 1 ? (
-                        <li key={node.id} aria-current="location"><span title={name}>{name}</span></li>
-                    ) : (
-                        <li key={node.id}><button type="button" title={name} onClick={() => onJump(node)}>{name}</button></li>
-                    );
-                })}
-            </ol>
-        </nav>
+        <div className="mindmap-navigation">
+            {hasHistory && (
+                <div className="mindmap-view-history" role="group" aria-label={translate('viewHistory')}>
+                    {(['viewBack', 'viewForward'] as const).map((action) => {
+                        const name = translate(action);
+                        const key = shortcutLabel(hotkeys, action);
+                        return (
+                            <button
+                                key={action}
+                                type="button"
+                                aria-label={name}
+                                title={key ? `${name} · ${key}` : name}
+                                disabled={!stacks[action].length}
+                                onClick={() => onNavigate(action)}
+                            >
+                                <svg viewBox="0 0 16 16" aria-hidden="true">
+                                    <path transform={action === 'viewForward' ? 'translate(16 0) scale(-1 1)' : undefined} d="M7 3 2 8l5 5M2 8h12" />
+                                </svg>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+            {path && (
+                <nav aria-label={translate('focusPath')}>
+                    <ol className="breadcrumb" key={path.at(-1)?.id} ref={revealCurrentBranch}>
+                        {path.map((node, index) => {
+                            const name = node.text.trim() || node.id;
+                            return index === path.length - 1 ? (
+                                <li key={node.id} aria-current="location"><span title={name}>{name}</span></li>
+                            ) : (
+                                <li key={node.id}><button type="button" title={name} onClick={() => onJump(node)}>{name}</button></li>
+                            );
+                        })}
+                    </ol>
+                </nav>
+            )}
+        </div>
     );
 }
 

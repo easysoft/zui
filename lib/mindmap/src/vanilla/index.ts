@@ -225,6 +225,22 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.exitFocus() ?? false;
     }
 
+    canGoBack() {
+        return this.$?.canGoBack() ?? false;
+    }
+
+    canGoForward() {
+        return this.$?.canGoForward() ?? false;
+    }
+
+    goBack() {
+        return this.$?.goBack() ?? false;
+    }
+
+    goForward() {
+        return this.$?.goForward() ?? false;
+    }
+
     setZoom(value: number) {
         return this.$?.setZoom(value) ?? false;
     }

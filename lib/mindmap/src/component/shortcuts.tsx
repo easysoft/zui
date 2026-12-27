@@ -35,6 +35,8 @@ export function showShortcuts(host: HTMLElement, translate: Translate, options: 
         contextmenu !== false && row('nodeMenu', keys('showMenu')),
         command('search'),
         command('goToResult'),
+        command('viewBack'),
+        command('viewForward'),
         row('shortcuts', keys('showShortcuts')),
         row('cancelOrBack', ['Esc']),
     );

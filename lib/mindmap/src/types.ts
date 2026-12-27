@@ -158,7 +158,8 @@ export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'select
     | 'extendPrev' | 'extendNext'
     | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
     | 'deleteNode' | 'addBrother' | 'addChild' | 'insertBefore' | 'insertParent' | 'pasteSibling' | 'centerCanvas' | 'toggleNode'
-    | 'toggleTask' | 'prevTask' | 'nextTask' | 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'fitSelection' | 'search' | 'focusBranch' | 'showMenu' | 'showShortcuts';
+    | 'viewBack' | 'viewForward' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'fitCanvas' | 'fitSelection'
+    | 'toggleTask' | 'prevTask' | 'nextTask' | 'undo' | 'redo' | 'search' | 'focusBranch' | 'showMenu' | 'showShortcuts';
 
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */

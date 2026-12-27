@@ -1588,6 +1588,19 @@ describe('Mindmap node menu', () => {
         expect(onTaskFilterChange.mock.calls).toEqual([['todo'], ['all']]);
         expect(map.getData()).toEqual(before);
         expect(map.canUndo()).toBe(false);
+        act(() => {
+            expect(map.goBack()).toBe(true);
+        });
+        expect(map.getTaskFilter()).toBe('todo');
+        expect(item('a')).toBeNull();
+        expect(item('b')).toHaveAttribute('aria-level', '1');
+        expect(item('d')).toBeNull();
+        act(() => {
+            expect(map.goForward()).toBe(true);
+        });
+        expect(map.getTaskFilter()).toBe('all');
+        expect(item('r')).toBeTruthy();
+        expect(item('c')).toHaveAttribute('aria-selected', 'true');
         await open(item('c'));
         expect(command('在原图中查看')).toBeNull();
         fireEvent.keyDown(command('复制'), {key: 'Escape'});
@@ -2895,6 +2908,89 @@ describe('Mindmap levels', () => {
         expect(map.canUndo()).toBe(false);
         expect(onChange).not.toHaveBeenCalled();
         expect(beforeChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('Mindmap view history', () => {
+    it('restores the pre-search view and temporary path independently of edits', async () => {
+        const {map, host, tree, item} = await mount({zoom: 0.6, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Area', collapsed: true, children: [{id: 'b', text: 'Match'}]},
+            {id: 'c', text: 'Other'},
+        ]}});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const start = stage.style.transform;
+        act(() => {
+            map.selectNode('c');
+            map.openSearch('Match');
+        });
+        expect(map.canGoBack()).toBe(false);
+        expect(host.querySelector('.mindmap-view-history')).toBeNull();
+        act(() => {
+            map.goToSearchResult();
+        });
+        const hit = stage.style.transform;
+        expect(hit).not.toBe(start);
+        expect(host.querySelector('[aria-label="视角前进"]')).toBeDisabled();
+        act(() => {
+            map.updateNode('b', {text: 'Renamed'});
+        });
+        fireEvent.keyDown(tree, {key: 'ArrowLeft', shiftKey: true, altKey: true});
+        expect(map.canGoBack()).toBe(false);
+        expect(map.canGoForward()).toBe(true);
+        expect(stage.style.transform).toBe(start);
+        expect(item('b')).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['c']);
+        fireEvent.click(host.querySelector('[aria-label="视角前进"]')!);
+        expect(item('b')).toHaveTextContent('Renamed');
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(stage.style.transform).toBe(hit);
+        expect(tree).toHaveFocus();
+        act(() => {
+            expect(map.undo()).toBe(true);
+        });
+        expect(item('b')).toHaveTextContent('Match');
+        expect(map.canUndo()).toBe(false);
+        expect(map.canGoBack()).toBe(true);
+    });
+
+    it('tracks explicit framing and branch jumps but skips automatic fits, manual zoom and stale destinations', async () => {
+        const {map, tree, item} = await mount({animation: false, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Left', children: [{id: 'b', text: 'Child'}]},
+            {id: 'c', text: 'Right'},
+        ]}});
+        vi.spyOn(tree, 'clientWidth', 'get').mockReturnValue(500);
+        vi.spyOn(tree, 'clientHeight', 'get').mockReturnValue(360);
+        act(() => {
+            map.setZoom(0.8);
+            map.selectNode('c');
+            map.focusBranch('a');
+        });
+        expect(map.canGoBack()).toBe(true);
+        act(() => {
+            map.goBack();
+        });
+        expect(map.canGoBack()).toBe(false);
+        expect(item('c')).toHaveAttribute('aria-selected', 'true');
+        act(() => {
+            map.fitSelection();
+        });
+        expect(map.canGoForward()).toBe(false);
+        act(() => {
+            map.goBack();
+        });
+        expect(tree.querySelector<HTMLElement>('.mindmap-stage')!.style.transform).toContain('scale(0.8)');
+        fireEvent.keyDown(tree, {key: 'ArrowRight', shiftKey: true, altKey: true});
+        expect(tree.querySelector<HTMLElement>('.mindmap-stage')!.style.transform).toContain('scale(2)');
+        act(() => {
+            map.focusBranch('a');
+            map.goBack();
+            map.removeNode('a');
+        });
+        expect(map.goForward()).toBe(false);
+        act(() => {
+            map.setData(project);
+        });
+        expect(map.goBack()).toBe(false);
     });
 });
 

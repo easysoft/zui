@@ -9,6 +9,7 @@ const shortcuts: Record<MindmapAction, string[]> = {
     selectPrev: ['ArrowUp'], selectNext: ['ArrowDown'], selectLeft: ['ArrowLeft'], selectRight: ['ArrowRight'],
     extendPrev: ['Shift+ArrowUp'], extendNext: ['Shift+ArrowDown'],
     moveUp: ['Alt+ArrowUp'], moveDown: ['Alt+ArrowDown'], moveLeft: ['Alt+ArrowLeft'], moveRight: ['Alt+ArrowRight'],
+    viewBack: ['Alt+Shift+ArrowLeft'], viewForward: ['Alt+Shift+ArrowRight'],
     deleteNode: ['Delete', 'Backspace'], addBrother: ['Enter'], addChild: ['Tab', 'Insert'],
     insertBefore: ['Shift+Enter'], insertParent: ['Shift+Tab'],
     pasteSibling: ['Control+Shift+v', 'Meta+Shift+v'],
@@ -61,7 +62,7 @@ export function shortcutLabels(settings: MindmapOptions['hotkeys'], action: Shor
     }
     return keys.map(key => key
         .replace('$mod+', mac ? '⌘' : 'Ctrl+').replace('Meta+', mac ? '⌘' : 'Meta+')
-        .replace('Control+', 'Ctrl+').replace('Alt+', mac ? '⌥' : 'Alt+').replace('⌘Shift+', '⌘⇧')
+        .replace('Control+', 'Ctrl+').replace('Alt+', mac ? '⌥' : 'Alt+').replace(/([⌘⌥])Shift\+/, '$1⇧')
         .replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→')
         .replace(/Digit(\d)/, '$1').replace(/\b[a-z]$/, letter => letter.toUpperCase()));
 }
