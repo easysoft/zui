@@ -4,24 +4,58 @@ import {createPreview} from './preview';
 
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
-import type {NoteHit} from '../model';
+import type {MindmapModel, NoteHit} from '../model';
 import type {MindmapNode} from '../types';
 
-export interface NoteHint {
-    text: string;
+export type PreviewDetail = (button?: HTMLButtonElement, node?: MindmapNode, field?: 'note' | 'references' | 'backlinks') => void;
+
+export interface DetailHint {
+    content: string | readonly string[];
     left: number;
     top?: number;
     bottom?: number;
 }
 
-/** Outside the zoomed stage so long notes never change a branch's layout. */
-export function NotePreview({hint}: {hint: ReadonlySignal<NoteHint | null>}) {
+interface PreviewProps {
+    hint: ReadonlySignal<DetailHint | null>;
+    model: MindmapModel;
+    translate: Translate;
+}
+
+/** Outside the zoomed stage so hovering never changes a branch's layout. */
+export function DetailPreview({hint, model, translate}: PreviewProps) {
     const value = hint.value;
     if (!value) {
         return null;
     }
-    const {text, left, top, bottom} = value;
-    return <div className="mindmap-note-preview" role="tooltip" style={{left, top, bottom}}>{text}</div>;
+    const {content, left, top, bottom} = value;
+    const style = {left, top, bottom};
+    if (typeof content === 'string') {
+        return <div className="mindmap-note-preview" role="tooltip" style={style}>{content}</div>;
+    }
+    // Resolve the paths on hover only, even on a map with thousands of links.
+    return (
+        <div className="mindmap-reference-preview" role="tooltip" style={style}>
+            {content.slice(0, 2).map((id) => {
+                const target = model.nodes.get(id);
+                if (!target) {
+                    return <div key={id} className="mindmap-reference-summary">{translate('missingTarget', [id])}</div>;
+                }
+                const path = model.path(id).slice(0, -1).map(node => node.text.trim() || node.id).join(' › ');
+                return (
+                    <div key={id} className="mindmap-reference-summary">
+                        <div>
+                            <strong>{target.text.trim() || target.id}</strong>
+                            {target.taskState && <span data-state={target.taskState}>{translate(target.taskState === 'done' ? 'taskDone' : 'taskTodo')}</span>}
+                        </div>
+                        {path && <small><bdi>{path}</bdi></small>}
+                        {target.note && <p>{target.note.slice(0, 180)}</p>}
+                    </div>
+                );
+            })}
+            {content.length > 2 && <small>{translate('moreReferences', [content.length - 2])}</small>}
+        </div>
+    );
 }
 
 export function showNodeDetail(host: HTMLElement, node: MindmapNode, field: 'note' | 'link', translate: Translate, onClose: () => void, onSave?: (value?: string) => boolean, hit?: NoteHit) {

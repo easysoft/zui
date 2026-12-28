@@ -7,7 +7,7 @@ import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, select
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
-import {NotePreview, showNodeDetail, type NoteHint} from './node-detail';
+import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from './node-detail';
 import {showReferences} from './references';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
@@ -151,7 +151,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _clipboard?: ReturnType<typeof copyBranches> & {referenceIds: readonly string[]};
     private _editor = signal<TitleEdit | null>(null);
     private _insertHint = signal<InsertHint | null>(null);
-    private _noteHint = signal<NoteHint | null>(null);
+    private _detailHint = signal<DetailHint | null>(null);
     private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
@@ -2479,18 +2479,27 @@ export class Mindmap extends HElement<MindmapOptions> {
         });
     }
 
-    private _previewNote = (button?: HTMLButtonElement, text?: string) => {
+    private _hideDetail = () => {
+        this._detailHint.value = null;
+    };
+
+    private _previewDetail: PreviewDetail = (button, node, field) => {
         const root = this._host.current?.parentElement;
-        if (!button || !text || !root || this._drag?.active || this._closeMenu) {
-            this._noteHint.value = null;
+        if (!button || !node || !field || !root || this._drag?.active || this._closeMenu) {
+            this._hideDetail();
+            return;
+        }
+        const content = field === 'backlinks' ? this.getBacklinks(node.id) : node[field];
+        if (!content?.length) {
+            this._hideDetail();
             return;
         }
         const bounds = root.getBoundingClientRect();
         const box = button.getBoundingClientRect();
         const left = Math.max(8, Math.min(box.left - bounds.left + box.width / 2 - 140, bounds.width - 288));
-        this._noteHint.value = box.top - bounds.top > bounds.height / 2
-            ? {text, left, bottom: bounds.bottom - box.top + 6}
-            : {text, left, top: box.bottom - bounds.top + 6};
+        this._detailHint.value = box.top - bounds.top > bounds.height / 2
+            ? {content, left, bottom: bounds.bottom - box.top + 6}
+            : {content, left, top: box.bottom - bounds.top + 6};
     };
 
     private _showNodeDetail(node: MindmapNode, field: 'note' | 'link', hit?: NoteHit) {
@@ -2500,7 +2509,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         this._closeMenu?.();
-        this._noteHint.value = null;
+        this._hideDetail();
         host.focus({preventScroll: true});
         this._closeMenu = showNodeDetail(host.parentElement!, node, field, this._translate, () => {
             this._closeMenu = undefined;
@@ -2523,6 +2532,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
         if (id && element.closest('.mindmap-reference, .mindmap-backlinks')) {
+            this._hideDetail();
             const node = this._model.nodes.get(id);
             if (node) {
                 this._selectMany([id], id, false);
@@ -3112,7 +3122,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             change.previous = interrupted;
         }
         this._lastLayout = layout;
-        this._noteHint.value = null;
+        this._hideDetail();
         const nodes = new Set(host.querySelectorAll<HTMLElement>(outline ? '.mindmap-outline-item' : '.mindmap-stage > .mindmap-node'));
         for (const el of this._observed) {
             if (!nodes.has(el)) {
@@ -3425,7 +3435,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <MindmapItem
                         key={item.node.id}
                         item={item}
-                        onNotePreview={this._previewNote}
+                        onPreview={this._previewDetail}
                         referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
                         backlinkCount={this._model.backlinkCount(item.node.id)}
                         outline={outline}
@@ -3471,6 +3481,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 aria-multiselectable="true"
                 tabIndex={0}
                 onPointerDown={(event) => {
+                    this._hideDetail();
                     this._sideActive = side;
                     if (!(event.target as Element).closest('.mindmap-insert')) {
                         this._hideInsert();
@@ -3480,7 +3491,12 @@ export class Mindmap extends HElement<MindmapOptions> {
                 }}
                 onMouseMove={canInsert ? this._hoverInsert : undefined}
                 onMouseLeave={this._hideInsert}
-                onKeyDownCapture={this._hideInsert}
+                onScroll={this._hideDetail}
+                onWheelCapture={this._hideDetail}
+                onKeyDownCapture={() => {
+                    this._hideDetail();
+                    this._hideInsert();
+                }}
                 onBlurCapture={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
                         event.currentTarget.classList.remove('is-pointer-focus');
@@ -3570,7 +3586,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         />
                     </>
                 )}
-                <NotePreview hint={this._noteHint} />
+                <DetailPreview hint={this._detailHint} model={this._model} translate={this._translate} />
                 <MoveToMenu
                     state={this._destinations}
                     listId={`mindmap-destinations-${this.gid}`}

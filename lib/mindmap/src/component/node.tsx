@@ -5,6 +5,7 @@ import {visibleArea} from '../viewport';
 import type {ReadonlySignal} from '@zui/core';
 import type {JSX, RefCallback} from 'preact';
 import type {Translate} from '../i18n';
+import type {PreviewDetail} from './node-detail';
 import type {LayoutNode, SiblingGap, Size} from '../layout';
 import type {Viewport} from '../viewport';
 import type {MindmapNode, MindmapOptions, MindmapSide, MindmapTaskProgress} from '../types';
@@ -73,7 +74,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 }
 
 interface NodeProps {
-    onNotePreview?: (button?: HTMLButtonElement, text?: string) => void;
+    onPreview?: PreviewDetail;
     referenceTarget?: MindmapNode;
     backlinkCount: number;
     item: LayoutNode;
@@ -93,7 +94,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onNotePreview, referenceTarget, backlinkCount}: NodeProps) {
+export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -166,8 +167,8 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                     className="mindmap-detail-icon mindmap-note"
                     tabIndex={-1}
                     aria-label={`${translate(options.readonly || node.readonly ? 'viewNote' : 'editNote')} · ${node.text}`}
-                    onMouseEnter={event => onNotePreview?.(event.currentTarget, node.note)}
-                    onMouseLeave={() => onNotePreview?.()}
+                    onMouseEnter={event => onPreview?.(event.currentTarget, node, 'note')}
+                    onMouseLeave={() => onPreview?.()}
                 >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M3 1.75h10a1 1 0 0 1 1 1v7L9.5 14H3a1 1 0 0 1-1-1V2.75a1 1 0 0 1 1-1ZM9.5 14V9.5H14M5 5.25h6M5 8h2.5" />
@@ -191,7 +192,14 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                 </a>
             )}
             {reference && (
-                <button type="button" className="mindmap-detail-icon mindmap-reference" tabIndex={-1} title={reference} aria-label={`${reference} · ${node.text}`}>
+                <button
+                    type="button"
+                    className="mindmap-detail-icon mindmap-reference"
+                    tabIndex={-1}
+                    aria-label={`${reference} · ${node.text}`}
+                    onMouseEnter={event => onPreview?.(event.currentTarget, node, 'references')}
+                    onMouseLeave={() => onPreview?.()}
+                >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M2 3v5a3 3 0 0 0 3 3h9M10 7l4 4-4 4" />
                     </svg>
@@ -199,7 +207,14 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                 </button>
             )}
             {backlinks && (
-                <button type="button" className="mindmap-detail-icon mindmap-backlinks" tabIndex={-1} title={backlinks} aria-label={`${backlinks} · ${node.text}`}>
+                <button
+                    type="button"
+                    className="mindmap-detail-icon mindmap-backlinks"
+                    tabIndex={-1}
+                    aria-label={`${backlinks} · ${node.text}`}
+                    onMouseEnter={event => onPreview?.(event.currentTarget, node, 'backlinks')}
+                    onMouseLeave={() => onPreview?.()}
+                >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M14 3v5a3 3 0 0 1-3 3H2M6 7l-4 4 4 4" />
                     </svg>

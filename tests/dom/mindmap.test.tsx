@@ -1610,6 +1610,40 @@ describe('Mindmap node menu', () => {
         expect(map.getBacklinks('b')).toEqual([]);
     });
 
+    it('previews references and backlinks across panes without revealing folded targets', async () => {
+        const {map, host, item} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Source', references: ['b', 'c', 'd'], note: 'Owner notes'},
+            {id: 'area', text: 'Area', collapsed: true, children: [
+                {id: 'b', text: 'First', taskState: 'done', note: 'Check <b>notes</b>'},
+                {id: 'c', text: 'Second', taskState: 'todo'},
+                {id: 'd', text: 'Third'},
+            ]},
+        ]}});
+        const original = map.getData();
+        const tip = () => host.querySelector('[role=tooltip]');
+        fireEvent.mouseEnter(item('a').querySelector('.mindmap-reference')!);
+        expect(tip()).toHaveTextContent('Plan › Area');
+        expect(tip()).toHaveTextContent('Check <b>notes</b>');
+        expect(tip()!.querySelector('b')).toBeNull();
+        expect(tip()).toHaveTextContent('已完成');
+        expect(tip()).toHaveTextContent('未完成');
+        expect(tip()).toHaveTextContent('另有 1 项');
+        expect(item('b')).toBeNull();
+        expect(map.getSelectedIds()).toEqual([]);
+        fireEvent.mouseLeave(item('a').querySelector('.mindmap-reference')!);
+        expect(tip()).toBeNull();
+        act(() => {
+            map.toggleNode('area', false);
+        });
+        const outline = host.querySelector('.mindmap-outline')!;
+        fireEvent.mouseEnter(outline.querySelector('.mindmap-backlinks')!);
+        expect(tip()).toHaveTextContent('Owner notes');
+        fireEvent.scroll(outline);
+        expect(tip()).toBeNull();
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('previews plain-text notes in both views and keeps edits in document history', async () => {
         const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', caption: 'Summary'}});
         const note = 'Review\n<strong>Draft</strong>';
