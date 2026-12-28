@@ -58,6 +58,21 @@ it('fits asymmetric bounds, avoids enlarging a small map and respects explicit l
     expect(fitViewport(tall, frame, undefined, 0.25).zoom).toBe(0.25);
 });
 
+it('reveals and fits in the space beside the outline while keeping the full canvas origin', () => {
+    const size = {...frame, outlineLeft: 650};
+    const view = {x: 0, y: 0, zoom: 1};
+    const item = {x: 300, y: 10, width: 80, height: 32};
+    const next = reveal(item, view, size);
+    expect(next).toEqual({x: -214, y: 0, zoom: 1});
+    expect(reveal(item, next, size)).toBe(next);
+    expect(reveal({...item, x: 0}, view, size)).toBe(view);
+    const bounds = {x: -400, y: -100, width: 800, height: 200};
+    const fit = fitViewport(bounds, size);
+    expect(fit.x).toBe(-175);
+    expect(fit.zoom).toBeCloseTo(602 / 800);
+    expect(fitViewport(bounds, {...frame, outlineLeft: 14})).toEqual(fitViewport(bounds, frame));
+});
+
 it('fits tall maps below the toolbar without shifting a smaller map', () => {
     const controls = {x: 14, y: 450, width: 160, height: 136, toolbarBottom: 46};
     const bounds = {x: -60, y: -500, width: 120, height: 1000};

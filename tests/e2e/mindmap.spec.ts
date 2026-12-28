@@ -712,6 +712,28 @@ test('previews JSON, preserves IDs on replacement and exports the complete tree'
     expect(await data(page)).toEqual(before);
 });
 
+test('reveals a covered outline selection and fits beside the floating list', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const panel = host.locator('.mindmap-outline-panel');
+    const target = node(page, '分配任务时');
+    await listButton(page).click();
+    const available = (await panel.boundingBox())!.x;
+    const right = async (item: Locator) => item.evaluate(el => el.getBoundingClientRect().right);
+    await panel.getByRole('treeitem', {name: '分配任务时'}).click();
+    await expect.poll(() => right(target)).toBeLessThan(available);
+    await expect(host.locator('.mindmap-percent')).toHaveText('100%');
+    await page.evaluate(() => (window as Demo).mindmapDemo.fit());
+    const graphRight = () => host.locator('.mindmap-node').evaluateAll(nodes => Math.max(...nodes.map(el => el.getBoundingClientRect().right)));
+    await expect.poll(graphRight).toBeLessThan(available);
+    await page.evaluate(() => (window as Demo).mindmapDemo.setAutoFit(true));
+    const handle = panel.getByRole('separator');
+    const pos = await center(handle);
+    await startDrag(page, handle, {x: pos.x - 80, y: pos.y});
+    await page.mouse.up();
+    await expect.poll(graphRight).toBeLessThan(available - 80);
+    await expect(historyButton(page, '撤销')).toBeDisabled();
+});
+
 test('resizes the list from the left edge and remembers its width without changing the canvas', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const toggle = listButton(page);

@@ -118,6 +118,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _outlineRef = createRef<HTMLDivElement>();
     private _outlineResize = createRef<OutlineResize>();
     private _outlineHost?: HTMLDivElement | null;
+    private _outlineWidth = 0;
     private _outlineActive = signal(false);
     private _tagPicker = signal(false);
     private _sidebar = signal<'open' | 'pinned' | null>(null);
@@ -167,7 +168,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
-    private _finishMotion?: ReturnType<typeof animateLayoutChange>;
+    private _finishMotion?: (layout?: Layout) => LayoutChange['previous'];
     private _observer?: ResizeObserver;
     private _observed = new Set<HTMLElement>();
     private _lastLayout?: Layout;
@@ -1515,7 +1516,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     }
 
-    private _reveal(id: string | null | undefined) {
+    private _canvasSize(size = this._size.peek()) {
+        const panel = this._outlineHost?.parentElement;
+        return panel ? {...size, outlineLeft: panel.offsetLeft - this._host.current!.offsetLeft} : size;
+    }
+
+    private _reveal(id: string | null | undefined, smooth = false) {
         if (id && this._outlineHost) {
             this._revealRow(id);
         }
@@ -1523,8 +1529,30 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const item = id && this._layout.peek().items.get(id);
-        if (item) {
-            this._view.value = reveal(item, this._view.peek(), this._size.peek());
+        if (!item) {
+            return;
+        }
+        const from = this._view.peek();
+        const to = reveal(item, from, this._canvasSize());
+        if (from === to) {
+            return;
+        }
+        this._view.value = to;
+        if (smooth && !this._finishMotion && !this._drag?.active && motionEnabled(this._animation.peek())) {
+            // Animate only the residual translation, keeping node layout and hit testing in sync.
+            const stage = this._host.current?.querySelector<HTMLElement>('.mindmap-stage');
+            const motion = stage?.animate?.([{translate: `${from.x - to.x}px ${from.y - to.y}px`}, {translate: '0px 0px'}], {duration: 180, easing: 'ease-out'});
+            if (motion) {
+                this._finishMotion = () => {
+                    motion.onfinish = null;
+                    motion.cancel();
+                    this._finishMotion = undefined;
+                    return undefined;
+                };
+                motion.onfinish = () => {
+                    this._finishMotion = undefined;
+                };
+            }
         }
     }
 
@@ -1605,7 +1633,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this.setNodeSidebar(false);
         }
         if (revealSelection) {
-            this._reveal(this._selected);
+            this._reveal(this._selected, this._inOutline);
         }
         this.props.onSelect?.(this._selected, [...ids]);
         return true;
@@ -2152,7 +2180,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _centerItem(item: LayoutNode, preferred: number) {
-        const size = this._size.peek();
+        const size = this._canvasSize();
         const bounds = {x: item.x - item.width / 2, y: item.y - item.height / 2, width: item.width, height: item.height};
         this._view.value = size.width && size.height
             ? fitViewport(bounds, size, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, preferred)
@@ -2353,7 +2381,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             bounds.width = right - bounds.x;
         }
-        const next = fitViewport(bounds, {width: host.clientWidth, height: host.clientHeight}, this._panelBounds(), this.props.zoomMin, this.props.zoomMax, selected ? 2 : 1);
+        const next = fitViewport(bounds, this._canvasSize({width: host.clientWidth, height: host.clientHeight}), this._panelBounds(), this.props.zoomMin, this.props.zoomMax, selected ? 2 : 1);
         const current = this._view.peek();
         const from = change?.previous?.view ?? current;
         if (change && (next.x !== from.x || next.y !== from.y || next.zoom !== from.zoom)) {
@@ -3337,6 +3365,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                 continue;
             }
             if (el === this._outlineHost) {
+                if (this._outlineWidth !== el.offsetWidth) {
+                    this._outlineWidth = el.offsetWidth;
+                    resized = true;
+                }
                 const search = this._search.peek();
                 const current = search?.ids[search.index] ?? this._selected;
                 if (current && !this._outlineDrag?.active) {
@@ -3425,11 +3457,16 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._outlineDrag?.destroy();
         }
         this._outlineHost = list;
+        this._outlineWidth = 0;
         this._outlineDrag = list ? new OutlineDrag(list, this._dragOptions(true)) : undefined;
         this._bindInputs();
         if (list) {
             this._observer?.observe(list);
             list.scrollTop = this._outlineTop;
+        } else if (this._searchOrigin) {
+            this._locate();
+        } else {
+            this._refit();
         }
         if (this._lastLayout) {
             this._activeHost?.focus({preventScroll: true});

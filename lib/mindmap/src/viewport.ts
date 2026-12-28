@@ -9,24 +9,33 @@ export function clampZoom(zoom: number, min = 0.2, max = 4) {
     return Math.max(lower, Math.min(Number.isFinite(max) ? max : 4, Number.isFinite(zoom) ? zoom : 1));
 }
 
+type CanvasSize = Size & {outlineLeft?: number};
+
+/** The overlay reduces usable space, but the stage origin remains at the center of the whole canvas. */
+function usableWidth({width, outlineLeft}: CanvasSize) {
+    // A nearly full-screen outline leaves no useful space to fit a map.
+    return outlineLeft && outlineLeft >= 96 ? Math.min(width, outlineLeft) : width;
+}
+
 /** Fit below the top toolbar, avoiding the bottom-left controls. */
-export function fitViewport(bounds: Rect, size: Size, controls?: Rect & {toolbarBottom?: number}, min?: number, max?: number, preferred = 1): Viewport {
-    const padding = Math.min(24, size.width / 8, size.height / 8);
-    const width = size.width - 2 * padding;
+export function fitViewport(bounds: Rect, size: CanvasSize, controls?: Rect & {toolbarBottom?: number}, min?: number, max?: number, preferred = 1): Viewport {
+    const right = usableWidth(size);
+    const padding = Math.min(24, right / 8, size.height / 8);
+    const width = right - 2 * padding;
     const floor = size.height - padding;
     const toolbar = controls?.toolbarBottom;
     const ceiling = toolbar && toolbar + 8 < floor ? Math.max(padding, toolbar + 8) : padding;
     const height = floor - ceiling;
     const scale = (w: number, h: number) => Math.min(w / bounds.width, h / bounds.height, preferred);
     let zoom = scale(width, height);
-    let x = size.width / 2;
+    let x = right / 2;
     let y = Math.max(ceiling + bounds.height * zoom / 2, Math.min(size.height / 2, floor - bounds.height * zoom / 2));
     if (controls) {
         const left = controls.x + controls.width + 8;
         const bottom = controls.y - 8;
         if (x - bounds.width * zoom / 2 < left && y + bounds.height * zoom / 2 > bottom) {
             const above = scale(width, bottom - ceiling);
-            const beside = scale(size.width - left - padding, height);
+            const beside = scale(right - left - padding, height);
             if (above > 0 && above >= beside) {
                 zoom = above;
                 y = Math.min(y, bottom - bounds.height * zoom / 2);
@@ -110,7 +119,7 @@ export function panByEdge(view: Viewport, bounds: Rect, velocity: Point, seconds
     return x === view.x && y === view.y ? view : {...view, x, y};
 }
 
-export function reveal(box: Rect, view: Viewport, size: Size): Viewport {
+export function reveal(box: Rect, view: Viewport, size: CanvasSize): Viewport {
     if (!size.width || !size.height) {
         return view;
     }
@@ -119,7 +128,7 @@ export function reveal(box: Rect, view: Viewport, size: Size): Viewport {
         const margin = Math.min(limit / 2, length * view.zoom / 2 + 24);
         return Math.min(limit - margin, Math.max(center, margin)) - center;
     };
-    const x = shift(p.x, box.width, size.width);
+    const x = shift(p.x, box.width, usableWidth(size));
     const y = shift(p.y, box.height, size.height);
     return x || y ? {...view, x: view.x + x, y: view.y + y} : view;
 }
