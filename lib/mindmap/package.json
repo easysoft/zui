@@ -16,6 +16,7 @@
         "@zui/core": "workspace:*",
         "@zui/dnd": "workspace:*",
         "@zui/menu": "workspace:*",
+        "@zui/store": "workspace:*",
         "preact": "^10.27.2"
     },
     "devDependencies": {

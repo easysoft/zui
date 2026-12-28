@@ -175,7 +175,7 @@ console.log(ref.current?.getData());
 | `--mindmap-border` | `var(--color-border, #dce1e9)` | 缩略图与工具栏的面板边框和分隔线颜色 | `.mindmap` | `.mindmap` |
 | `--mindmap-accent` | `var(--color-primary-600, #2764d8)` | 中心节点默认背景和选中强调色 | `.mindmap` | `.mindmap` |
 | `--mindmap-radius` | `6px` | 节点圆角长度 | `.mindmap` | `.mindmap` |
-| `--mindmap-outline-width` | `clamp(300px, 28%, 360px)` | 右侧列表浮层的宽度，受容器可用宽度限制 | `.mindmap` | `.mindmap-outline-panel` |
+| `--mindmap-outline-width` | `clamp(300px, 28%, 360px)` | 列表浮层的默认宽度。拖动左边缘可调整，双击恢复默认，实际宽度受容器可用空间限制 | `.mindmap` | `.mindmap-outline-panel` |
 | `--mindmap-node-padding` | `5px 9px` | 二级及更深节点的内边距，随 `density` 改变，主题中显式的 `node.padding` 优先 | `.mindmap` | `.mindmap` |
 | `--mindmap-line-width` | `2px` | 普通连线宽度 | `.mindmap` | `.mindmap` |
 | `--mindmap-branch-width` | `4px` | 一级分支连线宽度 | `.mindmap` | `.mindmap` |
@@ -248,7 +248,7 @@ console.log(ref.current?.getData());
 
 全屏仅作用于当前脑图，不支持原生全屏时铺满页面视口。功能菜单可切换布局和所有内置主题，无需重建实例。复制图片、Markdown 和待办清单沿用对应实例方法的范围，无待办时禁用清单项。导出 PNG 和 Markdown 时先打开预览。左下角提供缩放、复位和多选计数菜单，单选非根分支时显示 `.mindmap-focus` 聚焦入口。
 
-`map.setView('outline')` 在画布右侧打开可滚动的列表浮层，`map.setView('map')` 收起。开关浮层不改变画布尺寸和缩放比例，不写入编辑历史。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。框选、缩放和缩略图作用于脑图。PNG 始终按脑图布局生成。
+`map.setView('outline')` 在画布右侧打开可滚动的列表浮层，`map.setView('map')` 收起。开关浮层和调整宽度不改变画布尺寸和缩放比例，不写入编辑历史。拖动左边缘后通过 `@zui/store` 在当前浏览器记住像素宽度，优先按组件根元素的 `id` 区分，其次使用宿主元素的 `id`，两者都没有时共用默认记录。双击左边缘清除记录并恢复 CSS 默认宽度。大纲按文档顺序展示 `.mindmap-outline-item`，↑ / ↓ 逐行选择，← 折叠或返回父节点，→ 展开或进入第一个子节点。框选、缩放和缩略图作用于脑图。PNG 始终按脑图布局生成。
 
 脑图与列表均支持编辑、拖动排序、多选和右键菜单，选中节点、折叠和搜索定位同步。键盘操作跟随焦点。两者有独立的 `role="tree"`，通过各自的 `aria-activedescendant` 指向选中节点。
 

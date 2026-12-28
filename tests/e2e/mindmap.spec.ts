@@ -712,6 +712,34 @@ test('previews JSON, preserves IDs on replacement and exports the complete tree'
     expect(await data(page)).toEqual(before);
 });
 
+test('resizes the list from the left edge and remembers its width without changing the canvas', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    const toggle = listButton(page);
+    const handle = host.getByRole('separator', {name: '调整列表宽度'});
+    const panel = host.locator('.mindmap-outline-panel');
+    const canvas = host.getByRole('tree', {name: '脑图'});
+    await toggle.click();
+    const before = (await panel.boundingBox())!;
+    const map = await canvas.boundingBox();
+    const start = await center(handle);
+    await startDrag(page, handle, {x: start.x - 84, y: start.y});
+    const resized = (await panel.boundingBox())!;
+    expect(resized.width).toBeCloseTo(before.width + 84, 0);
+    expect(resized.x + resized.width).toBeCloseTo(before.x + before.width);
+    await page.mouse.up();
+    await toggle.click();
+    await toggle.click();
+    expect(await panel.boundingBox()).toEqual(resized);
+    await startDrag(page, handle, start);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await panel.boundingBox()).toEqual(resized);
+    expect(await canvas.boundingBox()).toEqual(map);
+    await handle.dblclick();
+    expect(await panel.boundingBox()).toEqual(before);
+    await expect(historyButton(page, '撤销')).toBeDisabled();
+});
+
 test('returns focus to the unchanged map when the list is dismissed with Escape', async ({page}) => {
     const host = page.locator('#mindmapHost');
     const toggle = listButton(page);

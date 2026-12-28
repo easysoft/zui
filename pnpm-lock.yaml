@@ -1492,6 +1492,9 @@ importers:
       '@zui/menu':
         specifier: workspace:*
         version: link:../menu
+      '@zui/store':
+        specifier: workspace:*
+        version: link:../store
       preact:
         specifier: ^10.27.2
         version: 10.28.2

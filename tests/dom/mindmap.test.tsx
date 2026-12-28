@@ -161,6 +161,30 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
+    it('resizes the outline with the keyboard and restores the preferred width until reset', async () => {
+        const {host, map} = await mount({data, readonly: true});
+        host.id = 'outline-width-test';
+        const toggle = host.querySelector<HTMLButtonElement>('.mindmap-list-toggle')!;
+        const handle = () => host.querySelector<HTMLElement>('[role="separator"]')!;
+        const panel = () => handle().parentElement!;
+        fireEvent.click(toggle);
+        expect(handle()).toHaveAccessibleName('调整列表宽度');
+        expect(handle()).toHaveAttribute('aria-controls', host.querySelector('.mindmap-outline')!.id);
+        vi.spyOn(panel().parentElement!, 'clientWidth', 'get').mockReturnValue(900);
+        vi.spyOn(panel(), 'offsetWidth', 'get').mockReturnValue(320);
+        fireEvent.keyDown(handle(), {key: 'ArrowLeft'});
+        expect(panel().style.width).toBe('336px');
+        fireEvent.click(toggle);
+        fireEvent.click(toggle);
+        expect(panel().style.width).toBe('336px');
+        fireEvent.keyDown(handle(), {key: 'Enter'});
+        fireEvent.click(toggle);
+        fireEvent.click(toggle);
+        expect(panel().style.width).toBe('');
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('toggles a separate outline without replacing the canvas or changing its zoom and history', async () => {
         const onViewChange = vi.fn();
         const {host, map, tree} = await mount({data, readonly: true, onViewChange, zoom: 1.2, minimap: true});

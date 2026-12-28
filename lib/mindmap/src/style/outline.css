@@ -1,10 +1,31 @@
 .mindmap-outline-panel {
-  @apply -flex -flex-col -flex-1 -min-h-0 -overflow-hidden;
+  @apply -flex -flex-col -flex-1 -min-h-0;
   width: var(--mindmap-outline-width);
   margin-bottom: 14px;
 }
 
+.mindmap-outline-resize {
+  @apply -absolute -inset-y-0 -z-10 -flex -items-center -justify-center -select-none -outline-none;
+  left: -7px;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mindmap-outline-resize::after {
+  content: '';
+  width: 3px;
+  height: 32px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mindmap-fg) 24%, var(--mindmap-bg));
+}
+
+.mindmap-outline-resize:is(:hover, :focus-visible, :active)::after {
+  background: var(--mindmap-accent);
+}
+
 .mindmap-outline {
+  border-radius: inherit;
   @apply -relative -inset-auto -flex-1 -overflow-auto -cursor-default -min-h-0;
   padding: 8px;
   font-size: 14px;
@@ -234,7 +255,8 @@
 }
 
 .mindmap-outline-panel > .mindmap-node-tools {
-  @apply -relative -flex-none -max-w-full -border-0 -rounded-none -shadow-none;
+  @apply -relative -flex-none -max-w-full -border-0 -shadow-none;
+  border-radius: 0 0 7px 7px;
   justify-content: safe center;
   border-top: 1px solid var(--mindmap-border);
 }

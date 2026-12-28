@@ -20,6 +20,7 @@ import {markResults, SearchBar, type SearchResults} from './search';
 import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag, type DragOptions} from './drag';
 import {OutlineDrag} from './outline-drag';
+import {OutlineResize} from './outline-resize';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showShortcuts} from './shortcuts';
 import {showMenu, type MenuCommand, type MenuEntry} from './menu';
@@ -115,6 +116,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _host = createRef<HTMLDivElement>();
     private _outlineRef = createRef<HTMLDivElement>();
+    private _outlineResize = createRef<OutlineResize>();
     private _outlineHost?: HTMLDivElement | null;
     private _outlineActive = signal(false);
     private _tagPicker = signal(false);
@@ -3326,6 +3328,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         let resized = false;
         for (const element of elements) {
             const el = element as HTMLElement;
+            if (el === host || el === this._outlineHost) {
+                this._outlineResize.current?.sync();
+            }
             if (host && el === host) {
                 this._size.value = {width: host.clientWidth, height: host.clientHeight};
                 resized = true;
@@ -3964,6 +3969,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 />
                 {outline && (
                     <div className="mindmap-outline-panel">
+                        <OutlineResize ref={this._outlineResize} controls={`mindmap-outline-${this.gid}`} translate={this._translate} />
                         {this._viewport('outline', items, props, canAdd)}
                         {this._nodeToolbar(items, true)}
                     </div>
