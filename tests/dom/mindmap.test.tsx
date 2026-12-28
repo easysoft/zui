@@ -161,6 +161,33 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
+    it('highlights the other tree on hover without changing the view, selection or history', async () => {
+        const {host, map, item, outline} = await mount({data, view: 'outline', readonly: true});
+        const row = outline.querySelector<HTMLElement>('[data-id="a"]')!;
+        const peer = item('a');
+        const stage = host.querySelector<HTMLElement>('.mindmap-stage')!;
+        const transform = stage.style.transform;
+        outline.scrollTop = 32;
+        fireEvent.pointerOver(row.querySelector('.mindmap-content')!);
+        expect(peer).toHaveAttribute('data-peer-hover');
+        fireEvent.pointerLeave(outline);
+        expect(peer).not.toHaveAttribute('data-peer-hover');
+        fireEvent.pointerOver(peer);
+        expect(row).toHaveAttribute('data-peer-hover');
+        expect(outline.scrollTop).toBe(32);
+        expect(stage.style.transform).toBe(transform);
+        fireEvent.pointerOver(item('b'));
+        expect(row).not.toHaveAttribute('data-peer-hover');
+        fireEvent.scroll(outline);
+        expect(host.querySelector('[data-peer-hover]')).toBeNull();
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(map.canUndo()).toBe(false);
+        fireEvent.pointerOver(row);
+        fireEvent.click(host.querySelector('.mindmap-list-toggle')!);
+        expect(peer).not.toHaveAttribute('data-peer-hover');
+        map.destroy();
+    });
+
     it('resizes the outline with the keyboard and restores the preferred width until reset', async () => {
         const {host, map} = await mount({data, readonly: true});
         host.id = 'outline-width-test';

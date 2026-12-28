@@ -165,6 +165,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _detailHint = signal<DetailHint | null>(null);
     private _referenceDraft = signal<ReferenceDraft | null>(null);
     private _relatedRows: Element[] = [];
+    private _hoverPeer?: HTMLElement;
     private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
@@ -2681,6 +2682,26 @@ export class Mindmap extends HElement<MindmapOptions> {
         });
     }
 
+    private _clearPeer = () => {
+        this._hoverPeer?.removeAttribute('data-peer-hover');
+        this._hoverPeer = undefined;
+    };
+
+    /** Mark just the matching element. Hovering a long outline must not render or scroll either tree. */
+    private _hoverNode = (event: PointerEvent) => {
+        const origin = (event.target as Element).closest<HTMLElement>('[role="treeitem"][data-id]');
+        if (origin && event.relatedTarget instanceof Node && origin.contains(event.relatedTarget)) {
+            return;
+        }
+        this._clearPeer();
+        if (!origin || event.pointerType === 'touch' || event.buttons || this._editor.peek() || this._drag?.active) {
+            return;
+        }
+        const other = event.currentTarget === this._outlineHost ? this._host.current : this._outlineHost;
+        this._hoverPeer = other?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${CSS.escape(origin.dataset.id!)}"]`) ?? undefined;
+        this._hoverPeer?.setAttribute('data-peer-hover', '');
+    };
+
     private _hideDetail = () => {
         this._relatedRows.forEach(row => row.classList.remove('is-related'));
         this._relatedRows.length = 0;
@@ -3456,6 +3477,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._observer?.unobserve(this._outlineHost);
             this._outlineDrag?.destroy();
         }
+        this._clearPeer();
         this._outlineHost = list;
         this._outlineWidth = 0;
         this._outlineDrag = list ? new OutlineDrag(list, this._dragOptions(true)) : undefined;
@@ -3491,6 +3513,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (change && interrupted) {
             change.previous = interrupted;
         }
+        this._clearPeer();
         this._lastLayout = layout;
         this._hideDetail();
         const nodes = new Set(host.querySelectorAll<HTMLElement>('.mindmap-stage > .mindmap-node'));
@@ -3737,6 +3760,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     componentWillUnmount() {
+        this._clearPeer();
         this._clearHit?.();
         this._hideInsert();
         this._closeMenu?.();
@@ -3850,6 +3874,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 tabIndex={0}
                 onPointerDown={(event) => {
                     this._hideDetail();
+                    this._clearPeer();
                     this._outlineActive.value = outline;
                     if (!(event.target as Element).closest('.mindmap-insert')) {
                         this._hideInsert();
@@ -3857,11 +3882,17 @@ export class Mindmap extends HElement<MindmapOptions> {
                     this._finishMotion?.();
                     event.currentTarget.classList.add('is-pointer-focus');
                 }}
+                onPointerOver={this._outlineOpen.value ? this._hoverNode : undefined}
+                onPointerLeave={this._clearPeer}
                 onMouseMove={canInsert ? this._hoverInsert : undefined}
                 onMouseLeave={this._hideInsert}
-                onScroll={this._hideDetail}
+                onScroll={() => {
+                    this._clearPeer();
+                    this._hideDetail();
+                }}
                 onWheelCapture={this._hideDetail}
                 onKeyDownCapture={() => {
+                    this._clearPeer();
                     this._hideDetail();
                     this._hideInsert();
                 }}
