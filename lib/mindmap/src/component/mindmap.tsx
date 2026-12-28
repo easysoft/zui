@@ -11,6 +11,7 @@ import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from
 import {showReferences, showRemovalImpact} from './references';
 import {ReferenceLines, type ReferenceDraft} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
+import {NodeToolbar, type NodeTool} from './node-toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
 import {Stage} from './stage';
@@ -2786,6 +2787,51 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     }
 
+    private _nodeToolbar(items: LayoutNode[], outline: boolean) {
+        const ids = this._selection.peek();
+        const id = ids.at(-1);
+        const anchor = id && this._layout.peek().items.get(id);
+        const {toolbar, nodeToolbar, contextmenu, readonly} = this.props;
+        if (!anchor || toolbar === false || nodeToolbar === false || this._editor.peek() || this._hiddenSelection) {
+            return;
+        }
+        const {node} = anchor;
+        const label = this._translate;
+        const tools: NodeTool[] = [];
+        const task = this._taskCommands(ids)[0];
+        if (task) {
+            tools.push({icon: 'task', text: task.text, run: task.run});
+        }
+        if (ids.length > 1) {
+            const branches = this._model.branches(ids);
+            tools.push({icon: 'copy', text: label('copy'), run: () => this._copy(branches, false)});
+            if (this._canMove(branches)) {
+                tools.push({icon: 'move', text: label('moveTo'), run: () => this.openMoveTo()});
+            }
+        } else if (!readonly && !node.readonly) {
+            tools.push(
+                {icon: 'note', text: label(node.note ? 'editNote' : 'addNote'), run: () => this._showNodeDetail(node, 'note')},
+                {icon: 'link', text: label(node.link ? 'editLink' : 'addLink'), run: () => this._showNodeDetail(node, 'link')},
+                {icon: 'reference', text: label(node.references?.length ? 'manageReferences' : 'addReference'), run: () => this._showReferences(node)},
+                {icon: 'bookmark', text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'), active: !!node.bookmarked, run: () => this.updateNode(node.id, {bookmarked: node.bookmarked ? undefined : true})},
+            );
+        }
+        if (contextmenu !== false) {
+            tools.push({icon: 'more', text: label('nodeMenu'), run: button => this._showNodeMenu(undefined, button)});
+        }
+        return tools.length ? (
+            <NodeToolbar
+                tools={tools}
+                label={label('nodeTools')}
+                items={items}
+                anchor={outline ? undefined : anchor}
+                view={this._view}
+                size={this._size}
+                onReturn={() => this._activeHost?.focus({preventScroll: true})}
+            />
+        ) : null;
+    }
+
     private _showNodeMenu = (event?: MouseEvent, button?: HTMLButtonElement) => {
         const host = this._activeHost!;
         const element = event?.target as Element | undefined;
@@ -3538,6 +3584,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <MindmapItem
                         key={item.node.id}
                         item={item}
+                        toolbar={outline && this._mode === 'outline' && item.node.id === this._selected ? this._nodeToolbar(items, true) : undefined}
                         onPreview={this._previewDetail}
                         referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
                         broken={item.node.references?.some(id => !this._model.nodes.has(id))}
@@ -3636,6 +3683,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         <div className="mindmap-drop" hidden />
                     </Stage>
                 )}
+                {!outline && this._nodeToolbar(items, false)}
                 {outline ? <div className="mindmap-outline-drop" hidden aria-hidden="true"><span /></div> : <div className="mindmap-selection-box" hidden aria-hidden="true" />}
             </div>
         );

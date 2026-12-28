@@ -231,6 +231,16 @@
   font: 18px/1 sans-serif;
 }
 
+.mindmap-outline-item > .mindmap-node-tools {
+  @apply -relative -flex-none -ml-auto -bg-transparent -border-0 -shadow-none -p-0;
+  margin-block: -1px;
+  max-width: 50%;
+}
+
+.mindmap-node-tools + .mindmap-outline-add {
+  margin-left: 0;
+}
+
 .mindmap-outline-add::before {
   content: '+';
 }

@@ -384,6 +384,48 @@ describe('Mindmap outline', () => {
     });
 });
 
+describe('Mindmap node shortcuts', () => {
+    it('follows selection across views and reuses guarded single and batch edits', async () => {
+        const {host, tree, map, item} = await mount({lang: 'en', data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A'}, {id: 'b', text: 'B'}, {id: 'c', text: 'C', readonly: true},
+        ]}});
+        const tools = () => host.querySelector('.mindmap-node-tools');
+        const button = (name: string) => tools()?.querySelector(`button[aria-label="${name}"]`);
+        expect(tools()).toBeNull();
+        fireEvent.click(item('a'));
+        fireEvent.click(button('Add bookmark')!);
+        expect(map.getData()!.children![0].bookmarked).toBe(true);
+        fireEvent.click(item('b'), {ctrlKey: true});
+        fireEvent.click(item('c'), {ctrlKey: true});
+        expect(button('Add note')).toBeNull();
+        fireEvent.click(button('Make task')!);
+        expect(map.getData()!.children!.map(n => n.taskState)).toEqual(['todo', 'todo', undefined]);
+        expect(document.activeElement).toBe(tree);
+        act(() => {
+            map.undo();
+            map.setView('outline');
+            map.selectNode('a');
+        });
+        expect(tools()?.closest('[data-id]')).toHaveAttribute('data-id', 'a');
+        expect(button('Make task')).toBeTruthy();
+        act(() => {
+            map.editNode('a');
+        });
+        expect(tools()).toBeNull();
+        fireEvent.keyDown(host.querySelector('textarea')!, {key: 'Escape'});
+        act(() => {
+            map.render({view: 'split', readonly: true});
+        });
+        expect(host.querySelectorAll('.mindmap-node-tools')).toHaveLength(1);
+        expect(button('Make task')).toBeNull();
+        expect(button('Node actions')).toBeTruthy();
+        act(() => {
+            map.render({nodeToolbar: false});
+        });
+        expect(tools()).toBeNull();
+    });
+});
+
 describe('Mindmap multiple selection', () => {
     const data: MindmapOptions['data'] = {id: 'r', text: 'Root', children: [
         {id: 'a', text: 'A', side: 'right', data: {owner: 'private'}, children: [{id: 'a1', text: 'A1'}]},

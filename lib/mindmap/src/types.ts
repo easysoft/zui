@@ -192,6 +192,8 @@ export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect
     contextmenu?: boolean;
     hotkeys?: boolean | Partial<Record<MindmapAction, string | string[] | false>>;
     toolbar?: boolean;
+    /** Show contextual actions for the current selection when the toolbar is enabled. */
+    nodeToolbar?: boolean;
     minimap?: boolean;
     showToggleButton?: boolean;
     /** Show completion counts on branches with tasks. Defaults to true. */

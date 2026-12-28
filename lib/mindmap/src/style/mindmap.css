@@ -319,7 +319,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 .mindmap-toggle,
 .mindmap-task-step,
 .mindmap-search button,
-:is(.mindmap-toolbar, .mindmap-actions, .mindmap-view-history) button {
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions, .mindmap-view-history) button {
   @apply -inline-flex -items-center -justify-center -cursor-pointer -p-0 -m-0 -box-border;
   color: inherit;
   border: 0;
@@ -461,6 +461,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 .mindmap-search,
 .mindmap-navigation,
 .mindmap-notice,
+.mindmap-node-tools,
 .mindmap-actions,
 .mindmap-controls {
   @apply -absolute -box-border;
@@ -906,13 +907,28 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   padding: 3px;
 }
 
+.mindmap-node-tools {
+  @apply -flex -items-center -box-border -overflow-x-auto -cursor-default;
+  padding: 3px;
+  scrollbar-width: none;
+}
+
+.mindmap-node-tools svg {
+  stroke-linejoin: round;
+}
+
+.mindmap-viewport:is(.is-moving, .is-panning, .is-reordering) .mindmap-node-tools,
+.mindmap-outline.is-reordering ~ .mindmap-viewport .mindmap-node-tools {
+  @apply -hidden;
+}
+
 .mindmap-minimap + .mindmap-toolbar {
   border-top: 1px solid var(--mindmap-border);
 }
 
 .mindmap-search button,
 .mindmap-task-step,
-:is(.mindmap-toolbar, .mindmap-actions, .mindmap-view-history) button {
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions, .mindmap-view-history) button {
   @apply -flex-none;
   border-radius: 4px;
   font: inherit;
@@ -925,7 +941,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   height: 28px;
 }
 
-:is(.mindmap-toolbar, .mindmap-actions, .mindmap-view-history) button {
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions, .mindmap-view-history) button {
   width: 24px;
   height: 24px;
 }
@@ -937,18 +953,18 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   font-variant-numeric: tabular-nums;
 }
 
-:is(.mindmap-toolbar, .mindmap-actions) button:is([aria-pressed="true"], [aria-expanded="true"]),
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions) button:is([aria-pressed="true"], [aria-expanded="true"]),
 .mindmap-focus:hover,
 .mindmap-task-step:not(:disabled):hover,
 .mindmap-search button:not(:disabled):hover,
-:is(.mindmap-toolbar, .mindmap-actions, .mindmap-view-history) button:not(:disabled):hover {
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions, .mindmap-view-history) button:not(:disabled):hover {
   background: color-mix(in srgb, var(--mindmap-fg) 7%, var(--mindmap-bg));
   color: var(--mindmap-accent);
 }
 
 .mindmap-task-step:disabled,
 .mindmap-search button:disabled,
-:is(.mindmap-toolbar, .mindmap-actions, .mindmap-view-history) button:disabled {
+:is(.mindmap-toolbar, .mindmap-node-tools, .mindmap-actions, .mindmap-view-history) button:disabled {
   @apply -cursor-default;
   opacity: .38;
 }
@@ -960,6 +976,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 .mindmap-toolbar svg,
 .mindmap-view-history svg,
 .mindmap-actions svg,
+.mindmap-node-tools svg,
 .mindmap-view-switch svg,
 .mindmap-toggle svg {
   width: 16px;
