@@ -5,7 +5,7 @@ import {nextSide} from '../model';
 import {visibleArea} from '../viewport';
 
 import type {ReadonlySignal} from '@zui/core';
-import type {ComponentChildren, JSX, RefCallback} from 'preact';
+import type {JSX, RefCallback} from 'preact';
 import type {Translate} from '../i18n';
 import type {PreviewDetail} from './node-detail';
 import type {LayoutNode, SiblingGap, Size} from '../layout';
@@ -76,7 +76,6 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 }
 
 interface NodeProps {
-    toolbar?: ComponentChildren;
     activeTag: string | null;
     activePriority: MindmapPriorityFilter | null;
     onPreview?: PreviewDetail;
@@ -101,7 +100,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({toolbar, activeTag, activePriority, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
+export function MindmapItem({activeTag, activePriority, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -286,7 +285,6 @@ export function MindmapItem({toolbar, activeTag, activePriority, item, outline, 
                 </button>
             )}
             {outline && !!hiddenCount && <span className="mindmap-outline-count" aria-hidden="true">{`+${hiddenCount}`}</span>}
-            {toolbar}
             {add && (
                 <button
                     type="button"

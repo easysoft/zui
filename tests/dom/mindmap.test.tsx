@@ -28,7 +28,7 @@ async function mount(options: MindmapOptions = {}) {
     const tree = host.querySelector<HTMLElement>('[role=tree]')!;
     const item = (id: string) => host.querySelector<HTMLElement>(`.mindmap-node[data-id="${id}"]`)!;
     const input = () => host.querySelector<HTMLTextAreaElement>('.mindmap-editor')!;
-    return {host, map, tree, item, input};
+    return {host, map, tree, outline: host.querySelector<HTMLElement>('.mindmap-outline')!, item, input};
 }
 
 function clipboard() {
@@ -49,7 +49,7 @@ describe('Mindmap outline', () => {
 
     it('extends across visible levels in either direction without opening folded rows', async () => {
         const onSelect = vi.fn();
-        const {tree, map} = await mount({data, view: 'outline', readonly: true, onSelect});
+        const {tree: canvas, outline: tree, map} = await mount({data, view: 'outline', readonly: true, onSelect});
         const row = (id: string) => tree.querySelector<HTMLElement>(`[role=treeitem][data-id="${id}"]`)!;
         const step = (key: string) => fireEvent.keyDown(tree, {key, shiftKey: true});
         fireEvent.click(row('b'));
@@ -76,13 +76,13 @@ describe('Mindmap outline', () => {
         act(() => {
             map.setView('map');
         });
-        fireEvent.click(row('b'), {shiftKey: true});
+        fireEvent.click(canvas.querySelector('.mindmap-node[data-id=b]')!, {shiftKey: true});
         expect(map.getSelectedIds()).toEqual(['b']);
     });
 
     it('copies and deletes each outer branch once and restores the visible range on undo', async () => {
         const onChange = vi.fn();
-        const {tree, map} = await mount({data, view: 'outline', onChange});
+        const {outline: tree, map} = await mount({data, view: 'outline', onChange});
         const initial = map.getData();
         fireEvent.click(tree.querySelector('[data-id=b]')!);
         fireEvent.click(tree.querySelector('[data-id=a]')!, {shiftKey: true});
@@ -102,7 +102,7 @@ describe('Mindmap outline', () => {
     });
 
     it('moves a mixed range relative to its outer branches and preserves nested children', async () => {
-        const {tree, map} = await mount({view: 'outline', data: {id: 'r', text: 'Root', children: [
+        const {tree: canvas, outline: tree, map} = await mount({view: 'outline', data: {id: 'r', text: 'Root', children: [
             {id: 'a', text: 'A', children: [{id: 'a1', text: 'A1'}, {id: 'a2', text: 'A2'}]},
             {id: 'b', text: 'B', children: [{id: 'b1', text: 'B1'}]},
             {id: 'c', text: 'C'},
@@ -136,12 +136,12 @@ describe('Mindmap outline', () => {
         act(() => {
             map.setView('map');
         });
-        move('ArrowDown');
+        fireEvent.keyDown(canvas, {key: 'ArrowDown', altKey: true});
         expect(map.getData()).toEqual(before);
     });
 
     it('only exposes grips for movable outline branches and never on the focused root', async () => {
-        const {tree, map} = await mount({data, view: 'outline', lang: 'en'});
+        const {outline: tree, map} = await mount({data, view: 'outline', lang: 'en'});
         const grips = () => [...tree.querySelectorAll<HTMLElement>('.mindmap-outline-grip')].map(el => el.parentElement!.dataset.id);
         expect(grips()).toEqual(['a', 'a1', 'b', 'c']);
         expect(tree.querySelector('.mindmap-outline-grip')?.getAttribute('title')).toContain('Drag');
@@ -161,43 +161,51 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
-    it('uses a single controlled view switch independent of editing, forms and the zoom toolbar', async () => {
+    it('toggles a separate outline without replacing the canvas or changing its zoom and history', async () => {
         const onViewChange = vi.fn();
-        const {host, map, tree} = await mount({data, readonly: true, onViewChange});
-        const form = document.createElement('form');
-        document.body.append(form);
-        form.append(host);
-        const group = host.querySelector<HTMLElement>('.mindmap-view-switch.segmented[role="radiogroup"]')!;
-        expect(group).toHaveAccessibleName('切换视图');
-        expect(host.querySelector('.mindmap-controls .segmented')).toBeNull();
-        const [diagram, list] = group.querySelectorAll<HTMLInputElement>('input[type="radio"]');
-        expect(diagram).toHaveAccessibleName('脑图');
-        expect(diagram).toBeChecked();
-        expect(list).toHaveAccessibleName('列表');
-        expect(list).not.toBeChecked();
-        expect(list.form).toBeNull();
-        fireEvent.click(list);
+        const {host, map, tree} = await mount({data, readonly: true, onViewChange, zoom: 1.2, minimap: true});
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const transform = stage.style.transform;
+        const toggle = host.querySelector<HTMLButtonElement>('.mindmap-list-toggle')!;
+        expect(toggle).toHaveAccessibleName('列表');
+        expect(toggle.type).toBe('button');
+        expect(toggle.nextElementSibling).toHaveClass('mindmap-actions');
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(host.querySelector('.mindmap-outline, .mindmap-view-switch, .mindmap-divider')).toBeNull();
+        fireEvent.click(toggle);
+        const list = host.querySelector<HTMLElement>('.mindmap-outline')!;
+        expect(list).toHaveFocus();
+        expect(toggle).toHaveAttribute('aria-controls', list.id);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
         expect(map.getView()).toBe('outline');
-        expect(list).toBeChecked();
+        expect(host.querySelector('.mindmap-minimap')).not.toBeNull();
+        expect(host.querySelector('.mindmap-stage')).toBe(stage);
+        expect(stage.style.transform).toBe(transform);
         expect(onViewChange).toHaveBeenCalledExactlyOnceWith('outline');
-        expect(tree).toHaveClass('mindmap-outline');
-        fireEvent.click(list);
-        expect(onViewChange).toHaveBeenCalledTimes(1);
-        act(() => {
-            map.setView('map');
-        });
-        expect(diagram).toBeChecked();
+        list.scrollTop = 46;
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(host.querySelector('.mindmap-outline')).toBeNull();
+        expect(tree).toHaveFocus();
+        expect(stage.style.transform).toBe(transform);
+        fireEvent.click(toggle);
+        const reopened = host.querySelector<HTMLElement>('.mindmap-outline')!;
+        expect(reopened.scrollTop).toBe(46);
+        fireEvent.keyDown(reopened, {key: 'Escape'});
+        expect(map.getView()).toBe('map');
+        expect(tree).toHaveFocus();
         expect(map.canUndo()).toBe(false);
         act(() => {
             map.render({toolbar: false, view: 'outline'});
         });
-        expect(host.querySelector('.mindmap-view-switch')).toBeNull();
+        expect(host.querySelector('.mindmap-list-toggle')).toBeNull();
+        expect(host.querySelector('.mindmap-outline')).not.toBeNull();
         act(() => {
             map.render({toolbar: true, lang: 'en'});
         });
-        expect(host.querySelector('.mindmap-view-switch input:checked')).toHaveAccessibleName('List');
+        expect(host.querySelector('.mindmap-list-toggle[aria-expanded=true]')).toHaveAccessibleName('List');
         expect(map.getView()).toBe('outline');
-        expect(onViewChange.mock.calls).toEqual([['outline'], ['map']]);
+        expect(onViewChange.mock.calls).toEqual([['outline'], ['map'], ['outline'], ['map']]);
         map.destroy();
     });
 
@@ -238,13 +246,12 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
-    it('shares selection, edits, undo and folds between the two panes of a split view', async () => {
+    it('shares selection, edits, undo and folds between the floating outline and the canvas', async () => {
         const onChange = vi.fn();
-        const {host, map, item, input} = await mount({data, view: 'split', onChange});
+        const {host, map, item, input} = await mount({data, view: 'outline', onChange});
         const panes = [...host.querySelectorAll<HTMLElement>('[role=tree]')];
         expect(panes).toHaveLength(2);
-        expect(host.querySelector('.mindmap-view-switch input:checked')).toHaveAccessibleName('并列');
-        const row = panes[0].querySelector<HTMLElement>('[data-id="a1"]')!;
+        const row = host.querySelector<HTMLElement>('.mindmap-outline-item[data-id="a1"]')!;
         fireEvent.click(row);
         for (const pane of panes) {
             const selected = pane.querySelector<HTMLElement>('[aria-selected=true]')!;
@@ -272,7 +279,7 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
-    it('uses one editable tree with stable selections, view callbacks and independent history', async () => {
+    it('preserves selection, view callbacks and edit history when toggling the outline', async () => {
         const onViewChange = vi.fn();
         const onChange = vi.fn();
         const {host, map, tree, input} = await mount({data, onViewChange, onChange});
@@ -284,11 +291,12 @@ describe('Mindmap outline', () => {
             expect(map.setView('outline')).toBe(false);
         });
         expect(onViewChange).toHaveBeenCalledExactlyOnceWith('outline');
-        expect(host.querySelectorAll('[role="tree"]')).toHaveLength(1);
-        expect(tree.querySelector('.mindmap-stage')).toBeNull();
-        expect([...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')].map(el => el.dataset.id)).toEqual(['r', 'a', 'a1', 'b', 'c']);
+        expect(host.querySelectorAll('[role="tree"]')).toHaveLength(2);
+        expect(tree.querySelector('.mindmap-stage')).not.toBeNull();
+        const list = host.querySelector<HTMLElement>('.mindmap-outline')!;
+        expect([...list.querySelectorAll<HTMLElement>('[role="treeitem"]')].map(el => el.dataset.id)).toEqual(['r', 'a', 'a1', 'b', 'c']);
         expect(map.getSelectedIds()).toEqual(['a', 'c']);
-        expect(tree.querySelectorAll('[aria-selected=true]')).toHaveLength(2);
+        expect(list.querySelectorAll('[aria-selected=true]')).toHaveLength(2);
         expect(map.canUndo()).toBe(false);
         expect(onChange).not.toHaveBeenCalled();
         act(() => {
@@ -315,10 +323,11 @@ describe('Mindmap outline', () => {
     });
 
     it('navigates visible rows and shares readonly folds, focus and search with the map', async () => {
-        const {map, tree, host} = await mount({data, view: 'outline', readonly: true, toolbar: false, minimap: true});
+        const {map, tree: canvas, outline: tree, host} = await mount({data, view: 'outline', readonly: true, toolbar: false, minimap: true});
         const before = map.getData();
         const press = (key: string) => fireEvent.keyDown(tree, {key});
-        expect(host.querySelector('.mindmap-controls')).toBeNull();
+        expect(host.querySelector('.mindmap-minimap')).not.toBeNull();
+        expect(host.querySelector('.mindmap-action-bar')).toBeNull();
         expect(tree.querySelector('.mindmap-outline-add')).toBeNull();
         expect(map.getView()).toBe('outline');
         act(() => {
@@ -345,7 +354,7 @@ describe('Mindmap outline', () => {
             map.focusBranch('b');
             map.setView('map');
         });
-        expect(tree.querySelectorAll('[role=treeitem]')).toHaveLength(2);
+        expect(canvas.querySelectorAll('[role=treeitem]')).toHaveLength(2);
         expect(map.exportMarkdown()).toBe('- Second\n  - Hidden');
         act(() => {
             map.exitFocus();
@@ -353,11 +362,12 @@ describe('Mindmap outline', () => {
             map.render({view: 'outline'});
         });
         expect(map.getView()).toBe('outline');
-        expect(tree.querySelector('[data-id=b1]')).not.toBeNull();
+        const reopened = host.querySelector<HTMLElement>('.mindmap-outline')!;
+        expect(reopened.querySelector('[data-id=b1]')).not.toBeNull();
         expect(map.editNode('b1')).toBe(false);
         expect(map.getData()).toEqual(before);
         act(() => map.render({readonly: false}));
-        expect(tree.querySelector('[data-id=b1]')).toBeNull();
+        expect(reopened.querySelector('[data-id=b1]')).toBeNull();
         expect(map.canUndo()).toBe(false);
     });
 
@@ -429,7 +439,7 @@ describe('Mindmap priority controls', () => {
         expect(map.canUndo()).toBe(false);
     });
 
-    it('sets priorities from the toolbar in one undo step and uses the sidebar in split view', async () => {
+    it('sets priorities from the toolbar in one undo step and uses the sidebar with the outline open', async () => {
         const beforeChange = vi.fn(() => true);
         const {host, map, item} = await mount({data, lang: 'en', beforeChange});
         act(() => {
@@ -445,7 +455,7 @@ describe('Mindmap priority controls', () => {
         expect(map.getData()?.children?.map(n => n.priority)).toEqual(['high', 'medium', 'medium', 'high', undefined]);
         act(() => {
             map.undo();
-            map.setView('split');
+            map.setView('outline');
             map.selectNode('b');
             map.setNodeSidebar(true);
         });
@@ -574,14 +584,14 @@ describe('Mindmap node sidebar', () => {
         fireEvent.click(panel().querySelector('.mindmap-sidebar-ref')!);
         expect(map.getSelectedIds()).toEqual(['a']);
         act(() => {
-            map.setView('split');
+            map.setView('outline');
             map.selectNode(null);
         });
         expect(panel()).toBeTruthy();
         expect(panel().querySelector('textarea')).toBeNull();
         act(() => {
             map.selectNode('a');
-            map.setView('outline');
+            map.setView('map');
         });
         expect(title().value).toBe('A');
         fireEvent.click(panel().querySelector('[aria-label="Unpin sidebar"]')!);
@@ -637,7 +647,8 @@ describe('Mindmap node shortcuts', () => {
             map.setView('outline');
             map.selectNode('a');
         });
-        expect(tools()?.closest('[data-id]')).toHaveAttribute('data-id', 'a');
+        expect(host.querySelector('.mindmap-outline-panel')).toContainElement(tools());
+        expect(host.querySelector('.mindmap-outline-item.is-selected')).toHaveAttribute('data-id', 'a');
         expect(button('Make task')).toBeTruthy();
         act(() => {
             map.editNode('a');
@@ -645,7 +656,7 @@ describe('Mindmap node shortcuts', () => {
         expect(tools()).toBeNull();
         fireEvent.keyDown(host.querySelector('textarea')!, {key: 'Escape'});
         act(() => {
-            map.render({view: 'split', readonly: true});
+            map.render({view: 'outline', readonly: true});
         });
         expect(host.querySelectorAll('.mindmap-node-tools')).toHaveLength(1);
         expect(button('Make task')).toBeNull();
@@ -1186,11 +1197,12 @@ describe('Mindmap tasks', () => {
             map.selectNode(null);
             map.setView('outline');
         });
-        prev();
+        const list = host.querySelector<HTMLElement>('.mindmap-outline')!;
+        fireEvent.keyDown(list, {key: 'ArrowUp', metaKey: true});
         expect(map.getSelectedIds()).toEqual(['f']);
         fireEvent.click(host.querySelector('[aria-label="下一条待办"]')!);
         expect(map.getSelectedIds()).toEqual(['b']);
-        expect(tree).toHaveFocus();
+        expect(list).toHaveFocus();
         expect(map.getTaskFilter()).toBe('todo');
         expect(map.getData()).toEqual(before);
         expect(map.canUndo()).toBe(false);
@@ -1381,7 +1393,7 @@ describe('Mindmap tasks', () => {
     });
 
     it('supports initial, readonly and focused task filters without losing temporary folds', async () => {
-        const {tree, host, map} = await mount({view: 'outline', toolbar: false, readonly: true, taskFilter: 'todo', lang: 'en',
+        const {outline: tree, host, map} = await mount({view: 'outline', toolbar: false, readonly: true, taskFilter: 'todo', lang: 'en',
             data: {id: 'r', text: 'Root', taskState: 'todo', children: [
                 {id: 'a', text: 'Group', children: [{id: 'b', text: 'Leaf', taskState: 'done'}]},
             ]},
@@ -1596,7 +1608,7 @@ describe('Mindmap Markdown import', () => {
 
     it('appends the whole forest in one command, reveals a hidden target and restores its path on undo', async () => {
         const onChange = vi.fn();
-        const {map, tree} = await mount({data, view: 'outline', onChange});
+        const {map, outline: tree} = await mount({data, view: 'outline', onChange});
         const before = map.getData();
         act(() => {
             map.selectNode('end');
@@ -1917,7 +1929,7 @@ describe('Mindmap node menu', () => {
     it('repairs broken references in place across hidden branches and honors history and permissions', async () => {
         enableDialogs();
         const beforeChange = vi.fn();
-        const {map, item, host} = await mount({view: 'split', beforeChange, data: {id: 'r', text: 'Plan', children: [
+        const {map, item, host} = await mount({view: 'outline', beforeChange, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['b', 'r', 't']},
             {id: 'b', text: 'Area', collapsed: true, children: [{id: 'c', text: 'Hidden', readonly: true, references: ['t']}]},
             {id: 't', text: 'Target'}, {id: 'n', text: 'New target'},
@@ -1970,7 +1982,7 @@ describe('Mindmap node menu', () => {
     });
 
     it('collects backlinks in tree order across folds and keeps the index in sync with history', async () => {
-        const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', children: [
+        const {map, host, item} = await mount({view: 'outline', data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['t']},
             {id: 'b', text: 'Area', collapsed: true, children: [{id: 'c', text: 'Source', references: ['t']}]},
             {id: 't', text: 'Target', references: ['a']},
@@ -2014,7 +2026,7 @@ describe('Mindmap node menu', () => {
     });
 
     it('jumps across focused, filtered and folded paths and goes back without editing the document', async () => {
-        const {map, item, host} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+        const {map, item, host} = await mount({view: 'outline', readonly: true, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Area', children: [{id: 'test', text: 'Test', taskState: 'todo', references: [1]}]},
             {id: 'b', text: 'Other', collapsed: true, children: [{id: 1, text: 'Target'}]},
         ]}});
@@ -2080,7 +2092,7 @@ describe('Mindmap node menu', () => {
     });
 
     it('draws only visible reference arrows in the original direction and highlights the opposite rows', async () => {
-        const {map, item, host} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+        const {map, item, host} = await mount({view: 'outline', readonly: true, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['b', 'c', 'unknown']},
             {id: 'b', text: 'Target', collapsed: true, children: [{id: 'c', text: 'Hidden'}]},
         ]}});
@@ -2107,8 +2119,8 @@ describe('Mindmap node menu', () => {
         expect(map.canUndo()).toBe(false);
     });
 
-    it('previews references and backlinks across panes without revealing folded targets', async () => {
-        const {map, host, item} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+    it('previews references and backlinks in the map and outline without revealing folded targets', async () => {
+        const {map, host, item} = await mount({view: 'outline', readonly: true, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['b', 'c', 'd'], note: 'Owner notes'},
             {id: 'area', text: 'Area', collapsed: true, children: [
                 {id: 'b', text: 'First', taskState: 'done', note: 'Check <b>notes</b>'},
@@ -2142,7 +2154,7 @@ describe('Mindmap node menu', () => {
     });
 
     it('previews plain-text notes in both views and keeps edits in document history', async () => {
-        const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', caption: 'Summary'}});
+        const {map, host, item} = await mount({view: 'outline', data: {id: 'r', text: 'Plan', caption: 'Summary'}});
         const note = 'Review\n<strong>Draft</strong>';
         await open(item('r'));
         expect(command('添加备注')).toBeTruthy();
@@ -3430,7 +3442,7 @@ describe('Mindmap clipboard', () => {
         act(() => {
             first.map.setView('outline');
         });
-        const row = first.tree.querySelector('[data-id=backlog]')!;
+        const row = first.host.querySelector('.mindmap-outline-item[data-id=backlog]')!;
         expect(fireEvent.copy(row.querySelector('.mindmap-title')!, clip)).toBe(false);
         expect(fireEvent.copy(row.querySelector('button')!, clip)).toBe(true);
         const remove = vi.spyOn(document, 'removeEventListener');
@@ -4597,8 +4609,8 @@ describe('Mindmap lifecycle and data', () => {
         expect(map.canUndo()).toBe(false);
     });
 
-    it('filters both panes to matching paths and restores hidden selections and folds', async () => {
-        const {map, host, item} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Root', children: [
+    it('filters the map and outline to matching paths and restores hidden selections and folds', async () => {
+        const {map, host, item} = await mount({view: 'outline', readonly: true, data: {id: 'r', text: 'Root', children: [
             {id: 'a', text: 'Area', collapsed: true, children: [{id: 'a1', text: 'Match'}, {id: 'a2', text: 'Other'}]},
             {id: 'b', text: 'Match B', children: [{id: 'b1', text: 'Child'}]},
             {id: 'c', text: 'Unrelated'},

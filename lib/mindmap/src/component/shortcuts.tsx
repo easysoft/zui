@@ -3,12 +3,12 @@ import {shortcutLabels} from './keyboard';
 import {createPreview} from './preview';
 
 import type {Translate} from '../i18n';
-import type {MindmapOptions, MindmapView} from '../types';
+import type {MindmapOptions} from '../types';
 
 type Label = Parameters<Translate>[0];
 type Shortcut = Parameters<typeof shortcutLabels>[1];
 
-export function showShortcuts(host: HTMLElement, translate: Translate, options: MindmapOptions, view: MindmapView, onClose: () => void) {
+export function showShortcuts(host: HTMLElement, translate: Translate, options: MindmapOptions, onClose: () => void) {
     const {hotkeys, readonly, contextmenu} = options;
     const {dialog, heading, close} = createPreview(translate, translate('shortcuts'), '', onClose, translate('closeShortcuts'));
     dialog.classList.add('mindmap-shortcuts');
@@ -63,7 +63,7 @@ export function showShortcuts(host: HTMLElement, translate: Translate, options: 
         !readonly && command('toggleTask'),
         row('navigateTodos', keys('prevTask', 'nextTask')),
     );
-    const canvas = view !== 'outline' && group('canvas',
+    const canvas = group('canvas',
         row('center', keys('centerCanvas')),
         row('fit', keys('fitCanvas')),
         command('fitSelection'),

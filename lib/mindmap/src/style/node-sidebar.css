@@ -107,7 +107,7 @@
 }
 
 @container (width > 560px) {
-  .mindmap-sidebar ~ :is(.mindmap-actions, .mindmap-search, .mindmap-navigation) {
+  .mindmap-sidebar ~ :is(.mindmap-action-bar, .mindmap-search, .mindmap-navigation, .mindmap-outline-panel) {
     --mindmap-sidebar-offset: 298px;
   }
 }
@@ -118,20 +118,12 @@
     border-width: 0 0 0 1px;
   }
 
-  .mindmap:has(> .mindmap-sidebar) > :not(.mindmap-sidebar) {
-    --mindmap-pane-width: clamp(180px, var(--mindmap-split-width, var(--mindmap-outline-width)), 100% - 628px);
-  }
-
-  .mindmap:has(> .mindmap-sidebar) > :is(.mindmap-viewport:not(.mindmap-outline), .mindmap-view-switch) {
+  .mindmap:has(> .mindmap-sidebar) > .mindmap-viewport {
     right: 288px;
   }
 
-  .mindmap-sidebar ~ :is(.mindmap-actions, .mindmap-search, .mindmap-navigation) {
+  .mindmap-sidebar ~ :is(.mindmap-action-bar, .mindmap-search, .mindmap-navigation, .mindmap-outline-panel) {
     --mindmap-sidebar-offset: 288px;
-  }
-
-  .mindmap[data-mindmap-view="outline"]:has(> .mindmap-sidebar) > :is(.mindmap-outline, .mindmap-controls) {
-    margin-right: 288px;
   }
 }
 
@@ -139,5 +131,9 @@
   .mindmap-sidebar {
     @apply -top-auto -inset-x-0 -bottom-0 -w-full;
     height: min(65%, 410px);
+  }
+
+  .mindmap-sidebar ~ .mindmap-outline-panel {
+    margin-bottom: calc(min(65cqh, 410px) + 8px);
   }
 }

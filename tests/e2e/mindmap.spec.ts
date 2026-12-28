@@ -25,8 +25,13 @@ function node(page: Page, name: string) {
     return page.locator('#mindmapHost .mindmap-node').filter({has: page.getByText(name, {exact: true})});
 }
 
-function viewOption(page: Page, name: '脑图' | '列表' | '并列') {
-    return page.locator('#mindmapHost').getByRole('radiogroup', {name: '切换视图'}).getByText(name, {exact: true});
+function listButton(page: Page) {
+    return page.locator('#mindmapHost').getByRole('button', {name: '列表', exact: true});
+}
+
+// Follow the list while open, then the original canvas after the toggle closes it.
+function editingTree(host: Locator) {
+    return host.locator('.mindmap-outline, .mindmap[data-mindmap-view="map"] > .mindmap-viewport');
 }
 
 function historyButton(page: Page, name: '撤销' | '重做') {
@@ -53,13 +58,11 @@ function fitsCanvas(host: Locator) {
     return host.evaluate((el) => {
         const frame = el.getBoundingClientRect();
         const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
-        const views = el.querySelector('.mindmap-view-switch')?.getBoundingClientRect();
-        const tools = el.querySelector('.mindmap-actions')?.getBoundingClientRect();
+        const tools = el.querySelector('.mindmap-action-bar')?.getBoundingClientRect();
         return [...el.querySelectorAll('.mindmap-node, .mindmap-toggle[aria-expanded="false"]')].every((item) => {
             const box = item.getBoundingClientRect();
             return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
                 && (!tools || box.top > tools.bottom || box.right < tools.left)
-                && (!views || box.bottom < views.top || box.left > views.right || box.right < views.left)
                 && (!panel || box.left > panel.right || box.bottom < panel.top);
         });
     });
@@ -574,60 +577,56 @@ function clipboard(page: Page) {
     });
 }
 
-test('centers the segmented view switch in both views and leaves the controls reachable on narrow maps', async ({page}) => {
+test('opens a floating list below the toolbar and search without resizing the map', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const group = host.getByRole('radiogroup', {name: '切换视图'});
-    const diagram = group.getByRole('radio', {name: '脑图'});
-    const list = group.getByRole('radio', {name: '列表'});
-    await expect(group).toHaveClass(/segmented/);
-    await expect(diagram).toBeChecked();
-    await diagram.press('ArrowRight');
-    await expect(list).toBeChecked();
-    await expect(list).toBeFocused();
-    await expect(host.getByRole('tree')).toHaveAccessibleName('大纲');
-    await page.keyboard.press('ArrowLeft');
-    await expect(diagram).toBeChecked();
-    await expect(diagram).toBeFocused();
-    await page.locator('#mindmapExample').selectOption('tasks');
+    const toggle = listButton(page);
+    const canvas = host.getByRole('tree', {name: '脑图'});
+    const outline = host.getByRole('tree', {name: '大纲'});
+    const tools = host.getByRole('group', {name: '脑图工具'});
+    const dimensions = () => canvas.evaluate(el => [el.offsetLeft, el.offsetTop, el.clientWidth, el.clientHeight]);
+    await expect(host.locator('.mindmap-view-switch, .mindmap-divider')).toHaveCount(0);
     for (const width of [930, 375, 190]) {
         await host.evaluate((el, size) => {
             el.style.width = `${size}px`;
             el.style.height = '520px';
         }, width);
-        const checkPosition = async () => {
-            await host.getByRole('button', {name: '搜索节点'}).click();
-            const frame = (await host.boundingBox())!;
-            const box = (await group.boundingBox())!;
-            expect(box.x + box.width / 2).toBeCloseTo(frame.x + frame.width / 2, 0);
-            expect(frame.y + frame.height - box.y - box.height).toBeCloseTo(15, 0);
-            const panel = (await host.locator('.mindmap-toolbar').boundingBox())!;
-            expect(panel.x + panel.width < box.x || panel.y + panel.height < box.y).toBe(true);
-            const tools = (await host.locator('.mindmap-actions').boundingBox())!;
-            expect(tools.y - frame.y).toBeCloseTo(15, 0);
-            expect(frame.x + frame.width - tools.x - tools.width).toBeCloseTo(15, 0);
-            const search = (await host.getByRole('search').boundingBox())!;
-            expect(search.y - tools.y - tools.height).toBeCloseTo(8, 0);
-            expect(search.x + search.width).toBeCloseTo(tools.x + tools.width, 0);
-            await host.getByRole('searchbox').press('Escape');
-        };
-        await checkPosition();
-        await viewOption(page, '列表').click();
-        await expect(list).toBeChecked();
-        await checkPosition();
-        await viewOption(page, '脑图').click();
-        await expect(diagram).toBeChecked();
-        await expect(host.getByRole('tree')).toBeFocused();
+        const initial = await dimensions();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(outline).toBeFocused();
+        expect(await dimensions()).toEqual(initial);
+        const frame = (await host.boundingBox())!;
+        const list = (await host.locator('.mindmap-outline-panel').boundingBox())!;
+        const button = (await toggle.boundingBox())!;
+        const bar = (await tools.boundingBox())!;
+        expect(button.x + button.width).toBeLessThan(bar.x);
+        expect(button.y).toBeCloseTo(bar.y, 0);
+        expect(bar.y - frame.y).toBeCloseTo(15, 0);
+        expect(frame.x + frame.width - bar.x - bar.width).toBeCloseTo(15, 0);
+        expect(list.x).toBeGreaterThan(frame.x);
+        expect(list.x + list.width).toBeCloseTo(bar.x + bar.width, 0);
+        expect(list.y - bar.y - bar.height).toBeCloseTo(8, 0);
+        expect(frame.y + frame.height - list.y - list.height).toBeCloseTo(15, 0);
+        await tools.getByRole('button', {name: '搜索节点'}).click();
+        const search = (await host.getByRole('search').boundingBox())!;
+        expect(search.y - bar.y - bar.height).toBeCloseTo(8, 0);
+        expect((await outline.boundingBox())!.y - search.y - search.height).toBeCloseTo(8, 0);
+        await host.getByRole('searchbox').press('Escape');
+        await expect(outline).toBeVisible();
+        await toggle.click();
+        await expect(outline).toHaveCount(0);
+        await expect(canvas).toBeFocused();
+        expect(await dimensions()).toEqual(initial);
     }
-    for (const [lang, label] of [['en', 'Mind map'], ['zh_tw', '心智圖']]) {
+    for (const [lang, label] of [['en', 'List'], ['zh_tw', '列表']]) {
         await page.evaluate((value) => {
             (window as Demo).mindmapDemo.render({lang: value});
         }, lang);
-        await expect(host.getByRole('radio', {name: label, exact: true})).toBeChecked();
-        expect(await host.locator('.mindmap-view-switch .segmented-text').evaluateAll(items => items.every(item => item.scrollWidth <= item.clientWidth))).toBe(true);
+        await expect(host.getByRole('button', {name: label, exact: true})).toHaveAttribute('aria-expanded', 'false');
     }
     await page.locator('#mindmapToolbar').uncheck();
-    await expect(host.getByRole('radiogroup')).toHaveCount(0);
-    await expect(host.locator('.mindmap-actions')).toHaveCount(0);
+    await expect(host.locator('.mindmap-action-bar')).toHaveCount(0);
     await expect(host.locator('.mindmap-minimap')).toBeVisible();
 });
 
@@ -713,33 +712,25 @@ test('previews JSON, preserves IDs on replacement and exports the complete tree'
     expect(await data(page)).toEqual(before);
 });
 
-test('resizes the split list, remembers its width across views and resets it on double-click', async ({page}) => {
+test('returns focus to the unchanged map when the list is dismissed with Escape', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '并列').click();
-    const divider = host.getByRole('separator', {name: '调整列表大小'});
+    const toggle = listButton(page);
+    await node(page, '产品设计').click();
+    await toggle.press('Enter');
     const list = host.getByRole('tree', {name: '大纲'});
-    const width = () => list.evaluate(el => el.offsetWidth);
-    await expect(divider).toHaveAttribute('aria-orientation', 'vertical');
-    const start = await width();
-    const box = (await divider.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2);
-    await page.mouse.up();
-    expect(await width()).toBeCloseTo(start + 80, 0);
-    await viewOption(page, '列表').click();
-    await viewOption(page, '并列').click();
-    expect(await width()).toBeCloseTo(start + 80, 0);
-    await divider.press('ArrowLeft');
-    expect(await width()).toBeLessThan(start + 80);
-    await divider.dblclick();
-    expect(await width()).toBe(start);
+    await expect(list).toBeFocused();
+    await list.press('ArrowDown');
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-selected', 'true');
+    await list.press('Escape');
+    await expect(list).toHaveCount(0);
+    await expect(host.getByRole('tree', {name: '脑图'})).toBeFocused();
+    await expect(node(page, '任务看板')).toHaveAttribute('aria-selected', 'true');
     await expect(historyButton(page, '撤销')).toBeDisabled();
 });
 
 test('shares selection, editing, folds and history between the outline and the map', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const before = await data(page);
     await node(page, '产品设计').click();
     await host.getByRole('button', {name: '放大'}).click();
@@ -747,19 +738,18 @@ test('shares selection, editing, folds and history between the outline and the m
     const camera = await stage.getAttribute('style');
     const reader = await pngReader(page);
     const original = await reader.evaluateHandle(read => read({scale: 1}));
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await expect(tree).toHaveAccessibleName('大纲');
     await expect(tree).toBeFocused();
-    await expect(stage).toHaveCount(0);
-    await expect(host.locator('.mindmap-minimap, .mindmap-percent')).toHaveCount(0);
+    await expect(stage).toHaveAttribute('style', camera!);
+    await expect(host.locator('.mindmap-minimap, .mindmap-percent')).toHaveCount(2);
     await expect(tree.getByRole('treeitem', {selected: true})).toHaveAccessibleName('产品设计');
     expect(await original.evaluate(({unchanged}) => unchanged())).toBe(true);
     await original.dispose();
     await reader.dispose();
-    const back = viewOption(page, '脑图');
-    await back.click();
+    await listButton(page).click();
     await expect(stage).toHaveAttribute('style', camera!);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await tree.press('ArrowDown');
     await expect(tree.getByRole('treeitem', {selected: true})).toHaveAccessibleName('任务看板');
     await tree.press('ArrowLeft');
@@ -776,11 +766,11 @@ test('shares selection, editing, folds and history between the outline and the m
     await page.keyboard.insertText('优先');
     await expect(editor).toHaveValue('本周\n优先');
     expect(await editor.evaluate(el => el.clientHeight)).toBeGreaterThan(35);
-    await back.click();
+    await listButton(page).click();
     await expect(node(page, '本周 优先')).toHaveAttribute('aria-selected', 'true');
     await tree.press('ControlOrMeta+z');
     await expect(node(page, '待办')).toHaveAttribute('aria-selected', 'true');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await tree.press('ControlOrMeta+Shift+z');
     await expect(tree.getByRole('treeitem', {selected: true})).toHaveAccessibleName('本周 优先');
     await tree.press('ControlOrMeta+z');
@@ -792,8 +782,8 @@ test('shares selection, editing, folds and history between the outline and the m
 
 test('previews outline order and depth before committing a single move', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
-    const tree = host.getByRole('tree');
+    await listButton(page).click();
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     const before = await data(page);
     const source = row('任务详情页');
@@ -826,7 +816,7 @@ test('previews outline order and depth before committing a single move', async (
     await startDrag(page, grip, {x, y: (await rim(row('任务看板'), 'top')).y});
     await page.mouse.up();
     expect((await data(page)).children![0].children).toEqual([...before.children![0].children!].reverse());
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await tree.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
 });
@@ -844,7 +834,7 @@ test('moves multiple outline branches into a fold and respects veto, readonly an
         map.setView('outline');
         map.selectNodes(['b', 'a']);
     });
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const source = tree.locator('[data-id=a] .mindmap-outline-grip');
     await expect(tree.locator('.mindmap-outline-grip')).toHaveCount(4);
     const before = await data(page);
@@ -883,8 +873,8 @@ test('moves multiple outline branches into a fold and respects veto, readonly an
 
 test('extends an outline selection across levels, shrinks it and drags only the outer branches', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
-    const tree = host.getByRole('tree');
+    await listButton(page).click();
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     const selected = tree.getByRole('treeitem', {selected: true});
     const initial = await data(page);
@@ -912,7 +902,7 @@ test('extends an outline selection across levels, shrinks it and drags only the 
     await tree.press('ControlOrMeta+z');
     expect(await data(page)).toEqual(initial);
     await expect(selected).toHaveCount(5);
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await expect(selected).toHaveCount(5);
     await node(page, '拖拽排序').click({modifiers: ['Shift']});
     await expect(selected).toHaveCount(1);
@@ -920,9 +910,9 @@ test('extends an outline selection across levels, shrinks it and drags only the 
 
 test('keeps the active end of a long outline range visible without scrolling the page', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await host.scrollIntoViewIfNeeded();
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const top = await page.evaluate(() => scrollY);
     await tree.getByRole('treeitem', {name: '产品设计', exact: true}).click();
     for (let i = 0; i < 19; i++) {
@@ -941,10 +931,10 @@ test('keeps the active end of a long outline range visible without scrolling the
 
 test('auto-scrolls large outline drags and restores the origin on cancellation', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await page.locator('#mindmapExample').selectOption('large');
     await host.scrollIntoViewIfNeeded();
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const grip = tree.getByRole('treeitem', {name: '任务 1.1.1', exact: true}).locator('.mindmap-outline-grip');
     const box = (await tree.boundingBox())!;
     const x = (await center(grip)).x;
@@ -964,10 +954,10 @@ test('auto-scrolls large outline drags and restores the origin on cancellation',
 
 test('pastes Markdown into the outline, adds a child and moves a row without changing stored sides', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     await page.setViewportSize({width: 390, height: 844});
     const transfer = await clipboard(page);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     const before = await data(page);
     const target = tree.getByRole('treeitem', {name: '后续迭代'});
     await target.click();
@@ -988,7 +978,7 @@ test('pastes Markdown into the outline, adds a child and moves a row without cha
     await transfer.evaluate(dt => dt.setData('text/plain', '# 下一步\n- 分工\n- 评审'));
     await tree.press('ControlOrMeta+v');
     await expect(tree.getByRole('treeitem', {name: '评审'})).toHaveAttribute('aria-level', '5');
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await expect(node(page, '下一步')).toHaveAttribute('aria-selected', 'true');
     expect((await data(page)).children!.map(n => n.side)).toEqual(before.children!.map(n => n.side));
     await tree.press('ControlOrMeta+z');
@@ -1000,11 +990,11 @@ test('pastes Markdown into the outline, adds a child and moves a row without cha
 
 test('scrolls a thousand-node outline natively and locates search results without moving the page', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await page.locator('#mindmapExample').selectOption('large');
     await page.locator('#mindmapReadonly').check();
     await host.scrollIntoViewIfNeeded();
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     await expect(tree).toHaveAccessibleName('只读大纲');
     await expect(tree.getByRole('treeitem')).toHaveCount(1000);
     const before = await data(page);
@@ -1026,12 +1016,12 @@ test('scrolls a thousand-node outline natively and locates search results withou
     expect(await page.evaluate(() => scrollY)).toBe(top);
     await expect(tree.getByRole('button', {name: /添加子节点/})).toHaveCount(0);
     expect(await data(page)).toEqual(before);
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await expect(host.locator('.mindmap-percent')).toHaveText('100%');
     await expect(host.locator('.mindmap-node')).toHaveCount(1000);
     await expect(tree).toHaveAccessibleName('只读脑图');
     expect(await tree.evaluate(el => el.scrollTop)).toBe(0);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBe(position);
     await page.locator('#mindmapExample').selectOption('project');
     await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBe(0);
@@ -1956,7 +1946,7 @@ test('keeps separate parent edges on a cross-branch drag, cancels safely and mov
 
 test('continues a checklist from a completed task and undoes each new task with its title', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
-    const tree = page.locator('#mindmapHost').getByRole('tree');
+    const tree = editingTree(page.locator('#mindmapHost'));
     const editor = tree.getByRole('textbox');
     await node(page, '接口开发').locator('.mindmap-title').click();
     await tree.press('Enter');
@@ -1969,7 +1959,7 @@ test('continues a checklist from a completed task and undoes each new task with 
     await expect(node(page, '功能开发').getByRole('progressbar')).toHaveText('1/5');
     await tree.press('ControlOrMeta+z');
     await expect(node(page, '功能开发').getByRole('progressbar')).toHaveText('1/4');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     await row('前端开发').locator('.mindmap-title').click();
     await tree.press('Enter');
@@ -1982,8 +1972,8 @@ test('continues a checklist from a completed task and undoes each new task with 
 
 test('makes tasks from an exact outline range, completes and clears them in single undo steps', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
-    const tree = host.getByRole('tree');
+    await listButton(page).click();
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     const before = await data(page);
     await row('产品设计').click();
@@ -2008,7 +1998,7 @@ test('makes tasks from an exact outline range, completes and clears them in sing
 test('follows unchecked tasks across map and outline without completing the next one on key repeat', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     await host.getByRole('button', {name: '筛选任务'}).click();
     await page.getByRole('menuitem', {name: '未完成'}).click();
@@ -2024,7 +2014,7 @@ test('follows unchecked tasks across map and outline without completing the next
     await expect(row('回归测试').getByRole('checkbox')).not.toBeChecked();
     await tree.press('ControlOrMeta+z');
     await expect(row('联调测试')).toHaveAttribute('aria-selected', 'true');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await row('联调测试').click({button: 'right'});
     await page.getByRole('menuitem', {name: '标记为已完成'}).click();
     await expect(row('回归测试')).toHaveAttribute('aria-selected', 'true');
@@ -2039,7 +2029,7 @@ test('follows unchecked tasks across map and outline without completing the next
 test('completes and reopens a folded branch with a single undo across map, filter and outline', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     const build = row('功能开发');
     const menu = async () => build.locator('.mindmap-title').click({button: 'right'});
@@ -2053,7 +2043,7 @@ test('completes and reopens a folded branch with a single undo across map, filte
     await expect(row('版本发布').getByRole('progressbar')).toHaveText('5/6');
     await host.getByRole('status').getByRole('button', {name: '撤销'}).click();
     expect(await data(page)).toEqual(before);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await build.locator('.mindmap-progress button').click();
     await menu();
     await page.getByRole('menuitem', {name: '完成分支待办（2）'}).click();
@@ -2074,7 +2064,7 @@ test('completes and reopens a folded branch with a single undo across map, filte
 test('locates the selected task in the full tree without saving folds, zoom or extra history', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     await row('功能开发').locator('.mindmap-toggle').click();
     await page.evaluate(() => (window as Demo).mindmapDemo.setZoom(0.8));
@@ -2095,7 +2085,7 @@ test('locates the selected task in the full tree without saving folds, zoom or e
     expect(await data(page)).toEqual(before);
     await row('功能开发').locator('.mindmap-toggle').click();
     await expect(row('联调测试')).toHaveCount(0);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await host.getByRole('button', {name: '筛选任务'}).click();
     await page.getByRole('menuitem', {name: '已完成'}).click();
     await row('接口开发').locator('.mindmap-title').click();
@@ -2113,7 +2103,7 @@ test('locates the selected task in the full tree without saving folds, zoom or e
 test('jumps between pending items by button or shortcut without changing completion or focus', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const selected = tree.getByRole('treeitem', {selected: true});
     const previous = host.getByRole('button', {name: '上一条待办'});
     const next = host.getByRole('button', {name: '下一条待办'});
@@ -2126,7 +2116,7 @@ test('jumps between pending items by button or shortcut without changing complet
     await expect(tree).toBeFocused();
     await tree.press('ControlOrMeta+ArrowUp');
     await expect(selected).toHaveAccessibleName('回归测试');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await previous.click();
     await expect(selected).toHaveAccessibleName('联调测试');
     await tree.press('ControlOrMeta+ArrowDown');
@@ -2141,7 +2131,7 @@ test('jumps between pending items by button or shortcut without changing complet
 test('adds pending tasks from a filtered fold and from an empty scoped checklist in outline', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     const editor = tree.getByRole('textbox');
     await row('功能开发').locator('.mindmap-toggle').click();
@@ -2160,7 +2150,7 @@ test('adds pending tasks from a filtered fold and from an empty scoped checklist
     expect(build.children!.map(n => n.text)).toEqual(['接口开发', '前端开发', '接口联调', '上线检查', '联调测试']);
     await tree.press('ControlOrMeta+z');
     await expect(row('上线检查')).toHaveCount(0);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await row('联调测试').locator('.mindmap-title').click({button: 'right'});
     await page.getByRole('menuitem', {name: '添加同级待办'}).click();
     await expect(editor).toBeFocused();
@@ -2180,7 +2170,7 @@ test('adds pending tasks from a filtered fold and from an empty scoped checklist
 
 test('filters tasks live across views and restores selection, folds and zoom with Escape', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const filter = host.getByRole('button', {name: '筛选任务'});
     await expect(filter).toHaveCount(0);
     await page.locator('#mindmapExample').selectOption('tasks');
@@ -2203,7 +2193,7 @@ test('filters tasks live across views and restores selection, folds and zoom wit
     await expect(host.getByRole('button', {name: '未完成 2 · 清除任务筛选'})).toBeVisible();
     await tree.press('ControlOrMeta+z');
     await expect(row('前端开发')).toBeVisible();
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await expect(tree.getByRole('checkbox')).toHaveCount(3);
     await filter.click();
     await page.getByRole('menuitem', {name: '已完成'}).click();
@@ -2216,14 +2206,14 @@ test('filters tasks live across views and restores selection, folds and zoom wit
     await tree.press('Escape');
     await expect(row('原型设计')).toHaveAttribute('aria-selected', 'true');
     await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await expect(host.locator('.mindmap-percent')).toHaveText('80%');
     expect(await data(page)).toEqual(before);
 });
 
 test('restores scroll after clearing an empty task filter on a readonly outline', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     await page.evaluate(() => {
         const map = (window as Demo).mindmapDemo;
         map.setData({text: 'List', children: Array.from({length: 70}, (_, i) => ({text: String(i), taskState: 'done'}))});
@@ -2248,7 +2238,7 @@ test('restores scroll after clearing an empty task filter on a readonly outline'
 test('opens remaining branch tasks from progress and returns to the same selection, folds and zoom', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const row = (name: string) => tree.getByRole('treeitem', {name, exact: true});
     await row('功能开发').locator('.mindmap-toggle').click();
     await row('回归测试').locator('.mindmap-title').click();
@@ -2275,7 +2265,7 @@ test('opens remaining branch tasks from progress and returns to the same selecti
     await expect(row('功能开发').getByRole('progressbar')).toHaveText('3/3');
     await expect(row('功能开发').locator('.mindmap-progress button')).toHaveCount(0);
     await tree.press('ControlOrMeta+z');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await row('功能开发').click({button: 'right'});
     await page.getByRole('menuitem', {name: '查看未完成任务'}).click();
     await expect(tree.getByRole('treeitem')).toHaveCount(2);
@@ -2287,7 +2277,7 @@ test('opens remaining branch tasks from progress and returns to the same selecti
 
 test('tracks branch progress through task edits, folding and undo in either view', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     await expect(tree.getByRole('progressbar')).toHaveCount(0);
     await page.locator('#mindmapExample').selectOption('tasks');
     const branch = tree.getByRole('treeitem', {name: '功能开发', exact: true});
@@ -2304,7 +2294,7 @@ test('tracks branch progress through task edits, folding and undo in either view
     await branch.locator('.mindmap-toggle').click();
     await expect(tree.getByRole('checkbox')).toHaveCount(3);
     await expect(progress).toHaveText('1/3');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await expect(progress).toHaveAccessibleName('已完成 1/3 项任务');
     await expect(total).toHaveText('3/6');
     await page.locator('#mindmapReadonly').check();
@@ -2313,7 +2303,7 @@ test('tracks branch progress through task edits, folding and undo in either view
 
 test('checks a task in place without editing, preserves it in both views and disables it in readonly mode', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
-    const tree = page.locator('#mindmapHost').getByRole('tree');
+    const tree = editingTree(page.locator('#mindmapHost'));
     const row = tree.getByRole('treeitem', {name: '前端开发', exact: true});
     const task = row.getByRole('checkbox');
     await expect(task).not.toBeChecked();
@@ -2326,7 +2316,7 @@ test('checks a task in place without editing, preserves it in both views and dis
     await row.locator('.mindmap-title').click();
     await tree.getByRole('textbox').press('ControlOrMeta+Enter');
     await expect(task).toBeChecked();
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await expect(task).toBeChecked();
     await task.click();
     await expect(task).not.toBeChecked();
@@ -2405,8 +2395,8 @@ test('pastes Markdown tasks as siblings in outline view and copies their states 
     const source = '- [ ] 打包\n  - [x] 检查清单\n- [x] 发布';
     await transfer.evaluate((clip, text) => clip.setData('text/plain', text), source);
     const before = await data(page);
-    await viewOption(page, '列表').click();
-    const row = (name: string) => host.getByRole('treeitem', {name, exact: true});
+    await listButton(page).click();
+    const row = (name: string) => editingTree(host).getByRole('treeitem', {name, exact: true});
     await row('任务看板').locator('.mindmap-title').click();
     await page.keyboard.press('ControlOrMeta+Shift+v');
     await expect(row('打包').getByRole('checkbox')).not.toBeChecked();
@@ -2423,7 +2413,7 @@ test('pastes Markdown tasks as siblings in outline view and copies their states 
     await page.getByRole('menuitem', {name: '复制为 Markdown'}).click();
     await expect(host.locator('.mindmap-notice')).toHaveText('已复制 Markdown');
     expect(await received.jsonValue()).toEqual([source]);
-    await host.getByRole('tree').press('ControlOrMeta+z');
+    await editingTree(host).press('ControlOrMeta+z');
     expect(await data(page)).toEqual(before);
     await received.dispose();
     await transfer.dispose();
@@ -2432,7 +2422,7 @@ test('pastes Markdown tasks as siblings in outline view and copies their states 
 test('copies a pending checklist in tree order from folded and overlapping branches in either view', async ({page}) => {
     await page.locator('#mindmapExample').selectOption('tasks');
     const host = page.locator('#mindmapHost');
-    const row = (name: string) => host.getByRole('treeitem', {name, exact: true});
+    const row = (name: string) => editingTree(host).getByRole('treeitem', {name, exact: true});
     const copy = page.getByRole('menuitem', {name: '复制待办清单'});
     const received = await page.evaluateHandle(() => {
         const texts: string[] = [];
@@ -2455,7 +2445,7 @@ test('copies a pending checklist in tree order from folded and overlapping branc
     expect(await received.jsonValue()).toEqual([build]);
     await expect(row('功能开发')).toHaveAttribute('aria-expanded', 'false');
     await page.locator('#mindmapReadonly').check();
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await row('产品设计').locator('.mindmap-title').click({button: 'right'});
     await expect(page.getByRole('menuitem', {name: '复制为 Markdown'})).toBeVisible();
     await expect(copy).toHaveCount(0);
@@ -2514,9 +2504,9 @@ test('imports a Markdown file after preview, appending once at the selected fold
 
 test('drops Markdown onto the outline and previews the new root before an explicit whole-map replacement', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     const before = await data(page);
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const drop = (type: string) => tree.evaluate((el, eventType) => {
         const transfer = new DataTransfer();
         transfer.items.add(new File(['- 审核\n  - 交互\n- 发布'], '迭代 1.2.markdown', {type: 'text/markdown'}));
@@ -3036,9 +3026,9 @@ test('finds titles from the focused canvas, wraps results and returns to the pre
 
 test('replaces only a selected branch in the outline and undoes once after switching views', async ({page}) => {
     const host = page.locator('#mindmapHost');
-    const tree = host.getByRole('tree');
+    const tree = editingTree(host);
     const before = await data(page);
-    await viewOption(page, '列表').click();
+    await listButton(page).click();
     await tree.getByRole('treeitem', {name: '产品设计'}).click();
     await tree.press('ControlOrMeta+f');
     const panel = host.getByRole('search');
@@ -3059,7 +3049,7 @@ test('replaces only a selected branch in the outline and undoes once after switc
     await expect(tree.getByRole('treeitem', {name: '事项详情页'})).toBeVisible();
     await expect(tree.getByRole('treeitem', {name: '分配任务时'})).toBeVisible();
     await expect(host.locator('.mindmap-notice')).toContainText('已替换 2 处');
-    await viewOption(page, '脑图').click();
+    await listButton(page).click();
     await expect(value).toHaveValue('事项');
     await query.press('Escape');
     await tree.press('ControlOrMeta+z');

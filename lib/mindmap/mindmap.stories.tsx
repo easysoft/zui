@@ -48,7 +48,7 @@ const meta = {
         toolbar: true, minimap: true, draggable: true, showToggleButton: true, zoom: 1,
     },
     argTypes: {
-        view: {name: '视图', options: ['map', 'outline', 'split'], control: 'radio'},
+        view: {name: '视图', options: ['map', 'outline'], control: 'radio'},
         theme: {name: '主题', options: ['default', 'ink', 'forest', 'candy', 'midnight'], control: 'select'},
         layout: {name: '布局方向', options: ['both', 'left', 'right'], control: 'select'},
         density: {name: '布局密度', options: ['compact', 'medium', 'spacious'], control: 'select'},
@@ -79,8 +79,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Editable: Story = {name: '旧数据与编辑'};
-export const Outline: Story = {name: '大纲编辑', args: {view: 'outline'}};
-export const Split: Story = {name: '列表与脑图并列', args: {view: 'split'}};
+export const Outline: Story = {name: '列表浮层', args: {view: 'outline'}};
 export const Readonly: Story = {name: '只读浏览', args: {readonly: true}};
 
 export const Custom: Story = {

@@ -1,8 +1,6 @@
 const zh_cn = {
     map: '脑图', readonlyMap: '只读脑图', root: '中心主题', branch: '分支主题', node: '子主题', title: '节点标题',
-    outline: '大纲', readonlyOutline: '只读大纲', list: '列表', switchView: '切换视图', switchOutline: '切换到列表', switchMap: '切换到脑图',
-    split: '并列', switchSplit: '并列显示列表和脑图',
-    resizeList: '调整列表大小', resizeHint: '拖动调整列表大小，双击恢复默认',
+    outline: '大纲', readonlyOutline: '只读大纲', list: '列表',
     shortcuts: '快捷键', closeShortcuts: '关闭快捷键面板',
     editing: '节点编辑', navigation: '选择与导航', branches: '分支与剪贴板', tasks: '任务', canvas: '画布',
     selectNode: '选择节点', extendSelection: '连续选择', toggleNode: '展开或折叠', cancelOrBack: '取消或返回',
@@ -75,7 +73,7 @@ const zh_cn = {
     pasteHint: '无法读取剪贴板，请按 Ctrl 或 ⌘ + V 粘贴',
     pasteReference: '粘贴为引用', pasteSibling: '粘贴为同级节点', pasteSiblingHint: '无法读取剪贴板，请允许浏览器读取或先在图中复制分支',
     more: '更多操作', showMinimap: '显示缩略图', hideMinimap: '隐藏缩略图',
-    levels: '显示层级', level: '展开到第 {0} 层', expandAll: '全部展开', collapseAll: '全部折叠',
+    level: '展开到第 {0} 层', expandAll: '全部展开', collapseAll: '全部折叠',
     hiddenCount: '已隐藏 {0} 个节点',
     selectedCount: '已选 {0} 项',
     insertBefore: '在上方插入同级节点', insertParent: '插入父节点', parentTopic: '父主题',
@@ -88,9 +86,7 @@ const zh_cn = {
 
 const zh_tw: typeof zh_cn = {
     map: '心智圖', readonlyMap: '唯讀心智圖', root: '中心主題', branch: '分支主題', node: '子主題', title: '節點標題',
-    outline: '大綱', readonlyOutline: '唯讀大綱', list: '列表', switchView: '切換檢視', switchOutline: '切換到列表', switchMap: '切換到心智圖',
-    split: '並列', switchSplit: '並列顯示列表和心智圖',
-    resizeList: '調整列表大小', resizeHint: '拖曳調整列表大小，按兩下恢復預設值',
+    outline: '大綱', readonlyOutline: '唯讀大綱', list: '列表',
     shortcuts: '快速鍵', closeShortcuts: '關閉快速鍵面板',
     editing: '節點編輯', navigation: '選取與導覽', branches: '分支與剪貼簿', tasks: '任務', canvas: '畫布',
     selectNode: '選取節點', extendSelection: '連續選取', toggleNode: '展開或收合', cancelOrBack: '取消或返回',
@@ -163,7 +159,7 @@ const zh_tw: typeof zh_cn = {
     pasteHint: '無法讀取剪貼簿，請按 Ctrl 或 ⌘ + V 貼上',
     pasteReference: '貼上為引用', pasteSibling: '貼上為同層節點', pasteSiblingHint: '無法讀取剪貼簿，請允許瀏覽器讀取或先在圖中複製分支',
     more: '更多操作', showMinimap: '顯示縮圖', hideMinimap: '隱藏縮圖',
-    levels: '顯示層級', level: '展開至第 {0} 層', expandAll: '全部展開', collapseAll: '全部收合',
+    level: '展開至第 {0} 層', expandAll: '全部展開', collapseAll: '全部收合',
     hiddenCount: '已隱藏 {0} 個節點',
     selectedCount: '已選 {0} 項',
     insertBefore: '在上方插入同層節點', insertParent: '插入父節點', parentTopic: '父主題',
@@ -176,9 +172,7 @@ const zh_tw: typeof zh_cn = {
 
 const en: typeof zh_cn = {
     map: 'Mind map', readonlyMap: 'Read-only mind map', root: 'Central topic', branch: 'Main topic', node: 'Subtopic', title: 'Node title',
-    outline: 'Outline', readonlyOutline: 'Read-only outline', list: 'List', switchView: 'Switch view', switchOutline: 'Switch to list', switchMap: 'Switch to mind map',
-    split: 'Split', switchSplit: 'Show the list and mind map side by side',
-    resizeList: 'Resize list', resizeHint: 'Drag to resize the list. Double-click to reset.',
+    outline: 'Outline', readonlyOutline: 'Read-only outline', list: 'List',
     shortcuts: 'Keyboard shortcuts', closeShortcuts: 'Close keyboard shortcuts',
     editing: 'Edit nodes', navigation: 'Selection and navigation', branches: 'Branches and clipboard', tasks: 'Tasks', canvas: 'Canvas',
     selectNode: 'Select node', extendSelection: 'Extend selection', toggleNode: 'Expand or collapse', cancelOrBack: 'Cancel or go back',
@@ -251,7 +245,7 @@ const en: typeof zh_cn = {
     pasteHint: 'Clipboard unavailable. Press Ctrl or ⌘ + V to paste.',
     pasteReference: 'Paste as reference', pasteSibling: 'Paste as sibling', pasteSiblingHint: 'Allow clipboard access or copy a branch in this map first.',
     more: 'More actions', showMinimap: 'Show minimap', hideMinimap: 'Hide minimap',
-    levels: 'Show levels', level: 'Expand to level {0}', expandAll: 'Expand all', collapseAll: 'Collapse all',
+    level: 'Expand to level {0}', expandAll: 'Expand all', collapseAll: 'Collapse all',
     hiddenCount: 'Hidden nodes: {0}',
     selectedCount: '{0} selected',
     insertBefore: 'Insert sibling above', insertParent: 'Insert parent', parentTopic: 'Parent topic',

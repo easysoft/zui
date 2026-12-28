@@ -26,7 +26,7 @@ export interface MindmapTaskProgress {
     total: number;
 }
 
-export type MindmapView = 'map' | 'outline' | 'split';
+export type MindmapView = 'map' | 'outline';
 
 export type MindmapDensity = 'compact' | 'medium' | 'spacious';
 
@@ -196,7 +196,7 @@ export type MindmapAction = 'selectPrev' | 'selectNext' | 'selectLeft' | 'select
 export type MindmapOptions = Omit<HElementProps, 'data' | 'onChange' | 'onSelect' | 'onToggle'> & {
     /** Read once at creation. Use setData() to replace an existing document. */
     data?: MindmapNodeInput;
-    /** Show the map (default), the editable outline, or both panes together. */
+    /** Show the map alone (default) or open its floating outline on the right. */
     view?: MindmapView;
     /** Narrow the current view to tasks with the given state and their ancestors. */
     taskFilter?: MindmapTaskFilter;

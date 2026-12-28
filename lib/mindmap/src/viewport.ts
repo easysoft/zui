@@ -9,12 +9,11 @@ export function clampZoom(zoom: number, min = 0.2, max = 4) {
     return Math.max(lower, Math.min(Number.isFinite(max) ? max : 4, Number.isFinite(zoom) ? zoom : 1));
 }
 
-/** Fit between the top toolbar and the view switch, avoiding the bottom-left controls. */
-export function fitViewport(bounds: Rect, size: Size, controls?: Rect & {switchTop?: number; toolbarBottom?: number}, min?: number, max?: number, preferred = 1): Viewport {
+/** Fit below the top toolbar, avoiding the bottom-left controls. */
+export function fitViewport(bounds: Rect, size: Size, controls?: Rect & {toolbarBottom?: number}, min?: number, max?: number, preferred = 1): Viewport {
     const padding = Math.min(24, size.width / 8, size.height / 8);
     const width = size.width - 2 * padding;
-    const limit = controls?.switchTop;
-    const floor = limit && limit > padding + 8 ? Math.min(size.height - padding, limit - 8) : size.height - padding;
+    const floor = size.height - padding;
     const toolbar = controls?.toolbarBottom;
     const ceiling = toolbar && toolbar + 8 < floor ? Math.max(padding, toolbar + 8) : padding;
     const height = floor - ceiling;

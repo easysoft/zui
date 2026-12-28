@@ -1,5 +1,5 @@
 .mindmap {
-  @apply -relative -isolate -w-full -h-full -overflow-hidden -box-border;
+  @apply -relative -isolate -flex -flex-col -w-full -h-full -overflow-hidden -box-border;
   --mindmap-bg: var(--color-canvas, #fff);
   --mindmap-fg: var(--color-fore, #202938);
   --mindmap-border: var(--color-border, #dce1e9);
@@ -8,6 +8,7 @@
   --mindmap-node-padding: 5px 9px;
   --mindmap-line-width: 2px;
   --mindmap-branch-width: 4px;
+  --mindmap-outline-width: clamp(300px, 28%, 360px);
   background: var(--mindmap-bg);
   color: var(--mindmap-fg);
   font-size: 13px;
@@ -489,14 +490,23 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   box-shadow: 0 0 0 1px var(--mindmap-bg);
 }
 
+.mindmap-navigation,
+.mindmap-notice,
+.mindmap-node-tools,
+.mindmap-controls {
+  @apply -absolute;
+  max-width: calc(100% - 28px);
+}
+
 .mindmap-search,
 .mindmap-navigation,
 .mindmap-notice,
 .mindmap-node-tools,
 .mindmap-actions,
+.mindmap-list-toggle,
+.mindmap-outline-panel,
 .mindmap-controls {
-  @apply -absolute -box-border;
-  max-width: calc(100% - 28px);
+  @apply -box-border;
   background: var(--mindmap-bg);
   border: 1px solid var(--mindmap-border);
   border-radius: 8px;
@@ -538,23 +548,56 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   outline-offset: -2px;
 }
 
-.mindmap-actions,
-.mindmap-navigation,
-.mindmap-search {
-  top: 14px;
-}
-
-.mindmap-actions,
-.mindmap-search {
-  @apply -z-10;
-  right: calc(14px + var(--mindmap-sidebar-offset, 0px));
+.mindmap-action-bar,
+.mindmap-search,
+.mindmap-outline-panel {
+  @apply -relative -self-end -flex-none -z-10;
+  margin: 14px calc(14px + var(--mindmap-sidebar-offset, 0px)) 0 14px;
   max-width: calc(100% - var(--mindmap-sidebar-offset, 0px) - 28px);
 }
 
-.mindmap:has(> .mindmap-actions) > .mindmap-search {
-  /* Leave the 32px toolbar and an 8px gap above the search panel. */
+.mindmap-action-bar {
+  @apply -flex -items-start;
+  gap: 8px;
+}
+
+.mindmap-action-bar ~ .mindmap-search {
   --mindmap-search-offset: 40px;
-  margin-top: var(--mindmap-search-offset);
+}
+
+.mindmap-action-bar ~ .mindmap-search,
+:is(.mindmap-action-bar, .mindmap-search) ~ .mindmap-outline-panel {
+  margin-top: 8px;
+}
+
+.mindmap-list-toggle {
+  @apply -flex -items-center -justify-center -cursor-pointer -flex-none;
+  height: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  color: inherit;
+  font: inherit;
+}
+
+.mindmap-list-toggle:hover,
+.mindmap-list-toggle[aria-expanded="true"] {
+  color: var(--mindmap-accent);
+  border-color: color-mix(in srgb, currentColor 45%, var(--mindmap-border));
+}
+
+.mindmap-list-toggle[aria-expanded="true"] {
+  background: color-mix(in srgb, currentColor 8%, var(--mindmap-bg));
+}
+
+@container (max-width: 260px) {
+  .mindmap-list-toggle {
+    width: 32px;
+    padding: 0;
+  }
+
+  .mindmap-list-toggle span {
+    @apply -hidden;
+  }
 }
 
 .mindmap-search {
@@ -571,10 +614,11 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   @apply -flex -items-center;
   --breadcrumb-divider: '›';
   --breadcrumb-divider-color: var(--mindmap-fg);
-  /* Five 24px buttons, toolbar padding and border, then an 8px gap. */
-  --mindmap-nav-reserved: 136px;
-  left: calc(var(--mindmap-nav-offset, 0px) + 14px);
-  max-width: calc(100% - var(--mindmap-nav-offset, 0px) - var(--mindmap-nav-reserved) - var(--mindmap-sidebar-offset, 0px) - 28px);
+  /* Reserve the list toggle, the five action buttons and their gaps. */
+  --mindmap-nav-reserved: 216px;
+  top: 14px;
+  left: 14px;
+  max-width: calc(100% - var(--mindmap-nav-reserved) - var(--mindmap-sidebar-offset, 0px) - 28px);
   padding: 3px;
 }
 
@@ -626,13 +670,13 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   font-weight: 600;
 }
 
-@container (max-width: 228px) {
+@container (max-width: 310px) {
   .mindmap-navigation {
     --mindmap-nav-reserved: 0px;
     top: 54px;
   }
 
-  .mindmap-search ~ .mindmap-navigation {
+  :is(.mindmap-search, .mindmap-outline-panel) ~ .mindmap-navigation {
     @apply -hidden;
   }
 }
@@ -771,7 +815,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 }
 
 @container (max-width: 660px) {
-  .mindmap-notice:has(~ .mindmap-actions) {
+  .mindmap-action-bar ~ .mindmap-notice {
     top: auto;
     bottom: 52px;
   }
@@ -870,38 +914,6 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   display: none;
 }
 
-.mindmap > .mindmap-view-switch {
-  @apply -absolute -inset-x-0 -mx-auto -w-max -shadow;
-  bottom: 14px;
-  max-width: min(288px, 100% - 28px);
-  --segmented-border-color: var(--mindmap-border);
-  --segmented-bg: color-mix(in srgb, var(--mindmap-fg) 6%, var(--mindmap-bg));
-  --segmented-color: var(--mindmap-fg);
-  --segmented-hover-bg: color-mix(in srgb, var(--mindmap-fg) 10%, var(--mindmap-bg));
-  --segmented-selected-bg: var(--mindmap-bg);
-  --segmented-selected-color: var(--mindmap-accent);
-}
-
-@container (max-width: 660px) {
-  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
-    bottom: calc(24px + var(--segmented-height));
-  }
-
-  .mindmap-controls:has(+ .mindmap-view-switch) .mindmap-minimap {
-    height: clamp(48px, 15cqh - var(--segmented-height), 72px);
-  }
-}
-
-@container (max-width: 300px) {
-  .mindmap-view-switch .segmented-label {
-    @apply -px-1;
-  }
-
-  .mindmap-view-switch svg {
-    @apply -hidden;
-  }
-}
-
 .mindmap-selection,
 .mindmap-focus {
   @apply -flex -w-full -items-center -justify-center -cursor-pointer -box-border -border-0 -bg-transparent;
@@ -923,7 +935,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 }
 
 .mindmap-selection,
-[data-mindmap-view="map"] .mindmap-task-filter:not(:only-child),
+.mindmap-task-filter:not(:only-child),
 .mindmap-controls > .mindmap-focus:not(:only-child) {
   border-bottom: 1px solid var(--mindmap-border);
   border-bottom-left-radius: 0;
@@ -946,8 +958,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   stroke-linejoin: round;
 }
 
-.mindmap-viewport:is(.is-moving, .is-panning, .is-reordering) .mindmap-node-tools,
-.mindmap-outline.is-reordering ~ .mindmap-viewport .mindmap-node-tools {
+.mindmap-viewport:is(.is-moving, .is-panning, .is-reordering) .mindmap-node-tools {
   @apply -hidden;
 }
 
@@ -1006,7 +1017,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 .mindmap-view-history svg,
 .mindmap-actions svg,
 .mindmap-node-tools svg,
-.mindmap-view-switch svg,
+.mindmap-list-toggle svg,
 .mindmap-toggle svg {
   width: 16px;
   height: 16px;

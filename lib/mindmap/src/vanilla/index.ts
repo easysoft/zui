@@ -23,7 +23,7 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
     }
 
     getView() {
-        return this.$?.getView() ?? this.options.view ?? 'map';
+        return this.$?.getView() ?? (this.options.view === 'outline' ? 'outline' : 'map');
     }
 
     setView(view: MindmapView) {
