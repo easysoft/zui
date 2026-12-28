@@ -23,6 +23,7 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
     private _matches = signal<string[] | null>(null);
     private _index = signal(0);
     private _blocked = signal(false);
+    private _chosen = signal<ReadonlySet<string> | null>(null);
     private _repair = signal<(NodeReference & {targets: string[]}) | null>(null);
 
     private _replace = (link?: NodeReference) => {
@@ -92,10 +93,16 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
         const repair = this._repair.value;
         const targets = repair?.targets ?? this.props.targets;
         const references = node.references ?? [];
-        const current = !repair && !sources && !this._matches.value && (!!broken || !!references.length);
+        const chosen = this._chosen.value;
+        const current = !chosen && !repair && !sources && !this._matches.value && (!!broken || !!references.length);
         const ids = this._matches.value ?? targets;
         const index = this._index.value;
         const label = translate(repair ? 'findReplacement' : sources ? 'findSource' : 'findTarget');
+        const confirm = () => {
+            if (chosen?.size) {
+                this._change(node, [...references, ...chosen]);
+            }
+        };
         const choose = (i = index) => {
             if (current || !ids[i]) {
                 return;
@@ -105,6 +112,14 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
             } else if (repair) {
                 const {source, target} = repair;
                 this._change(source, source.references!.map(id => id === target ? ids[i] : id));
+            } else if (chosen) {
+                const next = new Set(chosen);
+                if (!next.delete(ids[i])) {
+                    next.add(ids[i]);
+                }
+                this._index.value = i;
+                this._blocked.value = false;
+                this._chosen.value = next;
             } else {
                 this._change(node, [...references, ids[i]]);
             }
@@ -119,45 +134,84 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
                     </div>
                 )}
                 {!!targets.length && (
-                    <input
-                        key={repair ? 'repair' : 'search'}
-                        ref={this._focus}
-                        className="mindmap-detail-input"
-                        type="search"
-                        aria-label={label}
-                        placeholder={label}
-                        autoComplete="off"
-                        aria-controls={hasOptions ? listId : undefined}
-                        aria-activedescendant={hasOptions ? `${listId}-${index}` : undefined}
-                        aria-autocomplete="list"
-                        onInput={(event) => {
-                            if (!event.isComposing) {
-                                this._filter(event.currentTarget.value);
-                            }
-                        }}
-                        onCompositionEnd={event => this._filter(event.currentTarget.value)}
-                        onKeyDown={(event) => {
-                            if (event.isComposing || event.keyCode === 229 || !hasOptions) {
-                                return;
-                            }
-                            if (event.key === 'Enter') {
-                                event.preventDefault();
-                                choose();
-                            } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                                event.preventDefault();
-                                this._index.value = (index + (event.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length;
-                            }
-                        }}
-                    />
+                    <div className="mindmap-reference-search">
+                        <input
+                            key={repair ? 'repair' : 'search'}
+                            ref={this._focus}
+                            className="mindmap-detail-input"
+                            type="search"
+                            aria-label={label}
+                            placeholder={label}
+                            autoComplete="off"
+                            aria-controls={hasOptions ? listId : undefined}
+                            aria-activedescendant={hasOptions ? `${listId}-${index}` : undefined}
+                            aria-autocomplete="list"
+                            onInput={(event) => {
+                                if (!event.isComposing) {
+                                    this._filter(event.currentTarget.value);
+                                }
+                            }}
+                            onCompositionEnd={event => this._filter(event.currentTarget.value)}
+                            onKeyDown={(event) => {
+                                if (event.isComposing || event.keyCode === 229) {
+                                    return;
+                                }
+                                if (chosen && event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                                    event.preventDefault();
+                                    confirm();
+                                    return;
+                                }
+                                if (!hasOptions) {
+                                    return;
+                                }
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    choose();
+                                } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                                    event.preventDefault();
+                                    this._index.value = (index + (event.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length;
+                                }
+                            }}
+                        />
+                        {!repair && !sources && targets.length > 1 && (
+                            <button
+                                type="button"
+                                aria-pressed={!!chosen}
+                                onClick={(event) => {
+                                    this._chosen.value = chosen ? null : new Set();
+                                    this._blocked.value = false;
+                                    event.currentTarget.parentElement!.querySelector('input')?.focus({preventScroll: true});
+                                }}
+                            >
+                                {translate('multiSelect')}
+                            </button>
+                        )}
+                    </div>
                 )}
                 {current ? (
                     <div className="mindmap-reference-targets">
                         {broken ? broken.map(this._row) : references.map(target => this._row({source: node, target}))}
                     </div>
                 ) : hasOptions ? (
-                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={this._path} onGoTo={choose} />
+                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={this._path} onGoTo={choose} selected={chosen ?? undefined} />
                 ) : <div className="mindmap-references-empty" role="status">{translate(targets.length ? 'noResults' : 'noTargets')}</div>}
                 {this._blocked.value && <div className="mindmap-detail-error" role="alert">{translate('saveBlocked')}</div>}
+                {chosen && (
+                    <div className="mindmap-export-footer">
+                        <span role="status">{translate('selectedCount', [chosen.size])}</span>
+                        <button
+                            type="button"
+                            disabled={!chosen.size}
+                            onClick={() => {
+                                this._chosen.value = new Set();
+                                this._blocked.value = false;
+                            }}
+                        >
+                            {translate('clearSelection')}
+                        </button>
+                        <button type="button" disabled={!chosen.size} onClick={confirm} title="Ctrl / ⌘ + Enter">{translate('addReferences')}</button>
+                    </div>
+                )}
             </div>
         );
     }

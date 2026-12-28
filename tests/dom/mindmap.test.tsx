@@ -1,6 +1,6 @@
 import {act, fireEvent, render} from '@testing-library/preact';
 import {createRef} from 'preact';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {getReactComponent} from '@zui/core';
 import {Mindmap, type MindmapOptions} from '@zui/mindmap';
 import {Mindmap as MindmapView} from '@zui/mindmap/react';
@@ -1500,7 +1500,7 @@ describe('Mindmap node menu', () => {
         expect(command('粘贴为引用')).toBeNull();
     });
 
-    it('repairs broken references in place across hidden branches and honors history and permissions', async ({onTestFinished}) => {
+    function enableDialogs() {
         // jsdom has no native modal methods.
         const dialog = HTMLDialogElement.prototype;
         if (!dialog.showModal) {
@@ -1515,6 +1515,62 @@ describe('Mindmap node menu', () => {
                 Reflect.deleteProperty(dialog, 'close');
             });
         }
+    }
+
+    it('confirms reference targets across searches as one ordered and undoable update', async () => {
+        enableDialogs();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, host, item} = await mount({beforeChange, onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Source', references: ['b']},
+            {id: 'b', text: 'Existing'},
+            {id: 'c', text: 'Area', collapsed: true, children: [{id: 'd', text: 'Hidden'}]},
+        ]}});
+        const initial = map.getData();
+        fireEvent.click(item('a'));
+        const start = () => {
+            fireEvent.click(item('a').querySelector('.mindmap-reference-handle')!);
+            fireEvent.click(host.querySelector('dialog [aria-pressed]')!);
+            return host.querySelector<HTMLInputElement>('dialog input')!;
+        };
+        const options = () => host.querySelectorAll('dialog [role=option]');
+        const confirm = () => host.querySelector('dialog .mindmap-export-footer button:last-child')!;
+        const first = start();
+        expect(host.querySelector('dialog [role=listbox]')).toHaveAttribute('aria-multiselectable', 'true');
+        expect(options()).toHaveLength(3);
+        expect(confirm()).toBeDisabled();
+        fireEvent.click(options()[0]);
+        expect(options()[0]).toHaveAttribute('aria-selected', 'true');
+        fireEvent.click(host.querySelector('dialog .mindmap-export-footer button:first-of-type')!);
+        expect(confirm()).toBeDisabled();
+        fireEvent.keyDown(first, {key: 'Enter'});
+        fireEvent.click(host.querySelector('dialog [aria-label="关闭"]')!);
+        expect(beforeChange).not.toHaveBeenCalled();
+        const input = start();
+        fireEvent.input(input, {target: {value: 'Hidden'}});
+        fireEvent.keyDown(input, {key: 'Enter'});
+        fireEvent.input(input, {target: {value: 'Area'}});
+        fireEvent.click(options()[0]);
+        fireEvent.input(input, {target: {value: ''}});
+        expect(host.querySelectorAll('dialog [aria-selected=true]')).toHaveLength(2);
+        expect(host.querySelector('dialog [role=status]')).toHaveTextContent('已选 2 项');
+        expect(map.getData()).toEqual(initial);
+        fireEvent.click(confirm());
+        expect(host.querySelector('dialog [role=alert]')).toBeInTheDocument();
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(input, {key: 'Enter', ctrlKey: true});
+        expect(host.querySelector('dialog')).toBeNull();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(map.getData()!.children![0].references).toEqual(['b', 'd', 'c']);
+        expect(item('d')).toBeNull();
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(initial);
+    });
+
+    it('repairs broken references in place across hidden branches and honors history and permissions', async () => {
+        enableDialogs();
         const beforeChange = vi.fn();
         const {map, item, host} = await mount({view: 'split', beforeChange, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['b', 'r', 't']},

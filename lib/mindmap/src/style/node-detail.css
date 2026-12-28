@@ -257,6 +257,70 @@
   padding-bottom: 12px;
 }
 
+.mindmap-reference-search {
+  @apply -flex -items-center;
+  gap: 8px;
+  margin: 0 18px;
+}
+
+.mindmap-detail .mindmap-reference-search input[type] {
+  @apply -flex-1 -min-w-0;
+  margin: 2px 0;
+}
+
+.mindmap-reference-search button {
+  height: 38px;
+  padding: 0 10px;
+}
+
+.mindmap-reference-search button[aria-pressed="true"] {
+  border-color: var(--export-accent);
+  color: var(--export-accent);
+  background: color-mix(in srgb, var(--export-accent) 8%, var(--export-bg));
+}
+
+.mindmap-references-body .mindmap-export-footer {
+  margin-top: 8px;
+  padding-bottom: 0;
+  border-top: 1px solid var(--export-border);
+}
+
+.mindmap-search-results[aria-multiselectable] [role="option"] {
+  padding-left: 34px;
+}
+
+.mindmap-search-results[aria-multiselectable] [role="option"]::before {
+  @apply -absolute -box-border;
+  content: '';
+  left: 9px;
+  top: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--mindmap-fg) 42%, transparent);
+  border-radius: 3px;
+}
+
+.mindmap-search-results[aria-multiselectable] [aria-selected="true"]::before {
+  border-color: var(--mindmap-accent);
+  background: var(--mindmap-accent);
+}
+
+.mindmap-search-results[aria-multiselectable] [aria-selected="true"]::after {
+  @apply -absolute -box-border;
+  content: '';
+  left: 12px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 6px;
+  border: solid var(--mindmap-bg);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.mindmap-reference-search:has(input:focus-visible) + .mindmap-search-results [data-current] {
+  box-shadow: inset 0 0 0 1px var(--mindmap-accent);
+}
+
 .mindmap-references-body .mindmap-search-results,
 .mindmap-reference-targets {
   @apply -overflow-y-auto -box-border;

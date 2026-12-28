@@ -87,6 +87,7 @@ interface MatchListProps extends Pick<SearchProps, 'listId' | 'resultPath' | 'on
     label: string;
     notes?: ReadonlyMap<string, NoteHit>;
     noteLabel?: string;
+    selected?: ReadonlySet<string>;
 }
 
 /** Bound the snippet even when a long note matches near its end. */
@@ -106,7 +107,7 @@ function NoteSnippet({hit: {text, start, end}, label}: {hit: NoteHit; label?: st
 export class MatchList extends Component<MatchListProps> {
     private _page = signal(0);
 
-    render({listId, ids, index, label, resultPath, onGoTo, notes, noteLabel}: MatchListProps) {
+    render({listId, ids, index, label, resultPath, onGoTo, notes, noteLabel, selected}: MatchListProps) {
         const page = Math.min(this._page.value, Math.floor((ids.length - 1) / pageSize));
         const start = Math.max(0, (page - 1) * pageSize);
         const end = Math.min(ids.length, (page + 2) * pageSize);
@@ -120,6 +121,7 @@ export class MatchList extends Component<MatchListProps> {
             <div
                 id={listId}
                 role="listbox"
+                aria-multiselectable={selected ? true : undefined}
                 className="mindmap-search-results"
                 aria-label={label}
                 tabIndex={-1}
@@ -141,7 +143,8 @@ export class MatchList extends Component<MatchListProps> {
                             id={`${listId}-${i}`}
                             role="option"
                             style={{top: i * rowHeight + 3, height: rowHeight}}
-                            aria-selected={i === index}
+                            aria-selected={selected ? selected.has(id) : i === index}
+                            data-current={selected && i === index ? true : undefined}
                             aria-posinset={i + 1}
                             aria-setsize={ids.length}
                             ref={i === index ? revealOption : undefined}
