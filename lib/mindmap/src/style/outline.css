@@ -145,6 +145,14 @@
   background: var(--mindmap-accent);
 }
 
+.mindmap-outline-drop.is-child {
+  @apply -bg-transparent;
+}
+
+.mindmap-outline-drop.is-child::before {
+  @apply -hidden;
+}
+
 .mindmap-outline-drop > span {
   @apply -absolute -right-0 -truncate;
   top: -10px;

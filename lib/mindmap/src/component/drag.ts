@@ -3,6 +3,7 @@ import {dropIndex} from '../layout';
 import {isProtected} from '../model';
 import {edgeVelocity, panByEdge, toWorld} from '../viewport';
 import {ReorderPreview, type PreviewSource} from './reorder';
+import {previewOutline} from './outline-drag';
 
 import type {Signal} from '@zui/core';
 import type {ReferenceDraft} from './reference-lines';
@@ -51,7 +52,8 @@ export interface DragOptions {
     boxCount: Signal<number | null>;
     referenceDraft: Signal<ReferenceDraft | null>;
     connect: (source: string, target: string) => boolean;
-    select: (ids: readonly string[]) => void;
+    outline: () => HTMLElement | null | undefined;
+    select: (ids: readonly string[], outline?: boolean) => void;
     relayout: () => void;
     create: (position: MindmapPosition) => boolean;
     drop: (ids: string[], position: MindmapPosition, opened: readonly string[], copy: boolean) => boolean;
@@ -92,6 +94,9 @@ interface Drag extends Point, PreviewSource {
     box?: SelectionBox;
     linking: boolean;
     preview?: ReorderPreview;
+    fromOutline?: {depth: number; x: number};
+    outline?: ReturnType<typeof previewOutline>;
+    scrollTop?: number;
     target?: Element;
     position?: MindmapPosition;
     pointer?: Point;
@@ -115,7 +120,7 @@ function branchRegion(item: LayoutNode): Rect {
     return {x: left - 6, y: item.y - item.span / 2 - 4, width: right - left + 12, height: item.span + 8};
 }
 
-/** One mouse binding per viewport. The model is touched only on a valid release. */
+/** Canvas nodes and outline grips share a single drag. The model changes only on a valid release. */
 export class MindmapDrag {
     private _binding: Moveable;
     private _drag?: Drag;
@@ -128,6 +133,10 @@ export class MindmapDrag {
 
     get active() {
         return !!this._drag;
+    }
+
+    get usingOutline() {
+        return !!(this._drag?.fromOutline || this._drag?.outline);
     }
 
     get creating() {
@@ -149,20 +158,56 @@ export class MindmapDrag {
         });
     }
 
+    /** Keep native outline scrolling outside the grip. A captured pointer can move into either pane. */
+    startOutline(event: PointerEvent) {
+        const grip = (event.target as Element).closest<HTMLElement>('.mindmap-outline-grip');
+        if (!grip || !event.isPrimary || this.active || this._start(event) === false) {
+            return;
+        }
+        const drag = this._drag!;
+        const unbind = drag.unbind;
+        const {pointerId} = event;
+        event.preventDefault();
+        grip.setPointerCapture(pointerId);
+        const move = (e: PointerEvent) => {
+            if (e.pointerId === pointerId) {
+                this._move(e);
+                if (e.type === 'pointerup') {
+                    this._end();
+                }
+            }
+        };
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('pointerup', move);
+        grip.addEventListener('pointercancel', this.cancel);
+        grip.addEventListener('lostpointercapture', this.cancel);
+        drag.unbind = () => {
+            unbind();
+            grip.removeEventListener('pointermove', move);
+            grip.removeEventListener('pointerup', move);
+            grip.removeEventListener('pointercancel', this.cancel);
+            grip.removeEventListener('lostpointercapture', this.cancel);
+            if (grip.hasPointerCapture(pointerId)) {
+                grip.releasePointerCapture(pointerId);
+            }
+        };
+    }
+
     private _start = (event: MouseEvent) => {
         this.suppressClick = false;
         const element = event.target as Element;
+        const grip = element.closest('.mindmap-outline-grip');
         const creating = !!element.closest('.mindmap-node > .mindmap-add');
         const linking = !!element.closest('.mindmap-node > .mindmap-reference-handle');
-        if (event.button !== 0 || (!creating && !linking && element.closest(interactive))) {
+        if (event.button !== 0 || (!grip && !creating && !linking && element.closest(interactive))) {
             return false;
         }
-        const pressed = element.closest<HTMLElement>('.mindmap-node')?.dataset.id;
+        const pressed = element.closest<HTMLElement>(grip ? '.mindmap-outline-item' : '.mindmap-node')?.dataset.id;
         const model = this._options.model();
         const ids = new Set<string>();
         let id: string | undefined;
         let draft: HTMLElement | undefined;
-        if (pressed && (!this._options.enabled() || event.metaKey || event.ctrlKey || event.shiftKey)) {
+        if (pressed && (!this._options.enabled() || (!grip && (event.metaKey || event.ctrlKey || event.shiftKey)))) {
             return false;
         }
         if (linking) {
@@ -193,19 +238,17 @@ export class MindmapDrag {
                 }
             }
         }
-        this._host.focus({preventScroll: true});
+        const list = this._options.outline();
+        (grip ? list : this._host)?.focus({preventScroll: true});
         if (this._drag || this._settling) {
             this._clear();
         }
         const origin = this._options.view.peek();
-        const unbind = listenForDragCancel(() => {
-            if (id) {
-                this._options.view.value = origin;
-            }
-            this.cancel();
-        }, id && !creating && !linking ? this._setCopy : undefined);
+        const unbind = listenForDragCancel(this.cancel, ids.size ? this._setCopy : undefined);
         this._drag = {
             id, ids, origin, initial: this._options.layout(), x: event.clientX, y: event.clientY, moved: false,
+            fromOutline: grip ? {depth: this._options.layout().items.get(pressed!)!.depth, x: event.clientX} : undefined,
+            scrollTop: ids.size ? list?.scrollTop : undefined,
             unbind, opened: [], regions: [], draft, linking, copy: !!id && !creating && !linking && event.altKey,
         };
         if (!pressed && event.shiftKey) {
@@ -230,6 +273,8 @@ export class MindmapDrag {
             return;
         }
         drag.copy = copy;
+        drag.outline?.clear();
+        drag.outline = undefined;
         drag.preview?.clear();
         drag.preview = undefined;
         if (drag.pointer) {
@@ -250,6 +295,9 @@ export class MindmapDrag {
         if (!drag.moved) {
             drag.moved = true;
             this._host.classList.add('is-moving');
+            if (drag.fromOutline) {
+                this._host.classList.add('is-from-outline');
+            }
             if (drag.linking) {
                 this._host.classList.add('is-linking');
             }
@@ -278,6 +326,9 @@ export class MindmapDrag {
         const pointer = {x: event.clientX, y: event.clientY};
         const frame = this._host.getBoundingClientRect();
         this._preview(drag, id, pointer, frame);
+        if (drag.outline || drag.waiting) {
+            return;
+        }
         if (drag.pan) {
             drag.pan.pointer = pointer;
         } else if (this._options.autoPan()) {
@@ -329,6 +380,9 @@ export class MindmapDrag {
         }
         this._options.view.value = next;
         this._preview(drag, drag.id, pointer, frame);
+        if (!drag.pan) {
+            return;
+        }
         drag.pan.time = time;
         drag.pan.frame = requestAnimationFrame(this._pan);
     };
@@ -369,9 +423,47 @@ export class MindmapDrag {
         }
     }
 
+    /** Give the floating list priority over the canvas underneath it. */
+    private _overOutline(drag: Drag, pointer: Point) {
+        const list = this._options.outline();
+        if (!list) {
+            return false;
+        }
+        const rect = list.getBoundingClientRect();
+        if (pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom) {
+            if (!drag.outline) {
+                this._hover(drag);
+                drag.preview?.clear();
+                drag.preview = undefined;
+                drag.target?.classList.remove('is-target');
+                drag.target = undefined;
+                drag.position = undefined;
+                if (drag.pan) {
+                    cancelAnimationFrame(drag.pan.frame);
+                    drag.pan = undefined;
+                }
+                if (drag.opened.length) {
+                    this._open(drag, []);
+                    return true;
+                }
+                drag.outline = previewOutline(list, this._options, drag.ids, drag.copy, drag.fromOutline);
+            }
+            drag.outline.move(pointer);
+            return true;
+        }
+        drag.outline?.clear();
+        drag.outline = undefined;
+        return false;
+    }
+
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {
         drag.pointer = pointer;
-        const outsideCanvas = pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom;
+        if (drag.ids.size && !drag.waiting && this._overOutline(drag, pointer)) {
+            return;
+        }
+        const overlay = drag.ids.size && this._options.outline() && document.elementFromPoint?.(pointer.x, pointer.y);
+        const outsideCanvas = pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom
+            || (overlay && !this._host.contains(overlay));
         if (drag.draft && (outsideCanvas || Math.hypot(pointer.x - drag.x, pointer.y - drag.y) < dragThreshold || !this._host.contains(drag.draft))) {
             drag.position = undefined;
             drag.preview?.hide();
@@ -425,10 +517,12 @@ export class MindmapDrag {
         if (!parentItem) {
             return;
         }
-        const dx = pointer.x - drag.x + drag.origin.x - view.x;
-        const dy = pointer.y - drag.y + drag.origin.y - view.y;
+        // A grip is outside map coordinates. Anchor the branch itself under the pointer on entry.
+        const start = drag.fromOutline && drag.initial.items.get(id);
+        const dx = start ? point.x - start.x : (pointer.x - drag.x + drag.origin.x - view.x) / view.zoom;
+        const dy = start ? point.y - start.y : (pointer.y - drag.y + drag.origin.y - view.y) / view.zoom;
         const badge = drag.copy ? {x: pointer.x - frame.left, y: pointer.y - frame.top} : undefined;
-        if (!preview.move(dx / view.zoom, dy / view.zoom, badge)) {
+        if (!preview.move(dx, dy, badge)) {
             return;
         }
         drag.target?.classList.remove('is-target');
@@ -507,7 +601,7 @@ export class MindmapDrag {
             return;
         }
         this._hover(drag);
-        if (drag.opened.length || !preview.parent) {
+        if (drag.fromOutline || drag.opened.length || !preview.parent) {
             preview.hide();
             return;
         }
@@ -519,10 +613,14 @@ export class MindmapDrag {
 
     private _end = () => {
         const drag = this._drag;
+        if (drag?.outline) {
+            drag.position = drag.outline.position;
+        }
         const selection = drag?.box && drag.moved ? [...drag.box.selected] : null;
         const target = drag?.linking ? this._options.referenceDraft.peek()?.target : undefined;
-        if (drag?.moved && ((drag.draft && !drag.position) || (drag.linking && !target))) {
-            this._options.view.value = drag.origin;
+        const invalidDrop = (drag?.draft || drag?.scrollTop !== undefined) && !drag?.position;
+        if (drag?.moved && (invalidDrop || (drag.linking && !target))) {
+            this._restore(drag);
         }
         this._clear();
         if (selection) {
@@ -544,13 +642,30 @@ export class MindmapDrag {
             return;
         }
         const changed = this._options.drop([...drag.ids], drag.position, drag.opened, drag.copy);
-        if (changed && !drag.copy && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
+        if (!changed) {
+            if (drag.scrollTop !== undefined) {
+                this._restore(drag);
+            }
+            return;
+        }
+        if (drag.fromOutline || drag.outline) {
+            this._options.select(drag.copy ? this._options.selection() : [...drag.ids], !!drag.outline);
+        }
+        if (!drag.copy && drag.position.index !== undefined && drag.preview && this._host.isConnected) {
             this._settling = drag.preview;
             this._settling.settle(this._options.layout(), () => {
                 this._settling = undefined;
             });
         }
     };
+
+    private _restore(drag: Drag) {
+        const list = this._options.outline();
+        if (list && drag.scrollTop !== undefined) {
+            list.scrollTop = drag.scrollTop;
+        }
+        this._options.view.value = drag.origin;
+    }
 
     private _clear(destroying = false) {
         this._settling?.clear();
@@ -567,10 +682,11 @@ export class MindmapDrag {
             cancelAnimationFrame(drag.pan.frame);
         }
         drag?.unbind();
+        drag?.outline?.clear();
         if (drag?.linking) {
             this._options.referenceDraft.value = null;
         }
-        this._host.classList.remove('is-panning', 'is-moving', 'is-creating', 'is-linking');
+        this._host.classList.remove('is-panning', 'is-moving', 'is-creating', 'is-linking', 'is-from-outline');
         drag?.target?.classList.remove('is-target');
         drag?.preview?.clear();
         this._drag = undefined;
@@ -586,9 +702,15 @@ export class MindmapDrag {
 
     cancel = () => {
         if (this._drag) {
+            const drag = this._drag;
+            if (drag.id) {
+                this._restore(drag);
+            }
             this._clear();
-            this._binding.destroy();
-            this._binding = this._bind();
+            if (!drag.fromOutline) {
+                this._binding.destroy();
+                this._binding = this._bind();
+            }
         } else if (this._settling) {
             this._clear();
         }

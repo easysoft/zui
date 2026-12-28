@@ -161,6 +161,120 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
+    async function crossDrag() {
+        const beforeChange = vi.fn();
+        const view = await mount({data, view: 'outline', beforeChange, animation: false});
+        const {tree, outline, item} = view;
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600));
+        vi.spyOn(outline, 'getBoundingClientRect').mockReturnValue(new DOMRect(700, 50, 290, 500));
+        vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(500);
+        outline.querySelectorAll<HTMLElement>('.mindmap-outline-item').forEach((row, index) => {
+            vi.spyOn(row, 'offsetTop', 'get').mockReturnValue(20 + index * 40);
+            vi.spyOn(row, 'offsetHeight', 'get').mockReturnValue(40);
+        });
+        const grip = outline.querySelector<HTMLElement>('[data-id="c"] .mindmap-outline-grip')!;
+        grip.setPointerCapture = vi.fn();
+        grip.hasPointerCapture = vi.fn().mockReturnValue(true);
+        grip.releasePointerCapture = vi.fn();
+        const pointer = (type: string, clientX: number, clientY: number) => {
+            const event = new MouseEvent(type, {bubbles: true, cancelable: true, clientX, clientY});
+            fireEvent(grip, Object.assign(event, {isPrimary: true, pointerId: 1}));
+        };
+        const marker = outline.querySelector<HTMLElement>('.mindmap-outline-drop')!;
+        const target = {x: 500 + parseFloat(item('a').style.left), y: 300 + parseFloat(item('a').style.top)};
+        return {...view, beforeChange, pointer, marker, target};
+    }
+
+    it('previews a map branch as a child or a sibling in the outline and commits only the release', async () => {
+        const {map, tree, outline, item, marker, beforeChange} = await crossDrag();
+        const before = map.getData();
+        fireEvent.mouseDown(item('c'), {buttons: 1, clientX: 630, clientY: 320});
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 130});
+        await flushAnimationFrame();
+        expect(marker.hidden).toBe(false);
+        expect(marker).toHaveClass('is-child');
+        expect(outline.querySelector('.is-outline-parent')).toHaveAttribute('data-id', 'a');
+        expect(tree.querySelector('.is-dragging')).toBeNull();
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 147});
+        await flushAnimationFrame();
+        expect(marker).not.toHaveClass('is-child');
+        expect(marker.style.top).toBe('140px');
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(before);
+        fireEvent.mouseUp(document, {clientX: 800, clientY: 147});
+        expect(beforeChange).toHaveBeenCalledOnce();
+        expect(map.getData()!.children!.map(child => child.id)).toEqual(['a', 'c', 'b']);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(outline).toHaveFocus();
+        expect(marker.hidden).toBe(true);
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('copies selected map branches into an outline row when Alt is pressed mid-drag', async () => {
+        const {map, item, marker, beforeChange} = await crossDrag();
+        act(() => {
+            map.selectNodes(['b', 'c']);
+        });
+        const before = map.getData()!;
+        fireEvent.mouseDown(item('c'), {buttons: 1, clientX: 630, clientY: 320});
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 130});
+        await flushAnimationFrame();
+        fireEvent.keyDown(document, {key: 'Alt', altKey: true});
+        expect(marker).toHaveTextContent('+ Second +1');
+        expect(marker.hidden).toBe(false);
+        expect(beforeChange).not.toHaveBeenCalled();
+        fireEvent.mouseUp(document, {clientX: 800, clientY: 130, altKey: true});
+        expect(beforeChange).toHaveBeenCalledOnce();
+        const children = map.getData()!.children!;
+        expect(children.slice(1)).toEqual(before.children!.slice(1));
+        const copies = children[0].children!.slice(1);
+        expect(copies.map(node => node.text)).toEqual(['Second', 'Third']);
+        expect(copies.map(node => node.id)).toEqual(map.getSelectedIds());
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('switches preview panes during a grip drag, restores scroll on Escape and moves to a map parent', async () => {
+        const {map, tree, outline, item, marker, pointer, target, beforeChange} = await crossDrag();
+        const before = map.getData();
+        pointer('pointerdown', 750, 250);
+        pointer('pointermove', target.x, target.y);
+        expect(item('a')).toHaveClass('is-target');
+        expect(marker.hidden).toBe(true);
+        pointer('pointermove', 750, 114);
+        expect(item('a')).not.toHaveClass('is-target');
+        expect(marker.hidden).toBe(false);
+        outline.scrollTop = 30;
+        fireEvent.keyDown(document, {key: 'Escape'});
+        pointer('pointerup', 750, 114);
+        expect(outline.scrollTop).toBe(0);
+        expect(marker.hidden).toBe(true);
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(before);
+        pointer('pointerdown', 750, 250);
+        pointer('pointermove', target.x, target.y);
+        pointer('pointerup', target.x, target.y);
+        expect(map.getData()!.children![0].children!.map(child => child.id)).toEqual(['a1', 'c']);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(tree).toHaveFocus();
+        expect(tree.querySelector('.is-target, .is-dragging')).toBeNull();
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('shows the ancestors of the first visible outline row and jumps back without editing', async () => {
         const {host, map, outline} = await mount({data, view: 'outline', readonly: true});
         vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(120);
@@ -4877,7 +4991,7 @@ describe('Mindmap lifecycle and data', () => {
         const cancel = vi.spyOn(window, 'cancelAnimationFrame');
         const timers = vi.getTimerCount();
         for (let i = 0; i < 3; i++) {
-            const {map, host, item} = await mount();
+            const {map, host, item} = await mount({view: i ? 'outline' : 'map'});
             fireEvent.mouseDown(item('backlog'), {buttons: 1, clientX: 4, clientY: 5});
             // Focusing the viewport schedules a jsdom selectionchange task.
             await vi.advanceTimersByTimeAsync(2);
@@ -4897,9 +5011,9 @@ describe('Mindmap lifecycle and data', () => {
             await vi.advanceTimersByTimeAsync(110);
             expect(vi.getTimerCount()).toBe(timers);
         }
-        // Each mount observes the diagram and the animated Segmented indicator separately.
-        expect(disconnect).toHaveBeenCalledTimes(6);
-        expect(new Set(disconnect.mock.contexts).size).toBe(6);
+        // Each map shares a single observer with its floating outline.
+        expect(disconnect).toHaveBeenCalledTimes(3);
+        expect(new Set(disconnect.mock.contexts).size).toBe(3);
         const listeners = add.mock.calls.filter(([name]) => ['mousemove', 'mouseup', 'keydown'].includes(name));
         expect(listeners.length).toBeGreaterThanOrEqual(9);
         for (const [event, callback] of listeners) {

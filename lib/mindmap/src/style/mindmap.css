@@ -1070,8 +1070,8 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   cursor: copy;
 }
 
-/* Keep the destination title legible when the copy sits directly over it. */
-.mindmap-viewport.is-copying .mindmap-node.is-target {
+/* Keep the destination title legible when the dragged branch sits directly over it. */
+.mindmap-viewport:is(.is-copying, .is-from-outline) .mindmap-node.is-target {
   @apply -z-30;
 }
 
