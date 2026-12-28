@@ -197,6 +197,10 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
         return this.$?.getSelectedIds() ?? [];
     }
 
+    setNodeSidebar(visible: boolean, pinned = false) {
+        return this.$?.setNodeSidebar(visible, pinned) ?? false;
+    }
+
     getBacklinks(id: string) {
         return this.$?.getBacklinks(id) ?? [];
     }

@@ -1,0 +1,146 @@
+.mindmap-sidebar {
+  @apply -absolute -z-10 -flex -flex-col -box-border -overflow-hidden;
+  top: 10px;
+  right: 10px;
+  bottom: 60px;
+  width: min(288px, 100% - 20px);
+  background: var(--mindmap-bg);
+  color: var(--mindmap-fg);
+  border: 1px solid var(--mindmap-border);
+  border-radius: 9px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 10%);
+}
+
+.mindmap-sidebar-head,
+.mindmap-sidebar-label {
+  @apply -flex -items-center -justify-between -gap-2;
+}
+
+.mindmap-sidebar-head {
+  @apply -flex-none;
+  border-bottom: 1px solid var(--mindmap-border);
+  padding: 10px 12px 10px 16px;
+  font-size: 14px;
+}
+
+.mindmap-sidebar-head strong {
+  @apply -mr-auto;
+}
+
+.mindmap-sidebar button,
+.mindmap-sidebar a {
+  @apply -inline-flex -items-center -justify-center -p-0 -border-0 -bg-transparent -cursor-pointer;
+  font: inherit;
+  color: var(--mindmap-accent);
+  border-radius: 4px;
+}
+
+.mindmap-sidebar-head button {
+  width: 24px;
+  height: 24px;
+  color: inherit;
+}
+
+.mindmap-sidebar button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+  color: var(--mindmap-accent);
+  background: color-mix(in srgb, var(--mindmap-accent) 10%, transparent);
+}
+
+.mindmap-sidebar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mindmap-sidebar-body {
+  @apply -flex -flex-col -overflow-auto -gap-4 -p-4;
+  overscroll-behavior: contain;
+}
+
+.mindmap-sidebar-label {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--mindmap-fg) 75%, var(--mindmap-bg));
+}
+
+.mindmap-sidebar :is(input, textarea, select) {
+  @apply -box-border -block;
+  padding: 6px 8px;
+  color: var(--mindmap-fg);
+  background: var(--mindmap-bg);
+  border: 1px solid var(--mindmap-border);
+  border-radius: 5px;
+  font: inherit;
+}
+
+.mindmap-sidebar :is(input, textarea) {
+  @apply -w-full -mt-1;
+  resize: vertical;
+}
+
+.mindmap-sidebar :is(input, textarea, select):focus {
+  outline: 1px solid var(--mindmap-accent);
+  border-color: var(--mindmap-accent);
+}
+
+.mindmap-sidebar [role="alert"] {
+  margin-top: 4px;
+  color: var(--color-danger-600, #c6293d);
+  font-size: 12px;
+}
+
+.mindmap-sidebar .mindmap-sidebar-ref {
+  @apply -w-full -justify-start -gap-2 -p-1 -mt-1;
+  color: inherit;
+}
+
+.mindmap-sidebar-ref bdi {
+  @apply -truncate;
+}
+
+.mindmap-sidebar-ref:disabled {
+  @apply -cursor-default;
+  opacity: .65;
+}
+
+@container (min-width: 960px) {
+  .mindmap-sidebar {
+    @apply -inset-y-0 -right-0 -rounded-none -shadow-none;
+    border-width: 0 0 0 1px;
+  }
+
+  .mindmap:has(> .mindmap-sidebar) > :not(.mindmap-sidebar) {
+    --mindmap-pane-width: clamp(180px, var(--mindmap-split-width, var(--mindmap-outline-width)), 100% - 628px);
+  }
+
+  .mindmap:has(> .mindmap-sidebar) > :is(.mindmap-viewport:not(.mindmap-outline), .mindmap-view-switch) {
+    right: 288px;
+  }
+
+  .mindmap:has(> .mindmap-sidebar) > :is(.mindmap-actions, .mindmap-search) {
+    right: 302px;
+  }
+
+  .mindmap[data-mindmap-view="outline"]:has(> .mindmap-sidebar) > :is(.mindmap-outline, .mindmap-controls) {
+    margin-right: 288px;
+  }
+
+  .mindmap[data-mindmap-view="outline"]:has(> .mindmap-sidebar) > .mindmap-search {
+    right: auto;
+    margin-right: 302px;
+  }
+
+  .mindmap:has(> .mindmap-sidebar) > .mindmap-navigation {
+    max-width: calc(100% - var(--mindmap-nav-offset, 0px) - var(--mindmap-nav-reserved, 0px) - 316px);
+  }
+}
+
+@container (max-width: 560px) {
+  .mindmap-sidebar {
+    @apply -top-auto -inset-x-0 -bottom-0 -w-full;
+    height: min(65%, 410px);
+  }
+}

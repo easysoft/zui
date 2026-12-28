@@ -11,6 +11,7 @@ import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from
 import {showReferences, showRemovalImpact} from './references';
 import {ReferenceLines, type ReferenceDraft} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
+import {NodeSidebar} from './node-sidebar';
 import {NodeToolbar, type NodeTool} from './node-toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -111,6 +112,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _sideOutline = createRef<HTMLDivElement>();
     private _divider: SplitHandle | null = null;
     private _sideActive = false;
+    private _sidebar = signal<'open' | 'pinned' | null>(null);
     private _boundView?: MindmapView;
     private _controls = createRef<HTMLDivElement>();
     private _viewSwitch = createRef<HTMLDivElement>();
@@ -1473,6 +1475,20 @@ export class Mindmap extends HElement<MindmapOptions> {
         return [...this._selection.peek()];
     }
 
+    setNodeSidebar(visible: boolean, pinned = false) {
+        const next = visible ? pinned ? 'pinned' : 'open' : null;
+        if (this._checking || next === this._sidebar.peek() || (next === 'open' && !this._selected)) {
+            return false;
+        }
+        this._sidebar.value = next;
+        return true;
+    }
+
+    private _closeSidebar = () => {
+        this.setNodeSidebar(false);
+        this._activeHost?.focus({preventScroll: true});
+    };
+
     getBacklinks(id: string) {
         return this._model.getBacklinks(id);
     }
@@ -1485,6 +1501,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         this._closeMenu?.();
         this._selection.value = ids;
+        if (!ids.length && this._sidebar.peek() === 'open') {
+            this._sidebar.value = null;
+        }
         if (revealSelection) {
             this._reveal(this._selected);
         }
@@ -2816,6 +2835,10 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {icon: 'bookmark', text: label(node.bookmarked ? 'removeBookmark' : 'addBookmark'), active: !!node.bookmarked, run: () => this.updateNode(node.id, {bookmarked: node.bookmarked ? undefined : true})},
             );
         }
+        if (ids.length === 1) {
+            const open = !!this._sidebar.peek();
+            tools.push({icon: 'details', text: label('nodeDetails'), active: open, run: () => this.setNodeSidebar(!open)});
+        }
         if (contextmenu !== false) {
             tools.push({icon: 'more', text: label('nodeMenu'), run: button => this._showNodeMenu(undefined, button)});
         }
@@ -2880,6 +2903,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const remove: MenuCommand[] = [];
         if (single) {
+            view.push({text: label('nodeDetails'), role: 'menuitemcheckbox', checked: !!this._sidebar.peek(), run: () => this.setNodeSidebar(!this._sidebar.peek())});
             clip.push({text: label('copyImage'), run: () => this._copyForMenu(nodes, 'png')});
             clip.push({text: label('exportMarkdown'), run: () => this._previewExport('markdown', id)});
             clip.push({text: label('exportImage'), run: () => this._previewExport('png', id)});
@@ -3193,7 +3217,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 } else {
                     this._refit();
                 }
-                if (this._mode === 'split' && !this._drag?.active) {
+                if ((this._mode === 'split' || this._sidebar.peek()) && !this._drag?.active) {
                     this._reveal(this._selected);
                 }
             }
@@ -3699,6 +3723,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const selected = ids.at(-1) ?? null;
         const multiple = ids.length > 1;
         const editor = this._editor.value;
+        const sidebar = this._sidebar.value;
+        const detail = sidebar && !multiple && selected ? layout.items.get(selected)?.node : undefined;
         const filter = this._filter?.state;
         const canFilter = showToolbar && (filter || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
         const filterCount = filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0;
@@ -3739,6 +3765,22 @@ export class Mindmap extends HElement<MindmapOptions> {
                             }}
                         />
                     </>
+                )}
+                {sidebar && (
+                    <NodeSidebar
+                        key={detail?.id}
+                        node={detail}
+                        count={ids.length}
+                        model={this._model}
+                        readonly={!!(props.readonly || detail?.readonly)}
+                        translate={this._translate}
+                        pinned={sidebar === 'pinned'}
+                        onChange={patch => !!detail && this._model.nodes.get(detail.id) === detail && this.updateNode(detail.id, patch)}
+                        onPin={() => this.setNodeSidebar(true, sidebar !== 'pinned')}
+                        onClose={this._closeSidebar}
+                        onJump={this._jumpToReference}
+                        onReferences={() => detail && this._showReferences(detail)}
+                    />
                 )}
                 <DetailPreview hint={this._detailHint} model={this._model} translate={this._translate} />
                 <MoveToMenu

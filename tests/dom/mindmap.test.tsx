@@ -384,6 +384,73 @@ describe('Mindmap outline', () => {
     });
 });
 
+describe('Mindmap node sidebar', () => {
+    it('edits the active node, follows references and keeps pinned details across views', async () => {
+        const {host, map, item} = await mount({lang: 'en', data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', references: ['b']}, {id: 'b', text: 'B', readonly: true},
+        ]}});
+        const panel = () => host.querySelector<HTMLElement>('.mindmap-sidebar')!;
+        const title = () => panel().querySelector('textarea')!;
+        fireEvent.click(item('a'));
+        fireEvent.click(host.querySelector('.mindmap-node-tools [aria-label="Node details"]')!);
+        fireEvent.input(title(), {target: {value: 'Updated'}});
+        fireEvent.blur(title());
+        expect(map.getData()!.children![0].text).toBe('Updated');
+        act(() => {
+            map.undo();
+        });
+        expect(title().value).toBe('A');
+        fireEvent.change(panel().querySelector('select')!, {target: {value: 'todo'}});
+        expect(map.getData()!.children![0].taskState).toBe('todo');
+        fireEvent.click(panel().querySelector('[aria-label="Pin sidebar"]')!);
+        fireEvent.click(panel().querySelector('.mindmap-sidebar-ref')!);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(title()).toHaveAttribute('readonly');
+        expect(title().value).toBe('B');
+        fireEvent.click(panel().querySelector('.mindmap-sidebar-ref')!);
+        expect(map.getSelectedIds()).toEqual(['a']);
+        act(() => {
+            map.setView('split');
+            map.selectNode(null);
+        });
+        expect(panel()).toBeTruthy();
+        expect(panel().querySelector('textarea')).toBeNull();
+        act(() => {
+            map.selectNode('a');
+            map.setView('outline');
+        });
+        expect(title().value).toBe('A');
+        fireEvent.click(panel().querySelector('[aria-label="Unpin sidebar"]')!);
+        act(() => {
+            map.selectNode(null);
+        });
+        expect(panel()).toBeNull();
+    });
+
+    it('rejects unsafe and vetoed sidebar edits and cancels with Escape', async () => {
+        const {host, map} = await mount({data: {id: 'root', text: 'Root', note: 'Note'}, beforeChange: () => false});
+        act(() => {
+            map.selectNode('root');
+            map.setNodeSidebar(true);
+        });
+        const panel = host.querySelector('.mindmap-sidebar')!;
+        const link = panel.querySelector('input')!;
+        fireEvent.input(link, {target: {value: 'javascript:bad'}});
+        fireEvent.blur(link);
+        expect(link).toHaveAttribute('aria-invalid', 'true');
+        expect(map.getData()?.link).toBeUndefined();
+        const note = panel.querySelectorAll('textarea')[1];
+        fireEvent.input(note, {target: {value: 'New'}});
+        fireEvent.blur(note);
+        expect(note).toHaveAttribute('aria-invalid', 'true');
+        fireEvent.keyDown(note, {key: 'Escape'});
+        expect(note.value).toBe('Note');
+        expect(map.canUndo()).toBe(false);
+        fireEvent.keyDown(panel, {key: 'Escape'});
+        expect(host.querySelector('.mindmap-sidebar')).toBeNull();
+    });
+});
+
 describe('Mindmap node shortcuts', () => {
     it('follows selection across views and reuses guarded single and batch edits', async () => {
         const {host, tree, map, item} = await mount({lang: 'en', data: {id: 'r', text: 'Root', children: [

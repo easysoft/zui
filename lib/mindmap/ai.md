@@ -63,6 +63,7 @@
 | `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。单侧布局、只读、聚焦、编辑、拖动或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
+| `setNodeSidebar(visible: boolean, pinned = false)` | 从节点快捷工具栏或菜单打开详情侧栏，随选择更新。固定后清空选择也保留，未选中时只有固定模式可打开。标题、备注和网页地址失焦保存，任务状态即时保存，均受 `beforeChange` 和只读限制。可跳转到引用和反向引用的节点 |
 | `getBacklinks(id: string)` | 按全图树顺序返回引用该目标的来源 ID 数组 `string[]`，包含折叠、聚焦或筛选隐藏的节点。目标不存在或没有来源时返回 `[]`。反向引用由 `references` 自动生成，点击计数可搜索并跳转到来源，只读时可用 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
 | `expandToLevel(level: number)` | 从当前中心向外展开到指定正整数层级并收起这一层。直接子项为第 1 层，更深的折叠状态保留 |

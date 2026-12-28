@@ -17,12 +17,13 @@ function pane(handle: HTMLDivElement) {
     const size = stacked ? list.offsetHeight : list.offsetWidth;
     const property = stacked ? '--mindmap-split-height' : '--mindmap-split-width';
     const min = stacked ? total * 0.2 : 180;
-    const max = stacked ? Math.max(total * 0.34, total - 240) : total - 340;
+    const reserved = parseFloat(getComputedStyle(handle.nextElementSibling!).right) || 0;
+    const max = stacked ? Math.max(total * 0.34, total - 240) : total - reserved - 340;
     const set = (pixels: number) => {
         const value = Math.max(min, Math.min(max, pixels));
         parent.style.setProperty(property, `${value / total * 100}%`);
     };
-    return {parent, stacked, total, size, property, min, max, set};
+    return {parent, stacked, total, size, property, min, max, reserved, set};
 }
 
 export class SplitHandle extends Component<SplitHandleProps> {
@@ -36,7 +37,7 @@ export class SplitHandle extends Component<SplitHandleProps> {
     /** The map's ResizeObserver also covers container resizes, including changes of orientation. */
     sync() {
         const handle = this._handle.current!;
-        const {stacked, total, size, min, max} = pane(handle);
+        const {stacked, total, size, min, max, reserved} = pane(handle);
         if (!total) {
             return;
         }
@@ -44,7 +45,7 @@ export class SplitHandle extends Component<SplitHandleProps> {
         handle.setAttribute('aria-valuemin', String(Math.round(min / total * 100)));
         handle.setAttribute('aria-valuemax', String(Math.round(max / total * 100)));
         handle.setAttribute('aria-valuenow', String(Math.round(size / total * 100)));
-        handle.toggleAttribute('data-compact', !stacked && total - size <= 660);
+        handle.toggleAttribute('data-compact', !stacked && total - size - reserved <= 660);
     }
 
     private _start = (event: JSX.TargetedPointerEvent<HTMLDivElement>) => {
