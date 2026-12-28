@@ -168,9 +168,12 @@ describe('Mindmap outline', () => {
         vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600));
         vi.spyOn(outline, 'getBoundingClientRect').mockReturnValue(new DOMRect(700, 50, 290, 500));
         vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(500);
-        outline.querySelectorAll<HTMLElement>('.mindmap-outline-item').forEach((row, index) => {
-            vi.spyOn(row, 'offsetTop', 'get').mockReturnValue(20 + index * 40);
-            vi.spyOn(row, 'offsetHeight', 'get').mockReturnValue(40);
+        // Newly revealed descendants need the same geometry as the initial rows.
+        vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+            return this.parentElement === outline ? 20 + Array.from(outline.children).indexOf(this) * 40 : 0;
+        });
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+            return this.parentElement === outline ? 40 : 0;
         });
         const grip = outline.querySelector<HTMLElement>('[data-id="c"] .mindmap-outline-grip')!;
         grip.setPointerCapture = vi.fn();
@@ -271,6 +274,65 @@ describe('Mindmap outline', () => {
             map.undo();
         });
         expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('opens only after hovering a folded outline row for 500 ms and restores it on exit or Escape', async () => {
+        const {map, outline, beforeChange, pointer, marker} = await crossDrag();
+        const original = map.getData();
+        const child = () => outline.querySelector('[data-id=b1]');
+        const wait = (time: number) => act(async () => {
+            await vi.advanceTimersByTimeAsync(time);
+        });
+        pointer('pointerdown', 750, 250);
+        pointer('pointermove', 750, 194);
+        await wait(510);
+        expect(child()).toBeNull();
+        pointer('pointermove', 750, 210);
+        await wait(499);
+        expect(child()).toBeNull();
+        await wait(1);
+        expect(child()).toBeInTheDocument();
+        expect(marker.hidden).toBe(false);
+        pointer('pointermove', 750, 250);
+        expect(child()).toBeInTheDocument();
+        pointer('pointermove', 750, 170);
+        expect(child()).toBeNull();
+        pointer('pointermove', 750, 210);
+        await wait(500);
+        expect(child()).toBeInTheDocument();
+        fireEvent.keyDown(document, {key: 'Escape'});
+        expect(child()).toBeNull();
+        expect(marker.hidden).toBe(true);
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('commits temporary outline expansion and a drop from the map as one undo step', async () => {
+        const {map, item, outline, beforeChange} = await crossDrag();
+        const original = map.getData();
+        fireEvent.mouseDown(item('c'), {buttons: 1, clientX: 630, clientY: 320});
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 210});
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(501);
+        });
+        expect(outline.querySelector('[data-id=b1]')).toBeInTheDocument();
+        expect(map.getData()).toEqual(original);
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 250});
+        await flushAnimationFrame();
+        expect(outline.querySelector('.is-outline-parent')).toHaveAttribute('data-id', 'b1');
+        fireEvent.mouseUp(document, {clientX: 800, clientY: 250});
+        expect(beforeChange).toHaveBeenCalledOnce();
+        const parent = map.getData()!.children![1];
+        expect(parent.collapsed).toBeFalsy();
+        expect(parent.children![0].children![0].id).toBe('c');
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(original);
         expect(map.canUndo()).toBe(false);
         map.destroy();
     });

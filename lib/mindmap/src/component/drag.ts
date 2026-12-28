@@ -96,6 +96,7 @@ interface Drag extends Point, PreviewSource {
     preview?: ReorderPreview;
     fromOutline?: {depth: number; x: number};
     outline?: ReturnType<typeof previewOutline>;
+    inOutline?: boolean;
     scrollTop?: number;
     target?: Element;
     position?: MindmapPosition;
@@ -136,7 +137,7 @@ export class MindmapDrag {
     }
 
     get usingOutline() {
-        return !!(this._drag?.fromOutline || this._drag?.outline);
+        return !!(this._drag?.fromOutline || this._drag?.inOutline);
     }
 
     get creating() {
@@ -391,6 +392,8 @@ export class MindmapDrag {
         this._hover(drag);
         drag.preview?.clear();
         drag.preview = undefined;
+        drag.outline?.clear();
+        drag.outline = undefined;
         drag.opened = opened;
         drag.waiting = true;
         this._options.relayout();
@@ -418,9 +421,22 @@ export class MindmapDrag {
         if (drag?.waiting && drag.id && drag.pointer) {
             drag.waiting = false;
             const {items} = this._options.layout();
-            drag.regions = drag.opened.map(id => branchRegion(items.get(id)!));
+            drag.regions = drag.inOutline ? [] : drag.opened.map(id => branchRegion(items.get(id)!));
             this._preview(drag, drag.id, drag.pointer, this._host.getBoundingClientRect());
         }
+    }
+
+    /** Keep a temporary path open while crossing its descendants, including during list auto-scroll. */
+    private _hoverOutline(drag: Drag, item: LayoutNode | undefined, middle: boolean) {
+        const model = this._options.model();
+        const outside = drag.opened.findIndex(id => !model.contains(id, item?.node.id));
+        if (outside >= 0) {
+            this._open(drag, drag.opened.slice(0, outside));
+            return false;
+        }
+        const node = middle && item?.collapsed && item.node;
+        this._hover(drag, node && node.children?.length && !node.readonly && !model.contains(drag.ids, node.id) ? node.id : undefined);
+        return true;
     }
 
     /** Give the floating list priority over the canvas underneath it. */
@@ -430,30 +446,32 @@ export class MindmapDrag {
             return false;
         }
         const rect = list.getBoundingClientRect();
-        if (pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom) {
-            if (!drag.outline) {
-                this._hover(drag);
-                drag.preview?.clear();
-                drag.preview = undefined;
-                drag.target?.classList.remove('is-target');
-                drag.target = undefined;
-                drag.position = undefined;
-                if (drag.pan) {
-                    cancelAnimationFrame(drag.pan.frame);
-                    drag.pan = undefined;
-                }
-                if (drag.opened.length) {
-                    this._open(drag, []);
-                    return true;
-                }
-                drag.outline = previewOutline(list, this._options, drag.ids, drag.copy, drag.fromOutline);
+        const inside = pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom;
+        if (inside !== !!drag.inOutline) {
+            drag.inOutline = inside;
+            this._hover(drag);
+            drag.outline?.clear();
+            drag.outline = undefined;
+            drag.preview?.clear();
+            drag.preview = undefined;
+            drag.target?.classList.remove('is-target');
+            drag.target = undefined;
+            drag.position = undefined;
+            if (drag.pan) {
+                cancelAnimationFrame(drag.pan.frame);
+                drag.pan = undefined;
             }
-            drag.outline.move(pointer);
-            return true;
+            if (drag.opened.length) {
+                this._open(drag, []);
+                return true;
+            }
         }
-        drag.outline?.clear();
-        drag.outline = undefined;
-        return false;
+        if (inside) {
+            drag.outline ??= previewOutline(list, this._options, drag.ids, drag.copy,
+                (item, middle) => this._hoverOutline(drag, item, middle), drag.fromOutline);
+            drag.outline.move(pointer);
+        }
+        return inside;
     }
 
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {

@@ -58,8 +58,8 @@ function measureRows(host: HTMLElement, layout: Layout, moving: ReadonlySet<stri
     return {rows, sources, indent: Math.max(1, indent)};
 }
 
-/** A gap may close several branches, but may never split a node from its following children. */
-function insertion(rows: Row[], y: number, requested?: number): Gap | undefined {
+/** Find the row under the pointer and the gap between row centers in one pass. */
+function hitRow(rows: Row[], y: number) {
     let low = 0;
     let high = rows.length;
     while (low < high) {
@@ -71,17 +71,22 @@ function insertion(rows: Row[], y: number, requested?: number): Gap | undefined 
             low = mid + 1;
         }
     }
+    const candidate = rows[low] && y >= rows[low].top ? rows[low] : rows[low - 1];
+    const row = candidate && y >= candidate.top && y < candidate.bottom ? candidate : undefined;
+    const offset = row ? (y - row.top) / (row.bottom - row.top) : 0;
+    return {low, row, middle: offset > 0.25 && offset < 0.75, after: offset >= 0.75};
+}
+
+/** A gap may close several branches, but may never split a node from its following children. */
+function insertion(rows: Row[], y: number, {low, row, middle, after}: ReturnType<typeof hitRow>, requested?: number): Gap | undefined {
     if (requested === undefined) {
         // A drag from the canvas has no starting indent. Use the same three zones as a map node.
-        const row = rows[low] && y >= rows[low].top ? rows[low] : rows[low - 1];
-        if (!row || y < row.top || y > row.bottom) {
+        if (!row) {
             return;
         }
-        const offset = (y - row.top) / (row.bottom - row.top);
-        if (!row.parent || (offset > 0.25 && offset < 0.75)) {
+        if (!row.parent || middle) {
             return {parent: row, depth: row.item.depth + 1, top: (row.top + row.bottom) / 2, child: true};
         }
-        const after = offset >= 0.75;
         return {parent: row.parent, depth: row.item.depth, index: row.index + Number(after), top: after ? row.end : row.top};
     }
     if (!low) {
@@ -102,7 +107,14 @@ function insertion(rows: Row[], y: number, requested?: number): Gap | undefined 
 }
 
 /** Only the active destination owns a preview. The shared drag commits the final position. */
-export function previewOutline(host: HTMLElement, options: DragOptions, ids: ReadonlySet<string>, copy: boolean, origin?: {x: number; depth: number}) {
+export function previewOutline(
+    host: HTMLElement,
+    options: DragOptions,
+    ids: ReadonlySet<string>,
+    copy: boolean,
+    onHover: (item: LayoutNode | undefined, middle: boolean) => boolean,
+    origin?: {x: number; depth: number},
+) {
     const marker = host.querySelector<HTMLElement>('.mindmap-outline-drop')!;
     const model = options.model();
     const keys = [...ids];
@@ -121,7 +133,12 @@ export function previewOutline(host: HTMLElement, options: DragOptions, ids: Rea
     const preview = () => {
         const rect = host.getBoundingClientRect();
         const requested = origin && origin.depth + Math.round((pointer.x - origin.x) / geometry.indent);
-        const gap = insertion(geometry.rows, host.scrollTop + pointer.y - rect.top, requested);
+        const y = host.scrollTop + pointer.y - rect.top;
+        const hit = hitRow(geometry.rows, y);
+        if (!onHover(hit.row?.item, hit.middle)) {
+            return;
+        }
+        const gap = insertion(geometry.rows, y, hit, requested);
         if (gap?.parent.el !== target || gap?.index !== position?.index) {
             target?.classList.remove('is-outline-parent');
             target = undefined;

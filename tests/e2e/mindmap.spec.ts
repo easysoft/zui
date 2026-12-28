@@ -871,6 +871,39 @@ test('previews outline order and depth before committing a single move', async (
     expect(await data(page)).toEqual(before);
 });
 
+test('opens nested folds while dragging into the floating outline and undoes the whole path', async ({page}) => {
+    const host = page.locator('#mindmapHost');
+    await page.evaluate(() => {
+        const map = (window as Demo).mindmapDemo;
+        map.setData({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Source', side: 'left'},
+            {id: 'b', text: 'Fold', side: 'right', collapsed: true, children: [
+                {id: 'c', text: 'Nested', collapsed: true, children: [{id: 'd', text: 'Leaf'}]},
+            ]},
+        ]});
+        map.setView('outline');
+    });
+    const list = editingTree(host);
+    const row = (name: string) => list.getByRole('treeitem', {name, exact: true});
+    const before = await data(page);
+    await startDrag(page, node(page, 'Source'), row('Fold'));
+    await expect(row('Nested')).toBeVisible();
+    const nested = await center(row('Nested'));
+    await page.mouse.move(nested.x, nested.y, {steps: 4});
+    await expect(row('Leaf')).toBeVisible();
+    expect(await data(page)).toEqual(before);
+    const leaf = await center(row('Leaf'));
+    await page.mouse.move(leaf.x, leaf.y, {steps: 4});
+    await expect(row('Leaf')).toHaveClass(/is-outline-parent/);
+    await page.mouse.up();
+    await expect(row('Source')).toHaveAttribute('aria-level', '5');
+    await expect(row('Source')).toHaveAttribute('aria-selected', 'true');
+    await historyButton(page, '撤销').click();
+    expect(await data(page)).toEqual(before);
+    await expect(row('Nested')).toHaveCount(0);
+    await expect(historyButton(page, '撤销')).toBeDisabled();
+});
+
 test('moves multiple outline branches into a fold and respects veto, readonly and cancellation', async ({page}) => {
     const host = page.locator('#mindmapHost');
     await page.evaluate(() => {
