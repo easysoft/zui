@@ -17,6 +17,7 @@ export type MenuEntry = MenuCommand | {text: string; items: SubmenuEntry[]};
 /** Keep the popup outside the transformed canvas and release it along with its owner. */
 export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElement, label: string, groups: MenuEntry[][], onClose: () => void) {
     const button = trigger instanceof HTMLButtonElement ? trigger : undefined;
+    const fromActions = button?.closest('.mindmap-actions');
     const nested = groups.some(group => group.some(entry => 'items' in entry));
     const fullscreen = getFullscreenElement();
     const controller = new AbortController();
@@ -80,7 +81,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
     const menu = new ContextMenu(host, {
         trigger: 'manual', show: true, animation: false, destroyOnHide: true,
         container: fullscreen?.contains(host) ? fullscreen : document.body,
-        element: button, triggerEvent: trigger instanceof MouseEvent ? trigger : undefined, placement: button ? 'top-end' : 'bottom-start',
+        element: button, triggerEvent: trigger instanceof MouseEvent ? trigger : undefined, placement: fromActions ? 'bottom-end' : button ? 'top-end' : 'bottom-start',
         // Clamp the full menu to the viewport. Limiting just the outer panel leaves its items offscreen.
         strategy: 'fixed', shift: true, limitSize: false, limitInScreen: true, elementShowClass: '',
         menu: {
@@ -103,7 +104,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
                         innerAttrs: {role: 'menuitem', tabIndex: -1, 'aria-label': entry.text, 'aria-haspopup': 'menu', 'data-submenu': key},
                         items: entry.items.map(item => 'type' in item ? item : command(item)),
                         listProps: {
-                            className, placement: 'left-end',
+                            className, placement: fromActions ? 'left-start' : 'left-end',
                             attrs: {role: 'menu', 'aria-label': entry.text, 'data-submenu-items': key, onKeyDown: keydown},
                         },
                     };

@@ -54,9 +54,11 @@ function fitsCanvas(host: Locator) {
         const frame = el.getBoundingClientRect();
         const panel = el.querySelector('.mindmap-controls')?.getBoundingClientRect();
         const views = el.querySelector('.mindmap-view-switch')?.getBoundingClientRect();
+        const tools = el.querySelector('.mindmap-actions')?.getBoundingClientRect();
         return [...el.querySelectorAll('.mindmap-node, .mindmap-toggle[aria-expanded="false"]')].every((item) => {
             const box = item.getBoundingClientRect();
             return box.left > frame.left && box.top > frame.top && box.right < frame.right && box.bottom < frame.bottom
+                && (!tools || box.top > tools.bottom || box.right < tools.left)
                 && (!views || box.bottom < views.top || box.left > views.right || box.right < views.left)
                 && (!panel || box.left > panel.right || box.bottom < panel.top);
         });
@@ -592,16 +594,21 @@ test('centers the segmented view switch in both views and leaves the controls re
             el.style.width = `${size}px`;
             el.style.height = '520px';
         }, width);
-        const frame = (await host.boundingBox())!;
         const checkPosition = async () => {
+            await host.getByRole('button', {name: '搜索节点'}).click();
+            const frame = (await host.boundingBox())!;
             const box = (await group.boundingBox())!;
             expect(box.x + box.width / 2).toBeCloseTo(frame.x + frame.width / 2, 0);
             expect(frame.y + frame.height - box.y - box.height).toBeCloseTo(15, 0);
             const panel = (await host.locator('.mindmap-toolbar').boundingBox())!;
             expect(panel.x + panel.width < box.x || panel.y + panel.height < box.y).toBe(true);
             const tools = (await host.locator('.mindmap-actions').boundingBox())!;
-            expect(box.x + box.width < tools.x || tools.y + tools.height < box.y).toBe(true);
-            expect(panel.x + panel.width < tools.x || panel.y + panel.height < tools.y).toBe(true);
+            expect(tools.y - frame.y).toBeCloseTo(15, 0);
+            expect(frame.x + frame.width - tools.x - tools.width).toBeCloseTo(15, 0);
+            const search = (await host.getByRole('search').boundingBox())!;
+            expect(search.y - tools.y - tools.height).toBeCloseTo(8, 0);
+            expect(search.x + search.width).toBeCloseTo(tools.x + tools.width, 0);
+            await host.getByRole('searchbox').press('Escape');
         };
         await checkPosition();
         await viewOption(page, '列表').click();

@@ -254,16 +254,19 @@
   background: color-mix(in srgb, var(--mindmap-color) 12%, transparent);
 }
 
-.mindmap[data-mindmap-view="outline"] > .mindmap-search {
+.mindmap[data-mindmap-view="outline"] > :is(.mindmap-actions, .mindmap-search) {
   @apply -relative -inset-auto -self-end -flex-none;
   order: -1;
-  margin: 8px 14px;
+  margin: 8px calc(14px + var(--mindmap-sidebar-offset, 0px)) 8px 14px;
+}
+
+.mindmap[data-mindmap-view="outline"] > .mindmap-actions {
+  order: -2;
+  margin-block: 14px 0;
 }
 
 .mindmap[data-mindmap-view="outline"] > .mindmap-navigation {
-  @apply -relative -inset-auto -self-start -flex-none -shadow-none -border-0;
-  order: -2;
-  margin: 8px 14px 0;
+  @apply -shadow-none -border-0;
 }
 
 .mindmap[data-mindmap-view="outline"] > .mindmap-controls {
@@ -277,21 +280,17 @@
   padding-right: calc(50% + 152px);
 }
 
+@container (max-width: 228px) {
+  .mindmap[data-mindmap-view="outline"] > .mindmap-navigation {
+    @apply -relative -inset-auto -self-start -flex-none;
+    order: -1;
+    margin: 8px 14px 0;
+  }
+}
+
 @container (max-width: 660px) {
   [data-mindmap-view="outline"] > .mindmap-controls:has(+ .mindmap-view-switch) {
     padding: 4px 10px calc(22px + var(--segmented-height));
-  }
-}
-
-@container (max-width: 588px) {
-  [data-mindmap-view="outline"] > .mindmap-controls:has(+ .mindmap-view-switch) {
-    padding-right: 152px;
-  }
-}
-
-@container (max-width: 332px) {
-  [data-mindmap-view="outline"] > .mindmap-controls:has(+ .mindmap-view-switch) {
-    padding: 4px 10px calc(62px + var(--segmented-height));
   }
 }
 
@@ -371,15 +370,15 @@
     max-width: calc(100% - var(--mindmap-pane-width) - 28px);
   }
 
-  .mindmap-divider[data-compact] ~ .mindmap-controls:has(+ .mindmap-view-switch),
-  .mindmap-divider[data-compact] ~ .mindmap-actions {
+  .mindmap-divider[data-compact] ~ .mindmap-controls:has(+ .mindmap-view-switch) {
     bottom: calc(24px + var(--segmented-height));
   }
 }
 
 @container (max-width: 660px) {
-  [data-mindmap-view="split"] > .mindmap-navigation {
-    top: calc(var(--mindmap-pane-height) + 14px);
+  [data-mindmap-view="split"]:has(> .mindmap-actions) > .mindmap-outline {
+    top: 46px;
+    height: calc(var(--mindmap-pane-height) - 46px);
   }
 
   [data-mindmap-view="split"] > .mindmap-outline {

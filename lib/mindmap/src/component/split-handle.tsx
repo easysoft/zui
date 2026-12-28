@@ -14,7 +14,7 @@ function pane(handle: HTMLDivElement) {
     const list = handle.previousElementSibling as HTMLElement;
     const stacked = list.offsetWidth === parent.clientWidth;
     const total = stacked ? parent.clientHeight : parent.clientWidth;
-    const size = stacked ? list.offsetHeight : list.offsetWidth;
+    const size = stacked ? list.offsetTop + list.offsetHeight : list.offsetWidth;
     const property = stacked ? '--mindmap-split-height' : '--mindmap-split-width';
     const min = stacked ? total * 0.2 : 180;
     const reserved = parseFloat(getComputedStyle(handle.nextElementSibling!).right) || 0;

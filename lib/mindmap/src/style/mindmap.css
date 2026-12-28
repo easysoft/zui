@@ -538,10 +538,27 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   outline-offset: -2px;
 }
 
+.mindmap-actions,
+.mindmap-navigation,
+.mindmap-search {
+  top: 14px;
+}
+
+.mindmap-actions,
+.mindmap-search {
+  @apply -z-10;
+  right: calc(14px + var(--mindmap-sidebar-offset, 0px));
+  max-width: calc(100% - var(--mindmap-sidebar-offset, 0px) - 28px);
+}
+
+.mindmap:has(> .mindmap-actions) > .mindmap-search {
+  /* Leave the 32px toolbar and an 8px gap above the search panel. */
+  --mindmap-search-offset: 40px;
+  margin-top: var(--mindmap-search-offset);
+}
+
 .mindmap-search {
   @apply -flex -flex-wrap -items-center;
-  top: 14px;
-  right: 14px;
   width: 300px;
   padding: 3px;
 }
@@ -554,9 +571,10 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   @apply -flex -items-center;
   --breadcrumb-divider: '›';
   --breadcrumb-divider-color: var(--mindmap-fg);
-  top: 14px;
+  /* Five 24px buttons, toolbar padding and border, then an 8px gap. */
+  --mindmap-nav-reserved: 136px;
   left: calc(var(--mindmap-nav-offset, 0px) + 14px);
-  max-width: calc(100% - var(--mindmap-nav-offset, 0px) - var(--mindmap-nav-reserved, 0px) - 28px);
+  max-width: calc(100% - var(--mindmap-nav-offset, 0px) - var(--mindmap-nav-reserved) - var(--mindmap-sidebar-offset, 0px) - 28px);
   padding: 3px;
 }
 
@@ -608,18 +626,13 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   font-weight: 600;
 }
 
-:is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-search ~ .mindmap-navigation {
-  --mindmap-nav-reserved: 312px;
-}
+@container (max-width: 228px) {
+  .mindmap-navigation {
+    --mindmap-nav-reserved: 0px;
+    top: 54px;
+  }
 
-.mindmap-move-to ~ .mindmap-navigation,
-.mindmap-divider[data-compact] ~ .mindmap-search ~ .mindmap-navigation {
-  @apply -hidden;
-}
-
-@container (max-width: 660px) {
-  [data-mindmap-view="map"] > .mindmap-search ~ .mindmap-navigation,
-  [data-mindmap-view="split"] > .mindmap-search ~ .mindmap-navigation {
+  .mindmap-search ~ .mindmap-navigation {
     @apply -hidden;
   }
 }
@@ -644,7 +657,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 
 .mindmap-search-results {
   @apply -relative -w-full -min-w-0 -overflow-y-auto;
-  max-height: clamp(48px, 50cqh - 106px, 220px);
+  max-height: clamp(48px, 50cqh - 106px - var(--mindmap-search-offset, 0px), 220px);
   overscroll-behavior: contain;
   scrollbar-width: thin;
   border-top: 1px solid var(--mindmap-border);
@@ -751,10 +764,17 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   border-radius: 4px;
 }
 
-.mindmap-search:has(.mindmap-replace, .mindmap-search-result, .mindmap-search-results) ~ .mindmap-notice,
+.mindmap-search ~ .mindmap-notice,
 .mindmap-navigation ~ .mindmap-notice {
   top: auto;
   bottom: 52px;
+}
+
+@container (max-width: 660px) {
+  .mindmap-notice:has(~ .mindmap-actions) {
+    top: auto;
+    bottom: 52px;
+  }
 }
 
 .mindmap-search [role="status"] {
@@ -765,9 +785,9 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 }
 
 .mindmap-move-to {
-  @apply -flex-col -items-stretch -z-10;
+  @apply -flex-col -items-stretch;
   width: 360px;
-  max-height: min(310px, calc(100% - 28px));
+  max-height: min(310px, calc(100% - 28px - var(--mindmap-search-offset, 0px)));
 }
 
 .mindmap-move-to ~ .mindmap-search {
@@ -850,11 +870,6 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   display: none;
 }
 
-.mindmap-actions {
-  right: 14px;
-  bottom: 14px;
-}
-
 .mindmap > .mindmap-view-switch {
   @apply -absolute -inset-x-0 -mx-auto -w-max -shadow;
   bottom: 14px;
@@ -874,23 +889,6 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
 
   .mindmap-controls:has(+ .mindmap-view-switch) .mindmap-minimap {
     height: clamp(48px, 15cqh - var(--segmented-height), 72px);
-  }
-}
-
-@container (max-width: 588px) {
-  .mindmap-actions {
-    bottom: calc(24px + var(--segmented-height));
-  }
-
-  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
-    max-width: calc(100% - 166px);
-  }
-}
-
-@container (max-width: 332px) {
-  :is([data-mindmap-view="map"], [data-mindmap-view="split"]) > .mindmap-controls:has(+ .mindmap-view-switch) {
-    bottom: calc(64px + var(--segmented-height));
-    max-width: calc(100% - 28px);
   }
 }
 

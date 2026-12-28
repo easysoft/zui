@@ -2275,9 +2275,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         // The controls are siblings of the viewport, which starts after the outline in split view.
         const top = host.offsetTop;
+        const actions = this._actions.current;
         return {
             x: panel.offsetLeft - host.offsetLeft, y: panel.offsetTop - top, width: panel.offsetWidth, height: panel.offsetHeight,
-            switchTop: this._viewSwitch.current ? Math.min(this._viewSwitch.current.offsetTop, this._actions.current?.offsetTop ?? Infinity) - top : undefined,
+            switchTop: this._viewSwitch.current ? this._viewSwitch.current.offsetTop - top : undefined,
+            toolbarBottom: actions ? actions.offsetTop + actions.offsetHeight - top : undefined,
         };
     }
 
