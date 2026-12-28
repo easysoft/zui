@@ -9,6 +9,7 @@ import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, rev
 import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from './node-detail';
 import {showReferences} from './references';
+import {ReferenceLines} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -152,6 +153,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _editor = signal<TitleEdit | null>(null);
     private _insertHint = signal<InsertHint | null>(null);
     private _detailHint = signal<DetailHint | null>(null);
+    private _relatedRows: Element[] = [];
     private _insertTimer?: number;
     private _focusEditor = false;
     private _layoutChange?: LayoutChange;
@@ -2497,6 +2499,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _hideDetail = () => {
+        this._relatedRows.forEach(row => row.classList.remove('is-related'));
+        this._relatedRows.length = 0;
         this._detailHint.value = null;
     };
 
@@ -2511,12 +2515,46 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._hideDetail();
             return;
         }
+        this._hideDetail();
+        const list = this._outlineHost;
+        if (list && typeof content !== 'string') {
+            const related = new Set(content);
+            list.querySelectorAll<HTMLElement>('.mindmap-outline-item').forEach((row) => {
+                if (related.has(row.dataset.id!)) {
+                    row.classList.add('is-related');
+                    this._relatedRows.push(row);
+                }
+            });
+        }
         const bounds = root.getBoundingClientRect();
         const box = button.getBoundingClientRect();
         const left = Math.max(8, Math.min(box.left - bounds.left + box.width / 2 - 140, bounds.width - 288));
-        this._detailHint.value = box.top - bounds.top > bounds.height / 2
-            ? {content, left, bottom: bounds.bottom - box.top + 6}
-            : {content, left, top: box.bottom - bounds.top + 6};
+        let above = box.top - bounds.top;
+        let below = bounds.bottom - box.bottom;
+        const items = this._layout.peek().items;
+        const origin = items.get(node.id);
+        if (origin && typeof content !== 'string' && !list?.contains(button)) {
+            // Prefer the nearer free side of the referenced rows without measuring the whole tree.
+            const zoom = this._view.peek().zoom;
+            const center = above + box.height / 2;
+            let top = center - origin.height * zoom / 2;
+            let bottom = center + origin.height * zoom / 2;
+            for (const id of content) {
+                const item = items.get(id);
+                if (item) {
+                    const y = center + (item.y - origin.y) * zoom;
+                    top = Math.min(top, y - item.height * zoom / 2);
+                    bottom = Math.max(bottom, y + item.height * zoom / 2);
+                }
+            }
+            const space = Math.min(184, bounds.height / 2);
+            if (top >= space || bounds.height - bottom >= space) {
+                above = top;
+                below = bounds.height - bottom;
+            }
+        }
+        const position = above > below ? {bottom: bounds.height - above + 6} : {top: bounds.height - below + 6};
+        this._detailHint.value = {content, left, ...position, origin: node.id, incoming: field === 'backlinks'};
     };
 
     private _showNodeDetail(node: MindmapNode, field: 'note' | 'link', hit?: NoteHit) {
@@ -3538,6 +3576,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {outline ? this._diagram(items, props, pane) : (
                     <Stage view={this._view}>
                         {this._diagram(items, props, pane)}
+                        <ReferenceLines hint={this._detailHint} layout={this._layout.peek()} marker={`mindmap-arrow-${this.gid}`} />
                         {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
                         {canAdd && props.draggable !== false && (
                             <>

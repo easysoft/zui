@@ -10,6 +10,8 @@ import type {MindmapNode} from '../types';
 export type PreviewDetail = (button?: HTMLButtonElement, node?: MindmapNode, field?: 'note' | 'references' | 'backlinks') => void;
 
 export interface DetailHint {
+    origin?: string;
+    incoming?: boolean;
     content: string | readonly string[];
     left: number;
     top?: number;

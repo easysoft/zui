@@ -1678,6 +1678,34 @@ describe('Mindmap node menu', () => {
         expect(map.getBacklinks('b')).toEqual([]);
     });
 
+    it('draws only visible reference arrows in the original direction and highlights the opposite rows', async () => {
+        const {map, item, host} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Source', references: ['b', 'c', 'unknown']},
+            {id: 'b', text: 'Target', collapsed: true, children: [{id: 'c', text: 'Hidden'}]},
+        ]}});
+        const edges = () => host.querySelectorAll('.mindmap-reference-edge');
+        const row = (id: string) => host.querySelector(`.mindmap-outline-item[data-id="${id}"]`)!;
+        const source = item('a').querySelector('.mindmap-reference')!;
+        fireEvent.mouseEnter(source);
+        expect(edges()).toHaveLength(1);
+        const d = edges()[0].getAttribute('d');
+        expect(d).toMatch(/^M.+C/);
+        expect(edges()[0]).toHaveAttribute('marker-end', `url(#${host.querySelector('.mindmap-reference-lines marker')!.id})`);
+        expect(row('b')).toHaveClass('is-related');
+        expect(item('c')).toBeNull();
+        fireEvent.mouseLeave(source);
+        expect(edges()).toHaveLength(0);
+        expect(row('b')).not.toHaveClass('is-related');
+        fireEvent.mouseEnter(row('b').querySelector('.mindmap-backlinks')!);
+        expect(edges()[0].getAttribute('d')).toBe(d);
+        expect(row('a')).toHaveClass('is-related');
+        fireEvent.scroll(host.querySelector('.mindmap-outline')!);
+        expect(edges()).toHaveLength(0);
+        expect(row('a')).not.toHaveClass('is-related');
+        expect(map.getSelectedIds()).toEqual([]);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('previews references and backlinks across panes without revealing folded targets', async () => {
         const {map, host, item} = await mount({view: 'split', readonly: true, data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['b', 'c', 'd'], note: 'Owner notes'},

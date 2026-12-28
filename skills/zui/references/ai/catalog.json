@@ -5764,7 +5764,7 @@
     }
   },
   "lib/mindmap/ai.md": {
-    "integrity": "sha256-8e057e8875c447b7abaadd7bdd79c83b049b1b77456ba385ff9e86781fc36776",
+    "integrity": "sha256-944042c3af6335e7175acf374adc8b3f395e0e2e1fec5012e05dda9109febd9a",
     "sections": {
       "meta": [
         174,
@@ -5804,19 +5804,19 @@
       ],
       "types": [
         10875,
-        29328
+        29357
       ],
       "recipes": [
-        29328,
-        30159
+        29357,
+        30188
       ],
       "constraints": [
-        30159,
-        33729
+        30188,
+        33758
       ],
       "references": [
-        33729,
-        34879
+        33758,
+        34908
       ]
     },
     "entries": {
@@ -5858,15 +5858,15 @@
       ],
       "types/types-node": [
         24456,
-        26730
+        26759
       ],
       "types/types-change": [
-        26730,
-        29328
+        26759,
+        29357
       ],
       "recipes/recipes-migrate": [
-        29340,
-        30159
+        29369,
+        30188
       ]
     }
   },

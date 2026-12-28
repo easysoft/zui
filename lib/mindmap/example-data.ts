@@ -42,10 +42,10 @@ export const releasePlan: MindmapNodeInput = {
         {id: 'build', text: '功能开发', side: 'right', children: [
             {id: 'api', text: '接口开发', taskState: 'done'},
             {id: 'web', text: '前端开发', taskState: 'todo'},
-            {id: 'integration', text: '联调测试', taskState: 'todo'},
+            {id: 'integration', text: '联调测试', taskState: 'todo', references: ['api', 'web']},
         ]},
         {id: 'qa', text: '测试发布', side: 'right', children: [
-            {id: 'test', text: '回归测试', taskState: 'todo'},
+            {id: 'test', text: '回归测试', taskState: 'todo', references: ['review', 'integration']},
             {id: 'notes', text: '发布说明'},
         ]},
     ],

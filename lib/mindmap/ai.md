@@ -416,7 +416,7 @@ export async function downloadMap(map: Mindmap) {
 - `bookmarked?: boolean` 为真时在节点旁显示书签。右键添加或移除，也可用 `map.updateNode(id, {bookmarked: true})` 添加，用 `undefined` 清除。随 JSON 保存，支持撤销与重做。
 - `note?: string` 保存多行纯文本备注。右键添加，悬停图标预览，点击编辑或只读查看。调用 `map.updateNode(id, {note: '评审记录'})` 修改，传 `undefined` 移除。随 JSON 保存并支持撤销重做。
 - `link?: string` 绑定单个 HTTP 或 HTTPS 网址，必须是完整地址且不含账号密码。使用 `map.updateNode(id, {link: 'https://example.com/'})` 设置，传 `undefined` 移除。右键编辑或在选中的单个节点上粘贴网址。只读时可在新标签页打开。
-- 悬停引用或反向引用图标可预览目标或来源的标题、路径、任务状态和备注摘要。最多显示两项，点击图标可跳转或查看列表。预览不改变选区、视角或文档。
+- 悬停引用或反向引用图标可预览目标或来源的标题、路径、任务状态和备注摘要。最多显示两项，点击图标可跳转或查看列表。悬停时脑图从来源向可见目标画临时虚线箭头，列表高亮相关行。预览不改变选区、视角或文档。
 - `references?: string[]` 按顺序保存同图目标 ID，载入时数字 ID 转为字符串。用 `map.updateNode('test', {references: ['sort', 'filter']})` 替换引用列表，传 `undefined` 清除。更新时拒绝自引用、重复或新增的未知目标。复制分支时内部引用自动指向副本，外部引用不变。目标删除后保留原 ID，来源显示警告。点击警告或打开「功能菜单 → 失效引用」可定位来源、原位替换目标或单条移除。全图计数包括折叠、聚焦和筛选隐藏的来源。只读时仅可查看和定位。替换和移除均可撤销。
 - 可选 `caption: string`、`className: string`、`readonly: boolean`、`collapsed: boolean`、`color: string`、`data: Record<string, unknown>` 和可序列化业务字段。只读与折叠默认关闭。显式颜色优先，子级默认继承分支颜色。一级分支的默认颜色在排序时保持不变，重新载入时按输入顺序分配。需要持久保留颜色时设置 `color`。
 - 兼容旧 `subSide`、`collapesed`、`index` 和 `{h, s, l, a?}`、`{r, g, b, a?}` 数字颜色对象。旧树同级索引完整有效时稳定排序。两种拼写共存时优先 `collapesed`。忽略 `type`、`parent`、`count`、`ui`、`changed`、`deletions` 等旧运行字段。
