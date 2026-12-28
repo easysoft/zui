@@ -34,8 +34,8 @@ let css: string;
 let legacyCSS: string;
 
 test.beforeAll(async () => {
-    const files = ['lib/base/src/tailwind.css', 'lib/base/src/global.css', 'lib/table/src/vars.css', 'lib/table/src/table.css'];
-    for (const entry of [...['button', 'form-control', 'modal', 'datetime-picker', 'menu', 'picker', 'dtable'].map(lib => `lib/${lib}/src/style/index.ts`), 'lib/utilities/src/main.ts']) {
+    const files = ['lib/base/src/tailwind.css', 'lib/base/src/global.css', 'lib/css-icons/src/icons/arrow.css', 'lib/table/src/vars.css', 'lib/table/src/table.css'];
+    for (const entry of [...['button', 'form-control', 'modal', 'datetime-picker', 'menu', 'picker', 'dtable', 'tooltip'].map(lib => `lib/${lib}/src/style/index.ts`), 'lib/utilities/src/main.ts']) {
         for (const match of readFileSync(path.join(root, entry), 'utf8').matchAll(/import ['"](.+\.css)['"]/g)) {
             files.push(path.join(path.dirname(entry), match[1]));
         }
@@ -93,6 +93,31 @@ for (const [name, outer, inner, system, dark] of [
 }
 
 for (const mode of ['light', 'dark'] as const) {
+    test(`${mode} tooltip arrows match the panel fill and only outline bordered tips`, async ({page}) => {
+        const types = ['', 'default', 'gray', 'primary', 'secondary', 'warning', 'success', 'danger', 'important', 'special', 'tooltip-has-title', 'light', 'white'];
+        const sides = ['top', 'right', 'bottom', 'left'];
+        const arrows = sides.map(side => `<div class="arrow tooltip-arrow arrow-${side}"></div>`).join('');
+        const tips = types.map(type => `<div class="tooltip ${type}">${arrows}</div>`).join('');
+        await page.setContent(`<html class="${mode === 'dark' ? 'dark' : ''}"><head><style>${css}</style></head><body>${tips}</body></html>`);
+        const colors = await page.locator('.tooltip-arrow').evaluateAll(elements => elements.map((element) => {
+            const tip = element.parentElement!;
+            const panel = getComputedStyle(tip);
+            const arrow = getComputedStyle(element, '::before');
+            return {
+                name: `${tip.className} ${element.className}`,
+                fill: arrow.backgroundColor,
+                border: arrow.borderColor,
+                expectedFill: panel.backgroundColor,
+                expectedBorder: tip.matches('.light, .white') ? panel.borderColor : 'rgba(0, 0, 0, 0)',
+            };
+        }));
+        expect(colors).toHaveLength(types.length * sides.length);
+        for (const {name, fill, border, expectedFill, expectedBorder} of colors) {
+            expect(fill, name).toBe(expectedFill);
+            expect(border, name).toBe(expectedBorder);
+        }
+    });
+
     test(`${mode} popup and dialog retain opacity utility overrides`, async ({page}) => {
         await page.setContent(`<html class="${mode === 'dark' ? 'dark' : ''}"><head><style>${css}</style></head><body>${fixture}</body></html>`);
         for (const id of ['popup', 'dialog']) {

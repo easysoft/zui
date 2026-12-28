@@ -96,6 +96,7 @@ const instance = new Tooltip(host, {title: '提示内容'});
 | 选择器或部件 | 功能/样式契约 |
 | --- | --- |
 | `.tooltip` | `z-tooltip`（内部样式）；主题圆角；`bg-[--tooltip-bg]`（内部样式）；`border-[--tooltip-color]`（内部样式）；`text-[--tooltip-text]`（内部样式）；`py-1`（内部样式）；`px-2`（内部样式）；`text-xs`（内部样式）；`max-w-md`（内部样式）；`whitespace-pre-wrap`（内部样式） |
+| `.tooltip > .arrow` | 箭头沿用提示框的背景，默认边框透明。`light` 和 `white` 的箭头继承提示框的边框色。 |
 | `.tooltip-has-title` | `shadow-xl`（内部样式）；`px-3`（内部样式）；`pt-2`（内部样式）；`pb-3`（内部样式）；`bg-opacity-80`（内部样式）；`backdrop-blur`（内部样式） |
 | `.tooltip-has-title > .arrow` | `opacity-75`（内部样式） |
 | `.tooltip-heading` | Flex 布局；交叉轴居中；`gap-4`（内部样式）；主轴两端分布；加粗；基础字号；`p-1`（内部样式） |

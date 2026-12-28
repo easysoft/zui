@@ -5000,7 +5000,7 @@
     }
   },
   "lib/tooltip/ai.md": {
-    "integrity": "sha256-b701c1606c4e1e6ed17b72e1ba3de86ef09a45993784b395206f4a002835b8b7",
+    "integrity": "sha256-b4c76d141412a568d8071b8ca8b503fb327e1ff39343c9426e391505f5a77e58",
     "sections": {
       "meta": [
         193,
@@ -5028,31 +5028,31 @@
       ],
       "css": [
         2413,
-        4208
+        4284
       ],
       "css-variables": [
-        4208,
-        5613
+        4284,
+        5689
       ],
       "javascript": [
-        5613,
-        5632
+        5689,
+        5708
       ],
       "types": [
-        5632,
-        6287
+        5708,
+        6363
       ],
       "recipes": [
-        6287,
-        6426
+        6363,
+        6502
       ],
       "constraints": [
-        6426,
-        6856
+        6502,
+        6932
       ],
       "references": [
-        6856,
-        7266
+        6932,
+        7342
       ]
     },
     "entries": {
@@ -5062,19 +5062,19 @@
       ],
       "css/css-structure": [
         2421,
-        3745
+        3821
       ],
       "css/css-hint": [
-        3745,
-        4208
+        3821,
+        4284
       ],
       "css-variables/css-variables-config": [
-        4226,
-        5613
+        4302,
+        5689
       ],
       "types/types-tooltip-options": [
-        5960,
-        6287
+        6036,
+        6363
       ]
     }
   },
