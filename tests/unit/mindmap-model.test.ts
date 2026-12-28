@@ -3,6 +3,33 @@ import {MindmapModel, normalizeTree, reverseChange, snapshot} from '../../lib/mi
 import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
+describe('Mindmap tags', () => {
+    it('normalizes reusable colors, guards invalid data and reverses exact tag batches', () => {
+        const model = new MindmapModel({id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'A', tags: [{name: ' UI ', color: '#0D9488'}, 'UI']},
+            {id: 'b', text: 'B', tags: ['UI']}, {id: 'c', text: 'C', readonly: true},
+        ]});
+        expect(model.nodes.get('b')?.tags).toEqual([{name: 'UI', color: '#0d9488'}]);
+        expect(model.nodes.get('a')?.tags).toHaveLength(1);
+        const start = snapshot(model.root);
+        const op = model.setTag(['a', 'b', 'c', 'b'], 'Check', true)!;
+        expect(op.change.type).toBe('batch');
+        expect(model.root).toEqual(start);
+        op.apply();
+        expect(model.nodes.get('c')?.tags).toBeUndefined();
+        expect(model.updateTag('UI', 'Check')).toBeUndefined();
+        const rename = model.updateTag('UI', {name: 'UX', color: '#123456'})!;
+        rename.apply();
+        expect(model.tags.has('UI')).toBe(false);
+        expect(model.nodes.get('b')?.tags?.[0]).toEqual({name: 'UX', color: '#123456'});
+        rename.revert!();
+        op.revert!();
+        expect(model.root).toEqual(start);
+        expect(model.update('a', {tags: [' ']})).toBeUndefined();
+        expect(() => normalizeTree({text: '', tags: [{name: 'X', color: 'url(bad)'}]})).toThrow();
+    });
+});
+
 describe('Mindmap batch edits', () => {
     it('retains only pending tasks and their ancestor titles across completion and undo', () => {
         const model = new MindmapModel({id: 'r', text: 'Plan', children: [

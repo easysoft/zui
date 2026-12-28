@@ -11,6 +11,7 @@ import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from
 import {showReferences, showRemovalImpact} from './references';
 import {ReferenceLines, type ReferenceDraft} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
+import {TagEditor} from './tags';
 import {NodeSidebar} from './node-sidebar';
 import {NodeToolbar, type NodeTool} from './node-toolbar';
 import {Minimap} from './minimap';
@@ -35,7 +36,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation, NodeReference, NoteHit} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -57,8 +58,12 @@ interface TitleEdit {
 
 type TaskStep = MindmapNode | 'back' | 'locate';
 
-interface TaskFilter {
-    state: MindmapTaskState;
+interface NodeCriteria {
+    tag?: string;
+}
+
+interface TaskFilter extends NodeCriteria {
+    state?: MindmapTaskState;
     branch?: MindmapNode;
     branchColor?: ReturnType<typeof createBranchPalette>;
     previous?: TaskFilter;
@@ -112,6 +117,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _sideOutline = createRef<HTMLDivElement>();
     private _divider: SplitHandle | null = null;
     private _sideActive = false;
+    private _tagPicker = signal(false);
     private _sidebar = signal<'open' | 'pinned' | null>(null);
     private _boundView?: MindmapView;
     private _controls = createRef<HTMLDivElement>();
@@ -123,6 +129,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _minimap: Signal<boolean>;
     private _mode: MindmapView;
     private _filter?: TaskFilter;
+    private _matches?: {filter: TaskFilter; root: MindmapNode; visible: Set<string>; hits: Set<string>};
     private _outlineTop = 0;
     private _splitFit?: Viewport;
     private _pendingView?: 'fit' | 'fitCanvas' | 'fitSelection' | 'fitSplit' | 'search' | 'reveal' | 'layout' | 'restore' | 'locate';
@@ -556,7 +563,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return false;
         }
         const model = new MindmapModel(input);
-        const filtered = !!this._filter;
+        const filtered = !!this._filter?.state;
         this._closeMenu?.();
         this.closeExportPreview();
         this.closeImportPreview();
@@ -577,6 +584,8 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _installDocument(model: MindmapModel) {
+        this._matches = undefined;
+        this._tagPicker.value = false;
         this._finishMotion?.();
         this._viewHistory.value = {viewBack: [], viewForward: []};
         this._focus = undefined;
@@ -695,7 +704,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this.closeImportPreview();
         const selection = this._selection.peek();
         const size = this._model.nodes.size;
-        const filtered = !!this._filter;
+        const filtered = !!this._filter?.state;
         const restore = !viewOnly && this._record(op, selection, history, creation);
         if (undo) {
             op.revert!();
@@ -704,6 +713,22 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (!viewOnly) {
             this._renderNodes = undefined;
+            this._matches = undefined;
+        }
+        if (op.renameTag) {
+            const {from, to} = op.renameTag;
+            // Follow a renamed tag through nested filters and undo, including saved view locations.
+            const rename = (filter?: TaskFilter) => {
+                while (filter) {
+                    if (filter.tag === (undo ? to : from)) {
+                        filter.tag = undo ? from : to;
+                    }
+                    filter = filter.previous;
+                }
+            };
+            rename(this._filter);
+            const {viewBack, viewForward} = this._viewHistory.peek();
+            [...viewBack, ...viewForward].forEach(location => rename(location.filter));
         }
         // A fold restored by undo or redo supersedes a temporary reveal.
         if (change.type === 'toggle') {
@@ -850,6 +875,25 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._commit(this._model.merge(ids, this._inOutline || !!this._layout.peek().branchSide));
     }
 
+    setTag(ids: string | readonly string[], tag: MindmapTagInput, present = true) {
+        return !this.props.readonly && this._commit(this._model.setTag(typeof ids === 'string' ? [ids] : ids, tag, present));
+    }
+
+    updateTag(name: string, tag: MindmapTagInput) {
+        return !this.props.readonly && this._commit(this._model.updateTag(name, tag));
+    }
+
+    getTagFilter() {
+        return this._filter?.tag ?? null;
+    }
+
+    setTagFilter(name: string | null) {
+        if (name !== null && !this._model.tags.has(name)) {
+            return false;
+        }
+        return this._changeTaskFilter(this.getTaskFilter(), this.props, undefined, {...this._filter, tag: name ?? undefined});
+    }
+
     getTaskFilter(): MindmapTaskFilter {
         return this._filter?.state ?? 'all';
     }
@@ -882,8 +926,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: TaskStep) {
-        if (this._checking || (!step && filter === this.getTaskFilter()) || (filter !== 'todo' && filter !== 'done' && filter !== 'all')) {
+    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: TaskStep, {tag}: NodeCriteria = this._filter ?? {}) {
+        const state = filter === 'all' ? undefined : filter;
+        const same = state === this._filter?.state && tag === this._filter?.tag;
+        if (this._checking || (!step && same) || (filter !== 'todo' && filter !== 'done' && filter !== 'all')) {
             return false;
         }
         this._closeMenu?.();
@@ -900,18 +946,18 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._rememberView(path);
         }
         let restore: TaskFilter | undefined;
-        if (filter === 'all' || typeof step === 'string') {
+        if ((!state && !tag) || typeof step === 'string') {
             // Escape unwinds one progress link. Selecting all nodes exits the entire filter.
             restore = previous;
-            while (restore?.previous && (filter === 'all' || !this._hasTaskScope(restore.previous))) {
+            while (restore?.previous && (step !== 'back' || !this._hasTaskScope(restore.previous))) {
                 restore = restore.previous;
             }
             this._filter = restore?.previous;
         } else if (previous && !step) {
-            this._filter = {...previous, state: filter};
+            this._filter = {...previous, state, tag};
         } else {
             this._filter = {
-                state: filter, branch: step, previous,
+                state, tag, branch: step, previous,
                 branchColor: step && createBranchPalette(),
                 view: this._view.peek(),
                 selection: this._selection.peek(),
@@ -950,7 +996,38 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _includeTask = (node: MindmapNode) => node === this._viewRoot || this._model.taskCount(node, this._filter!.state) > 0;
+    /** All active criteria must match the same node. Retained ancestors are not extra hits. */
+    private _filterMatches() {
+        const filter = this._filter;
+        if (!filter?.tag) {
+            return;
+        }
+        const root = this._viewRoot;
+        if (this._matches?.filter === filter && this._matches.root === root) {
+            return this._matches;
+        }
+        const hits = new Set<string>();
+        const visible = new Set([root.id]);
+        const visit = (node: MindmapNode) => {
+            if (node !== filter.branch && (!filter.state || node.taskState === filter.state)
+                && node.tags?.some(tag => tag.name === filter.tag)) {
+                hits.add(node.id);
+                visible.add(node.id);
+            }
+            for (const child of node.children ?? []) {
+                visit(child);
+                if (visible.has(child.id)) {
+                    visible.add(node.id);
+                }
+            }
+        };
+        visit(root);
+        this._matches = {filter, root, hits, visible};
+        return this._matches;
+    }
+
+    private _includeTask = (node: MindmapNode) => node === this._viewRoot
+        || (this._filterMatches()?.visible.has(node.id) ?? (!!this._filter?.state && this._model.taskCount(node, this._filter.state) > 0));
 
     getTaskProgress(id = this._contentRoot.id) {
         const node = this._model.nodes.get(id);
@@ -1201,7 +1278,14 @@ export class Mindmap extends HElement<MindmapOptions> {
             shortcut: state === this.getTaskFilter() ? '✓' : undefined,
             run: () => this.setTaskFilter(state),
         }));
-        this._showToolbarMenu(button, label('filterTasks'), [filters]);
+        const tags: MenuEntry[] = this._model.tags.size ? [{
+            text: label('tags'),
+            items: [...this._model.tags.keys()].map(name => ({
+                text: name, role: 'menuitemcheckbox', checked: this.getTagFilter() === name,
+                run: () => this.setTagFilter(this.getTagFilter() === name ? null : name),
+            })),
+        }] : [];
+        this._showToolbarMenu(button, label('filterTasks'), [filters, tags]);
     };
 
     private _showViewMenu = (button: HTMLButtonElement) => {
@@ -1475,10 +1559,18 @@ export class Mindmap extends HElement<MindmapOptions> {
         return [...this._selection.peek()];
     }
 
+    private _manageTags = () => {
+        this.setNodeSidebar(true, this._sidebar.peek() === 'pinned');
+        this._tagPicker.value = true;
+    };
+
     setNodeSidebar(visible: boolean, pinned = false) {
         const next = visible ? pinned ? 'pinned' : 'open' : null;
         if (this._checking || next === this._sidebar.peek() || (next === 'open' && !this._selected)) {
             return false;
+        }
+        if (!next) {
+            this._tagPicker.value = false;
         }
         this._sidebar.value = next;
         return true;
@@ -1502,7 +1594,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu?.();
         this._selection.value = ids;
         if (!ids.length && this._sidebar.peek() === 'open') {
-            this._sidebar.value = null;
+            this.setNodeSidebar(false);
         }
         if (revealSelection) {
             this._reveal(this._selected);
@@ -2291,7 +2383,8 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _create = ({parentId, index, side}: MindmapPosition, taskState?: MindmapTaskState) => {
         const text = this._translate(parentId === this._model.root.id ? 'branch' : 'node');
-        const op = this._model.add(parentId, {text, side, taskState}, index);
+        const tag = this._filter?.tag;
+        const op = this._model.add(parentId, {text, side, taskState, tags: tag ? [tag] : undefined}, index);
         if (!op) {
             return false;
         }
@@ -2497,6 +2590,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._finishMotion?.();
         this._layoutChange = undefined;
         const exitFocus = this._focus && !this._model.contains(this._focus.node.id, id);
+        const wasTaskFilter = !!this._filter?.state;
         const exitFilter = this._filter && (!this._model.contains(this._viewRoot.id, id) || !this._includeTask(target));
         const path = this._filter && !exitFilter ? [] : this._collapsedParents(id, exitFocus ? this._model.root : this._contentRoot);
         this._rememberView(path);
@@ -2517,7 +2611,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._selectMany([id], id, false);
         });
         this._activeHost?.focus({preventScroll: true});
-        if (exitFilter) {
+        if (exitFilter && wasTaskFilter) {
             this.props.onTaskFilterChange?.('all');
         }
     };
@@ -2641,6 +2735,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
+        const tag = element.closest<HTMLElement>('.mindmap-tag')?.dataset.tag;
+        if (id && tag) {
+            this.setTagFilter(this.getTagFilter() === tag ? null : tag);
+            this._activeHost?.focus({preventScroll: true});
+            return;
+        }
         if (id && element.closest('.mindmap-reference-handle')) {
             const source = this._model.nodes.get(id);
             if (source && !source.readonly && !this.props.readonly) {
@@ -2750,11 +2850,12 @@ export class Mindmap extends HElement<MindmapOptions> {
         let passed = !after;
         let nextTask: string | null = null;
         const items = this._layout.peek().items.values();
+        const hits = this._filterMatches()?.hits;
         // Explicit navigation also visits readonly tasks, while completion advances to editable tasks.
         for (const {node} of action === 'prevTask' ? [...items].reverse() : items) {
             if (node.id === after) {
                 passed = true;
-            } else if (node.taskState === 'todo' && node !== this._filter?.branch && (action !== 'auto' || !node.readonly)) {
+            } else if (node.taskState === 'todo' && (!hits || hits.has(node.id)) && node !== this._filter?.branch && (action !== 'auto' || !node.readonly)) {
                 if (passed) {
                     nextTask = node.id;
                     break;
@@ -2823,6 +2924,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         if (ids.length > 1) {
             const branches = this._model.branches(ids);
+            if (!readonly && ids.some(key => !this._model.nodes.get(key)?.readonly)) {
+                tools.push({icon: 'tags', text: label('manageTags'), run: this._manageTags});
+            }
             tools.push({icon: 'copy', text: label('copy'), run: () => this._copy(branches, false)});
             if (this._canMove(branches)) {
                 tools.push({icon: 'move', text: label('moveTo'), run: () => this.openMoveTo()});
@@ -2924,6 +3028,9 @@ export class Mindmap extends HElement<MindmapOptions> {
             if (node.references?.length) {
                 view.push({text: label('references'), run: () => this._showReferences(node)});
             }
+        }
+        if (!readonly && ids.some(key => !this._model.nodes.get(key)?.readonly)) {
+            edit.push({text: label('manageTags'), run: this._manageTags});
         }
         const backlinks = single && this._model.backlinkCount(id);
         if (backlinks) {
@@ -3608,6 +3715,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <MindmapItem
                         key={item.node.id}
                         item={item}
+                        activeTag={image ? null : this.getTagFilter()}
                         toolbar={outline && this._mode === 'outline' && item.node.id === this._selected ? this._nodeToolbar(items, true) : undefined}
                         onPreview={this._previewDetail}
                         referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
@@ -3726,11 +3834,14 @@ export class Mindmap extends HElement<MindmapOptions> {
         const sidebar = this._sidebar.value;
         const detail = sidebar && !multiple && selected ? layout.items.get(selected)?.node : undefined;
         const filter = this._filter?.state;
-        const canFilter = showToolbar && (filter || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
-        const filterCount = filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0;
-        const onlyTodoSelected = filterCount === 1 && !!selected && selected !== this._filter?.branch?.id && layout.items.get(selected)?.node.taskState === 'todo';
+        const tag = this._filter?.tag;
+        const hits = this._filterMatches()?.hits;
+        const canFilter = showToolbar && (filter || tag || this._model.tags.size || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
+        const filterCount = hits?.size ?? (filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0);
+        const onlyTodoSelected = filterCount === 1 && !!selected && selected !== this._filter?.branch?.id
+            && (!hits || hits.has(selected)) && layout.items.get(selected)?.node.taskState === 'todo';
         const canAdd = !this._filtering && !props.readonly && props.showAddButton !== false && !multiple;
-        const showFocus = !filter && (!!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected)));
+        const showFocus = !this._filter && (!!this._focus || (showToolbar && !multiple && !editor && !!this._focusTarget(selected)));
         if (props.nodeRender) {
             this._renderNodes ??= this._model.snapshotNodes();
         } else {
@@ -3780,7 +3891,21 @@ export class Mindmap extends HElement<MindmapOptions> {
                         onClose={this._closeSidebar}
                         onJump={this._jumpToReference}
                         onReferences={() => detail && this._showReferences(detail)}
-                    />
+                    >
+                        {!!ids.length && !this._hiddenSelection && (
+                            <TagEditor
+                                selection={ids.map(id => this._model.nodes.get(id)!)}
+                                catalog={this._model.tags}
+                                active={this.getTagFilter()}
+                                open={this._tagPicker}
+                                readonly={!!props.readonly}
+                                translate={this._translate}
+                                onFilter={name => this.setTagFilter(name)}
+                                onSet={(value, present) => this.setTag(ids, value, present)}
+                                onUpdate={(name, value) => this.updateTag(name, value)}
+                            />
+                        )}
+                    </NodeSidebar>
                 )}
                 <DetailPreview hint={this._detailHint} model={this._model} translate={this._translate} />
                 <MoveToMenu
@@ -3820,7 +3945,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     translate={this._translate}
                     onUndo={() => this._applyHistory('undo')}
                 />
-                {(showMinimap || showToolbar || showFocus || filter) && (
+                {(showMinimap || showToolbar || showFocus || this._filter) && (
                     <div className="mindmap-controls" ref={this._controls}>
                         {showToolbar && props.contextmenu !== false && !this._hiddenSelection && (
                             <SelectionButton
@@ -3828,6 +3953,16 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 preview={this._boxCount}
                                 translate={this._translate}
                                 onOpen={button => this._showNodeMenu(undefined, button)}
+                            />
+                        )}
+                        {tag && (
+                            <TaskFilterBar
+                                translate={this._translate}
+                                hotkeys={props.hotkeys}
+                                label={`#${tag} · ${filterCount}`}
+                                exit={this._translate('clearTagFilter')}
+                                disabled={false}
+                                onExit={() => this.setTagFilter(null)}
                             />
                         )}
                         {filter && (
@@ -3838,7 +3973,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 exit={this._translate(this._filter?.previous ? 'backToFilter' : 'clearTaskFilter')}
                                 disabled={!filterCount || onlyTodoSelected || !!editor}
                                 onStep={filter === 'todo' && showToolbar ? this._stepTodo : undefined}
-                                onExit={() => this._stepTaskFilter('back')}
+                                onExit={() => tag && !this._filter?.branch ? this.setTaskFilter('all') : this._stepTaskFilter('back')}
                             />
                         )}
                         {showFocus && (
@@ -3860,7 +3995,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onZoom={value => this.setZoom(value)}
                                 onZoomIn={() => this.zoomIn()}
                                 onZoomOut={() => this.zoomOut()}
-                                filtered={!!filter}
+                                filtered={!!this._filter}
                                 onMenu={outline && this._filtering ? undefined : this._showViewMenu}
                                 onFilter={canFilter ? this._showTaskFilter : undefined}
                             />

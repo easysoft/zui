@@ -185,7 +185,7 @@ export function TaskFilterBar({translate, hotkeys, label, exit, disabled, onStep
                 );
             })}
             <button type="button" className="mindmap-focus" aria-label={`${label} · ${exit}`} title={exit} onClick={onExit}>
-                {label}
+                <span>{label}</span>
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M4 12l8-8" /></svg>
             </button>
         </div>

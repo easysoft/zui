@@ -4,6 +4,14 @@ export type MindmapSide = 'left' | 'right';
 
 export type MindmapLayout = 'both' | MindmapSide;
 
+export interface MindmapTag {
+    name: string;
+    /** A six-digit hexadecimal color. */
+    color: string;
+}
+
+export type MindmapTagInput = string | {name: string; color?: string};
+
 export type MindmapTaskState = 'todo' | 'done';
 
 export type MindmapTaskFilter = 'all' | MindmapTaskState;
@@ -113,6 +121,7 @@ interface NodeFields {
 
 /** Input also accepts ZUI 1 tree data, including its original spelling of collapesed. */
 export interface MindmapNodeInput extends NodeFields {
+    tags?: readonly MindmapTagInput[];
     id?: string | number;
     /** IDs of other nodes in the same document, in display order. */
     references?: readonly (string | number)[];
@@ -125,6 +134,7 @@ export interface MindmapNodeInput extends NodeFields {
 
 /** A portable tree. Only immediate children of the root have a side. */
 export interface MindmapNode extends NodeFields {
+    tags?: MindmapTag[];
     id: string;
     references?: string[];
     children?: MindmapNode[];
@@ -132,7 +142,7 @@ export interface MindmapNode extends NodeFields {
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'references' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'references' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & {tags?: readonly MindmapTagInput[]} & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;

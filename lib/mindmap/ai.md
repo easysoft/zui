@@ -63,6 +63,9 @@
 | `balanceBranches()` | 按当前可见子树高度和垂直间距平衡全图。只改变一级分支的 `side`，保留数组顺序、折叠状态和选区。单侧布局、只读、聚焦、编辑、拖动或无需调整时返回 `false` |
 | `selectNode(id)`、`editNode(id)` | 用字符串 ID 选中可见节点或开始内置标题编辑。选中可传 `null` 清除 |
 | `selectNodes(ids)`、`getSelectedIds()` | 传 `readonly string[]` 设置选区，节点必须全部可见，传空数组清除。读取返回按选择顺序排列的独立 `string[]`，最后一项为活动节点 |
+| `setTag(ids, tag: MindmapTagInput, present = true)` | 给 ID 或 ID 数组添加标签，传 `false` 移除。忽略重复 ID，跳过只读节点，整次编辑可一次撤销 |
+| `updateTag(name: string, tag: MindmapTagInput)` | 全图修改同名标签的名称或颜色。只传新名称保留颜色，遇到重名或只读节点时拒绝整次操作 |
+| `getTagFilter()`、`setTagFilter(name: string \| null)` | 按标签名称筛选，保留上级路径并临时展开，传 `null` 取消。可与任务状态同时筛选，条件必须命中同一节点。只读可用，筛选不写入文档和编辑历史 |
 | `setNodeSidebar(visible: boolean, pinned = false)` | 从节点快捷工具栏或菜单打开详情侧栏，随选择更新。固定后清空选择也保留，未选中时只有固定模式可打开。标题、备注和网页地址失焦保存，任务状态即时保存，均受 `beforeChange` 和只读限制。可跳转到引用和反向引用的节点 |
 | `getBacklinks(id: string)` | 按全图树顺序返回引用该目标的来源 ID 数组 `string[]`，包含折叠、聚焦或筛选隐藏的节点。目标不存在或没有来源时返回 `[]`。反向引用由 `references` 自动生成，点击计数可搜索并跳转到来源，只读时可用 |
 | `toggleNode(id, collapsed?)` | 切换有子项的非根节点。可明确给出 `true` 折叠、`false` 展开。只读时仅改变当前视图 |
@@ -233,7 +236,7 @@ console.log(ref.current?.getData());
 
 右击单个分支，选择「完成分支待办」或「重开分支任务」，可按菜单标明的数量修改全部可编辑的后代任务，包括折叠和筛选隐藏的任务。分支本身不变。整次操作可一次撤销，受 `beforeChange` 约束。多选、快捷键和 `setTaskState` 仍只修改指定节点。
 
-点击有未完成项的进度，或通过节点菜单选择「查看未完成任务」，以当前分支为临时根，筛选它的未完成后代，选中首项可编辑任务。支持逐层查看。Esc 或 × 逐层返回，恢复选区、折叠和视角，`setTaskFilter('all')` 退出所有筛选。分支进度的计数不包括该分支自身，保存、默认导出和 `getTaskProgress()` 范围不变。
+点击有未完成项的进度，或通过节点菜单选择「查看未完成任务」，以当前分支为临时根，筛选它的未完成后代，选中首项可编辑任务。支持逐层查看。Esc 或 × 逐层返回，恢复选区、折叠和视角，`setTaskFilter('all')` 清除任务状态筛选，独立的标签筛选继续生效。分支进度的计数不包括该分支自身，保存、默认导出和 `getTaskProgress()` 范围不变。
 
 在「未完成」筛选中，通过复选框、右键或快捷键完成单项任务后，按树序循环选中下一项可编辑的未完成任务。没有可处理项时清空选择。多选、搜索、程序调用和撤销重做不触发自动跳转。
 
@@ -414,6 +417,7 @@ export async function downloadMap(map: Mindmap) {
 
 - 输入要求 `text: string`。`id?: string | number` 缺失时自动补，数字转字符串后校验全树唯一。`children?: readonly MindmapNodeInput[]` 按数组排序。`side?: MindmapSide` 仅一级分支生效，`MindmapSide` 为 `'left' | 'right'`，省略时优先数量较少的一侧，相等时从右侧开始。
 - `MindmapTaskProgress` 为 `{done: number, total: number}`。统计全部后代任务，包括折叠和只读任务，排除分支自身与普通节点。无后代任务时两项为 0，隐藏进度不影响查询。
+- `tags?: readonly MindmapTagInput[]` 可传标签名称或 `{name: string, color?: string}`。名称去除首尾空白且区分大小写，颜色用六位十六进制值。复用同名标签的颜色，首次出现时未指定颜色则自动选择。输出为 `MindmapTag[]`，每项都有名称和颜色。点击标签筛选，在节点详情或多选快捷操作中管理标签。
 - 可选 `taskState?: MindmapTaskState`，取值为 `'todo'` 或 `'done'`，省略为普通节点。脑图和大纲共用状态。可点击任务框或在右键菜单中切换。
 - `bookmarked?: boolean` 为真时在节点旁显示书签。右键添加或移除，也可用 `map.updateNode(id, {bookmarked: true})` 添加，用 `undefined` 清除。随 JSON 保存，支持撤销与重做。
 - `note?: string` 保存多行纯文本备注。右键添加，悬停图标预览，点击编辑或只读查看。调用 `map.updateNode(id, {note: '评审记录'})` 修改，传 `undefined` 移除。随 JSON 保存并支持撤销重做。
@@ -424,7 +428,7 @@ export async function downloadMap(map: Mindmap) {
 - 可选 `caption: string`、`className: string`、`readonly: boolean`、`collapsed: boolean`、`color: string`、`data: Record<string, unknown>` 和可序列化业务字段。只读与折叠默认关闭。显式颜色优先，子级默认继承分支颜色。一级分支的默认颜色在排序时保持不变，重新载入时按输入顺序分配。需要持久保留颜色时设置 `color`。
 - 兼容旧 `subSide`、`collapesed`、`index` 和 `{h, s, l, a?}`、`{r, g, b, a?}` 数字颜色对象。旧树同级索引完整有效时稳定排序。两种拼写共存时优先 `collapesed`。忽略 `type`、`parent`、`count`、`ui`、`changed`、`deletions` 等旧运行字段。
 - 导出 `MindmapNode` 要求字符串 `id` 和 `text`，可选 `children: MindmapNode[]`，方向统一用 `side`，折叠统一用 `collapsed`，颜色仅存 CSS 字符串。旧树中与父级相同的后代颜色视为继承。
-- `MindmapNodePatch` 支持 `text`、`taskState`、`bookmarked`、`caption`、`note`、`link`、`references`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
+- `MindmapNodePatch` 支持 `text`、`tags`、`taskState`、`bookmarked`、`caption`、`note`、`link`、`references`、`className`、`color`、`readonly`、`data` 和业务字段的部分更新。避免使用保留结构字段。只读节点保护自身与直接子项列表，移动同时检查节点和两端父级，删除检查整棵子树。
 
 原生实例和 Preact ref 均可调用 `map.setTaskState(['filter', 'alert'], 'done')` 批量完成或 `map.setTaskState('alert', null)` 转回普通节点。多选只处理选中的节点，跳过只读节点，父子同时选中时分别更新。单节点触发一次 `update`，多节点触发一次 `batch`，整批可一次撤销。
 

@@ -10,6 +10,7 @@ const icons = {
     bookmark: 'M3.5 2h9v12L8 11l-4.5 3z',
     copy: 'M6 6h8v8H6ZM10 3V2H2v8h1',
     move: 'M1.5 4v9h13V4h-7L6 2.5H1.5ZM5 8.5h6m-2-2 2 2-2 2',
+    tags: 'M2 2h6l6 6-6 6-6-6zM5 5h.01',
     details: 'M2 2.5h12v11H2ZM9.5 2.5v11',
     more: 'M3 8h.01M8 8h.01M13 8h.01',
 };

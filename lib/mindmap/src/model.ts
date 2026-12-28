@@ -1,6 +1,7 @@
+import {readTag, readTags} from './tags';
 import {parseOutline} from './markdown';
 
-import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTaskProgress, MindmapTaskState, MindmapToggle} from './types';
+import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTag, MindmapTagInput, MindmapTaskProgress, MindmapTaskState, MindmapToggle} from './types';
 
 type BranchCounts = MindmapTaskProgress & {descendants: number};
 type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
@@ -93,6 +94,7 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
     const seen = new Set<MindmapNodeInput>();
     const ids = new Set<string>();
     let legacy = false;
+    let catalog: Map<string, MindmapTag> | undefined;
     function validate(node: MindmapNodeInput, path: string) {
         if (!node || typeof node !== 'object' || Array.isArray(node) || typeof node.text !== 'string') {
             fail(path, 'expected a node with a text string');
@@ -138,6 +140,17 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         const node: MindmapNode = {id, text: source.text};
         for (const [key, value] of Object.entries(source)) {
             if (reserved.has(key) || key === 'color' || key === 'text' || value === undefined || typeof value === 'function') {
+                continue;
+            }
+            if (key === 'tags') {
+                catalog ??= tagCatalog(existing?.values() ?? []);
+                const tags = readTags(source.tags!, catalog);
+                if (!tags) {
+                    fail(path, 'expected tag names or tags with hexadecimal colors');
+                }
+                if (tags.length) {
+                    node.tags = tags;
+                }
                 continue;
             }
             if (key === 'references') {
@@ -190,6 +203,7 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
 export interface Mutation {
     change: MindmapChange;
     animate?: boolean;
+    renameTag?: {from: string; to: string};
     expand?: MindmapNode[];
     temporary?: MindmapToggle[];
     apply: () => void;
@@ -249,6 +263,14 @@ function walk(node: MindmapNode, visit: (child: MindmapNode, parent?: MindmapNod
     node.children?.forEach(child => walk(child, visit, node));
 }
 
+function tagCatalog(nodes: Iterable<MindmapNode>) {
+    const catalog = new Map<string, MindmapTag>();
+    for (const node of nodes) {
+        node.tags?.forEach(tag => catalog.set(tag.name, tag));
+    }
+    return catalog;
+}
+
 function detach(parent: MindmapNode, index: number) {
     parent.children!.splice(index, 1);
     if (!parent.children!.length) {
@@ -263,6 +285,7 @@ export class MindmapModel {
     readonly nodes = new Map<string, MindmapNode>();
     readonly parents = new Map<string, MindmapNode>();
     private _counts = new WeakMap<MindmapNode, BranchCounts>();
+    private _tags?: Map<string, MindmapTag>;
     private _backlinks = new Map<string, Set<string>>();
 
     constructor(input: MindmapNodeInput) {
@@ -418,6 +441,60 @@ export class MindmapModel {
         return op && {count, op};
     }
 
+    get tags(): ReadonlyMap<string, MindmapTag> {
+        return this._tags ??= tagCatalog(this.nodes.values());
+    }
+
+    setTag(ids: readonly string[], input: MindmapTagInput, present: boolean) {
+        const tag = readTag(input);
+        if (!tag || !Array.isArray(ids) || typeof present !== 'boolean') {
+            return;
+        }
+        const value = this.tags.get(tag.name) ?? tag;
+        const changes: NodeUpdate[] = [];
+        for (const id of new Set(ids)) {
+            const node = this.nodes.get(id);
+            if (!node) {
+                return;
+            }
+            const current = node.tags ?? [];
+            if (node.readonly || present === current.some(t => t.name === tag.name)) {
+                continue;
+            }
+            const next = present ? [...current, {...value}] : current.filter(t => t.name !== tag.name);
+            changes.push({type: 'update', id, previous: {tags: node.tags}, patch: {tags: next.length ? next : undefined}});
+        }
+        return this._updates(changes);
+    }
+
+    updateTag(name: string, input: MindmapTagInput): Mutation | undefined {
+        const current = this.tags.get(name);
+        const next = readTag(input);
+        if (!current || !next || (next.name !== name && this.tags.has(next.name))) {
+            return;
+        }
+        if (typeof input === 'string' || !input.color) {
+            next.color = current.color;
+        }
+        if (next.name === name && next.color === current.color) {
+            return;
+        }
+        const changes: NodeUpdate[] = [];
+        for (const node of this.nodes.values()) {
+            if (!node.tags?.some(tag => tag.name === name)) {
+                continue;
+            }
+            // A global rename must not leave a second definition on a locked node.
+            if (node.readonly) {
+                return;
+            }
+            const tags = node.tags.map(tag => tag.name === name ? {...next} : tag);
+            changes.push({type: 'update', id: node.id, previous: {tags: node.tags}, patch: {tags}});
+        }
+        const op = this._updates(changes);
+        return op && {...op, renameTag: {from: name, to: next.name}};
+    }
+
     /** Apply to the exact selection, including selected descendants, without changing readonly nodes. */
     setTaskState(ids: readonly string[], state: MindmapTaskState | null): Mutation | undefined {
         if (!Array.isArray(ids) || (state !== null && !isTaskState(state))) {
@@ -471,6 +548,9 @@ export class MindmapModel {
 
     private _indexNode(node: MindmapNode, parent?: MindmapNode) {
         this.nodes.set(node.id, node);
+        if (node.tags) {
+            this._tags = undefined;
+        }
         if (parent) {
             this.parents.set(node.id, parent);
         }
@@ -479,6 +559,9 @@ export class MindmapModel {
 
     private _unindexNode(node: MindmapNode) {
         this.nodes.delete(node.id);
+        if (node.tags) {
+            this._tags = undefined;
+        }
         this.parents.delete(node.id);
         this._unindexReferences(node);
     }
@@ -551,6 +634,9 @@ export class MindmapModel {
             this._unindexReferences(node);
         }
         patchNode(node, patch);
+        if ('tags' in patch) {
+            this._tags = undefined;
+        }
         if ('references' in patch) {
             this._indexReferences(node);
         }
@@ -905,6 +991,13 @@ export class MindmapModel {
         }
         const previous: MindmapNodePatch = {};
         const patch: MindmapNodePatch = {};
+        if (fields.tags !== undefined) {
+            const tags = readTags(fields.tags, new Map(this.tags));
+            if (!tags) {
+                return;
+            }
+            fields = {...fields, tags: tags.length ? tags : undefined};
+        }
         const {references} = fields;
         if (references !== undefined) {
             // Preserve missing targets so a deleted branch can be restored with undo.

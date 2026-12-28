@@ -400,6 +400,22 @@ map.render({
 
 节点样式支持背景色 `background`、文字颜色 `color`、边框颜色 `borderColor`、边框宽度 `borderWidth`、圆角 `borderRadius`、内边距 `padding`、字号 `fontSize`、字重 `fontWeight` 和阴影 `boxShadow`。长度用数字表示像素，圆角、内边距和字号也接受 CSS 字符串。分支和子节点样式中可用 `var(--mindmap-color)` 引用当前分支色。
 
+## 节点标签
+
+在「节点详情」里选择「管理标签」，可搜索已有标签，也可输入新名称、选择颜色后回车创建。多选后可直接点击快捷工具栏的标签按钮。半选表示只有部分可编辑节点带有该标签，单击可补齐，点击已选标签旁的 × 可批量移除。点击标签列表右侧的编辑图标，同步修改整张脑图中的同名标签。
+
+点击脑图、列表或侧栏中的标签即可筛选，再次点击或关闭左下角的筛选条可清除。筛选保留匹配节点和上级路径，临时展开折叠分支。标签与任务状态取交集，所有条件须由同一节点满足。关闭最后一个筛选条件后恢复原选区和视角。
+
+```js
+map.setTag(['filter', 'alert'], {name: '验收', color: '#0d9488'});
+map.setTagFilter('验收');
+map.updateTag('验收', {name: '待验收', color: '#2563eb'});
+map.setTagFilter(null);
+map.setTag('alert', '待验收', false);
+```
+
+标签名称会去除首尾空白，区分大小写。可直接传名称或 `{name, color}`，颜色为六位十六进制色值。同名标签复用已有颜色，JSON 按 `{name, color}` 保存。批量增删跳过只读节点。统一改名和改色遇到只读节点时整体拒绝，禁止把两个已有标签改为同名。
+
 ## 任务节点
 
 在上面的示例中，点击「消息提醒」前的复选框即可完成任务。切换到大纲后，勾选结果保持同步。右击普通节点可选择「设为任务」，右击任务可将其转回普通节点。
@@ -761,6 +777,7 @@ caption?: string; // 标题下方的说明。
 note?: string; // 可预览和编辑的多行纯文本备注。
 link?: string; // 完整的 HTTP 或 HTTPS 网页地址。
 references?: (string | number)[]; // 同一脑图内的目标节点 ID，载入后统一为字符串。
+tags?: MindmapTagInput[]; // 标签名称或 {name, color} 数组。
 taskState?: 'todo' | 'done'; // 未完成或已完成。省略时为普通节点。
 bookmarked?: boolean = false; // 在空搜索框的书签列表中显示此节点。
 color?: string; // CSS 颜色。后代默认继承分支颜色。
@@ -861,6 +878,9 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `closeExportPreview()` | 关闭预览并释放图片，未打开时返回 `false` |
 | `addNode(parentId, node, index?)` | 在指定位置插入子树，默认追加。成功返回新节点 ID，失败返回 `false` |
 | `insertParent(ids, node?)` | 传单个 ID 或同侧连续兄弟节点的 ID 数组。新父节点须可编辑且不带子项，默认标题为「父主题」。返回新 ID 或 `false`。通过方法调用时不进入编辑状态 |
+| `setTag(ids, tag, present = true)` | 给指定 ID 或 ID 数组添加[节点标签](#节点标签)，传 `false` 移除 |
+| `updateTag(name, tag)` | 全图统一改名或更改颜色。只传新名称保留原颜色 |
+| `getTagFilter()`、`setTagFilter(name)` | 读取或设置单个标签筛选，`null` 表示不限制标签 |
 | `getTaskFilter()`、`setTaskFilter(filter)` | 读取或切换[任务筛选](#任务筛选)。取值为 `'all'`、`'todo'` 或 `'done'`。重复或无效值返回 `false` |
 | `getTaskProgress(id?)` | 返回[分支进度](#分支进度) `{done, total}`。省略 ID 时统计当前聚焦分支或整图，无后代任务时两项均为 0，未知 ID 返回 `null` |
 | `setTaskState(ids, state)` | 为单个 ID 或 ID 数组设置[任务状态](#任务节点)。传 `null` 转回普通节点。ID 无效、没有变化或被拒绝时返回 `false` |

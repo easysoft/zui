@@ -1,0 +1,114 @@
+.mindmap-tags {
+  @apply -inline-flex -flex-wrap -items-center -min-w-0;
+  gap: 3px;
+}
+
+:is(.mindmap-node, .mindmap-outline-item) > .mindmap-tags {
+  @apply -flex-none;
+  max-width: 40%;
+  margin-left: 5px;
+  align-self: center;
+}
+
+.mindmap-node.is-editing > .mindmap-tags,
+.mindmap-outline-item.is-editing > .mindmap-tags {
+  @apply -invisible -pointer-events-none;
+}
+
+.mindmap-tags .mindmap-tag {
+  @apply -inline-block -max-w-full -border-0 -cursor-pointer -truncate;
+  padding: 1px 5px;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tag-color) 13%, var(--mindmap-bg));
+  color: color-mix(in srgb, var(--tag-color) 70%, var(--mindmap-fg));
+}
+
+.mindmap-tags .mindmap-tag:is(:hover, [aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--tag-color);
+}
+
+.mindmap-tag-editor .mindmap-tags {
+  @apply -flex -mt-1 -gap-2;
+}
+
+.mindmap-tag-editor .mindmap-tags > span {
+  @apply -inline-flex -items-center -max-w-full;
+}
+
+.mindmap-tag-editor .mindmap-tag + button {
+  @apply -flex-none;
+  width: 18px;
+  height: 18px;
+  color: var(--mindmap-fg);
+}
+
+.mindmap-tag-picker {
+  @apply -flex -flex-col -mt-2 -gap-2;
+}
+
+.mindmap-tag-create,
+.mindmap-tag-colors,
+.mindmap-tag-options > div {
+  @apply -flex -items-center -gap-2;
+}
+
+.mindmap-tag-create input {
+  @apply -min-w-0 -mt-0;
+}
+
+.mindmap-tag-create button {
+  @apply -flex-none;
+}
+
+.mindmap-tag-create button:disabled {
+  @apply -cursor-default;
+  opacity: .45;
+}
+
+.mindmap-tag-colors button,
+.mindmap-tag-options [role="checkbox"] > span {
+  @apply -inline-flex -items-center -justify-center -flex-none;
+  width: 18px;
+  height: 18px;
+  background-color: var(--tag-color);
+  color: white;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.mindmap-sidebar .mindmap-tag-colors button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+  background-color: var(--tag-color);
+  outline: 1px solid var(--tag-color);
+  outline-offset: 2px;
+}
+
+.mindmap-tag-options {
+  @apply -overflow-auto;
+  max-height: 168px;
+}
+
+.mindmap-tag-options button {
+  @apply -p-1;
+  color: inherit;
+}
+
+.mindmap-tag-options [role="checkbox"] {
+  @apply -flex-1 -min-w-0 -justify-start -gap-2;
+}
+
+.mindmap-tag-options bdi {
+  @apply -truncate;
+}
+
+.mindmap-task-filter .mindmap-focus {
+  @apply -min-w-0;
+  max-width: 200px;
+}
+
+.mindmap-task-filter .mindmap-focus > span {
+  @apply -truncate;
+}

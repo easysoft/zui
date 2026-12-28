@@ -63,6 +63,9 @@ function setup() {
     const restore = () => {
         const example = examples.value;
         map!.setData(example === 'tasks' ? releasePlan : example === 'project' ? project : largeProject(example === 'folded'));
+        if (example === 'tasks') {
+            map!.fit();
+        }
         changes = 0;
         status.textContent = '';
     };

@@ -3,7 +3,7 @@ import {Mindmap as MindmapComponent} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent> {
     static NAME = 'Mindmap';
@@ -195,6 +195,22 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
 
     getSelectedIds() {
         return this.$?.getSelectedIds() ?? [];
+    }
+
+    setTag(ids: string | readonly string[], tag: MindmapTagInput, present = true) {
+        return this.$?.setTag(ids, tag, present) ?? false;
+    }
+
+    updateTag(name: string, tag: MindmapTagInput) {
+        return this.$?.updateTag(name, tag) ?? false;
+    }
+
+    getTagFilter() {
+        return this.$?.getTagFilter() ?? null;
+    }
+
+    setTagFilter(name: string | null) {
+        return this.$?.setTagFilter(name) ?? false;
     }
 
     setNodeSidebar(visible: boolean, pinned = false) {

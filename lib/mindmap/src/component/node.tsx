@@ -1,4 +1,5 @@
 import {CustomContent, classes} from '@zui/core';
+import {TagChip} from './tags';
 import {nextSide} from '../model';
 import {visibleArea} from '../viewport';
 
@@ -75,6 +76,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 
 interface NodeProps {
     toolbar?: ComponentChildren;
+    activeTag: string | null;
     onPreview?: PreviewDetail;
     referenceTarget?: MindmapNode;
     broken?: boolean;
@@ -97,7 +99,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({toolbar, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
+export function MindmapItem({toolbar, activeTag, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -113,6 +115,7 @@ export function MindmapItem({toolbar, item, outline, grip, connect, filtering, t
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
     const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
     const description = [
+        node.tags?.map(tag => tag.name).join(', '),
         node.note && translate('note'),
         node.link && translate('link'),
         reference,
@@ -166,6 +169,11 @@ export function MindmapItem({toolbar, item, outline, grip, connect, filtering, t
                     </>
                 ) : <CustomContent content={content} />}
             </div>
+            {!!node.tags?.length && (
+                <span className="mindmap-tags">
+                    {node.tags.map(tag => <TagChip key={tag.name} tag={tag} active={activeTag} translate={translate} />)}
+                </span>
+            )}
             {node.note && (
                 <button
                     type="button"

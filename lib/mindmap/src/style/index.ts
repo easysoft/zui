@@ -5,5 +5,6 @@ import './outline.css';
 import './export-preview.css';
 import './node-detail.css';
 import './node-sidebar.css';
+import './tags.css';
 import './import-preview.css';
 import './shortcuts.css';

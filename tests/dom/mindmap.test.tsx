@@ -384,6 +384,87 @@ describe('Mindmap outline', () => {
     });
 });
 
+describe('Mindmap tag controls', () => {
+    const data = {id: 'root', text: 'Map', children: [
+        {id: 'a', text: 'A', taskState: 'todo', children: [
+            {id: 'b', text: 'B', tags: ['Review'], taskState: 'done'},
+            {id: 'c', text: 'C', tags: ['Test'], taskState: 'todo'},
+        ]},
+        {id: 'd', text: 'D', collapsed: true, children: [{id: 'e', text: 'E', tags: ['Review'], taskState: 'todo'}]},
+    ]} as const;
+
+    it('combines a tag and status on the same nodes and restores folds, history and selection', async () => {
+        const {host, map, item} = await mount({data});
+        const initial = map.getData();
+        fireEvent.click(item('b'));
+        fireEvent.click(item('b').querySelector('.mindmap-tag')!);
+        expect(map.getTagFilter()).toBe('Review');
+        expect(item('c')).toBeNull();
+        expect(item('e')).toBeTruthy();
+        act(() => {
+            map.setTaskFilter('todo');
+        });
+        expect(item('a')).toBeNull();
+        expect(item('d')).toBeTruthy();
+        expect(host.querySelector('.mindmap-task-filter')).toHaveTextContent('#Review · 1');
+        act(() => {
+            map.updateTag('Review', 'Review 2');
+        });
+        expect(map.getTagFilter()).toBe('Review 2');
+        act(() => {
+            map.undo();
+        });
+        expect(map.getTagFilter()).toBe('Review');
+        act(() => {
+            map.setTaskFilter('all');
+        });
+        expect(item('b')).toBeTruthy();
+        expect(item('c')).toBeNull();
+        act(() => {
+            map.setTagFilter(null);
+        });
+        expect(item('e')).toBeNull();
+        expect(map.getData()).toEqual(initial);
+        expect(map.getSelectedIds()).toEqual(['b']);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('reuses the catalog and updates a mixed selection in one change', async () => {
+        const beforeChange = vi.fn(() => true);
+        const {host, map, item} = await mount({data, lang: 'en', beforeChange});
+        fireEvent.click(item('b'));
+        fireEvent.click(item('c'), {ctrlKey: true});
+        fireEvent.click(host.querySelector('.mindmap-node-tools [aria-label="Manage tags"]')!);
+        const picker = () => host.querySelector('.mindmap-tag-picker')!;
+        const review = () => picker().querySelector('[aria-label="Review"]')!;
+        expect(review()).toHaveAttribute('aria-checked', 'mixed');
+        fireEvent.click(review());
+        expect(review()).toHaveAttribute('aria-checked', 'true');
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.click(review());
+        expect(review()).toHaveAttribute('aria-checked', 'true');
+        expect(picker().querySelector('[role=alert]')).toBeTruthy();
+        fireEvent.click(review());
+        expect(item('b').querySelector('.mindmap-tag')).toBeNull();
+        expect(item('c').querySelectorAll('.mindmap-tag')).toHaveLength(1);
+        act(() => {
+            map.undo();
+        });
+        expect(item('c').querySelectorAll('.mindmap-tag')).toHaveLength(2);
+        fireEvent.input(picker().querySelector('input')!, {target: {value: 'Launch'}});
+        fireEvent.click(picker().querySelector('.mindmap-tag-create button')!);
+        expect(picker().querySelector('[aria-label="Launch"]')).toHaveAttribute('aria-checked', 'true');
+        expect(beforeChange).toHaveBeenLastCalledWith(expect.objectContaining({type: 'batch'}));
+        act(() => {
+            map.render({readonly: true, view: 'outline'});
+        });
+        expect(picker()).toBeNull();
+        expect(map.setTag('a', 'Blocked')).toBe(false);
+        fireEvent.click(host.querySelector('.mindmap-outline-item [data-tag="Launch"]')!);
+        expect(map.getTagFilter()).toBe('Launch');
+    });
+});
+
 describe('Mindmap node sidebar', () => {
     it('edits the active node, follows references and keeps pinned details across views', async () => {
         const {host, map, item} = await mount({lang: 'en', data: {id: 'r', text: 'Root', children: [

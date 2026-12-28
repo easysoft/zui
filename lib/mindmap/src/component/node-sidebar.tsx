@@ -2,12 +2,13 @@ import {signal} from '@zui/core';
 import {Component} from 'preact';
 import {isWebLink} from '../model';
 
-import type {JSX} from 'preact';
+import type {ComponentChildren, JSX} from 'preact';
 import type {Translate} from '../i18n';
 import type {MindmapModel} from '../model';
 import type {MindmapNode, MindmapNodePatch, MindmapTaskState} from '../types';
 
 interface SidebarProps {
+    children?: ComponentChildren;
     node?: MindmapNode;
     model: MindmapModel;
     count: number;
@@ -119,7 +120,7 @@ export class NodeSidebar extends Component<SidebarProps> {
         );
     }
 
-    render({node, model, count, readonly, pinned, translate, onChange, onPin, onClose}: SidebarProps) {
+    render({children, node, model, count, readonly, pinned, translate, onChange, onPin, onClose}: SidebarProps) {
         const pin = translate(pinned ? 'unpinDetails' : 'pinDetails');
         const title = translate('nodeDetails');
         const error = this._errors.taskState;
@@ -172,12 +173,18 @@ export class NodeSidebar extends Component<SidebarProps> {
                                 </label>
                                 {error.value && <div role="alert">{error.value}</div>}
                             </div>
+                            {children}
                             {(!readonly || node.note) && this._field('note', node)}
                             {(!readonly || node.link) && this._field('link', node)}
                             {this._links(node.references ?? [], false)}
                             {this._links(model.getBacklinks(node.id), true)}
                         </>
-                    ) : <span>{count ? translate('selectedCount', [count]) : translate('selectNode')}</span>}
+                    ) : (
+                        <>
+                            <span>{count ? translate('selectedCount', [count]) : translate('selectNode')}</span>
+                            {children}
+                        </>
+                    )}
                 </div>
             </aside>
         );
