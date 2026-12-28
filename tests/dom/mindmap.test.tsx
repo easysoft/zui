@@ -197,11 +197,15 @@ describe('Mindmap outline', () => {
         expect(marker.hidden).toBe(false);
         expect(marker).toHaveClass('is-child');
         expect(outline.querySelector('.is-outline-parent')).toHaveAttribute('data-id', 'a');
+        const hint = tree.parentElement!.querySelector('.mindmap-drop-hint')!;
+        expect(hint.querySelector('strong')).toHaveTextContent('移入');
+        expect(hint.querySelector('bdi')).toHaveTextContent('First');
         expect(tree.querySelector('.is-dragging')).toBeNull();
         fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 147});
         await flushAnimationFrame();
         expect(marker).not.toHaveClass('is-child');
         expect(marker.style.top).toBe('140px');
+        expect(hint).toHaveTextContent('插入到下方');
         expect(beforeChange).not.toHaveBeenCalled();
         expect(map.getData()).toEqual(before);
         fireEvent.mouseUp(document, {clientX: 800, clientY: 147});
@@ -210,6 +214,7 @@ describe('Mindmap outline', () => {
         expect(map.getSelectedIds()).toEqual(['c']);
         expect(outline).toHaveFocus();
         expect(marker.hidden).toBe(true);
+        expect(hint).not.toBeInTheDocument();
         act(() => {
             map.undo();
         });
@@ -229,6 +234,7 @@ describe('Mindmap outline', () => {
         await flushAnimationFrame();
         fireEvent.keyDown(document, {key: 'Alt', altKey: true});
         expect(marker).toHaveTextContent('+ Second +1');
+        expect(marker.closest('.mindmap')!.querySelector('.mindmap-drop-hint strong')).toHaveTextContent('复制到');
         expect(marker.hidden).toBe(false);
         expect(beforeChange).not.toHaveBeenCalled();
         fireEvent.mouseUp(document, {clientX: 800, clientY: 130, altKey: true});
@@ -256,6 +262,12 @@ describe('Mindmap outline', () => {
         pointer('pointermove', 750, 114);
         expect(item('a')).not.toHaveClass('is-target');
         expect(marker.hidden).toBe(false);
+        // The first event back on the map can land exactly at the dragged node's original center.
+        pointer('pointermove', 500 + parseFloat(item('c').style.left), 300 + parseFloat(item('c').style.top));
+        expect(marker.hidden).toBe(true);
+        expect(tree.parentElement!.querySelector('.mindmap-drop-hint')).toHaveTextContent('不能放入自身或子节点');
+        pointer('pointermove', 750, 114);
+        expect(marker.hidden).toBe(false);
         outline.scrollTop = 30;
         fireEvent.keyDown(document, {key: 'Escape'});
         pointer('pointerup', 750, 114);
@@ -275,6 +287,27 @@ describe('Mindmap outline', () => {
         });
         expect(map.getData()).toEqual(before);
         expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
+    it('explains an invalid outline destination without leaving a hint or changing data on cancellation', async () => {
+        const {host, map, item, marker, beforeChange} = await crossDrag();
+        const original = map.getData();
+        fireEvent.mouseDown(item('a'), {buttons: 1, clientX: 365, clientY: 300});
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 170});
+        await flushAnimationFrame();
+        const hint = host.querySelector('.mindmap-drop-hint')!;
+        expect(hint).toHaveClass('is-invalid');
+        expect(hint).toHaveTextContent('不能放入自身或子节点');
+        expect(marker.hidden).toBe(true);
+        fireEvent.mouseMove(document, {buttons: 1, clientX: 800, clientY: 210});
+        await flushAnimationFrame();
+        expect(hint).not.toHaveClass('is-invalid');
+        expect(hint).toHaveTextContent('Second');
+        fireEvent.keyDown(document, {key: 'Escape'});
+        expect(hint).not.toBeInTheDocument();
+        expect(beforeChange).not.toHaveBeenCalled();
+        expect(map.getData()).toEqual(original);
         map.destroy();
     });
 
@@ -5309,6 +5342,7 @@ describe('Mindmap lifecycle and data', () => {
             fireEvent.mouseMove(document, {buttons: 1, ...point});
             await flushAnimationFrame();
             expect(tree.querySelector('.mindmap-drop-edge')!.hasAttribute('d')).toBe(allowed);
+            expect(tree.parentElement!.querySelector('.mindmap-drop-hint')).toHaveTextContent(allowed ? '插入到下方' : '目标节点只读');
             fireEvent.mouseUp(document, point);
             expect(tree.querySelector('.mindmap-drop-edge')).not.toHaveAttribute('d');
         };

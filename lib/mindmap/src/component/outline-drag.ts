@@ -1,6 +1,7 @@
 import {edgeVelocity} from '../viewport';
 
 import type {DragOptions} from './drag';
+import type {DropHint} from './drop-hint';
 import type {Layout, LayoutNode, Point} from '../layout';
 import type {MindmapPosition} from '../types';
 
@@ -25,7 +26,7 @@ interface Gap {
 /** Take one geometry snapshot. Rows keep their size and position throughout the drag. */
 function measureRows(host: HTMLElement, layout: Layout, moving: ReadonlySet<string>) {
     const rows: Row[] = [];
-    const sources: HTMLElement[] = [];
+    const sources: Pick<Row, 'el' | 'top' | 'bottom'>[] = [];
     const path: Row[] = [];
     let skip = Infinity;
     for (const el of host.querySelectorAll<HTMLElement>('.mindmap-outline-item')) {
@@ -34,15 +35,15 @@ function measureRows(host: HTMLElement, layout: Layout, moving: ReadonlySet<stri
         if (depth <= skip) {
             skip = moving.has(node.id) ? depth : Infinity;
         }
+        const top = el.offsetTop;
+        const bottom = top + el.offsetHeight;
         if (depth >= skip) {
-            sources.push(el);
+            sources.push({el, top, bottom});
             continue;
         }
         // Indices refer to the destination array after the moving subtrees have been detached.
         path.length = Math.min(path.length, depth + 1);
         const index = (path[depth]?.index ?? -1) + 1;
-        const top = el.offsetTop;
-        const bottom = top + el.offsetHeight;
         const row = {el, item, parent: path[depth - 1], index, top, bottom, end: bottom};
         path[depth] = row;
         rows.push(row);
@@ -59,7 +60,7 @@ function measureRows(host: HTMLElement, layout: Layout, moving: ReadonlySet<stri
 }
 
 /** Find the row under the pointer and the gap between row centers in one pass. */
-function hitRow(rows: Row[], y: number) {
+function hitRow<T extends Pick<Row, 'top' | 'bottom'>>(rows: T[], y: number) {
     let low = 0;
     let high = rows.length;
     while (low < high) {
@@ -78,7 +79,7 @@ function hitRow(rows: Row[], y: number) {
 }
 
 /** A gap may close several branches, but may never split a node from its following children. */
-function insertion(rows: Row[], y: number, {low, row, middle, after}: ReturnType<typeof hitRow>, requested?: number): Gap | undefined {
+function insertion(rows: Row[], y: number, {low, row, middle, after}: ReturnType<typeof hitRow<Row>>, requested?: number): Gap | undefined {
     if (requested === undefined) {
         // A drag from the canvas has no starting indent. Use the same three zones as a map node.
         if (!row) {
@@ -112,6 +113,7 @@ export function previewOutline(
     options: DragOptions,
     ids: ReadonlySet<string>,
     copy: boolean,
+    hint: DropHint,
     onHover: (item: LayoutNode | undefined, middle: boolean) => boolean,
     origin?: {x: number; depth: number},
 ) {
@@ -120,7 +122,7 @@ export function previewOutline(
     const keys = [...ids];
     const first = model.nodes.get(keys[0])!;
     const geometry = measureRows(host, options.layout(), copy ? new Set() : ids);
-    geometry.sources.forEach(row => row.classList.add('is-outline-source'));
+    geometry.sources.forEach(row => row.el.classList.add('is-outline-source'));
     marker.firstElementChild!.textContent = `${copy ? '+ ' : ''}${first.text}${keys.length > 1 ? ` +${keys.length - 1}` : ''}`;
     host.classList.add('is-reordering');
     let target: HTMLElement | undefined;
@@ -139,19 +141,23 @@ export function previewOutline(
             return;
         }
         const gap = insertion(geometry.rows, y, hit, requested);
-        if (gap?.parent.el !== target || gap?.index !== position?.index) {
-            target?.classList.remove('is-outline-parent');
-            target = undefined;
+        const dest = gap && {parentId: gap.parent.item.node.id, index: gap.index};
+        const relative = !origin && !gap?.child ? hit.row?.item.node.id : undefined;
+        if (gap && dest && hint.show(dest, relative, relative ? hit.after : undefined)) {
+            position = dest;
+        } else {
             position = undefined;
-            if (gap) {
-                const parent = gap.parent.item.node;
-                const dest = {parentId: parent.id, index: gap.index};
-                if (copy ? !parent.readonly && !model.contains(ids, parent.id) : model.moveNodes(keys, dest)) {
-                    position = dest;
-                    target = gap.parent.el;
-                    target.classList.add('is-outline-parent');
-                }
+            if (!gap) {
+                // Moving subtrees are absent from insertion rows, but still occupy their original space.
+                const onSource = !origin && !copy && hitRow(geometry.sources, y).row;
+                hint.reject(onSource ? 'dropCycle' : 'dropOnRow');
             }
+        }
+        const next = position ? gap?.parent.el : undefined;
+        if (target !== next) {
+            target?.classList.remove('is-outline-parent');
+            target = next;
+            target?.classList.add('is-outline-parent');
         }
         marker.hidden = !position;
         if (gap && position) {
@@ -191,7 +197,7 @@ export function previewOutline(
             cancelAnimationFrame(frame);
             host.removeEventListener('scroll', preview);
             target?.classList.remove('is-outline-parent');
-            geometry.sources.forEach(row => row.classList.remove('is-outline-source'));
+            geometry.sources.forEach(row => row.el.classList.remove('is-outline-source'));
             host.classList.remove('is-reordering');
             marker.hidden = true;
             marker.classList.remove('is-child');

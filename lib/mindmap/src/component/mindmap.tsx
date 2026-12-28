@@ -3697,6 +3697,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _dragOptions(): DragOptions {
         return {
+            translate: this._translate,
             outline: () => this._outlineHost,
             view: this._view,
             pan: this._pan,

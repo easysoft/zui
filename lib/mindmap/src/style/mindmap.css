@@ -1079,6 +1079,36 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   @apply -absolute -left-0 -top-0 -pointer-events-none;
 }
 
+.mindmap-drop-hint:not([hidden]) {
+  @apply -absolute -left-0 -top-0 -z-50 -pointer-events-none -select-none -flex -items-center -box-border;
+  width: max-content;
+  max-width: min(344px, calc(100% - 16px), calc(100vw - 16px));
+  padding: 4px 9px;
+  gap: 7px;
+  border: 1px solid var(--mindmap-border);
+  border-radius: 6px;
+  background: var(--mindmap-bg);
+  color: var(--mindmap-fg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mindmap-drop-hint strong {
+  @apply -flex-none -whitespace-nowrap;
+  color: var(--mindmap-accent);
+}
+
+.mindmap-drop-hint.is-invalid strong {
+  color: var(--color-danger-600, #cf3b4d);
+}
+
+.mindmap-drop-hint span {
+  @apply -truncate;
+  direction: rtl;
+  text-align: left;
+}
+
 .mindmap-copy-preview,
 .mindmap-copy-badge {
   @apply -absolute -left-0 -top-0 -pointer-events-none -z-20;

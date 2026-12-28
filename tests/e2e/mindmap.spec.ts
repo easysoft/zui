@@ -849,6 +849,7 @@ test('previews outline order and depth before committing a single move', async (
     await expect(row('需求分析')).toHaveClass(/is-outline-parent/);
     await page.mouse.move(x + 24, y);
     await expect(row('确定首版范围')).toHaveClass(/is-outline-parent/);
+    await expect(host.locator('.mindmap-drop-hint bdi')).toHaveText('需求分析 › 确定首版范围');
     expect((await marker.boundingBox())!.x).toBeGreaterThan(left + 12);
     await page.mouse.move(x - 24, y);
     await expect(row('新项目开发')).toHaveClass(/is-outline-parent/);
@@ -895,7 +896,17 @@ test('opens nested folds while dragging into the floating outline and undoes the
     const leaf = await center(row('Leaf'));
     await page.mouse.move(leaf.x, leaf.y, {steps: 4});
     await expect(row('Leaf')).toHaveClass(/is-outline-parent/);
+    const hint = host.locator('.mindmap-drop-hint');
+    await expect(hint.locator('strong')).toHaveText('移入');
+    await expect(hint.locator('bdi')).toHaveText('Fold › Nested › Leaf');
+    await expect(hint).toHaveCSS('pointer-events', 'none');
+    const box = (await hint.boundingBox())!;
+    const frame = (await host.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(box.y + box.height).toBeLessThan(leaf.y);
     await page.mouse.up();
+    await expect(hint).toHaveCount(0);
     await expect(row('Source')).toHaveAttribute('aria-level', '5');
     await expect(row('Source')).toHaveAttribute('aria-selected', 'true');
     await historyButton(page, '撤销').click();

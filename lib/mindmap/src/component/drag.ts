@@ -4,8 +4,10 @@ import {isProtected} from '../model';
 import {edgeVelocity, panByEdge, toWorld} from '../viewport';
 import {ReorderPreview, type PreviewSource} from './reorder';
 import {previewOutline} from './outline-drag';
+import {DropHint} from './drop-hint';
 
 import type {Signal} from '@zui/core';
+import type {Translate} from '../i18n';
 import type {ReferenceDraft} from './reference-lines';
 import type {Layout, LayoutNode, Point, Rect} from '../layout';
 import type {MindmapModel} from '../model';
@@ -40,6 +42,7 @@ export function listenForDragCancel(cancel: () => void, setCopy?: (copy: boolean
 }
 
 export interface DragOptions {
+    translate: Translate;
     view: Signal<Viewport>;
     pan: (view: Viewport) => void;
     onEnd: () => void;
@@ -97,6 +100,7 @@ interface Drag extends Point, PreviewSource {
     fromOutline?: {depth: number; x: number};
     outline?: ReturnType<typeof previewOutline>;
     inOutline?: boolean;
+    hint?: DropHint;
     scrollTop?: number;
     target?: Element;
     position?: MindmapPosition;
@@ -449,6 +453,7 @@ export class MindmapDrag {
         const inside = pointer.x >= rect.left && pointer.x < rect.right && pointer.y >= rect.top && pointer.y < rect.bottom;
         if (inside !== !!drag.inOutline) {
             drag.inOutline = inside;
+            drag.hint?.hide();
             this._hover(drag);
             drag.outline?.clear();
             drag.outline = undefined;
@@ -467,7 +472,7 @@ export class MindmapDrag {
             }
         }
         if (inside) {
-            drag.outline ??= previewOutline(list, this._options, drag.ids, drag.copy,
+            drag.outline ??= previewOutline(list, this._options, drag.ids, drag.copy, drag.hint!,
                 (item, middle) => this._hoverOutline(drag, item, middle), drag.fromOutline);
             drag.outline.move(pointer);
         }
@@ -476,8 +481,12 @@ export class MindmapDrag {
 
     private _preview(drag: Drag, id: string, pointer: Point, frame: DOMRect) {
         drag.pointer = pointer;
-        if (drag.ids.size && !drag.waiting && this._overOutline(drag, pointer)) {
-            return;
+        if (drag.ids.size) {
+            drag.hint ??= new DropHint(this._host.parentElement!, this._options.model(), drag.ids, this._options.translate);
+            drag.hint.move(pointer, frame, drag.copy);
+            if (!drag.waiting && this._overOutline(drag, pointer)) {
+                return;
+            }
         }
         const overlay = drag.ids.size && this._options.outline() && document.elementFromPoint?.(pointer.x, pointer.y);
         const outsideCanvas = pointer.x < frame.left || pointer.x > frame.right || pointer.y < frame.top || pointer.y > frame.bottom
@@ -520,6 +529,7 @@ export class MindmapDrag {
             this._open(drag, [id]);
             return;
         }
+        const enteringMap = drag.fromOutline && !drag.preview;
         const preview = drag.preview ??= new ReorderPreview(this._host, layout, drag, this._options.animation());
         if (drag.draft) {
             // The handle fixes the parent. Only a two-sided root can choose a direction.
@@ -540,7 +550,8 @@ export class MindmapDrag {
         const dx = start ? point.x - start.x : (pointer.x - drag.x + drag.origin.x - view.x) / view.zoom;
         const dy = start ? point.y - start.y : (pointer.y - drag.y + drag.origin.y - view.y) / view.zoom;
         const badge = drag.copy ? {x: pointer.x - frame.left, y: pointer.y - frame.top} : undefined;
-        if (!preview.move(dx, dy, badge)) {
+        // A grip may enter at the source center with zero offset. It still needs a fresh hit test.
+        if (!preview.move(dx, dy, badge) && !enteringMap) {
             return;
         }
         drag.target?.classList.remove('is-target');
@@ -548,6 +559,7 @@ export class MindmapDrag {
         const previous = drag.position;
         drag.position = undefined;
         if (outsideCanvas) {
+            drag.hint?.hide();
             preview.hide();
             this._hover(drag);
             if (drag.opened.length) {
@@ -560,7 +572,7 @@ export class MindmapDrag {
         let offset = 0;
         for (const item of items.values()) {
             const target = item.node;
-            if (drag.ids.has(target.id) || Math.abs(point.x - item.x) > item.width / 2) {
+            if ((!drag.fromOutline && drag.ids.has(target.id)) || Math.abs(point.x - item.x) > item.width / 2) {
                 continue;
             }
             offset = point.y - item.y - preview.offset(target.id);
@@ -595,18 +607,21 @@ export class MindmapDrag {
             const cycle = model.contains(drag.ids, target.id);
             this._hover(drag, !cycle && !insert && !target.readonly && item.collapsed && item.node.children?.length ? target.id : undefined);
             if (cycle) {
+                drag.hint?.reject('dropCycle');
                 preview.hide();
                 return;
             }
             if (insert && item.side) {
                 const owner = model.parents.get(target.id)!;
                 if (owner.readonly) {
+                    drag.hint?.reject('dropReadonly');
                     preview.hide();
                     return;
                 }
                 const siblings = drag.copy ? owner.children! : owner.children!.filter(node => !drag.ids.has(node.id));
                 const index = siblings.indexOf(target) + Number(offset > 0);
                 drag.position = {parentId: owner.id, index, side: owner === model.root && !layout.branchSide ? item.side : undefined};
+                drag.hint?.show(drag.position, target.id, offset > 0);
                 preview.show(items.get(owner.id)!, index, item.side, true);
                 return;
             }
@@ -615,17 +630,22 @@ export class MindmapDrag {
                 drag.target = this._host.querySelector(`.mindmap-node[data-id="${CSS.escape(target.id)}"]`) ?? undefined;
                 drag.target?.classList.add('is-target');
                 drag.position = {parentId: target.id};
+                drag.hint?.show(drag.position);
+            } else {
+                drag.hint?.reject(target.readonly ? 'dropReadonly' : 'dropUnchanged');
             }
             return;
         }
         this._hover(drag);
         if (drag.fromOutline || drag.opened.length || !preview.parent) {
+            drag.hint?.reject('dropOnNode');
             preview.hide();
             return;
         }
         const side = layout.branchSide ?? (parent === model.root ? (point.x < 0 ? 'left' : 'right') : source.side!);
         const index = dropIndex(items, parent.children!, drag.copy ? undefined : id, side, point.y, preview.positions, drag.copy ? undefined : drag.ids);
         drag.position = {parentId: parent.id, index, side: parent === model.root && !layout.branchSide ? side : undefined};
+        drag.hint?.show(drag.position);
         preview.show(parentItem, index, side);
     }
 
@@ -701,6 +721,7 @@ export class MindmapDrag {
         }
         drag?.unbind();
         drag?.outline?.clear();
+        drag?.hint?.remove();
         if (drag?.linking) {
             this._options.referenceDraft.value = null;
         }
