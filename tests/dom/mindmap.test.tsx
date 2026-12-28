@@ -1569,6 +1569,78 @@ describe('Mindmap node menu', () => {
         expect(map.getData()).toEqual(initial);
     });
 
+    it('warns only for references from surviving nodes before keyboard deletion', async () => {
+        enableDialogs();
+        const beforeChange = vi.fn().mockReturnValueOnce(false);
+        const onChange = vi.fn();
+        const {map, host, tree} = await mount({beforeChange, onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'p', text: 'Area', collapsed: true, children: [
+                {id: 't', text: 'Task'}, {id: 'i', text: 'Internal', references: ['t']},
+            ]},
+            {id: 's', text: 'Other', references: ['t']},
+            {id: 'q', text: 'Review', collapsed: true, children: [
+                {id: 'link', text: 'Hidden', references: ['p', 't', 'missing'], readonly: true},
+            ]},
+        ]}});
+        const initial = map.getData();
+        const remove = (key: string) => {
+            act(() => {
+                map.selectNodes(['p', 's']);
+            });
+            fireEvent.keyDown(tree, {key});
+            expect(host.querySelector('dialog')).toHaveAccessibleName('删除将使 2 条引用失效');
+            const rows = host.querySelectorAll('dialog .mindmap-reference-row button');
+            expect(rows).toHaveLength(2);
+            expect(rows[0]).toHaveTextContent('Hidden → Area');
+            expect(rows[1]).toHaveTextContent('Hidden → Task');
+            return rows;
+        };
+        fireEvent.click(remove('Backspace')[1]);
+        expect(map.getSelectedIds()).toEqual(['link']);
+        expect(map.getData()).toEqual(initial);
+        remove('Delete');
+        const buttons = host.querySelectorAll('dialog .mindmap-export-footer button');
+        expect(buttons[0]).toHaveFocus();
+        expect(beforeChange).not.toHaveBeenCalled();
+        fireEvent.click(buttons[1]);
+        expect(host.querySelector('dialog [role=alert]')).toHaveTextContent('未能删除');
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.click(buttons[1]);
+        expect(host.querySelector('dialog')).toBeNull();
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch'}));
+        expect(map.getData()!.children!.map(node => node.id)).toEqual(['q']);
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(initial);
+        expect(map.getBacklinks('t')).toEqual(['i', 's', 'link']);
+    });
+
+    it('excludes promoted children from removal impact and skips warnings for unreferenced nodes', async () => {
+        enableDialogs();
+        const {map, host, item} = await mount({data: {id: 'r', text: 'Plan', children: [
+            {id: 'p', text: 'Parent', children: [{id: 't', text: 'Task', references: ['p']}]},
+            {id: 'a', text: 'Other', references: ['t']},
+        ]}});
+        const initial = map.getData();
+        await open(item('p'));
+        fireEvent.click(command('删除并保留子节点'));
+        expect(host.querySelector('dialog')).toHaveAccessibleName('删除将使 1 条引用失效');
+        expect(host.querySelector('dialog .mindmap-reference-row')).toHaveTextContent('Task → Parent');
+        fireEvent.click(host.querySelector('dialog .mindmap-export-footer button')!);
+        expect(map.getData()).toEqual(initial);
+        expect(map.canUndo()).toBe(false);
+        await open(item('p'));
+        fireEvent.click(command('删除并保留子节点'));
+        fireEvent.click(host.querySelector('dialog .mindmap-export-footer button:last-child')!);
+        expect(map.getBacklinks('t')).toEqual(['a']);
+        expect(item('p')).toBeNull();
+        await open(item('a'));
+        fireEvent.click(command('删除'));
+        expect(host.querySelector('dialog')).toBeNull();
+        expect(item('a')).toBeNull();
+    });
+
     it('repairs broken references in place across hidden branches and honors history and permissions', async () => {
         enableDialogs();
         const beforeChange = vi.fn();

@@ -311,6 +311,28 @@ export class MindmapModel {
         return broken;
     }
 
+    /** Removal snapshots omit promoted children. Only surviving sources can lose a target. */
+    removalImpact(change: MindmapChange) {
+        const affected: NodeReference[] = [];
+        if (!this._backlinks.size) {
+            return affected;
+        }
+        const removed = new Set<string>();
+        for (const part of change.type === 'batch' ? change.changes : [change]) {
+            if (part.type === 'remove') {
+                walk(part.node, node => removed.add(node.id));
+            }
+        }
+        for (const target of removed) {
+            this._backlinks.get(target)?.forEach((id) => {
+                if (!removed.has(id)) {
+                    affected.push({source: this.nodes.get(id)!, target});
+                }
+            });
+        }
+        return affected;
+    }
+
     backlinkCount(id: string) {
         return this._backlinks.get(id)?.size ?? 0;
     }

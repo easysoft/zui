@@ -8,7 +8,7 @@ import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
 import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from './node-detail';
-import {showReferences} from './references';
+import {showReferences, showRemovalImpact} from './references';
 import {ReferenceLines, type ReferenceDraft} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
@@ -964,6 +964,40 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     updateNode(id: string, patch: MindmapNodePatch) {
         return this._commit(this._model.update(id, patch));
+    }
+
+    /** Interactive deletion can pause for confirmation. The public mutation APIs stay synchronous. */
+    private _requestRemoval(ids: readonly string[], keepChildren = false) {
+        const host = this._activeHost;
+        if (this.props.readonly || this._checking || !host?.isConnected || ids.includes(this._viewRoot.id)) {
+            return;
+        }
+        const op = keepChildren ? this._model.remove(ids[0], true) : this._model.removeNodes(ids);
+        if (!op) {
+            return;
+        }
+        const affected = this._model.removalImpact(op.change);
+        if (!affected.length) {
+            this._commit(op);
+            return;
+        }
+        this._closeMenu?.();
+        this._hideDetail();
+        host.focus({preventScroll: true});
+        this._closeMenu = showRemovalImpact(host.parentElement!, {
+            model: this._model,
+            affected,
+            keepChildren,
+            caption: !keepChildren && op.change.type === 'batch'
+                ? this._translate('selectedCount', [op.change.changes.length])
+                : this._model.nodes.get(op.change.id)?.text || op.change.id,
+            translate: this._translate,
+            onJump: this._jumpToReference,
+            onConfirm: () => this._commit(op),
+            onClose: () => {
+                this._closeMenu = undefined;
+            },
+        });
     }
 
     removeNode(id: string, options?: {keepChildren?: boolean}) {
@@ -2348,7 +2382,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         if (action === 'deleteNode' || action === 'toggleNode') {
             if (selected && parent && !selection.includes(this._viewRoot.id)) {
                 if (action === 'deleteNode') {
-                    this.removeNodes(selection);
+                    this._requestRemoval(selection);
                 } else if (selection.length === 1) {
                     this.toggleNode(id);
                 }
@@ -2863,10 +2897,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('moveTo'), run: () => this.openMoveTo()});
             clip.splice(1, 0, {text: label('cut'), shortcut: shortcut('cut'), run: () => this._copy(nodes, true)});
             if (single && node.children && this._model.canMove(node.children)) {
-                remove.push({text: label('keepChildren'), run: () => this.removeNode(id, {keepChildren: true})});
+                remove.push({text: label('keepChildren'), run: () => this._requestRemoval([id], true)});
             }
             if (!nodes.some(isProtected)) {
-                remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this.removeNodes(ids)});
+                remove.push({text: label('remove'), danger: true, shortcut: shortcut('deleteNode'), run: () => this._requestRemoval(ids)});
             }
         }
         if (editable && !this._inOutline && node === this._model.root && !this._layout.peek().branchSide && node.children && node.children.length > 1 && node.children.some(child => !child.readonly)) {

@@ -330,6 +330,11 @@
   border: 0;
 }
 
+.mindmap-removal .mindmap-export-footer button:last-child {
+  --export-accent: var(--color-danger-600, #c12c42);
+}
+
+.mindmap-removal .mindmap-reference-targets,
 .mindmap-reference-targets:first-child {
   margin-top: 0;
 }

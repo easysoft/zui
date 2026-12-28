@@ -217,6 +217,61 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
     }
 }
 
+interface RemovalOptions extends Pick<ReferenceOptions, 'model' | 'translate' | 'onJump' | 'onClose'> {
+    affected: NodeReference[];
+    caption: string;
+    keepChildren: boolean;
+    onConfirm: () => boolean;
+}
+
+export function showRemovalImpact(host: HTMLElement, {model, affected, caption, keepChildren, translate, onJump, onConfirm, onClose}: RemovalOptions) {
+    const title = translate('removalImpact', [affected.length]);
+    const pair = ({source, target}: NodeReference) => `${source.text || source.id} → ${model.nodes.get(target)?.text || target}`;
+    if (!window.HTMLDialogElement?.prototype.showModal) {
+        if (window.confirm([title, ...affected.map(pair)].join('\n'))) {
+            onConfirm();
+        }
+        return;
+    }
+    const {dialog, heading, close} = createPreview(translate, title, caption, onClose, translate('close'));
+    dialog.classList.add('mindmap-detail', 'mindmap-removal');
+    const confirm = () => {
+        if (!onConfirm()) {
+            dialog.querySelector('[role="alert"]')!.textContent = translate('removeBlocked');
+        }
+    };
+    render(
+        <>
+            {heading}
+            <div className="mindmap-reference-targets">
+                {affected.map((link) => {
+                    const {id, text} = link.source;
+                    const path = model.path(id).slice(0, -1).map(item => item.text || item.id).join(' › ');
+                    return (
+                        <div key={JSON.stringify([id, link.target])} className="mindmap-reference-row">
+                            <button type="button" onClick={() => onJump(id)} title={translate('jumpTo', [text || id])}>
+                                <span>{pair(link)}</span>
+                                {path && <small><bdi>{path}</bdi></small>}
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="mindmap-detail-error" role="alert" />
+            <div className="mindmap-export-footer">
+                <span />
+                <button type="button" onClick={() => close()}>{translate('cancel')}</button>
+                <button type="button" onClick={confirm}>{translate(keepChildren ? 'keepChildren' : 'confirmRemove')}</button>
+            </div>
+        </>,
+        dialog,
+    );
+    host.append(dialog);
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('.mindmap-export-footer button')?.focus({preventScroll: true});
+    return close;
+}
+
 export function showReferences(host: HTMLElement, options: ReferenceOptions) {
     const {node, model, sources, broken, translate, onClose, onChange} = options;
     const title = broken ? translate('brokenCount', [broken.length])
