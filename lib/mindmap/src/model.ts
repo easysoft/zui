@@ -5,6 +5,18 @@ import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, 
 type BranchCounts = MindmapTaskProgress & {descendants: number};
 type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
 
+export interface NoteHit {
+    text: string;
+    start: number;
+    end: number;
+}
+
+interface SearchFields {
+    include?: (node: MindmapNode) => boolean;
+    offsets?: number[];
+    notes?: Map<string, NoteHit>;
+}
+
 function isTaskState(value: unknown): value is MindmapTaskState {
     return value === 'todo' || value === 'done';
 }
@@ -180,7 +192,7 @@ export interface Mutation {
     revert?: () => void;
 }
 
-function titlePattern(query: string) {
+function searchPattern(query: string) {
     const text = query.trim();
     return text ? new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu') : undefined;
 }
@@ -305,9 +317,9 @@ export class MindmapModel {
         return ids;
     }
 
-    /** Search the live tree in order. With offsets, enumerate each editable occurrence. */
-    findTitles(query: string, root = this.root, offsets?: number[], include?: (node: MindmapNode) => boolean) {
-        const pattern = titlePattern(query);
+    /** Find a node once across title and note. Replacement visits editable title occurrences only. */
+    findMatches(query: string, root = this.root, {offsets, notes, include}: SearchFields = {}) {
+        const pattern = searchPattern(query);
         const ids: string[] = [];
         if (!pattern) {
             return ids;
@@ -317,12 +329,23 @@ export class MindmapModel {
                 return;
             }
             pattern.lastIndex = 0;
-            for (let hit = pattern.exec(node.text); hit; hit = pattern.exec(node.text)) {
-                ids.push(node.id);
-                if (!offsets) {
-                    break;
+            if (offsets) {
+                for (let hit = pattern.exec(node.text); hit; hit = pattern.exec(node.text)) {
+                    ids.push(node.id);
+                    offsets.push(hit.index);
                 }
-                offsets.push(hit.index);
+                return;
+            }
+            const title = pattern.test(node.text);
+            if (notes && node.note) {
+                pattern.lastIndex = 0;
+                const hit = pattern.exec(node.note);
+                if (hit) {
+                    notes.set(node.id, {text: node.note, start: hit.index, end: pattern.lastIndex});
+                }
+            }
+            if (title || notes?.has(node.id)) {
+                ids.push(node.id);
             }
         });
         return ids;
@@ -330,7 +353,7 @@ export class MindmapModel {
 
     /** Match literal text once per title. A single replacement starts at the current hit. */
     replaceTitles(ids: readonly string[], query: string, value: string, offset?: number) {
-        const pattern = titlePattern(query);
+        const pattern = searchPattern(query);
         if (!pattern || typeof value !== 'string') {
             return;
         }

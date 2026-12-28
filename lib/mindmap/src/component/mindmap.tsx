@@ -30,7 +30,7 @@ import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
 import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
-import type {Mutation} from '../model';
+import type {Mutation, NoteHit} from '../model';
 import type {Viewport} from '../viewport';
 import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
@@ -1738,7 +1738,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const root = rootId ? this._model.nodes.get(rootId) : this._viewRoot;
         const include = this._filter ? this._includeTask : undefined;
         const bookmarks = !replace && !query.trim();
-        const ids = !root ? [] : bookmarks ? this._model.findBookmarks(root, include) : this._model.findTitles(query, root, offsets, include);
+        const notes = replace || bookmarks ? undefined : new Map<string, NoteHit>();
+        const ids = !root ? [] : bookmarks ? this._model.findBookmarks(root, include) : this._model.findMatches(query, root, {offsets, notes, include});
         // Opening the bookmark list must not move the viewport or reveal a folded path.
         const index = Math.max(bookmarks ? -1 : 0, current ? ids.indexOf(current) : -1);
         let visible: Set<string> | undefined;
@@ -1751,7 +1752,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 }
             }
         }
-        return {query, ids, index, offsets, rootId, matchesOnly, visible};
+        return {query, ids, index, offsets, notes, rootId, matchesOnly, visible};
     }
 
     private _searchMode = (replace: boolean, options: MindmapSearchOptions) => {
@@ -1888,6 +1889,11 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._pendingView = 'locate';
         }
         this._selectMany([id], id, false);
+        const hit = search.notes?.get(id);
+        const node = this._model.nodes.get(id);
+        if (hit && node?.note === hit.text) {
+            this._showNodeDetail(node, 'note', hit);
+        }
         return true;
     }
 
@@ -2487,7 +2493,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             : {text, left, top: box.bottom - bounds.top + 6};
     };
 
-    private _showNodeDetail(node: MindmapNode, field: 'note' | 'link') {
+    private _showNodeDetail(node: MindmapNode, field: 'note' | 'link', hit?: NoteHit) {
         const host = this._activeHost;
         const readonly = this.props.readonly || node.readonly;
         if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal || (readonly && field === 'link')) {
@@ -2498,7 +2504,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         host.focus({preventScroll: true});
         this._closeMenu = showNodeDetail(host.parentElement!, node, field, this._translate, () => {
             this._closeMenu = undefined;
-        }, readonly ? undefined : value => this.updateNode(node.id, {[field]: value}));
+        }, readonly ? undefined : value => this.updateNode(node.id, {[field]: value}), hit);
     }
 
     private _click = (event: MouseEvent) => {

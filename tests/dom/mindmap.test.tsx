@@ -3919,6 +3919,35 @@ describe('Mindmap lifecycle and data', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 
+    it('shows one highlighted note hit per node, scopes folded results and only replaces titles', async () => {
+        const {map, host, item} = await mount({data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Area', collapsed: true, children: [{id: 'c', text: 'Hidden', note: 'First\r\nCheck [ABC] twice [abc]'}]},
+            {id: 'b', text: '[ABC]', note: 'Also [abc]'},
+        ]}});
+        const before = map.getData();
+        act(() => {
+            map.openSearch(' [abc] ');
+        });
+        expect(host.querySelectorAll('[role=option]')).toHaveLength(2);
+        expect(host.querySelector('mark')?.textContent).toBe('[ABC]');
+        expect(item('c')).toHaveAttribute('data-match', 'current');
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        expect(host.querySelector('[role=status]')).toHaveTextContent('1 / 1');
+        expect(host.querySelector('mark')).toBeNull();
+        fireEvent.click(host.querySelector('.mindmap-replace-toggle')!);
+        act(() => {
+            map.openSearch('[abc]', {rootId: 'a', matchesOnly: true});
+        });
+        expect(item('b')).toBeNull();
+        const result = host.querySelector('[role=option]')!;
+        expect(result).toHaveTextContent('Hidden');
+        expect(result).toHaveTextContent('Check [ABC]');
+        fireEvent.click(result);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(map.getData()).toEqual(before);
+        expect(map.canUndo()).toBe(false);
+    });
+
     it('confirms the current search path without saving folded ancestors or changing edit history', async () => {
         const onChange = vi.fn();
         const {map, host, item, tree} = await mount({onChange, data: {id: 'root', text: 'Root', children: [

@@ -5,6 +5,7 @@ import {revealOption} from './move-to';
 
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
+import type {NoteHit} from '../model';
 import type {MindmapNode, MindmapSearchOptions} from '../types';
 
 export interface SearchResults extends MindmapSearchOptions {
@@ -13,6 +14,7 @@ export interface SearchResults extends MindmapSearchOptions {
     index: number;
     /** In replace mode each result is one editable occurrence. */
     offsets?: number[];
+    notes?: ReadonlyMap<string, NoteHit>;
     /** Present only while the query is actively narrowing the rendered tree. */
     visible?: ReadonlySet<string>;
 }
@@ -83,13 +85,28 @@ interface MatchListProps extends Pick<SearchProps, 'listId' | 'resultPath' | 'on
     ids: string[];
     index: number;
     label: string;
+    notes?: ReadonlyMap<string, NoteHit>;
+    noteLabel?: string;
+}
+
+/** Bound the snippet even when a long note matches near its end. */
+function NoteSnippet({hit: {text, start, end}, label}: {hit: NoteHit; label?: string}) {
+    const from = Math.max(0, start - 7);
+    const to = Math.min(text.length, end + 36);
+    return (
+        <small className="mindmap-note-snippet">
+            {`${label} · ${from > 0 ? '…' : ''}${text.slice(from, start)}`}
+            <mark>{text.slice(start, end)}</mark>
+            {`${text.slice(end, to)}${to < text.length ? '…' : ''}`}
+        </small>
+    );
 }
 
 /** Keep adjacent pages and the active option mounted, including when ↑ wraps to the last hit. */
 export class MatchList extends Component<MatchListProps> {
     private _page = signal(0);
 
-    render({listId, ids, index, label, resultPath, onGoTo}: MatchListProps) {
+    render({listId, ids, index, label, resultPath, onGoTo, notes, noteLabel}: MatchListProps) {
         const page = Math.min(this._page.value, Math.floor((ids.length - 1) / pageSize));
         const start = Math.max(0, (page - 1) * pageSize);
         const end = Math.min(ids.length, (page + 2) * pageSize);
@@ -115,6 +132,7 @@ export class MatchList extends Component<MatchListProps> {
                 {indices.map((i) => {
                     const id = ids[i];
                     const names = resultPath(id);
+                    const hit = notes?.get(id);
                     const title = names.at(-1);
                     const path = names.slice(0, -1).join(' › ');
                     return (
@@ -130,8 +148,11 @@ export class MatchList extends Component<MatchListProps> {
                             title={names.join(' › ')}
                             onClick={() => onGoTo(i)}
                         >
-                            <span>{title}</span>
-                            {path && <small><bdi>{path}</bdi></small>}
+                            <span>
+                                {title}
+                                {hit && path && <bdi className="mindmap-note-path">{` · ${path}`}</bdi>}
+                            </span>
+                            {hit ? <NoteSnippet hit={hit} label={noteLabel} /> : path && <small><bdi>{path}</bdi></small>}
                         </div>
                     );
                 })}
@@ -150,7 +171,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
     const label = translate('search');
     const replacing = !!state.offsets && !!onReplace;
     const bookmarks = !!count && !query.trim();
-    const showList = bookmarks || (count > 1 && !replacing);
+    const showList = bookmarks || !!state.notes?.size || (count > 1 && !replacing);
     const status = count ? `${index + 1} / ${count}` : query.trim() && translate(replacing ? 'noEditableHits' : 'noResults');
     const path = count && !showList ? resultPath(ids[index]).join(' › ') : '';
     const scope = branch(state.rootId);
@@ -205,7 +226,7 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                 aria-controls={showList ? listId : undefined}
                 aria-activedescendant={showList && index >= 0 ? `${listId}-${index}` : undefined}
                 aria-autocomplete={showList ? 'list' : undefined}
-                placeholder={label}
+                placeholder={replacing ? label : translate('searchText')}
                 autoComplete="off"
                 value={query}
                 onInput={(event) => {
@@ -249,6 +270,8 @@ export function SearchBar({listId, results, translate, inputRef, replacementRef,
                     ids={ids}
                     index={index}
                     resultPath={resultPath}
+                    notes={state.notes}
+                    noteLabel={translate('note')}
                     onGoTo={onGoTo}
                 />
             )}

@@ -4,6 +4,7 @@ import {createPreview} from './preview';
 
 import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
+import type {NoteHit} from '../model';
 import type {MindmapNode} from '../types';
 
 export interface NoteHint {
@@ -23,7 +24,7 @@ export function NotePreview({hint}: {hint: ReadonlySignal<NoteHint | null>}) {
     return <div className="mindmap-note-preview" role="tooltip" style={{left, top, bottom}}>{text}</div>;
 }
 
-export function showNodeDetail(host: HTMLElement, node: MindmapNode, field: 'note' | 'link', translate: Translate, onClose: () => void, onSave?: (value?: string) => boolean) {
+export function showNodeDetail(host: HTMLElement, node: MindmapNode, field: 'note' | 'link', translate: Translate, onClose: () => void, onSave?: (value?: string) => boolean, hit?: NoteHit) {
     const initial = node[field] ?? '';
     const link = field === 'link';
     const title = translate(link ? (initial ? 'editLink' : 'addLink') : !onSave ? 'viewNote' : initial ? 'editNote' : 'addNote');
@@ -95,7 +96,13 @@ export function showNodeDetail(host: HTMLElement, node: MindmapNode, field: 'not
     );
     host.append(dialog);
     dialog.showModal();
-    if (onSave) {
+    if (hit) {
+        const control = input();
+        // A textarea represents CRLF as one character, including in selection offsets.
+        const start = initial.slice(0, hit.start).replace(/\r\n/g, '\n').length;
+        control.setSelectionRange(start, start + hit.end - hit.start);
+        control.focus({preventScroll: true});
+    } else if (onSave) {
         const control = input();
         control.focus({preventScroll: true});
         if (link) {

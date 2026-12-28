@@ -529,7 +529,7 @@ describe('Mindmap data', () => {
             {id: 'a', text: 'A.[1]', readonly: true}, {id: 'b', text: 'a.[1]'},
         ]});
         const offsets: number[] = [];
-        const ids = model.findTitles(' a.[1] ', model.root, offsets);
+        const ids = model.findMatches(' a.[1] ', model.root, {offsets});
         expect(ids).toEqual(['r', 'r', 'b']);
         expect(offsets).toEqual([0, 9, 0]);
         const current = model.replaceTitles(['r'], 'A.[1]', '$&', offsets[1])!;
@@ -556,10 +556,10 @@ describe('Mindmap data', () => {
                 {id: 'c', text: 'a.[1]'},
             ],
         });
-        expect(model.findTitles('   ')).toEqual([]);
-        expect(model.findTitles(' A.[1] ')).toEqual(['root', 'b', 'c']);
+        expect(model.findMatches('   ')).toEqual([]);
+        expect(model.findMatches(' A.[1] ')).toEqual(['root', 'b', 'c']);
         model.move('c', {parentId: 'root', index: 0})!.apply();
-        expect(model.findTitles('a.[1]')).toEqual(['root', 'c', 'b']);
+        expect(model.findMatches('a.[1]')).toEqual(['root', 'c', 'b']);
     });
 
     it('round trips the entire ZUI 1 example including the hidden nodes', () => {

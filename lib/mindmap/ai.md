@@ -72,10 +72,10 @@
 | `setZoom(value)`、`zoomIn()`、`zoomOut()` | 设置有限正倍率或增减倍率。按上下限约束，`setZoom(1)` 恢复 100% |
 | `center()` | 重置平移量，保留当前缩放倍率 |
 | `setMinimap(visible: boolean)` | 设置脑图缩略图的显示状态，设置发生变化时返回 `true`，不影响节点和编辑历史 |
-| `openSearch(query?: string, options?: MindmapSearchOptions)` | 打开并聚焦搜索框。按树中顺序查找标题，忽略大小写，包含折叠分支。传 `{rootId: 'design'}` 限定到指定节点及其后代。无效或越过当前范围的 ID 返回 `false` |
+| `openSearch(query?: string, options?: MindmapSearchOptions)` | 打开并聚焦搜索框。按树中顺序查找标题和备注，忽略大小写，包含折叠分支。每个节点只出现一次，备注命中时显示高亮片段。替换只匹配可编辑的标题。传 `{rootId: 'design'}` 限定到指定节点及其后代。无效或越过当前范围的 ID 返回 `false` |
 | `replaceText(query, value, options?)` | 接受 [MindmapReplaceOptions](#types-replace-options)。按树序从第一处可编辑匹配开始替换，返回实际改变的匹配数。传 `{all: true}` 替换全部，`{rootId: 'design'}` 限定分支。只读、范围无效或被拦截时返回 `0` |
 | `closeSearch()` | 关闭搜索并恢复原视角和折叠状态，焦点回到画布。未打开时返回 `false` |
-| `goToSearchResult(index?: number)` | 传入从 0 开始的结果或书签序号，省略时确认当前预览项，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索结果或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先，不改变数据或编辑历史。无匹配时返回 `false` |
+| `goToSearchResult(index?: number)` | 传入从 0 开始的结果或书签序号，省略时确认当前预览项，关闭搜索并选中该节点，保留定位后的视角。等同于点击搜索结果或在搜索框中按 Ctrl / ⌘ + Enter。只临时展开必要的祖先。备注命中时自动打开备注并选中首个匹配片段。定位不改变数据或编辑历史。无匹配时返回 `false` |
 | `focusBranch(id?: string)` | 以可见的非根分支为临时中心并适应画布，省略 ID 时使用当前单选项。启用工具栏后，左上角的聚焦路径可跳回任一祖先，点击中心主题返回全图。无子项、不可见或已是当前中心时返回 `false` |
 | `exitFocus()` | 一次返回全图，恢复进入前的平移、缩放和选择，未聚焦时返回 `false` |
 | `goBack()` / `goForward()` | 后退或前进一个视角，恢复平移、倍率、持续适应、选区、列表滚动位置和聚焦或筛选范围。没有可用记录时返回 `false`。与编辑撤销、重做相互独立 |

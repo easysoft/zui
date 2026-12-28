@@ -650,6 +650,16 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   color: color-mix(in srgb, var(--mindmap-fg) 74%, var(--mindmap-bg));
 }
 
+.mindmap-search-results .mindmap-note-snippet {
+  direction: ltr;
+}
+
+.mindmap-note-path {
+  font-size: 12px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--mindmap-fg) 65%, var(--mindmap-bg));
+}
+
 .mindmap-search input:not([type="checkbox"]) {
   @apply -min-w-0 -flex-1 -border-0 -outline-none -bg-transparent;
   color: inherit;
@@ -657,6 +667,7 @@ html:has(.mindmap[data-mindmap-fullscreen]) {
   padding: 4px 6px;
 }
 
+.mindmap-note-snippet mark,
 .mindmap-title::highlight(zui-mindmap-hit) {
   background: #ffd667;
   color: #392705;
