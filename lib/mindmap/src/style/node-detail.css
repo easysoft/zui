@@ -40,6 +40,52 @@
   @apply -hidden;
 }
 
+.mindmap-reference-handle {
+  @apply -absolute -inline-flex -items-center -justify-center -box-border -p-0 -m-0;
+  left: calc(100% + 7px);
+  top: calc(50% - 20px);
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  color: var(--mindmap-accent);
+  background: var(--mindmap-bg);
+  box-shadow: 0 0 0 2px var(--mindmap-bg);
+  cursor: crosshair;
+}
+
+.mindmap-reference-handle[data-side="left"] {
+  left: auto;
+  right: calc(100% + 7px);
+}
+
+.mindmap-reference-handle svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.mindmap-reference-handle:hover,
+.mindmap-viewport.is-linking .mindmap-reference-handle {
+  color: var(--mindmap-bg);
+  background: var(--mindmap-accent);
+  border-color: var(--mindmap-accent);
+}
+
+.mindmap-viewport.is-moving:not(.is-linking) .mindmap-reference-handle {
+  @apply -hidden;
+}
+
+.mindmap-viewport.is-linking,
+.mindmap-viewport.is-linking * {
+  cursor: crosshair;
+}
+
 .mindmap-reference-lines {
   @apply -absolute -left-0 -top-0 -overflow-visible -pointer-events-none;
   width: 1px;

@@ -81,6 +81,7 @@ interface NodeProps {
     item: LayoutNode;
     outline: boolean;
     grip: boolean;
+    connect: boolean;
     filtering: boolean;
     themeStyle?: JSX.CSSProperties;
     hiddenCount: number;
@@ -95,7 +96,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
+export function MindmapItem({item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -121,6 +122,7 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
         hidden,
     ].filter(Boolean).join(' · ') || undefined;
     const add = !filtering && options.showAddButton !== false && !options.readonly && !node.readonly && !editing && translate('addChild');
+    const handleSide = side ?? branchSide ?? nextSide(node.children ?? []);
     const content = renderNode ? options.nodeRender?.(renderNode, {depth, side, selected, collapsed}) : undefined;
     const style: JSX.CSSProperties = outline
         ? {'--mindmap-depth': depth, '--mindmap-color': color}
@@ -261,11 +263,26 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
                 <button
                     type="button"
                     className={outline ? 'mindmap-outline-add' : 'mindmap-add'}
-                    data-side={outline ? undefined : side ?? branchSide ?? nextSide(node.children ?? [])}
+                    data-side={outline ? undefined : handleSide}
                     tabIndex={-1}
                     aria-label={`${add} · ${node.text}`}
                     title={outline || options.draggable === false ? add : translate('addChildHint')}
                 />
+            )}
+            {connect && (
+                <button
+                    type="button"
+                    className="mindmap-reference-handle"
+                    data-side={handleSide}
+                    tabIndex={-1}
+                    aria-label={`${translate('dragReference')} · ${node.text}`}
+                    title={translate('dragReferenceHint')}
+                >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <circle cx="4" cy="12" r="2" />
+                        <path d="M4 10V7a3 3 0 0 1 3-3h7m-3-3 3 3-3 3" />
+                    </svg>
+                </button>
             )}
         </div>
     );

@@ -5235,6 +5235,57 @@ describe('Mindmap keyboard and editing', () => {
         expect(host.querySelector('.mindmap-add')).toBeNull();
     });
 
+    it('drags a reference without moving the selected branch and cancels invalid drops', async () => {
+        const onChange = vi.fn();
+        const beforeChange = vi.fn();
+        const nodeRender = vi.fn(node => node.text);
+        const {map, tree, item} = await mount({onChange, beforeChange, nodeRender, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Source', side: 'left'}, {id: 'b', text: 'Target', side: 'right', readonly: true},
+        ]}});
+        vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+        const handle = () => tree.querySelector('.mindmap-reference-handle')!;
+        const preview = () => tree.querySelector('.mindmap-reference-edge');
+        const drag = async (x: number) => {
+            await flushAnimationFrame();
+            nodeRender.mockClear();
+            fireEvent.mouseDown(handle(), {buttons: 1, clientX: 204, clientY: 280});
+            fireEvent.mouseMove(document, {buttons: 1, clientX: x, clientY: 300});
+            await flushAnimationFrame();
+            expect(preview()).toBeInTheDocument();
+            expect(nodeRender).not.toHaveBeenCalled();
+        };
+        const drop = (clientX: number) => fireEvent.mouseUp(document, {clientX, clientY: 300});
+        const initial = map.getData();
+        expect(handle()).toBeNull();
+        fireEvent.click(item('a'));
+        await drag(540);
+        expect(tree.querySelector('.mindmap-reference-lines rect')).toBeInTheDocument();
+        expect(map.getData()).toEqual(initial);
+        fireEvent.keyDown(document, {key: 'Escape'});
+        expect(preview()).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['a']);
+        for (const x of [260, 340, 900]) {
+            await drag(x);
+            expect(tree.querySelector('.mindmap-reference-lines rect')).toBeNull();
+            drop(x);
+        }
+        expect(beforeChange).not.toHaveBeenCalled();
+        await drag(540);
+        drop(540);
+        expect(preview()).toBeNull();
+        expect(map.getBacklinks('b')).toEqual(['a']);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'update', id: 'a'}));
+        await drag(540);
+        drop(540);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        act(() => {
+            map.undo();
+            map.render({draggable: false});
+        });
+        expect(map.getData()).toEqual(initial);
+        expect(handle()).toBeNull();
+    });
+
     it('previews child positions without editing or rendering nodes and guards only the release', async () => {
         const beforeChange = vi.fn().mockReturnValueOnce(false);
         const onChange = vi.fn();

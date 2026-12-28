@@ -9,7 +9,7 @@ import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, rev
 import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from './node-detail';
 import {showReferences} from './references';
-import {ReferenceLines} from './reference-lines';
+import {ReferenceLines, type ReferenceDraft} from './reference-lines';
 import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar, ViewSwitch} from './toolbar';
 import {Minimap} from './minimap';
 import {SplitHandle} from './split-handle';
@@ -153,6 +153,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _editor = signal<TitleEdit | null>(null);
     private _insertHint = signal<InsertHint | null>(null);
     private _detailHint = signal<DetailHint | null>(null);
+    private _referenceDraft = signal<ReferenceDraft | null>(null);
     private _relatedRows: Element[] = [];
     private _insertTimer?: number;
     private _focusEditor = false;
@@ -2586,6 +2587,13 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
+        if (id && element.closest('.mindmap-reference-handle')) {
+            const source = this._model.nodes.get(id);
+            if (source && !source.readonly && !this.props.readonly) {
+                this._showReferences(source);
+            }
+            return;
+        }
         if (id && element.closest('.mindmap-reference, .mindmap-backlinks')) {
             this._hideDetail();
             const node = this._model.nodes.get(id);
@@ -3298,6 +3306,11 @@ export class Mindmap extends HElement<MindmapOptions> {
             autoPan: () => this.props.autoPan !== false,
             selection: () => this._selection.peek(),
             boxCount: this._boxCount,
+            referenceDraft: this._referenceDraft,
+            connect: (id, target) => {
+                const source = this._model.nodes.get(id);
+                return !!source && this.updateNode(id, {references: [...(source.references ?? []), target]});
+            },
             select: (ids) => {
                 this._selectMany(ids, ids.at(-1), outline);
                 if (!outline && this._sideOutline.current && this._selected) {
@@ -3476,6 +3489,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         const selection = image ? null : new Set(this._selection.value);
         const cut = image ? null : this._cut.value;
         const editor = image ? null : this._editor.value;
+        const draggable = !image && !this._filtering && !editor && props.draggable !== false && !props.readonly;
         return (
             <>
                 {!outline && (
@@ -3496,7 +3510,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                         backlinkCount={this._model.backlinkCount(item.node.id)}
                         outline={outline}
                         filtering={!image && this._filtering}
-                        grip={!this._filtering && outline && !!item.depth && !editor && props.draggable !== false && !props.readonly && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}
+                        grip={draggable && outline && !!item.depth && !item.node.readonly && !this._model.parents.get(item.node.id)?.readonly}
+                        connect={draggable && !outline && !item.node.readonly && selection?.size === 1 && selection.has(item.node.id)}
                         themeStyle={item.depth === 0 ? this._theme.root : item.depth === 1 ? this._theme.branch : this._theme.node}
                         progress={props.showTaskProgress !== false && item.node.children ? this._model.counts(item.node) : undefined}
                         hiddenCount={item.collapsed && (props.showToggleButton ?? outline) ? this._model.countDescendants(item.node) : 0}
@@ -3576,7 +3591,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {outline ? this._diagram(items, props, pane) : (
                     <Stage view={this._view}>
                         {this._diagram(items, props, pane)}
-                        <ReferenceLines hint={this._detailHint} layout={this._layout.peek()} marker={`mindmap-arrow-${this.gid}`} />
+                        <ReferenceLines hint={this._detailHint} draft={this._referenceDraft} layout={this._layout.peek()} marker={`mindmap-arrow-${this.gid}`} />
                         {canInsert && <InsertButton hint={this._insertHint} view={this._view} label={this._translate('addBrother')} />}
                         {canAdd && props.draggable !== false && (
                             <>
