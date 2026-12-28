@@ -4,7 +4,7 @@ import {createPreview} from './preview';
 import {MatchList} from './search';
 
 import type {Translate} from '../i18n';
-import type {MindmapModel} from '../model';
+import type {MindmapModel, NodeReference} from '../model';
 import type {MindmapNode} from '../types';
 
 interface ReferenceOptions {
@@ -12,9 +12,10 @@ interface ReferenceOptions {
     node: MindmapNode;
     model: MindmapModel;
     sources?: string[];
+    broken?: NodeReference[];
     translate: Translate;
     onJump: (id: string) => void;
-    onChange?: (ids: string[]) => boolean;
+    onChange?: (source: MindmapNode, ids: string[]) => boolean;
     onClose: () => void;
 }
 
@@ -22,42 +23,105 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
     private _matches = signal<string[] | null>(null);
     private _index = signal(0);
     private _blocked = signal(false);
+    private _repair = signal<(NodeReference & {targets: string[]}) | null>(null);
+
+    private _replace = (link?: NodeReference) => {
+        this._matches.value = null;
+        this._index.value = 0;
+        this._blocked.value = false;
+        this._repair.value = link ? {
+            ...link,
+            targets: this.props.broken ? this.props.model.referenceTargets(link.source) : this.props.targets,
+        } : null;
+    };
+
+    private _focus = (element: HTMLElement | null) => element?.focus({preventScroll: true});
 
     private _filter = (value: string) => {
-        const {targets, model} = this.props;
+        const {model} = this.props;
+        const targets = this._repair.value?.targets ?? this.props.targets;
         const query = value.trim().toLowerCase();
         this._index.value = 0;
         this._matches.value = query ? targets.filter(id => model.nodes.get(id)!.text.toLowerCase().includes(query)) : null;
     };
 
-    private _change = (ids: string[]) => {
-        if (!this.props.onChange?.(ids)) {
+    private _change = (source: MindmapNode, ids: string[]) => {
+        if (!this.props.onChange?.(source, ids)) {
             this._blocked.value = true;
         }
     };
 
-    render({listId, node, model, targets, sources, translate, onJump, onChange}: ReferencePicker['props']) {
+    private _path = (id: string) => this.props.model.path(id).map(item => item.text.trim() || item.id);
+
+    private _row = ({source, target}: NodeReference) => {
+        const {model, broken, onJump, onChange, translate} = this.props;
+        const missing = !model.nodes.has(target);
+        const editable = onChange && !source.readonly;
+        const id = broken ? source.id : target;
+        const names = this._path(id);
+        const title = names.pop() ?? translate('missingTarget', [target]);
+        const remove = missing ? translate('removeBroken', [target]) : translate('removeReference', [title]);
+        return (
+            <div key={JSON.stringify([source.id, target])} className="mindmap-reference-row">
+                <button type="button" disabled={!broken && missing} onClick={() => onJump(id)} title={[...names, title].join(' › ')}>
+                    <span>{title}</span>
+                    {!!names.length && <small><bdi>{names.join(' › ')}</bdi></small>}
+                    {broken && <small><bdi>{translate('missingTarget', [target])}</bdi></small>}
+                </button>
+                {editable && missing && (
+                    <button type="button" className="mindmap-reference-repair" onClick={() => this._replace({source, target})}>
+                        {translate('repairReference')}
+                    </button>
+                )}
+                {editable && (
+                    <button
+                        type="button"
+                        className="mindmap-detail-remove"
+                        aria-label={remove}
+                        title={remove}
+                        onClick={() => this._change(source, source.references!.filter(key => key !== target))}
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                    </button>
+                )}
+            </div>
+        );
+    };
+
+    render({listId, node, sources, broken, translate, onJump}: ReferencePicker['props']) {
+        const repair = this._repair.value;
+        const targets = repair?.targets ?? this.props.targets;
         const references = node.references ?? [];
-        const current = !sources && !!references.length && !this._matches.value;
+        const current = !repair && !sources && !this._matches.value && (!!broken || !!references.length);
         const ids = this._matches.value ?? targets;
         const index = this._index.value;
-        const label = translate(sources ? 'findSource' : 'findTarget');
-        const path = (id: string) => model.path(id).map(item => item.text.trim() || item.id);
+        const label = translate(repair ? 'findReplacement' : sources ? 'findSource' : 'findTarget');
         const choose = (i = index) => {
             if (current || !ids[i]) {
                 return;
             }
             if (sources) {
                 onJump(ids[i]);
+            } else if (repair) {
+                const {source, target} = repair;
+                this._change(source, source.references!.map(id => id === target ? ids[i] : id));
             } else {
-                this._change([...references, ids[i]]);
+                this._change(node, [...references, ids[i]]);
             }
         };
         const hasOptions = !current && !!ids.length;
         return (
             <div className="mindmap-references-body">
+                {repair && (
+                    <div className="mindmap-reference-replacing">
+                        <span>{`${repair.source.text || repair.source.id} · ${translate('missingTarget', [repair.target])}`}</span>
+                        <button type="button" ref={!targets.length ? this._focus : undefined} onClick={() => this._replace()}>{translate('cancel')}</button>
+                    </div>
+                )}
                 {!!targets.length && (
                     <input
+                        key={repair ? 'repair' : 'search'}
+                        ref={this._focus}
                         className="mindmap-detail-input"
                         type="search"
                         aria-label={label}
@@ -88,32 +152,10 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
                 )}
                 {current ? (
                     <div className="mindmap-reference-targets">
-                        {references.map((id) => {
-                            const names = path(id);
-                            const title = names.pop() ?? translate('missingTarget', [id]);
-                            return (
-                                <div key={id} className="mindmap-reference-row">
-                                    <button type="button" disabled={!model.nodes.has(id)} onClick={() => onJump(id)} title={[...names, title].join(' › ')}>
-                                        <span>{title}</span>
-                                        {!!names.length && <small><bdi>{names.join(' › ')}</bdi></small>}
-                                    </button>
-                                    {onChange && (
-                                        <button
-                                            type="button"
-                                            className="mindmap-detail-remove"
-                                            aria-label={translate('removeReference', [title])}
-                                            title={translate('removeReference', [title])}
-                                            onClick={() => this._change(references.filter(key => key !== id))}
-                                        >
-                                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-                                        </button>
-                                    )}
-                                </div>
-                            );
-                        })}
+                        {broken ? broken.map(this._row) : references.map(target => this._row({source: node, target}))}
                     </div>
                 ) : hasOptions ? (
-                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={path} onGoTo={choose} />
+                    <MatchList listId={listId} ids={ids} index={index} label={label} resultPath={this._path} onGoTo={choose} />
                 ) : <div className="mindmap-references-empty" role="status">{translate(targets.length ? 'noResults' : 'noTargets')}</div>}
                 {this._blocked.value && <div className="mindmap-detail-error" role="alert">{translate('saveBlocked')}</div>}
             </div>
@@ -122,14 +164,15 @@ class ReferencePicker extends Component<ReferenceOptions & {targets: string[]}> 
 }
 
 export function showReferences(host: HTMLElement, options: ReferenceOptions) {
-    const {node, model, sources, translate, onClose, onChange} = options;
-    const title = translate(sources ? 'backlinks' : !onChange ? 'references' : node.references?.length ? 'manageReferences' : 'addReference');
+    const {node, model, sources, broken, translate, onClose, onChange} = options;
+    const title = broken ? translate('brokenCount', [broken.length])
+        : translate(sources ? 'backlinks' : !onChange ? 'references' : node.references?.length ? 'manageReferences' : 'addReference');
     const {dialog, heading, close} = createPreview(translate, title, node.text, onClose, translate('close'));
     dialog.classList.add('mindmap-detail');
     render(
         <>
             {heading}
-            <ReferencePicker {...options} targets={sources ?? (onChange ? model.referenceTargets(node) : [])} />
+            <ReferencePicker {...options} targets={sources ?? (onChange && !broken ? model.referenceTargets(node) : [])} />
         </>,
         dialog,
     );

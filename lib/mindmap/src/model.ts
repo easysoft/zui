@@ -5,6 +5,11 @@ import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, 
 type BranchCounts = MindmapTaskProgress & {descendants: number};
 type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
 
+export interface NodeReference {
+    source: MindmapNode;
+    target: string;
+}
+
 export interface NoteHit {
     text: string;
     start: number;
@@ -293,6 +298,17 @@ export class MindmapModel {
             }
         });
         return ids;
+    }
+
+    /** Missing targets stay indexed so undo and re-import can restore the original links. */
+    brokenReferences() {
+        const broken: NodeReference[] = [];
+        for (const [target, sources] of this._backlinks) {
+            if (!this.nodes.has(target)) {
+                sources.forEach(id => broken.push({source: this.nodes.get(id)!, target}));
+            }
+        }
+        return broken;
     }
 
     backlinkCount(id: string) {

@@ -1500,6 +1500,74 @@ describe('Mindmap node menu', () => {
         expect(command('粘贴为引用')).toBeNull();
     });
 
+    it('repairs broken references in place across hidden branches and honors history and permissions', async ({onTestFinished}) => {
+        // jsdom has no native modal methods.
+        const dialog = HTMLDialogElement.prototype;
+        if (!dialog.showModal) {
+            dialog.showModal = function () {
+                this.open = true;
+            };
+            dialog.close = function () {
+                this.open = false;
+            };
+            onTestFinished(() => {
+                Reflect.deleteProperty(dialog, 'showModal');
+                Reflect.deleteProperty(dialog, 'close');
+            });
+        }
+        const beforeChange = vi.fn();
+        const {map, item, host} = await mount({view: 'split', beforeChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Source', references: ['b', 'r', 't']},
+            {id: 'b', text: 'Area', collapsed: true, children: [{id: 'c', text: 'Hidden', readonly: true, references: ['t']}]},
+            {id: 't', text: 'Target'}, {id: 'n', text: 'New target'},
+        ]}});
+        const current = () => map.getData()!.children![0].references;
+        const broken = () => host.querySelectorAll('.mindmap-reference.is-broken');
+        act(() => {
+            map.removeNode('t');
+        });
+        expect(broken()).toHaveLength(2);
+        fireEvent.mouseEnter(broken()[0]);
+        expect(host.querySelector('[role=tooltip]')).toHaveTextContent('节点已失效（t）');
+        fireEvent.mouseLeave(broken()[0]);
+        fireEvent.click(host.querySelector('[aria-label="功能菜单"]')!);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10);
+        });
+        fireEvent.click(command('失效引用（2）'));
+        expect(host.querySelector('dialog')).toHaveTextContent('Hidden');
+        expect(host.querySelectorAll('.mindmap-reference-repair')).toHaveLength(1);
+        fireEvent.click(host.querySelector('.mindmap-reference-repair')!);
+        const input = host.querySelector('dialog input')!;
+        expect(host.querySelectorAll('dialog [role=option]')).toHaveLength(2);
+        fireEvent.input(input, {target: {value: 'New target'}});
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(host.querySelector('dialog [role=alert]')).toBeInTheDocument();
+        expect(current()).toEqual(['b', 'r', 't']);
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(current()).toEqual(['b', 'r', 'n']);
+        expect(map.getBacklinks('n')).toEqual(['a']);
+        expect(broken()).toHaveLength(0);
+        expect(host.querySelector('dialog')).toHaveAccessibleName('失效引用（1）');
+        expect(host.querySelector('.mindmap-detail-remove')).toBeNull();
+        fireEvent.click(host.querySelector('.mindmap-reference-row button')!);
+        expect(map.getSelectedIds()).toEqual(['c']);
+        act(() => {
+            map.undo();
+        });
+        fireEvent.click(item('a').querySelector('.mindmap-reference')!);
+        fireEvent.click(host.querySelector('[aria-label="移除失效引用（t）"]')!);
+        expect(current()).toEqual(['b', 'r']);
+        act(() => {
+            map.undo();
+            map.undo();
+        });
+        expect(current()).toEqual(['b', 'r', 't']);
+        expect(broken()).toHaveLength(0);
+        expect(map.getBacklinks('t')).toEqual(['a', 'c']);
+    });
+
     it('collects backlinks in tree order across folds and keeps the index in sync with history', async () => {
         const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['t']},

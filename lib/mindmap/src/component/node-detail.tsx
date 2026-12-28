@@ -33,10 +33,15 @@ export function DetailPreview({hint, model, translate}: PreviewProps) {
     if (typeof content === 'string') {
         return <div className="mindmap-note-preview" role="tooltip" style={style}>{content}</div>;
     }
-    // Resolve the paths on hover only, even on a map with thousands of links.
+    // Keep the warning visible even when the broken link is beyond the first two entries.
+    const preview = content.slice(0, 2);
+    const missing = content.length > 2 && content.find(id => !model.nodes.has(id));
+    if (missing && !preview.includes(missing)) {
+        preview[1] = missing;
+    }
     return (
         <div className="mindmap-reference-preview" role="tooltip" style={style}>
-            {content.slice(0, 2).map((id) => {
+            {preview.map((id) => {
                 const target = model.nodes.get(id);
                 if (!target) {
                     return <div key={id} className="mindmap-reference-summary">{translate('missingTarget', [id])}</div>;

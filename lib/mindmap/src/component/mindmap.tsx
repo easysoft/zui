@@ -30,7 +30,7 @@ import type {Signal} from '@zui/core';
 import type {RenderableProps} from 'preact';
 import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
-import type {Mutation, NoteHit} from '../model';
+import type {Mutation, NodeReference, NoteHit} from '../model';
 import type {Viewport} from '../viewport';
 import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
@@ -1337,9 +1337,16 @@ export class Mindmap extends HElement<MindmapOptions> {
             {text: 'Markdown', run: () => this._previewExport('markdown')},
             {text: label('json'), run: () => this._downloadJson()},
         ]});
-        const help: MenuEntry[] = this.props.hotkeys !== false && typeof window.HTMLDialogElement?.prototype.showModal === 'function' ? [{
-            text: label('shortcuts'), shortcut: shortcutLabel(this.props.hotkeys, 'showShortcuts'), run: this._showShortcuts,
-        }] : [];
+        const help: MenuEntry[] = [];
+        if (typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
+            const broken = this._model.brokenReferences();
+            if (broken.length) {
+                help.push({text: label('brokenCount', [broken.length]), run: () => this._showReferences(this._model.root, {broken})});
+            }
+            if (this.props.hotkeys !== false) {
+                help.push({text: label('shortcuts'), shortcut: shortcutLabel(this.props.hotkeys, 'showShortcuts'), run: this._showShortcuts});
+            }
+        }
         this._showToolbarMenu(button, label('actions'), [settings, files, help]);
     };
 
@@ -2458,7 +2465,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     };
 
-    private _showReferences(node: MindmapNode, incoming = false) {
+    private _showReferences(node: MindmapNode, {sources, broken}: {sources?: string[]; broken?: NodeReference[]} = {}) {
         const host = this._activeHost;
         if (!host?.isConnected || this._drag?.active || !window.HTMLDialogElement?.prototype.showModal) {
             return;
@@ -2468,11 +2475,21 @@ export class Mindmap extends HElement<MindmapOptions> {
         this._closeMenu = showReferences(host.parentElement!, {
             node,
             model: this._model,
-            sources: incoming ? this.getBacklinks(node.id) : undefined,
+            sources,
+            broken,
             listId: `mindmap-references-${this.gid}`,
             translate: this._translate,
             onJump: this._jumpToReference,
-            onChange: incoming || this.props.readonly || node.readonly ? undefined : ids => this.updateNode(node.id, {references: ids.length ? ids : undefined}),
+            onChange: sources || this.props.readonly || (!broken && node.readonly) ? undefined : (source, ids) => {
+                const saved = this.updateNode(source.id, {references: ids.length ? ids : undefined});
+                if (saved && broken && broken.length > 1 && !this._closeMenu) {
+                    const remaining = this._model.brokenReferences();
+                    if (remaining.length) {
+                        this._showReferences(this._model.root, {broken: remaining});
+                    }
+                }
+                return saved;
+            },
             onClose: () => {
                 this._closeMenu = undefined;
             },
@@ -2541,7 +2558,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (!incoming && target && this._model.nodes.has(target)) {
                     this._jumpToReference(target);
                 } else {
-                    this._showReferences(node, incoming);
+                    this._showReferences(node, incoming ? {sources: this.getBacklinks(id)} : undefined);
                 }
             }
             return;
@@ -2760,7 +2777,7 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
         const backlinks = single && this._model.backlinkCount(id);
         if (backlinks) {
-            view.push({text: label('backlinkCount', [backlinks]), run: () => this._showReferences(node, true)});
+            view.push({text: label('backlinkCount', [backlinks]), run: () => this._showReferences(node, {sources: this.getBacklinks(node.id)})});
         }
         if (single && node.link) {
             view.push({text: label('openLink'), run: () => window.open(node.link, '_blank', 'noopener,noreferrer')});
@@ -3437,6 +3454,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                         item={item}
                         onPreview={this._previewDetail}
                         referenceTarget={item.node.references?.length === 1 ? this._model.nodes.get(item.node.references[0]) : undefined}
+                        broken={item.node.references?.some(id => !this._model.nodes.has(id))}
                         backlinkCount={this._model.backlinkCount(item.node.id)}
                         outline={outline}
                         filtering={!image && this._filtering}

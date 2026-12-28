@@ -76,6 +76,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 interface NodeProps {
     onPreview?: PreviewDetail;
     referenceTarget?: MindmapNode;
+    broken?: boolean;
     backlinkCount: number;
     item: LayoutNode;
     outline: boolean;
@@ -94,15 +95,16 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, backlinkCount}: NodeProps) {
+export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
     const toggle = !filtering && expandable && (options.showToggleButton ?? outline) && translate(collapsed ? 'expand' : 'collapse');
     const done = node.taskState === 'done';
     const referenceCount = node.references?.length ?? 0;
-    const reference = referenceTarget ? translate('jumpTo', [referenceTarget.text || referenceTarget.id])
-        : referenceCount ? `${translate('references')} · ${referenceCount}` : undefined;
+    const reference = broken ? translate('brokenReferences')
+        : referenceTarget ? translate('jumpTo', [referenceTarget.text || referenceTarget.id])
+            : referenceCount ? `${translate('references')} · ${referenceCount}` : undefined;
     const backlinks = backlinkCount ? translate('backlinkCount', [backlinkCount]) : undefined;
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
@@ -194,14 +196,14 @@ export function MindmapItem({item, outline, grip, filtering, themeStyle, hiddenC
             {reference && (
                 <button
                     type="button"
-                    className="mindmap-detail-icon mindmap-reference"
+                    className={classes('mindmap-detail-icon mindmap-reference', {'is-broken': broken})}
                     tabIndex={-1}
                     aria-label={`${reference} · ${node.text}`}
                     onMouseEnter={event => onPreview?.(event.currentTarget, node, 'references')}
                     onMouseLeave={() => onPreview?.()}
                 >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M2 3v5a3 3 0 0 0 3 3h9M10 7l4 4-4 4" />
+                        <path d={broken ? 'M8 1.5 15 14H1L8 1.5ZM8 6v3m0 2.5v.1' : 'M2 3v5a3 3 0 0 0 3 3h9M10 7l4 4-4 4'} />
                     </svg>
                     {referenceCount > 1 && <span>{referenceCount}</span>}
                 </button>

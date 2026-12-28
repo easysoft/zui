@@ -162,6 +162,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mindmap-reference.is-broken {
+  opacity: 1;
+}
+
+.mindmap-reference.is-broken svg {
+  fill: var(--color-warning-200, #fde68a);
+  stroke: var(--color-warning-900, #78350f);
+}
+
 /* Keep the search field still when the result list shrinks. */
 .mindmap-detail:has(.mindmap-references-body input) {
   margin-top: max(16px, 50dvh - 202px);
@@ -207,6 +216,24 @@
   direction: rtl;
   text-align: left;
   font-size: 12px;
+}
+
+.mindmap-reference-replacing {
+  @apply -flex -items-center -justify-between;
+  margin: 0 18px 8px;
+  gap: 8px;
+}
+
+.mindmap-reference-replacing span {
+  @apply -truncate;
+}
+
+.mindmap-reference-row .mindmap-reference-repair,
+.mindmap-reference-replacing button {
+  height: 30px;
+  padding: 0 8px;
+  color: var(--export-accent);
+  border: 0;
 }
 
 .mindmap-reference-row .mindmap-detail-remove {
