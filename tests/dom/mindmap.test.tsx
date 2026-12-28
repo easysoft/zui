@@ -161,6 +161,33 @@ describe('Mindmap outline', () => {
         expect(tree.querySelector('.mindmap-outline-add')).not.toBeNull();
     });
 
+    it('shows the ancestors of the first visible outline row and jumps back without editing', async () => {
+        const {host, map, outline} = await mount({data, view: 'outline', readonly: true});
+        vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(120);
+        outline.querySelectorAll<HTMLElement>('.mindmap-outline-item').forEach((row, index) => {
+            vi.spyOn(row, 'offsetTop', 'get').mockReturnValue(10 + index * 40);
+            vi.spyOn(row, 'offsetHeight', 'get').mockReturnValue(40);
+        });
+        const path = () => [...host.querySelectorAll<HTMLButtonElement>('.mindmap-outline-path button')];
+        expect(path()).toHaveLength(0);
+        outline.scrollTop = 60;
+        fireEvent.scroll(outline);
+        expect(path().map(button => button.textContent)).toEqual(['Root', 'First']);
+        expect(map.getSelectedIds()).toEqual([]);
+        fireEvent.click(path()[1]);
+        expect(outline.scrollTop).toBe(18);
+        expect(outline).toHaveFocus();
+        expect(map.getSelectedIds()).toEqual(['a']);
+        fireEvent.scroll(outline);
+        expect(path().map(button => button.textContent)).toEqual(['Root']);
+        fireEvent.click(path()[0]);
+        expect(outline.scrollTop).toBe(0);
+        expect(map.getSelectedIds()).toEqual(['r']);
+        expect(path()).toHaveLength(0);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('highlights the other tree on hover without changing the view, selection or history', async () => {
         const {host, map, item, outline} = await mount({data, view: 'outline', readonly: true});
         const row = outline.querySelector<HTMLElement>('[data-id="a"]')!;

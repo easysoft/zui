@@ -24,6 +24,32 @@ function revealCurrentBranch(list: HTMLOListElement | null) {
     }
 }
 
+function BranchPath({path, onJump, current}: {path: MindmapNode[]; onJump: NavigationProps['onJump']; current?: boolean}) {
+    return (
+        <ol className="breadcrumb mindmap-path" key={path.at(-1)?.id} ref={revealCurrentBranch}>
+            {path.map((node, index) => {
+                const name = node.text.trim() || node.id;
+                return current && index === path.length - 1 ? (
+                    <li key={node.id} aria-current="location"><span title={name}>{name}</span></li>
+                ) : (
+                    <li key={node.id}><button type="button" title={name} onClick={() => onJump(node)}>{name}</button></li>
+                );
+            })}
+        </ol>
+    );
+}
+
+export const outlinePathHeight = 32;
+
+export function OutlinePath({ancestors, translate, onJump}: {ancestors: ReadonlySignal<MindmapNode[]>; translate: Translate; onJump: NavigationProps['onJump']}) {
+    const path = ancestors.value;
+    return path.length ? (
+        <nav className="mindmap-outline-path" aria-label={translate('outlinePath')} style={{height: outlinePathHeight}}>
+            <BranchPath path={path} onJump={onJump} />
+        </nav>
+    ) : null;
+}
+
 export function Navigation({path, history, hotkeys, translate, onNavigate, onJump}: NavigationProps) {
     const stacks = history.value;
     const hasHistory = !!(stacks.viewBack.length || stacks.viewForward.length);
@@ -56,16 +82,7 @@ export function Navigation({path, history, hotkeys, translate, onNavigate, onJum
             )}
             {path && (
                 <nav aria-label={translate('focusPath')}>
-                    <ol className="breadcrumb" key={path.at(-1)?.id} ref={revealCurrentBranch}>
-                        {path.map((node, index) => {
-                            const name = node.text.trim() || node.id;
-                            return index === path.length - 1 ? (
-                                <li key={node.id} aria-current="location"><span title={name}>{name}</span></li>
-                            ) : (
-                                <li key={node.id}><button type="button" title={name} onClick={() => onJump(node)}>{name}</button></li>
-                            );
-                        })}
-                    </ol>
+                    <BranchPath path={path} onJump={onJump} current />
                 </nav>
             )}
         </div>

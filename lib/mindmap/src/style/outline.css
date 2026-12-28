@@ -24,6 +24,32 @@
   background: var(--mindmap-accent);
 }
 
+.mindmap-outline-path {
+  @apply -absolute -top-0 -left-0 -z-10 -flex -items-center -box-border;
+  --breadcrumb-divider: '›';
+  --breadcrumb-divider-color: var(--mindmap-fg);
+  right: 12px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--mindmap-fg);
+  background: var(--mindmap-bg);
+  border-radius: 7px 0 0;
+  border-bottom: 1px solid var(--mindmap-border);
+}
+
+.mindmap-outline-path .mindmap-path {
+  @apply -w-full;
+  scrollbar-width: none;
+}
+
+.mindmap-outline-path li > button {
+  max-width: 108px;
+}
+
+.mindmap-outline-panel:has(.is-reordering) > .mindmap-outline-path {
+  @apply -invisible;
+}
+
 .mindmap-outline {
   border-radius: inherit;
   @apply -relative -inset-auto -flex-1 -overflow-auto -cursor-default -min-h-0;

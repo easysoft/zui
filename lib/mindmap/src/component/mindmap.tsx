@@ -10,7 +10,7 @@ import {InsertButton, MindmapItem, type InsertHint} from './node';
 import {DetailPreview, showNodeDetail, type DetailHint, type PreviewDetail} from './node-detail';
 import {showReferences, showRemovalImpact} from './references';
 import {ReferenceLines, type ReferenceDraft} from './reference-lines';
-import {Actions, Navigation, SelectionButton, TaskFilterBar, Toolbar} from './toolbar';
+import {Actions, Navigation, OutlinePath, outlinePathHeight, SelectionButton, TaskFilterBar, Toolbar} from './toolbar';
 import {TagEditor} from './tags';
 import {NodeSidebar} from './node-sidebar';
 import {NodeToolbar, type NodeTool} from './node-toolbar';
@@ -119,6 +119,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _outlineResize = createRef<OutlineResize>();
     private _outlineHost?: HTMLDivElement | null;
     private _outlineWidth = 0;
+    private _outlinePath = signal<MindmapNode[]>([]);
     private _outlineActive = signal(false);
     private _tagPicker = signal(false);
     private _sidebar = signal<'open' | 'pinned' | null>(null);
@@ -1557,8 +1558,44 @@ export class Mindmap extends HElement<MindmapOptions> {
         }
     }
 
+    /** Find the first row below the overlay without walking the whole outline on every scroll. */
+    private _syncOutlinePath = () => {
+        const list = this._outlineHost;
+        let path: MindmapNode[] = [];
+        if (list && list.scrollTop > 0 && list.clientHeight >= 2 * outlinePathHeight) {
+            const top = list.scrollTop + outlinePathHeight;
+            let low = 0;
+            let high = Math.min(this._layout.peek().items.size, list.children.length);
+            while (low < high) {
+                const mid = (low + high) >>> 1;
+                const row = list.children[mid] as HTMLElement;
+                if (row.offsetTop + row.offsetHeight <= top) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+            const first = list.children[low] as HTMLElement | undefined;
+            const depth = Number(first?.dataset.depth);
+            if (first && depth) {
+                // In a focused branch, ancestors above its root are not part of the list.
+                path = this._model.path(first.dataset.id!).slice(-depth - 1, -1);
+            }
+        }
+        const previous = this._outlinePath.peek();
+        if (path.length !== previous.length || path.some((node, index) => node !== previous[index])) {
+            this._outlinePath.value = path;
+        }
+    };
+
+    private _jumpOutline = (node: MindmapNode) => {
+        this._outlineActive.value = true;
+        this.selectNode(node.id);
+        this._revealRow(node.id, true);
+    };
+
     /** Scroll only the outline. Scrolling the document would move an embedded editor off screen. */
-    private _revealRow(id: string) {
+    private _revealRow(id: string, alignStart = false) {
         if (this._layout.peek() !== this._lastLayout) {
             this._pendingView = 'reveal';
             return;
@@ -1566,10 +1603,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         const host = this._outlineHost!;
         const row = host.querySelector<HTMLElement>(`.mindmap-outline-item[data-id="${CSS.escape(id)}"]`);
         if (row) {
-            const top = row.offsetTop;
-            const bottom = top + row.offsetHeight;
-            if (top < host.scrollTop || bottom > host.scrollTop + host.clientHeight) {
-                host.scrollTop = top < host.scrollTop ? top : Math.min(top, bottom - host.clientHeight);
+            const inset = host.clientHeight >= 2 * outlinePathHeight ? outlinePathHeight : 0;
+            const top = row.dataset.depth === '0' ? 0 : Math.max(0, row.offsetTop - inset);
+            const bottom = row.offsetTop + row.offsetHeight;
+            if (alignStart || top < host.scrollTop || bottom > host.scrollTop + host.clientHeight) {
+                host.scrollTop = alignStart || top < host.scrollTop ? top : Math.min(top, bottom - host.clientHeight);
             }
         }
     }
@@ -3395,6 +3433,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (current && !this._outlineDrag?.active) {
                     this._revealRow(current);
                 }
+                this._syncOutlinePath();
                 continue;
             }
             if (el === this._watchedPanel) {
@@ -3501,6 +3540,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _syncNodes(remeasure = false) {
         this._syncOutline();
+        this._syncOutlinePath();
         const layout = this._layout.peek();
         const host = this._host.current!;
         const list = this._outlineHost;
@@ -3889,6 +3929,9 @@ export class Mindmap extends HElement<MindmapOptions> {
                 onScroll={() => {
                     this._clearPeer();
                     this._hideDetail();
+                    if (outline) {
+                        this._syncOutlinePath();
+                    }
                 }}
                 onWheelCapture={this._hideDetail}
                 onKeyDownCapture={() => {
@@ -4038,6 +4081,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {outline && (
                     <div className="mindmap-outline-panel">
                         <OutlineResize ref={this._outlineResize} controls={`mindmap-outline-${this.gid}`} translate={this._translate} />
+                        <OutlinePath ancestors={this._outlinePath} translate={this._translate} onJump={this._jumpOutline} />
                         {this._viewport('outline', items, props, canAdd)}
                         {this._nodeToolbar(items, true)}
                     </div>
