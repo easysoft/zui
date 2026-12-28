@@ -313,6 +313,46 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
+    it('returns to an offscreen selection in either direction without disturbing the map or multiselect', async () => {
+        const {host, map, tree, outline} = await mount({data, view: 'outline', readonly: true});
+        vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(120);
+        outline.querySelectorAll<HTMLElement>('.mindmap-outline-item').forEach((row, index) => {
+            vi.spyOn(row, 'offsetTop', 'get').mockReturnValue(10 + index * 40);
+            vi.spyOn(row, 'offsetHeight', 'get').mockReturnValue(40);
+        });
+        const back = () => host.querySelector<HTMLButtonElement>('.mindmap-outline-return');
+        const scroll = (top: number) => {
+            outline.scrollTop = top;
+            fireEvent.scroll(outline);
+        };
+        scroll(70);
+        expect(back()).toBeNull();
+        act(() => {
+            map.selectNodes(['c', 'a']);
+        });
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const transform = stage.style.transform;
+        scroll(60);
+        expect(back()).toHaveAttribute('data-direction', 'up');
+        fireEvent.click(back()!);
+        expect(outline.scrollTop).toBe(18);
+        expect(outline).toHaveFocus();
+        expect(back()).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['c', 'a']);
+        expect(stage.style.transform).toBe(transform);
+        act(() => {
+            map.selectNode('c');
+        });
+        scroll(0);
+        expect(back()).toHaveAttribute('data-direction', 'down');
+        fireEvent.click(back()!);
+        expect(outline.scrollTop).toBe(90);
+        expect(back()).toBeNull();
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('shows the ancestors of the first visible outline row and jumps back without editing', async () => {
         const {host, map, outline} = await mount({data, view: 'outline', readonly: true});
         vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(120);

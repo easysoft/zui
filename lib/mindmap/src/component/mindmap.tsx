@@ -120,6 +120,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _outlineHost?: HTMLDivElement | null;
     private _outlineWidth = 0;
     private _outlinePath = signal<MindmapNode[]>([]);
+    private _outlineDirection = signal<'up' | 'down' | null>(null);
     private _outlineActive = signal(false);
     private _tagPicker = signal(false);
     private _sidebar = signal<'open' | 'pinned' | null>(null);
@@ -1554,7 +1555,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     /** Find the first row below the overlay without walking the whole outline on every scroll. */
-    private _syncOutlinePath = () => {
+    private _syncOutlineScroll = () => {
         const list = this._outlineHost;
         let path: MindmapNode[] = [];
         if (list && list.scrollTop > 0 && list.clientHeight >= 2 * outlinePathHeight) {
@@ -1580,6 +1581,26 @@ export class Mindmap extends HElement<MindmapOptions> {
         const previous = this._outlinePath.peek();
         if (path.length !== previous.length || path.some((node, index) => node !== previous[index])) {
             this._outlinePath.value = path;
+        }
+        const active = list?.getAttribute('aria-activedescendant');
+        const row = active && list?.querySelector<HTMLElement>(`#${active}`);
+        let direction: 'up' | 'down' | null = null;
+        if (list && row && list.clientHeight && row.offsetHeight) {
+            const top = list.scrollTop + (path.length ? outlinePathHeight : 0);
+            if (row.offsetTop + row.offsetHeight <= top) {
+                direction = 'up';
+            } else if (row.offsetTop >= list.scrollTop + list.clientHeight) {
+                direction = 'down';
+            }
+        }
+        this._outlineDirection.value = direction;
+    };
+
+    private _returnToOutlineSelection = () => {
+        if (this._outlineHost && this._selected) {
+            this._outlineHost.focus({preventScroll: true});
+            this._revealRow(this._selected);
+            this._syncOutlineScroll();
         }
     };
 
@@ -3449,7 +3470,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                 if (current && !this._drag?.active) {
                     this._revealRow(current);
                 }
-                this._syncOutlinePath();
+                this._syncOutlineScroll();
                 continue;
             }
             if (el === this._watchedPanel) {
@@ -3556,7 +3577,7 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _syncNodes(remeasure = false) {
         this._syncOutline();
-        this._syncOutlinePath();
+        this._syncOutlineScroll();
         const layout = this._layout.peek();
         const host = this._host.current!;
         const list = this._outlineHost;
@@ -3956,7 +3977,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     this._clearPeer();
                     this._hideDetail();
                     if (outline) {
-                        this._syncOutlinePath();
+                        this._syncOutlineScroll();
                     }
                 }}
                 onWheelCapture={this._hideDetail}
@@ -4114,6 +4135,8 @@ export class Mindmap extends HElement<MindmapOptions> {
                             find={this._filterOutline}
                             resultPath={this._resultPath}
                             onChoose={this._chooseOutlineResult}
+                            direction={this._outlineDirection}
+                            onReturn={this._returnToOutlineSelection}
                         />
                         <OutlinePath ancestors={this._outlinePath} translate={this._translate} onJump={this._jumpOutline} />
                         {this._viewport('outline', items, props, canAdd)}

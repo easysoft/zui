@@ -1,6 +1,7 @@
 import {Component, createRef} from 'preact';
 import {MatchList} from './search';
 
+import type {ReadonlySignal} from '@zui/core';
 import type {Translate} from '../i18n';
 import type {NoteHit} from '../model';
 import type {Layout} from '../layout';
@@ -12,6 +13,8 @@ interface OutlineFilterProps {
     find: (query: string, notes: Map<string, NoteHit>) => string[];
     resultPath: (id: string) => string[];
     onChoose: (id: string) => void;
+    direction: ReadonlySignal<'up' | 'down' | null>;
+    onReturn: () => void;
 }
 
 /** Keep typing, scrolling and stepping through results local to the floating list. */
@@ -24,7 +27,7 @@ export class OutlineFilter extends Component<OutlineFilterProps, {query: string;
         this.setState({query, index: 0});
     }
 
-    render({listId, layout, translate, find, resultPath, onChoose}: OutlineFilterProps) {
+    render({listId, layout, translate, find, resultPath, onChoose, direction, onReturn}: OutlineFilterProps) {
         const query = this.state.query.trim();
         if (!query) {
             this._matches = undefined;
@@ -92,6 +95,12 @@ export class OutlineFilter extends Component<OutlineFilterProps, {query: string;
                         event.stopPropagation();
                     }}
                 />
+                {!this.state.query && direction.value && (
+                    <button type="button" className="mindmap-outline-return" data-direction={direction.value} onClick={onReturn}>
+                        <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 14V2m-5 5 5-5 5 5" /></svg>
+                        {translate('returnToSelection')}
+                    </button>
+                )}
                 {!!count && <span role="status">{`${index + 1} / ${count}`}</span>}
                 {!!this.state.query && (
                     <button

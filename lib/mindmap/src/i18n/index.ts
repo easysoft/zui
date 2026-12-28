@@ -1,7 +1,7 @@
 const zh_cn = {
     map: '脑图', readonlyMap: '只读脑图', root: '中心主题', branch: '分支主题', node: '子主题', title: '节点标题',
     outline: '大纲', readonlyOutline: '只读大纲', list: '列表',
-    filterOutline: '筛选列表', clearOutlineFilter: '清除列表筛选',
+    filterOutline: '筛选列表', clearOutlineFilter: '清除列表筛选', returnToSelection: '回到选中项',
     resizeList: '调整列表宽度', resizeListHint: '拖动调整列表宽度，双击恢复默认宽度',
     shortcuts: '快捷键', closeShortcuts: '关闭快捷键面板',
     editing: '节点编辑', navigation: '选择与导航', branches: '分支与剪贴板', tasks: '任务', canvas: '画布',
@@ -89,7 +89,7 @@ const zh_cn = {
 const zh_tw: typeof zh_cn = {
     map: '心智圖', readonlyMap: '唯讀心智圖', root: '中心主題', branch: '分支主題', node: '子主題', title: '節點標題',
     outline: '大綱', readonlyOutline: '唯讀大綱', list: '列表',
-    filterOutline: '篩選列表', clearOutlineFilter: '清除列表篩選',
+    filterOutline: '篩選列表', clearOutlineFilter: '清除列表篩選', returnToSelection: '回到選取項',
     resizeList: '調整列表寬度', resizeListHint: '拖曳調整列表寬度，按兩下恢復預設寬度',
     shortcuts: '快速鍵', closeShortcuts: '關閉快速鍵面板',
     editing: '節點編輯', navigation: '選取與導覽', branches: '分支與剪貼簿', tasks: '任務', canvas: '畫布',
@@ -177,7 +177,7 @@ const zh_tw: typeof zh_cn = {
 const en: typeof zh_cn = {
     map: 'Mind map', readonlyMap: 'Read-only mind map', root: 'Central topic', branch: 'Main topic', node: 'Subtopic', title: 'Node title',
     outline: 'Outline', readonlyOutline: 'Read-only outline', list: 'List',
-    filterOutline: 'Filter list', clearOutlineFilter: 'Clear list filter',
+    filterOutline: 'Filter list', clearOutlineFilter: 'Clear list filter', returnToSelection: 'Back to selection',
     resizeList: 'Resize list', resizeListHint: 'Drag to resize the list. Double-click to restore its default width.',
     shortcuts: 'Keyboard shortcuts', closeShortcuts: 'Close keyboard shortcuts',
     editing: 'Edit nodes', navigation: 'Selection and navigation', branches: 'Branches and clipboard', tasks: 'Tasks', canvas: 'Canvas',

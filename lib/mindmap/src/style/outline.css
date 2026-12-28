@@ -52,6 +52,23 @@
   color: inherit;
 }
 
+.mindmap-outline-filter .mindmap-outline-return {
+  @apply -flex-none -whitespace-nowrap;
+  width: auto;
+  padding: 0 5px;
+  gap: 3px;
+  color: var(--mindmap-accent);
+  font-size: 12px;
+}
+
+.mindmap-outline-return[data-direction="down"] svg {
+  transform: rotate(180deg);
+}
+
+.mindmap-outline-panel:has(.is-reordering) .mindmap-outline-return {
+  @apply -invisible;
+}
+
 .mindmap-outline-filter button:hover {
   background: color-mix(in srgb, var(--mindmap-fg) 7%, transparent);
 }
