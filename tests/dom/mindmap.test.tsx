@@ -1462,6 +1462,44 @@ describe('Mindmap node menu', () => {
         expect(menu()).not.toBeNull();
     }
 
+    it('pastes the copied selection as references once without duplicating branches or links', async () => {
+        const onChange = vi.fn();
+        const {map, item, tree} = await mount({onChange, data: {id: 'r', text: 'Plan', children: [
+            {id: 'a', text: 'Group', children: [{id: 'b', text: 'Nested'}]},
+            {id: 'c', text: 'Already linked'},
+            {id: 'd', text: 'Removed'},
+            {id: 't', text: 'Receiver', references: ['c']},
+        ]}});
+        act(() => {
+            map.selectNodes(['c', 'a', 'b', 'd', 't']);
+        });
+        tree.focus();
+        expect(fireEvent.copy(tree, clipboard())).toBe(false);
+        act(() => {
+            map.removeNode('d');
+            map.selectNode('t');
+        });
+        const before = map.getData();
+        onChange.mockClear();
+        await open(item('t'));
+        fireEvent.click(command('粘贴为引用'));
+        expect(map.getData()!.children!.at(-1)).toEqual({...before!.children!.at(-1), references: ['c', 'a', 'b']});
+        expect(map.getBacklinks('b')).toEqual(['t']);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        await open(item('t'));
+        expect(command('粘贴为引用')).toBeNull();
+        fireEvent.keyDown(menu()!, {key: 'Escape'});
+        act(() => {
+            map.undo();
+        });
+        expect(map.getData()).toEqual(before);
+        fireEvent.click(item('a'));
+        tree.focus();
+        expect(fireEvent.cut(tree, clipboard())).toBe(false);
+        await open(item('t'));
+        expect(command('粘贴为引用')).toBeNull();
+    });
+
     it('collects backlinks in tree order across folds and keeps the index in sync with history', async () => {
         const {map, host, item} = await mount({view: 'split', data: {id: 'r', text: 'Plan', children: [
             {id: 'a', text: 'Source', references: ['t']},

@@ -148,7 +148,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     private _boxCount = signal<number | null>(null);
     private _anchor?: string;
     private _cut = signal<ReadonlySet<string> | null>(null);
-    private _clipboard?: ReturnType<typeof copyBranches>;
+    private _clipboard?: ReturnType<typeof copyBranches> & {referenceIds: readonly string[]};
     private _editor = signal<TitleEdit | null>(null);
     private _insertHint = signal<InsertHint | null>(null);
     private _noteHint = signal<NoteHint | null>(null);
@@ -2767,6 +2767,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             edit.push({text: label('insertBefore'), shortcut: shortcut('insertBefore'), run: () => this._add(node, 'insertBefore')});
             clip.push({text: label('pasteSibling'), shortcut: shortcut('pasteSibling'), run: () => this._readClipboard(node, parent)});
         }
+        if (single && !readonly && !node.readonly) {
+            const references = this._pastedReferences(node);
+            if (references) {
+                clip.push({text: label('pasteReference'), run: () => this.updateNode(id, {references})});
+            }
+        }
         if (editable && titleLines(node.text).length > 1) {
             if (sibling) {
                 edit.push({text: label('splitSiblings'), run: () => this.splitNode(id, 'siblings')});
@@ -2850,8 +2856,26 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _copy(nodes: MindmapNode[], cut: boolean, data?: DataTransfer) {
-        this._clipboard = copyBranches(nodes, data);
+        // Branch copies omit nested selections, but references target every explicitly selected node.
+        const referenceIds = cut ? [] : [...this._selection.peek()];
+        this._clipboard = {...copyBranches(nodes, data), referenceIds};
         this._cut.value = cut ? new Set(nodes.map(node => node.id)) : null;
+    }
+
+    /** IDs belong to this document only. Never infer a reference from system clipboard text. */
+    private _pastedReferences(node: MindmapNode) {
+        const ids = this._clipboard?.referenceIds;
+        if (!ids?.length) {
+            return;
+        }
+        const references = new Set(node.references);
+        const previous = references.size;
+        for (const id of ids) {
+            if (id !== node.id && this._model.nodes.has(id)) {
+                references.add(id);
+            }
+        }
+        return references.size > previous ? [...references] : undefined;
     }
 
     private async _readClipboard(node: MindmapNode, parent?: MindmapNode) {
