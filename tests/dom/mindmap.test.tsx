@@ -275,6 +275,44 @@ describe('Mindmap outline', () => {
         map.destroy();
     });
 
+    it('filters outline titles and notes locally and reveals a folded hit only on confirmation', async () => {
+        const {host, map, tree, outline} = await mount({view: 'outline', readonly: true, data: {id: 'r', text: 'Root', children: [
+            {id: 'a', text: 'Release checklist'},
+            {id: 'b', text: 'Planning', collapsed: true, children: [{id: 'c', text: 'Review', note: 'Before release'}]},
+        ]}});
+        const input = host.querySelector<HTMLInputElement>('.mindmap-outline-filter input')!;
+        const rows = () => [...host.querySelectorAll('.mindmap-outline-filter [role=option]')];
+        const original = map.getData();
+        const stage = tree.querySelector<HTMLElement>('.mindmap-stage')!;
+        const transform = stage.style.transform;
+        outline.scrollTop = 48;
+        input.focus();
+        fireEvent.input(input, {target: {value: 'release'}});
+        expect(rows()).toHaveLength(2);
+        expect(rows()[1]).toHaveTextContent('Planning');
+        expect(rows()[1].querySelector('mark')).toHaveTextContent('release');
+        fireEvent.keyDown(input, {key: 'ArrowDown'});
+        expect(input).toHaveAttribute('aria-activedescendant', rows()[1].id);
+        fireEvent.keyDown(input, {key: 'Enter', isComposing: true});
+        expect(tree.querySelector('.mindmap-node[data-id=c]')).toBeNull();
+        expect(stage.style.transform).toBe(transform);
+        expect(map.getSelectedIds()).toEqual([]);
+        fireEvent.keyDown(input, {key: 'Escape'});
+        expect(rows()).toHaveLength(0);
+        expect(outline.scrollTop).toBe(48);
+        fireEvent.input(input, {target: {value: 'absent'}});
+        expect(host.querySelector('.mindmap-outline-empty')).toHaveTextContent('无匹配节点');
+        fireEvent.input(input, {target: {value: 'Review'}});
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(input).toHaveValue('');
+        expect(outline).toHaveFocus();
+        expect(map.getSelectedIds()).toEqual(['c']);
+        expect(tree.querySelector('.mindmap-node[data-id=c]')).toHaveAttribute('aria-selected', 'true');
+        expect(map.getData()).toEqual(original);
+        expect(map.canUndo()).toBe(false);
+        map.destroy();
+    });
+
     it('shows the ancestors of the first visible outline row and jumps back without editing', async () => {
         const {host, map, outline} = await mount({data, view: 'outline', readonly: true});
         vi.spyOn(outline, 'clientHeight', 'get').mockReturnValue(120);

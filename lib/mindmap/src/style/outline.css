@@ -1,7 +1,75 @@
 .mindmap-outline-panel {
+  --outline-header: 36px;
   @apply -flex -flex-col -flex-1 -min-h-0;
   width: var(--mindmap-outline-width);
   margin-bottom: 14px;
+}
+
+.mindmap-outline-filter {
+  @apply -flex -items-center -box-border -flex-none;
+  height: var(--outline-header);
+  padding: 0 8px 0 12px;
+  gap: 6px;
+  border-bottom: 1px solid var(--mindmap-border);
+}
+
+.mindmap-outline-filter:focus-within {
+  border-color: var(--mindmap-accent);
+}
+
+.mindmap-outline-filter svg {
+  @apply -flex-none;
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.mindmap-outline-filter > svg,
+.mindmap-outline-filter > span,
+.mindmap-outline-empty {
+  color: color-mix(in srgb, var(--mindmap-fg) 68%, var(--mindmap-bg));
+}
+
+.mindmap-outline-filter input {
+  @apply -flex-1 -min-w-0 -border-0 -bg-transparent -outline-none;
+  font: inherit;
+  color: inherit;
+}
+
+.mindmap-outline-filter > span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mindmap-outline-filter button {
+  @apply -flex -items-center -justify-center -cursor-pointer -border-0 -bg-transparent;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.mindmap-outline-filter button:hover {
+  background: color-mix(in srgb, var(--mindmap-fg) 7%, transparent);
+}
+
+.mindmap-outline-filter[data-filtered] ~ :is(.mindmap-outline, .mindmap-outline-path, .mindmap-node-tools) {
+  @apply -invisible -pointer-events-none -opacity-0;
+}
+
+.mindmap-outline-filter .mindmap-search-results,
+.mindmap-outline-empty {
+  @apply -absolute -inset-x-0 -bottom-0 -box-border -border-0 -m-0;
+  top: var(--outline-header);
+  max-height: none;
+}
+
+.mindmap-outline-empty {
+  @apply -text-center;
+  padding: 24px 8px;
 }
 
 .mindmap-outline-resize {
@@ -25,7 +93,8 @@
 }
 
 .mindmap-outline-path {
-  @apply -absolute -top-0 -left-0 -z-10 -flex -items-center -box-border;
+  @apply -absolute -left-0 -z-10 -flex -items-center -box-border;
+  top: var(--outline-header);
   --breadcrumb-divider: '›';
   --breadcrumb-divider-color: var(--mindmap-fg);
   right: 12px;
@@ -33,7 +102,6 @@
   font-size: 12px;
   color: var(--mindmap-fg);
   background: var(--mindmap-bg);
-  border-radius: 7px 0 0;
   border-bottom: 1px solid var(--mindmap-border);
 }
 
@@ -51,7 +119,7 @@
 }
 
 .mindmap-outline {
-  border-radius: inherit;
+  border-radius: 0 0 7px 7px;
   @apply -relative -inset-auto -flex-1 -overflow-auto -cursor-default -min-h-0;
   padding: 8px;
   font-size: 14px;

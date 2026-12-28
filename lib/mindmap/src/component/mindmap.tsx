@@ -20,6 +20,7 @@ import {markResults, SearchBar, type SearchResults} from './search';
 import {moveChoices, MoveToMenu, type MoveChoices} from './move-to';
 import {interactive, MindmapDrag, type DragOptions} from './drag';
 import {OutlineResize} from './outline-resize';
+import {OutlineFilter} from './outline-filter';
 import {bindKeyboard, continuationKey, keyboardPosition, shortcutLabel} from './keyboard';
 import {showShortcuts} from './shortcuts';
 import {showMenu, type MenuCommand, type MenuEntry} from './menu';
@@ -1579,6 +1580,23 @@ export class Mindmap extends HElement<MindmapOptions> {
         const previous = this._outlinePath.peek();
         if (path.length !== previous.length || path.some((node, index) => node !== previous[index])) {
             this._outlinePath.value = path;
+        }
+    };
+
+    private _resultPath = (id: string) => this._model.path(id).map(node => node.text.trim() || node.id);
+
+    private _filterOutline = (query: string, notes: Map<string, NoteHit>) => {
+        const visible = this._search.peek()?.visible;
+        const include = visible ? (node: MindmapNode) => visible.has(node.id) : this._filter ? this._includeTask : undefined;
+        return this._model.findMatches(query, this._viewRoot, {notes, include});
+    };
+
+    private _chooseOutlineResult = (id: string) => {
+        this._outlineActive.value = true;
+        if (this._search.peek() || !this._layout.peek().items.has(id)) {
+            this._jumpToReference(id);
+        } else if (!this.selectNode(id)) {
+            this._reveal(id, true);
         }
     };
 
@@ -4078,7 +4096,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     inputRef={this._setSearchInput}
                     replacementRef={this._setReplaceInput}
                     branch={this._searchBranch}
-                    resultPath={id => this._model.path(id).map(node => node.text.trim() || node.id)}
+                    resultPath={this._resultPath}
                     onMode={this._searchMode}
                     onReplace={props.readonly ? undefined : this._replace}
                     onQuery={this._query}
@@ -4089,6 +4107,14 @@ export class Mindmap extends HElement<MindmapOptions> {
                 {outline && (
                     <div className="mindmap-outline-panel">
                         <OutlineResize ref={this._outlineResize} controls={`mindmap-outline-${this.gid}`} translate={this._translate} />
+                        <OutlineFilter
+                            listId={`mindmap-outline-matches-${this.gid}`}
+                            layout={layout}
+                            translate={this._translate}
+                            find={this._filterOutline}
+                            resultPath={this._resultPath}
+                            onChoose={this._chooseOutlineResult}
+                        />
                         <OutlinePath ancestors={this._outlinePath} translate={this._translate} onJump={this._jumpOutline} />
                         {this._viewport('outline', items, props, canAdd)}
                         {this._nodeToolbar(items, true)}
