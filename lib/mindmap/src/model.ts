@@ -1,7 +1,7 @@
 import {readTag, readTags} from './tags';
 import {parseOutline} from './markdown';
 
-import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTag, MindmapTagInput, MindmapTaskProgress, MindmapTaskState, MindmapToggle} from './types';
+import type {MindmapBranchChange, MindmapChange, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapPosition, MindmapSide, MindmapTag, MindmapTagInput, MindmapTaskPriority, MindmapTaskProgress, MindmapTaskState, MindmapToggle} from './types';
 
 type BranchCounts = MindmapTaskProgress & {descendants: number};
 type NodeUpdate = Extract<MindmapBranchChange, {type: 'update'}>;
@@ -21,6 +21,10 @@ interface SearchFields {
     include?: (node: MindmapNode) => boolean;
     offsets?: number[];
     notes?: Map<string, NoteHit>;
+}
+
+export function isTaskPriority(value: unknown): value is MindmapTaskPriority {
+    return value === 'high' || value === 'medium' || value === 'low';
 }
 
 function isTaskState(value: unknown): value is MindmapTaskState {
@@ -101,6 +105,9 @@ export function normalizeTree(input: MindmapNodeInput, existing?: ReadonlyMap<st
         }
         if (node.taskState !== undefined && !isTaskState(node.taskState)) {
             fail(path, 'invalid task state');
+        }
+        if (node.priority !== undefined && (!node.taskState || !isTaskPriority(node.priority))) {
+            fail(path, 'expected high, medium or low priority on a task');
         }
         if (node.bookmarked !== undefined && typeof node.bookmarked !== 'boolean') {
             fail(path, 'expected bookmarked to be a boolean');
@@ -508,7 +515,31 @@ export class MindmapModel {
                 return;
             }
             if (!node.readonly && node.taskState !== taskState) {
-                changes.push({type: 'update', id, previous: {taskState: node.taskState}, patch: {taskState}});
+                const previous: MindmapNodePatch = {taskState: node.taskState};
+                const patch: MindmapNodePatch = {taskState};
+                if (!taskState && node.priority) {
+                    previous.priority = node.priority;
+                    patch.priority = undefined;
+                }
+                changes.push({type: 'update', id, previous, patch});
+            }
+        }
+        return this._updates(changes);
+    }
+
+    setTaskPriority(ids: readonly string[], value: MindmapTaskPriority | null) {
+        if (!Array.isArray(ids) || (value !== null && !isTaskPriority(value))) {
+            return;
+        }
+        const priority = value ?? undefined;
+        const changes: NodeUpdate[] = [];
+        for (const id of new Set(ids)) {
+            const node = this.nodes.get(id);
+            if (!node) {
+                return;
+            }
+            if (node.taskState && !node.readonly && node.priority !== priority) {
+                changes.push({type: 'update', id, previous: {priority: node.priority}, patch: {priority}});
             }
         }
         return this._updates(changes);
@@ -991,6 +1022,13 @@ export class MindmapModel {
         }
         const previous: MindmapNodePatch = {};
         const patch: MindmapNodePatch = {};
+        const task = Object.hasOwn(fields, 'taskState') ? fields.taskState : node.taskState;
+        if (fields.priority !== undefined && (!task || !isTaskPriority(fields.priority))) {
+            return;
+        }
+        if (!task && node.priority) {
+            fields = {...fields, priority: undefined};
+        }
         if (fields.tags !== undefined) {
             const tags = readTags(fields.tags, new Map(this.tags));
             if (!tags) {

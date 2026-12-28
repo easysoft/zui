@@ -1,8 +1,8 @@
 import {HElement, batch, dom, downloadFile, enterFullscreen, getFullscreenElement, i18n, signal} from '@zui/core';
 import {createRef, render} from 'preact';
-import {mindmapI18n} from '../i18n';
+import {mindmapI18n, priorityKeys, priorityOptions} from '../i18n';
 import {markdownRoot, parseMarkdown, toMarkdown} from '../markdown';
-import {isProtected, isWebLink, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
+import {isProtected, isTaskPriority, isWebLink, MindmapModel, reverseChange, snapshot, titleLines} from '../model';
 import {balanceSides, createBranchPalette, layoutMindmap, resolveDensity, selectionBounds, siblingGap} from '../layout';
 import {resolveTheme, themeNames} from '../theme';
 import {anchorViewport, clampZoom, fitViewport, isTrackpadPan, layoutOrigin, reveal, toWorld, visibleArea, wheelZoom, zoomAt} from '../viewport';
@@ -36,7 +36,7 @@ import type {Translate} from '../i18n';
 import type {Layout, LayoutNode, Point, Size} from '../layout';
 import type {Mutation, NodeReference, NoteHit} from '../model';
 import type {Viewport} from '../viewport';
-import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapAction, MindmapChange, MindmapDensity, MindmapExportPreviewOptions, MindmapImportOptions, MindmapLayout, MindmapMarkdownOptions, MindmapNode, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapPriorityFilter, MindmapTaskPriority, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 interface HistoryEntry {
     op: Mutation;
@@ -60,6 +60,7 @@ type TaskStep = MindmapNode | 'back' | 'locate';
 
 interface NodeCriteria {
     tag?: string;
+    priority?: MindmapPriorityFilter;
 }
 
 interface TaskFilter extends NodeCriteria {
@@ -366,7 +367,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             return true;
         }
         if (options.mode === 'append') {
-            this.setTaskFilter('all');
+            this._clearFilters();
             this._selectMany([op.change.id]);
             this._pendingView = 'reveal';
         }
@@ -894,6 +895,28 @@ export class Mindmap extends HElement<MindmapOptions> {
         return this._changeTaskFilter(this.getTaskFilter(), this.props, undefined, {...this._filter, tag: name ?? undefined});
     }
 
+    setTaskPriority(ids: string | readonly string[], priority: MindmapTaskPriority | null) {
+        return !this.props.readonly && this._commit(this._model.setTaskPriority(typeof ids === 'string' ? [ids] : ids, priority));
+    }
+
+    getPriorityFilter() {
+        return this._filter?.priority ?? null;
+    }
+
+    setPriorityFilter(priority: MindmapPriorityFilter | null) {
+        if (priority !== null && priority !== 'unset' && !isTaskPriority(priority)) {
+            return false;
+        }
+        return this._changeTaskFilter(this.getTaskFilter(), this.props, undefined, {...this._filter, priority: priority ?? undefined});
+    }
+
+    private _clearFilters = () => {
+        const state = this._filter?.state;
+        if (this._changeTaskFilter('all', this.props, undefined, {}) && state) {
+            this.props.onTaskFilterChange?.('all');
+        }
+    };
+
     getTaskFilter(): MindmapTaskFilter {
         return this._filter?.state ?? 'all';
     }
@@ -926,9 +949,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         return true;
     }
 
-    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: TaskStep, {tag}: NodeCriteria = this._filter ?? {}) {
+    private _changeTaskFilter(filter: MindmapTaskFilter, props: MindmapOptions, step?: TaskStep, {tag, priority}: NodeCriteria = this._filter ?? {}) {
         const state = filter === 'all' ? undefined : filter;
-        const same = state === this._filter?.state && tag === this._filter?.tag;
+        const same = state === this._filter?.state && tag === this._filter?.tag && priority === this._filter?.priority;
         if (this._checking || (!step && same) || (filter !== 'todo' && filter !== 'done' && filter !== 'all')) {
             return false;
         }
@@ -946,7 +969,7 @@ export class Mindmap extends HElement<MindmapOptions> {
             this._rememberView(path);
         }
         let restore: TaskFilter | undefined;
-        if ((!state && !tag) || typeof step === 'string') {
+        if ((!state && !tag && !priority) || typeof step === 'string') {
             // Escape unwinds one progress link. Selecting all nodes exits the entire filter.
             restore = previous;
             while (restore?.previous && (step !== 'back' || !this._hasTaskScope(restore.previous))) {
@@ -954,10 +977,10 @@ export class Mindmap extends HElement<MindmapOptions> {
             }
             this._filter = restore?.previous;
         } else if (previous && !step) {
-            this._filter = {...previous, state, tag};
+            this._filter = {...previous, state, tag, priority};
         } else {
             this._filter = {
-                state, tag, branch: step, previous,
+                state, tag, priority, branch: step, previous,
                 branchColor: step && createBranchPalette(),
                 view: this._view.peek(),
                 selection: this._selection.peek(),
@@ -999,7 +1022,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     /** All active criteria must match the same node. Retained ancestors are not extra hits. */
     private _filterMatches() {
         const filter = this._filter;
-        if (!filter?.tag) {
+        if (!filter?.tag && !filter?.priority) {
             return;
         }
         const root = this._viewRoot;
@@ -1010,7 +1033,8 @@ export class Mindmap extends HElement<MindmapOptions> {
         const visible = new Set([root.id]);
         const visit = (node: MindmapNode) => {
             if (node !== filter.branch && (!filter.state || node.taskState === filter.state)
-                && node.tags?.some(tag => tag.name === filter.tag)) {
+                && (!filter.tag || node.tags?.some(tag => tag.name === filter.tag))
+                && (!filter.priority || (node.taskState && (node.priority ?? 'unset') === filter.priority))) {
                 hits.add(node.id);
                 visible.add(node.id);
             }
@@ -1273,19 +1297,30 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _showTaskFilter = (button: HTMLButtonElement) => {
         const label = this._translate;
+        const constrained = !!(this._filter?.priority || this._filter?.tag);
         const filters = (['all', 'todo', 'done'] as const).map(state => ({
-            text: label(state === 'all' ? 'allNodes' : state === 'done' ? 'taskDone' : 'taskTodo'),
+            text: label(state === 'all' ? (constrained ? 'allStates' : 'allNodes') : state === 'done' ? 'taskDone' : 'taskTodo'),
             shortcut: state === this.getTaskFilter() ? '✓' : undefined,
             run: () => this.setTaskFilter(state),
         }));
-        const tags: MenuEntry[] = this._model.tags.size ? [{
+        const criteria: MenuEntry[] = this._model.tags.size ? [{
             text: label('tags'),
             items: [...this._model.tags.keys()].map(name => ({
                 text: name, role: 'menuitemcheckbox', checked: this.getTagFilter() === name,
                 run: () => this.setTagFilter(this.getTagFilter() === name ? null : name),
             })),
         }] : [];
-        this._showToolbarMenu(button, label('filterTasks'), [filters, tags]);
+        if (this._filter?.priority || this._viewRoot.taskState || this._model.counts(this._viewRoot).total) {
+            criteria.push({
+                text: label('priority'),
+                items: priorityOptions.map(value => ({
+                    text: label(priorityKeys[value]), role: 'menuitemcheckbox', checked: this.getPriorityFilter() === value,
+                    run: () => this.setPriorityFilter(this.getPriorityFilter() === value ? null : value),
+                })),
+            });
+        }
+        const clear = constrained ? [{text: label('clearFilters'), run: this._clearFilters}] : [];
+        this._showToolbarMenu(button, label('filterTasks'), [filters, criteria, clear]);
     };
 
     private _showViewMenu = (button: HTMLButtonElement) => {
@@ -1851,7 +1886,7 @@ export class Mindmap extends HElement<MindmapOptions> {
     }
 
     private _changeFocus(node?: MindmapNode) {
-        this.setTaskFilter('all');
+        this._clearFilters();
         this.closeImportPreview();
         this._closeMenu?.();
         this._drag?.cancel();
@@ -2383,8 +2418,11 @@ export class Mindmap extends HElement<MindmapOptions> {
 
     private _create = ({parentId, index, side}: MindmapPosition, taskState?: MindmapTaskState) => {
         const text = this._translate(parentId === this._model.root.id ? 'branch' : 'node');
-        const tag = this._filter?.tag;
-        const op = this._model.add(parentId, {text, side, taskState, tags: tag ? [tag] : undefined}, index);
+        const {tag, priority} = this._filter ?? {};
+        const op = this._model.add(parentId, {
+            text, side, taskState, tags: tag ? [tag] : undefined,
+            priority: taskState && priority !== 'unset' ? priority : undefined,
+        }, index);
         if (!op) {
             return false;
         }
@@ -2735,6 +2773,12 @@ export class Mindmap extends HElement<MindmapOptions> {
             return;
         }
         const id = element.closest<HTMLElement>('[role="treeitem"][data-id]')?.dataset.id;
+        const priority = element.closest<HTMLElement>('.mindmap-priority')?.dataset.priority;
+        if (id && isTaskPriority(priority)) {
+            this.setPriorityFilter(this.getPriorityFilter() === priority ? null : priority);
+            this._activeHost?.focus({preventScroll: true});
+            return;
+        }
         const tag = element.closest<HTMLElement>('.mindmap-tag')?.dataset.tag;
         if (id && tag) {
             this.setTagFilter(this.getTagFilter() === tag ? null : tag);
@@ -2866,6 +2910,26 @@ export class Mindmap extends HElement<MindmapOptions> {
         return nextTask;
     }
 
+    private _priorityCommands(ids: readonly string[]): MenuCommand[] | undefined {
+        if (this.props.readonly) {
+            return;
+        }
+        const values = new Set<MindmapPriorityFilter>();
+        for (const id of ids) {
+            const node = this._model.nodes.get(id);
+            if (node?.taskState && !node.readonly) {
+                values.add(node.priority ?? 'unset');
+            }
+        }
+        if (values.size) {
+            return priorityOptions.map(value => ({
+                text: this._translate(priorityKeys[value]), role: 'menuitemradio',
+                checked: values.size === 1 && values.has(value),
+                run: () => this.setTaskPriority(ids, value === 'unset' ? null : value),
+            }));
+        }
+    }
+
     private _taskCommands(ids: readonly string[]) {
         const commands: MenuCommand[] = [];
         if (this.props.readonly) {
@@ -2921,6 +2985,10 @@ export class Mindmap extends HElement<MindmapOptions> {
         const task = this._taskCommands(ids)[0];
         if (task) {
             tools.push({icon: 'task', text: task.text, run: task.run});
+        }
+        const priorities = this._priorityCommands(ids);
+        if (priorities) {
+            tools.push({icon: 'priority', text: label('priority'), run: button => this._showToolbarMenu(button, label('priority'), [priorities])});
         }
         if (ids.length > 1) {
             const branches = this._model.branches(ids);
@@ -3096,7 +3164,11 @@ export class Mindmap extends HElement<MindmapOptions> {
         } else if (single && !depth && this._focus) {
             view.push({text: label('exitFocus'), shortcut: 'Esc', run: () => this.exitFocus()});
         }
-        const tasks = this._taskCommands(ids);
+        const tasks: MenuEntry[] = this._taskCommands(ids);
+        const priorities = this._priorityCommands(ids);
+        if (priorities) {
+            tasks.push({text: label('priority'), items: priorities});
+        }
         if (single && !readonly) {
             const {todo, done} = this._model.branchTaskIds(node);
             if (todo.length) {
@@ -3715,6 +3787,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                     <MindmapItem
                         key={item.node.id}
                         item={item}
+                        activePriority={image ? null : this.getPriorityFilter()}
                         activeTag={image ? null : this.getTagFilter()}
                         toolbar={outline && this._mode === 'outline' && item.node.id === this._selected ? this._nodeToolbar(items, true) : undefined}
                         onPreview={this._previewDetail}
@@ -3834,9 +3907,9 @@ export class Mindmap extends HElement<MindmapOptions> {
         const sidebar = this._sidebar.value;
         const detail = sidebar && !multiple && selected ? layout.items.get(selected)?.node : undefined;
         const filter = this._filter?.state;
-        const tag = this._filter?.tag;
+        const {tag, priority} = this._filter ?? {};
         const hits = this._filterMatches()?.hits;
-        const canFilter = showToolbar && (filter || tag || this._model.tags.size || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
+        const canFilter = showToolbar && (filter || tag || priority || this._model.tags.size || this._viewRoot.taskState || this._model.counts(this._viewRoot).total > 0);
         const filterCount = hits?.size ?? (filter ? this._model.taskCount(this._viewRoot, filter, !this._filter?.branch) : 0);
         const onlyTodoSelected = filterCount === 1 && !!selected && selected !== this._filter?.branch?.id
             && (!hits || hits.has(selected)) && layout.items.get(selected)?.node.taskState === 'todo';
@@ -3955,11 +4028,21 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 onOpen={button => this._showNodeMenu(undefined, button)}
                             />
                         )}
+                        {priority && (
+                            <TaskFilterBar
+                                translate={this._translate}
+                                hotkeys={props.hotkeys}
+                                label={filter || tag ? this._translate(priorityKeys[priority]) : `${this._translate(priorityKeys[priority])} · ${filterCount}`}
+                                exit={this._translate('clearPriorityFilter')}
+                                disabled={false}
+                                onExit={() => this.setPriorityFilter(null)}
+                            />
+                        )}
                         {tag && (
                             <TaskFilterBar
                                 translate={this._translate}
                                 hotkeys={props.hotkeys}
-                                label={`#${tag} · ${filterCount}`}
+                                label={filter ? `#${tag}` : `#${tag} · ${filterCount}`}
                                 exit={this._translate('clearTagFilter')}
                                 disabled={false}
                                 onExit={() => this.setTagFilter(null)}
@@ -3973,7 +4056,7 @@ export class Mindmap extends HElement<MindmapOptions> {
                                 exit={this._translate(this._filter?.previous ? 'backToFilter' : 'clearTaskFilter')}
                                 disabled={!filterCount || onlyTodoSelected || !!editor}
                                 onStep={filter === 'todo' && showToolbar ? this._stepTodo : undefined}
-                                onExit={() => tag && !this._filter?.branch ? this.setTaskFilter('all') : this._stepTaskFilter('back')}
+                                onExit={() => (tag || priority) && !this._filter?.branch ? this.setTaskFilter('all') : this._stepTaskFilter('back')}
                             />
                         )}
                         {showFocus && (

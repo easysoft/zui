@@ -438,7 +438,7 @@ map.setTaskState('alert', null); // 转回普通节点
 
 点击 `1/2` 或右击「功能开发」选择「查看未完成任务」，即可单独查看「消息提醒」。首条可编辑的待办会自动选中，按 Ctrl / ⌘ + Enter 即可完成。只读模式也可查看，已全部完成的分支只显示统计。
 
-可以继续点击下级分支的进度。按 Esc 或点击筛选计数旁的 × 逐层返回，恢复先前的选区和视角。在筛选菜单选择「全部节点」可一次退出所有筛选。查看待办不会改变折叠状态、保存数据或默认导出范围。
+可以继续点击下级分支的进度。按 Esc 或点击筛选计数旁的 × 逐层返回，恢复先前的选区和视角。在筛选菜单可通过「全部节点」或「清除全部筛选」一次退出所有筛选。查看待办不会改变折叠状态、保存数据或默认导出范围。
 
 脑图、大纲和 PNG 默认显示进度。没有后代任务时自动隐藏。可设置 `showTaskProgress: false` 隐藏所有进度，仍可调用 `map.getTaskProgress()` 获取统计。
 
@@ -448,6 +448,20 @@ map.setTaskState('alert', null); // 转回普通节点
 
 括号内的数字是将要修改的任务数。操作包含折叠和筛选隐藏的后代任务，跳过分支自身、普通节点和只读任务。只读模式、多选或没有可修改任务时，隐藏相应菜单项。
 
+### 任务优先级
+
+选中任务后，在快捷工具栏点击旗帜，或在右键菜单、节点详情里设置优先级。高、中、低分别显示红、橙、蓝色旗帜。未设置时不显示旗帜。多选可批量设置，跳过普通节点和只读任务。优先级不改变顺序，完成任务时保留，转回普通节点时清除。
+
+点击旗帜可按对应优先级筛选，再次点击取消。也可从「筛选任务」选择优先级，其中「未设置」只显示没有优先级的任务。可同时筛选标签和任务状态，关闭某一项时保留其他条件。筛选中新增待办会带上当前的标签和优先级。
+
+```js
+map.setTaskPriority(['filter', 'alert'], 'high');
+map.setPriorityFilter('high');
+map.setTaskFilter('todo');
+map.setPriorityFilter(null); // 只取消优先级筛选
+map.setTaskPriority('alert', null); // 清除该任务的优先级
+```
+
 ### 任务筛选
 
 有任务时，工具栏会出现「筛选任务」。选择「未完成」或「已完成」后，脑图和大纲只保留符合条件的任务及其上级。折叠的路径会临时展开。勾选任务后，列表和计数立即更新。即使没有匹配项，也可以点击筛选计数旁的 × 或在画布上按 Esc 返回。
@@ -456,7 +470,7 @@ map.setTaskState('alert', null); // 转回普通节点
 map.setTaskFilter('todo');
 map.getTaskFilter(); // 'todo'
 map.setTaskFilter('done');
-map.setTaskFilter('all'); // 恢复筛选前的选区、折叠和视角
+map.setTaskFilter('all'); // 清除任务状态筛选，保留标签和优先级筛选
 ```
 
 筛选「未完成」时，点击计数旁的 ↑ / ↓ 或在画布按 Ctrl / ⌘ + ↑ / ↓，可按大纲顺序循环查看当前范围的待办。跳过分组标题和已完成项，保留只读待办。切换时只改变选中项，不会勾选任务。
@@ -778,6 +792,7 @@ note?: string; // 可预览和编辑的多行纯文本备注。
 link?: string; // 完整的 HTTP 或 HTTPS 网页地址。
 references?: (string | number)[]; // 同一脑图内的目标节点 ID，载入后统一为字符串。
 tags?: MindmapTagInput[]; // 标签名称或 {name, color} 数组。
+priority?: 'high' | 'medium' | 'low'; // 仅适用于任务，省略表示未设置。
 taskState?: 'todo' | 'done'; // 未完成或已完成。省略时为普通节点。
 bookmarked?: boolean = false; // 在空搜索框的书签列表中显示此节点。
 color?: string; // CSS 颜色。后代默认继承分支颜色。
@@ -883,6 +898,8 @@ vSpace?: number; // 覆盖当前密度的相邻子树垂直间距，单位为像
 | `getTagFilter()`、`setTagFilter(name)` | 读取或设置单个标签筛选，`null` 表示不限制标签 |
 | `getTaskFilter()`、`setTaskFilter(filter)` | 读取或切换[任务筛选](#任务筛选)。取值为 `'all'`、`'todo'` 或 `'done'`。重复或无效值返回 `false` |
 | `getTaskProgress(id?)` | 返回[分支进度](#分支进度) `{done, total}`。省略 ID 时统计当前聚焦分支或整图，无后代任务时两项均为 0，未知 ID 返回 `null` |
+| `setTaskPriority(ids, priority)` | 为一个或多个任务设置[优先级](#任务优先级)，传 `null` 清除 |
+| `getPriorityFilter()`、`setPriorityFilter(priority)` | 按高、中、低或未设置筛选任务，对应 `'high'`、`'medium'`、`'low'`、`'unset'`。传 `null` 取消优先级筛选 |
 | `setTaskState(ids, state)` | 为单个 ID 或 ID 数组设置[任务状态](#任务节点)。传 `null` 转回普通节点。ID 无效、没有变化或被拒绝时返回 `false` |
 | `updateNode(id, patch)` | 修改文本、样式或业务字段。ID、层级、顺序、方向与折叠由专用操作维护 |
 | `splitNode(id, mode)` | 传 `'siblings'` 拆为同级，传 `'children'` 拆为子节点。至少需要两条非空行，中心主题及聚焦分支的根只能拆为子节点。返回是否成功 |

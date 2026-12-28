@@ -1,4 +1,5 @@
 import {CustomContent, classes} from '@zui/core';
+import {priorityKeys} from '../i18n';
 import {TagChip} from './tags';
 import {nextSide} from '../model';
 import {visibleArea} from '../viewport';
@@ -9,7 +10,7 @@ import type {Translate} from '../i18n';
 import type {PreviewDetail} from './node-detail';
 import type {LayoutNode, SiblingGap, Size} from '../layout';
 import type {Viewport} from '../viewport';
-import type {MindmapNode, MindmapOptions, MindmapSide, MindmapTaskProgress} from '../types';
+import type {MindmapNode, MindmapOptions, MindmapPriorityFilter, MindmapSide, MindmapTaskProgress} from '../types';
 
 export type InsertHint = SiblingGap & {view: Viewport};
 
@@ -77,6 +78,7 @@ function TitleEditor({item, label, outline, ...editor}: EditorProps & {item: Lay
 interface NodeProps {
     toolbar?: ComponentChildren;
     activeTag: string | null;
+    activePriority: MindmapPriorityFilter | null;
     onPreview?: PreviewDetail;
     referenceTarget?: MindmapNode;
     broken?: boolean;
@@ -99,7 +101,7 @@ interface NodeProps {
     translate: Translate;
 }
 
-export function MindmapItem({toolbar, activeTag, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
+export function MindmapItem({toolbar, activeTag, activePriority, item, outline, grip, connect, filtering, themeStyle, hiddenCount, progress, branchSide, renderNode, domId, selected, cut, editor, options, translate, onPreview, referenceTarget, broken, backlinkCount}: NodeProps) {
     const editing = !!editor;
     const {node, depth, side, collapsed, color, x, y} = item;
     const expandable = !!(depth && (filtering ? item.children.length : node.children?.length));
@@ -111,6 +113,8 @@ export function MindmapItem({toolbar, activeTag, item, outline, grip, connect, f
             : referenceCount ? `${translate('references')} · ${referenceCount}` : undefined;
     const backlinks = backlinkCount ? translate('backlinkCount', [backlinkCount]) : undefined;
     const task = node.taskState && translate(done ? 'reopenTask' : 'completeTask');
+    const priority = node.priority && translate(priorityKeys[node.priority]);
+    const filterPriority = priority && translate(activePriority === node.priority ? 'clearPriorityFilter' : 'filterPriority');
     const hidden = hiddenCount ? translate('hiddenCount', [hiddenCount]) : undefined;
     const progressLabel = progress?.total ? translate('taskProgress', [progress.done, progress.total]) : undefined;
     const showTasks = (!filtering || depth > 0) && !editing && progress && progress.done < progress.total && translate('showBranchTasks');
@@ -122,6 +126,7 @@ export function MindmapItem({toolbar, activeTag, item, outline, grip, connect, f
         backlinks,
         node.bookmarked && translate('bookmarked'),
         node.taskState && translate(done ? 'taskDone' : 'taskTodo'),
+        priority,
         progressLabel,
         hidden,
     ].filter(Boolean).join(' · ') || undefined;
@@ -159,6 +164,19 @@ export function MindmapItem({toolbar, activeTag, item, outline, grip, connect, f
                     title={options.readonly || node.readonly ? description : task}
                 >
                     {done && '✓'}
+                </button>
+            )}
+            {priority && (
+                <button
+                    type="button"
+                    className="mindmap-priority"
+                    data-priority={node.priority}
+                    tabIndex={-1}
+                    title={`${priority} · ${filterPriority}`}
+                    aria-label={`${priority} · ${node.text}`}
+                    aria-pressed={activePriority === node.priority}
+                >
+                    ⚑
                 </button>
             )}
             <div className="mindmap-content" id={`${domId}-label`} inert={editing || undefined}>

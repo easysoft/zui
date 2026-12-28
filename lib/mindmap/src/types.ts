@@ -14,6 +14,10 @@ export type MindmapTagInput = string | {name: string; color?: string};
 
 export type MindmapTaskState = 'todo' | 'done';
 
+export type MindmapTaskPriority = 'high' | 'medium' | 'low';
+
+export type MindmapPriorityFilter = MindmapTaskPriority | 'unset';
+
 export type MindmapTaskFilter = 'all' | MindmapTaskState;
 
 /** Counts all descendant tasks, including hidden ones, but not the branch itself. */
@@ -109,6 +113,8 @@ interface NodeFields {
     link?: string;
     /** Omit this field for an ordinary node. */
     taskState?: MindmapTaskState;
+    /** Only tasks may have priority. Omit to leave a task unranked. */
+    priority?: MindmapTaskPriority;
     /** Show this node in the bookmark list when the search query is empty. */
     bookmarked?: boolean;
     className?: string;
@@ -142,7 +148,7 @@ export interface MindmapNode extends NodeFields {
 }
 
 /** Structural fields are changed through dedicated commands. */
-export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'references' | 'taskState' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & {tags?: readonly MindmapTagInput[]} & Record<string, unknown>;
+export type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'caption' | 'note' | 'link' | 'references' | 'taskState' | 'priority' | 'bookmarked' | 'className' | 'color' | 'readonly' | 'data'>> & {tags?: readonly MindmapTagInput[]} & Record<string, unknown>;
 
 export interface MindmapPosition {
     parentId: string;

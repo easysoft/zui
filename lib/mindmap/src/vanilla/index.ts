@@ -3,7 +3,7 @@ import {Mindmap as MindmapComponent} from '../component';
 import {normalizeTree} from '../model';
 
 import type {ComponentOptions} from '@zui/core';
-import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
+import type {MindmapExportPreviewOptions, MindmapImportOptions, MindmapMarkdownOptions, MindmapNodeInput, MindmapNodePatch, MindmapOptions, MindmapPngOptions, MindmapPosition, MindmapReplaceOptions, MindmapSearchOptions, MindmapTagInput, MindmapPriorityFilter, MindmapTaskPriority, MindmapTaskFilter, MindmapTaskState, MindmapView} from '../types';
 
 export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent> {
     static NAME = 'Mindmap';
@@ -103,6 +103,18 @@ export class Mindmap extends ComponentFromReact<MindmapOptions, MindmapComponent
 
     mergeNodes(ids: readonly string[]) {
         return this.$?.mergeNodes(ids) ?? false;
+    }
+
+    setTaskPriority(ids: string | readonly string[], priority: MindmapTaskPriority | null) {
+        return this.$?.setTaskPriority(ids, priority) ?? false;
+    }
+
+    getPriorityFilter() {
+        return this.$?.getPriorityFilter() ?? null;
+    }
+
+    setPriorityFilter(priority: MindmapPriorityFilter | null) {
+        return this.$?.setPriorityFilter(priority) ?? false;
     }
 
     getTaskFilter() {

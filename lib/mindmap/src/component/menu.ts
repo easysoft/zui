@@ -113,7 +113,7 @@ export function showMenu(host: HTMLElement, trigger: MouseEvent | HTMLButtonElem
         onLayout({target}) {
             if (!focused) {
                 focused = true;
-                target.querySelector<HTMLElement>('[role="menuitem"]')?.focus({preventScroll: true});
+                target.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')?.focus({preventScroll: true});
             }
         },
         onHide: () => controller.abort(),

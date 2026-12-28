@@ -1,11 +1,12 @@
 import {signal} from '@zui/core';
 import {Component} from 'preact';
+import {priorityKeys, priorityOptions} from '../i18n';
 import {isWebLink} from '../model';
 
 import type {ComponentChildren, JSX} from 'preact';
 import type {Translate} from '../i18n';
 import type {MindmapModel} from '../model';
-import type {MindmapNode, MindmapNodePatch, MindmapTaskState} from '../types';
+import type {MindmapNode, MindmapNodePatch, MindmapPriorityFilter, MindmapTaskState} from '../types';
 
 interface SidebarProps {
     children?: ComponentChildren;
@@ -25,7 +26,7 @@ interface SidebarProps {
 type Field = 'text' | 'note' | 'link';
 
 export class NodeSidebar extends Component<SidebarProps> {
-    private _errors = {text: signal(''), note: signal(''), link: signal(''), taskState: signal('')};
+    private _errors = {text: signal(''), note: signal(''), link: signal(''), taskState: signal(''), priority: signal('')};
     private _drafts: Partial<Record<Field, string>> = {};
 
     private _field(key: Field, node: MindmapNode) {
@@ -173,6 +174,29 @@ export class NodeSidebar extends Component<SidebarProps> {
                                 </label>
                                 {error.value && <div role="alert">{error.value}</div>}
                             </div>
+                            {node.taskState && (
+                                <div className="mindmap-sidebar-field">
+                                    <label className="mindmap-sidebar-label">
+                                        {translate('priority')}
+                                        <select
+                                            disabled={readonly}
+                                            value={node.priority ?? 'unset'}
+                                            onChange={({currentTarget}) => {
+                                                const value = currentTarget.value as MindmapPriorityFilter;
+                                                if (!onChange({priority: value === 'unset' ? undefined : value})) {
+                                                    currentTarget.value = node.priority ?? 'unset';
+                                                    this._errors.priority.value = translate('saveBlocked');
+                                                } else {
+                                                    this._errors.priority.value = '';
+                                                }
+                                            }}
+                                        >
+                                            {priorityOptions.map(value => <option key={value} value={value}>{translate(priorityKeys[value])}</option>)}
+                                        </select>
+                                    </label>
+                                    {this._errors.priority.value && <div role="alert">{this._errors.priority.value}</div>}
+                                </div>
+                            )}
                             {children}
                             {(!readonly || node.note) && this._field('note', node)}
                             {(!readonly || node.link) && this._field('link', node)}

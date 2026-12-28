@@ -3,6 +3,36 @@ import {MindmapModel, normalizeTree, reverseChange, snapshot} from '../../lib/mi
 import {project} from '../../lib/mindmap/example-data';
 import type {MindmapNodeInput} from '../../lib/mindmap/src/types';
 
+describe('Mindmap task priority', () => {
+    it('updates only editable tasks, keeps order and restores priority when undoing task removal', () => {
+        const model = new MindmapModel({id: 'root', text: 'Plan', children: [
+            {id: 'a', text: 'A', taskState: 'todo', priority: 'low'},
+            {id: 'b', text: 'B', taskState: 'done'},
+            {id: 'c', text: 'C', taskState: 'todo', readonly: true},
+        ]});
+        const initial = snapshot(model.root);
+        const op = model.setTaskPriority(['b', 'c', 'root', 'a', 'a'], 'high')!;
+        expect(op.change.type).toBe('batch');
+        op.apply();
+        expect(model.root.children?.map(node => [node.id, node.priority])).toEqual([['a', 'high'], ['b', 'high'], ['c', undefined]]);
+        expect(model.root.priority).toBeUndefined();
+        const clear = model.setTaskState(['a'], null)!;
+        clear.apply();
+        expect(model.nodes.get('a')).not.toHaveProperty('priority');
+        clear.revert!();
+        expect(model.nodes.get('a')?.priority).toBe('high');
+        const edit = model.update('a', {taskState: undefined})!;
+        edit.apply();
+        expect(model.nodes.get('a')).not.toHaveProperty('priority');
+        edit.revert!();
+        op.revert!();
+        expect(model.root).toEqual(initial);
+        expect(model.setTaskPriority(['a', 'unknown'], 'medium')).toBeUndefined();
+        expect(model.update('root', {priority: 'high'})).toBeUndefined();
+        expect(() => normalizeTree({text: 'X', priority: 'low'})).toThrow();
+    });
+});
+
 describe('Mindmap tags', () => {
     it('normalizes reusable colors, guards invalid data and reverses exact tag batches', () => {
         const model = new MindmapModel({id: 'r', text: 'Root', children: [

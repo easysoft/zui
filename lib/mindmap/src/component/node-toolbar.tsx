@@ -4,6 +4,7 @@ import type {Viewport} from '../viewport';
 
 const icons = {
     task: 'M3 2h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM5 8l2 2 4-4',
+    priority: 'M3 14V2c4-3 6 3 10 0v7c-4 3-6-3-10 0',
     note: 'M2 2h12v8l-4 4H2ZM10 14v-4h4M5 5h6M5 8h2',
     link: 'm6 10 4-4M6 6 9.25 2.75a2.83 2.83 0 1 1 4 4L11 9M10 10l-3.25 3.25a2.83 2.83 0 0 1-4-4L5 7',
     reference: 'M2 3v5a3 3 0 0 0 3 3h9M10 7l4 4-4 4',
@@ -89,8 +90,8 @@ export function NodeToolbar({label, tools, anchor, items, view, size, onReturn}:
                     title={text}
                     aria-label={text}
                     aria-pressed={active}
-                    aria-haspopup={icon === 'more' ? 'menu' : undefined}
-                    aria-expanded={icon === 'more' ? false : undefined}
+                    aria-haspopup={icon === 'more' || icon === 'priority' ? 'menu' : undefined}
+                    aria-expanded={icon === 'more' || icon === 'priority' ? false : undefined}
                     onClick={(event) => {
                         event.stopPropagation();
                         onReturn();

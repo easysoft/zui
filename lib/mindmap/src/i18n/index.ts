@@ -40,6 +40,8 @@ const zh_cn = {
     addTask: '添加待办', addSiblingTask: '添加同级待办',
     makeTask: '设为任务', completeTask: '标记为已完成', reopenTask: '标记为未完成', clearTask: '转为普通节点',
     taskTodo: '未完成', taskDone: '已完成',
+    priority: '任务优先级', high: '高优先级', mediumPriority: '中优先级', low: '低优先级', unset: '未设置',
+    clearPriorityFilter: '清除优先级筛选', filterPriority: '按优先级筛选', clearFilters: '清除全部筛选', allStates: '全部状态',
     tools: '脑图工具', actions: '功能菜单', enterFullscreen: '进入全屏', exitFullscreen: '退出全屏', fullscreenFailed: '无法切换全屏，请检查浏览器权限',
     layout: '布局', both: '双侧自动', left: '左侧', right: '右侧',
     display: '显示设置', density: '布局密度', compact: '紧凑', medium: '中等', spacious: '宽松', animation: '布局动画', autoFit: '持续适应画布',
@@ -126,6 +128,8 @@ const zh_tw: typeof zh_cn = {
     addTask: '新增待辦', addSiblingTask: '新增同層待辦',
     makeTask: '設為任務', completeTask: '標記為已完成', reopenTask: '標記為未完成', clearTask: '轉為一般節點',
     taskTodo: '未完成', taskDone: '已完成',
+    priority: '任務優先順序', high: '高優先順序', mediumPriority: '中優先順序', low: '低優先順序', unset: '未設定',
+    clearPriorityFilter: '清除優先順序篩選', filterPriority: '依優先順序篩選', clearFilters: '清除全部篩選', allStates: '全部狀態',
     tools: '心智圖工具', actions: '功能選單', enterFullscreen: '進入全螢幕', exitFullscreen: '退出全螢幕', fullscreenFailed: '無法切換全螢幕，請檢查瀏覽器權限',
     layout: '佈局', both: '雙側自動', left: '左側', right: '右側',
     display: '顯示設定', density: '佈局密度', compact: '緊湊', medium: '中等', spacious: '寬鬆', animation: '佈局動畫', autoFit: '持續適應畫布',
@@ -212,6 +216,8 @@ const en: typeof zh_cn = {
     addTask: 'Add to-do', addSiblingTask: 'Add sibling to-do',
     makeTask: 'Make task', completeTask: 'Mark complete', reopenTask: 'Mark incomplete', clearTask: 'Remove task status',
     taskTodo: 'Incomplete', taskDone: 'Completed',
+    priority: 'Task priority', high: 'High priority', mediumPriority: 'Medium priority', low: 'Low priority', unset: 'No priority',
+    clearPriorityFilter: 'Clear priority filter', filterPriority: 'Filter by priority', clearFilters: 'Clear all filters', allStates: 'All statuses',
     tools: 'Mind map tools', actions: 'Actions menu', enterFullscreen: 'Enter fullscreen', exitFullscreen: 'Exit fullscreen', fullscreenFailed: 'Could not switch fullscreen mode. Check browser permissions.',
     layout: 'Layout', both: 'Both sides (auto)', left: 'Left', right: 'Right',
     display: 'Display settings', density: 'Layout density', compact: 'Compact', medium: 'Medium', spacious: 'Spacious', animation: 'Layout animation', autoFit: 'Auto fit',
@@ -255,6 +261,9 @@ const en: typeof zh_cn = {
     moveTo: 'Move to…', destination: 'Find destination', cancelMove: 'Cancel move',
     balanceBranches: 'Balance branches', balanced: 'No adjustment needed',
 };
+
+export const priorityOptions = ['high', 'medium', 'low', 'unset'] as const;
+export const priorityKeys = {high: 'high', medium: 'mediumPriority', low: 'low', unset: 'unset'} as const;
 
 export const mindmapI18n = {zh_cn, zh_tw, en, default: en};
 export type Translate = (key: keyof typeof zh_cn, args?: (string | number)[]) => string;

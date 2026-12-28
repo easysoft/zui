@@ -36,13 +36,13 @@ export const releasePlan: MindmapNodeInput = {
     id: 'release', text: '版本发布',
     children: [
         {id: 'design', text: '产品设计', side: 'left', children: [
-            {id: 'prototype', text: '原型设计', taskState: 'done'},
+            {id: 'prototype', text: '原型设计', taskState: 'done', priority: 'low'},
             {id: 'review', text: '交互评审', taskState: 'done'},
         ]},
         {id: 'build', text: '功能开发', side: 'right', children: [
             {id: 'api', text: '接口开发', taskState: 'done'},
-            {id: 'web', text: '前端开发', taskState: 'todo', tags: [{name: '研发', color: '#2563eb'}]},
-            {id: 'integration', text: '联调测试', taskState: 'todo', tags: ['研发', {name: '验收', color: '#0d9488'}], references: ['api', 'web']},
+            {id: 'web', text: '前端开发', taskState: 'todo', priority: 'medium', tags: [{name: '研发', color: '#2563eb'}]},
+            {id: 'integration', text: '联调测试', taskState: 'todo', priority: 'high', tags: ['研发', {name: '验收', color: '#0d9488'}], references: ['api', 'web']},
         ]},
         {id: 'qa', text: '测试发布', side: 'right', children: [
             {id: 'test', text: '回归测试', taskState: 'todo', tags: ['验收'], references: ['review', 'integration']},

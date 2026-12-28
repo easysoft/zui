@@ -384,6 +384,88 @@ describe('Mindmap outline', () => {
     });
 });
 
+describe('Mindmap priority controls', () => {
+    const data = {id: 'r', text: 'Release', children: [
+        {id: 'a', text: 'Build', taskState: 'todo', tags: ['Dev'], priority: 'high'},
+        {id: 'b', text: 'Ship', taskState: 'done', tags: ['Dev'], priority: 'high'},
+        {id: 'c', text: 'Docs', taskState: 'todo', tags: ['Dev']},
+        {id: 'd', text: 'Test', taskState: 'todo', priority: 'high'},
+        {id: 'e', text: 'Notes', tags: ['Dev']},
+    ]} as const;
+
+    it('combines task status, priority and tag and keeps a new matching todo visible', async () => {
+        const {host, tree, item, input, map} = await mount({data, lang: 'en'});
+        const ids = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].map(el => el.dataset.id);
+        fireEvent.click(item('a').querySelector('.mindmap-priority')!);
+        expect(map.getPriorityFilter()).toBe('high');
+        expect(ids()).toEqual(['r', 'a', 'b', 'd']);
+        act(() => {
+            map.setTaskFilter('todo');
+            map.setTagFilter('Dev');
+            map.selectNode('a');
+        });
+        expect(ids()).toEqual(['r', 'a']);
+        expect([...host.querySelectorAll('.mindmap-task-filter .mindmap-focus')].map(el => el.textContent)).toEqual(['High priority', '#Dev', 'Incomplete (1)']);
+        fireEvent.keyDown(tree, {key: 'Enter'});
+        expect(input()).toHaveFocus();
+        fireEvent.input(input(), {target: {value: 'Follow up'}});
+        fireEvent.keyDown(input(), {key: 'Enter', ctrlKey: true});
+        expect(map.getData()?.children?.[1]).toMatchObject({text: 'Follow up', taskState: 'todo', priority: 'high', tags: [{name: 'Dev'}]});
+        expect(ids()).toHaveLength(3);
+        act(() => {
+            map.undo();
+            map.setPriorityFilter('unset');
+        });
+        expect(ids()).toEqual(['r', 'c']);
+        act(() => {
+            map.setTaskFilter('all');
+            map.setTagFilter(null);
+        });
+        expect(ids()).toEqual(['r', 'c']);
+        act(() => {
+            map.setPriorityFilter(null);
+        });
+        expect(ids()).toEqual(['r', 'a', 'b', 'c', 'd', 'e']);
+        expect(map.canUndo()).toBe(false);
+    });
+
+    it('sets priorities from the toolbar in one undo step and uses the sidebar in split view', async () => {
+        const beforeChange = vi.fn(() => true);
+        const {host, map, item} = await mount({data, lang: 'en', beforeChange});
+        act(() => {
+            map.selectNodes(['b', 'c', 'e']);
+        });
+        fireEvent.click(host.querySelector('.mindmap-node-tools [aria-label="Task priority"]')!);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10);
+        });
+        const choice = document.querySelector<HTMLElement>('[role="menuitemradio"][aria-label="Medium priority"]')!;
+        fireEvent.click(choice);
+        expect(beforeChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type: 'batch'}));
+        expect(map.getData()?.children?.map(n => n.priority)).toEqual(['high', 'medium', 'medium', 'high', undefined]);
+        act(() => {
+            map.undo();
+            map.setView('split');
+            map.selectNode('b');
+            map.setNodeSidebar(true);
+        });
+        const priority = () => host.querySelectorAll<HTMLSelectElement>('.mindmap-sidebar select')[1];
+        expect(priority().value).toBe('high');
+        beforeChange.mockReturnValueOnce(false);
+        fireEvent.change(priority(), {target: {value: 'low'}});
+        expect(priority().value).toBe('high');
+        fireEvent.change(priority(), {target: {value: 'low'}});
+        expect(item('b').querySelector('.mindmap-priority')).toHaveAttribute('data-priority', 'low');
+        expect(host.querySelector('.mindmap-outline-item[data-id="b"] .mindmap-priority')).toHaveAttribute('data-priority', 'low');
+        act(() => {
+            map.render({readonly: true});
+        });
+        expect(priority()).toBeDisabled();
+        expect(map.setTaskPriority('b', null)).toBe(false);
+        expect(host.querySelector('.mindmap-node-tools [aria-label="Task priority"]')).toBeNull();
+    });
+});
+
 describe('Mindmap tag controls', () => {
     const data = {id: 'root', text: 'Map', children: [
         {id: 'a', text: 'A', taskState: 'todo', children: [
@@ -399,6 +481,7 @@ describe('Mindmap tag controls', () => {
         fireEvent.click(item('b'));
         fireEvent.click(item('b').querySelector('.mindmap-tag')!);
         expect(map.getTagFilter()).toBe('Review');
+        expect(host.querySelector('.mindmap-task-filter')).toHaveTextContent('#Review · 2');
         expect(item('c')).toBeNull();
         expect(item('e')).toBeTruthy();
         act(() => {
@@ -406,7 +489,7 @@ describe('Mindmap tag controls', () => {
         });
         expect(item('a')).toBeNull();
         expect(item('d')).toBeTruthy();
-        expect(host.querySelector('.mindmap-task-filter')).toHaveTextContent('#Review · 1');
+        expect(host.querySelector('.mindmap-task-filter')).toHaveTextContent(/^#Review$/);
         act(() => {
             map.updateTag('Review', 'Review 2');
         });
