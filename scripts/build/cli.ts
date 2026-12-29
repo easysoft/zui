@@ -8,6 +8,7 @@ export const BUILD_HELP = `Usage: pnpm build [options]
   --config <file|name>        Declarative JSON configuration (name may omit .json)
   --lib <name>                Select a library (repeatable)
   --addon-lib <name>          Move a main entry into its own addon folder (repeatable, excludes --addon)
+  --auto-addon-libs           Split libraries marked zui.addonLib in full builds (ignored with --lib)
   --addon                     Bundle selected libraries into one browser script for an existing zui
   --exclude <name>            Exclude a library (repeatable)
   --extensions                Load all registered extension sources
@@ -30,6 +31,7 @@ Config names search ./build-configs/ before ./; explicit paths are used as given
 Examples:
   pnpm build --lib button --lib dropdown
   pnpm build --addon-lib calendar --addon-lib tabs
+  pnpm build --auto-addon-libs
   pnpm build --addon --lib calendar
   pnpm build --addon --lib calendar --lib tabs --name extras
   pnpm build --extensions
@@ -51,6 +53,7 @@ export function parseBuildArgs(args: string[]): {options: BuildOptions; config?:
                 config: {type: 'string'},
                 lib: {type: 'string', multiple: true},
                 'addon-lib': {type: 'string', multiple: true},
+                'auto-addon-libs': {type: 'boolean'},
                 addon: {type: 'boolean'},
                 exclude: {type: 'string', multiple: true},
                 extensions: {type: 'boolean'},
@@ -86,6 +89,7 @@ export function parseBuildArgs(args: string[]): {options: BuildOptions; config?:
     const options: BuildOptions = {};
     if (values.lib) options.libs = values.lib;
     if (values['addon-lib']) options.addonLibs = values['addon-lib'];
+    if (values['auto-addon-libs']) options.autoAddonLibs = true;
     if (values.addon) options.addon = true;
     if (values.exclude) options.exclude = values.exclude;
     if (values.extension || values.extensions) options.extensions = values.extension ?? values.extensions;

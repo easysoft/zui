@@ -45,6 +45,10 @@ dist/zui/
 
 `--name` 和 `--out-dir` 沿用主包规则。每个补载包生成浏览器脚本和组件自身的样式，没有自有样式时省略 CSS。压缩和 source map 选项对所有包生效。`--analyze` 在主包和各补载包目录分别生成报告，公共资源计入主包报告。`--zip` 将整个输出目录打包。任一组件构建失败时保留原有产物。
 
+要让构建自动识别需要拆分的组件，在组件的 `package.json` 中给 `zui` 对象添加 `"addonLib": true`。例如，在 `lib/calendar/package.json` 中设置这个标记后，`pnpm build` 仍将日历打进主包，`pnpm build --auto-addon-libs` 则生成独立的 `calendar/` 目录。也可以用 JSON 配置 `{"autoAddonLibs": true}` 开启自动拆包。
+
+自动拆包只处理全量构建中通过筛选的库，`--exclude calendar` 会跳过日历。用 `--lib` 或 JSON `libs` 显式选库时，构建会忽略自动拆包标记。例如，`pnpm build --auto-addon-libs --lib calendar` 仍生成常规日历包。通过 `--addon-lib` 或 JSON `addonLibs` 手动指定的补载包沿用原有规则，与自动选中的库合并去重。
+
 将 `dist/` 映射到站点根目录后，只需要日历的页面可以这样引入。
 
 ```html
@@ -171,6 +175,7 @@ PR 和 main/nightly CI 将 `test:build` 生成并验证的同一候选包与摘�
 | `--config <file\|name>` | 加载声明式 JSON 配置；仅提供文件名时优先查找 `build-configs/`，可省略 `.json` |
 | `--lib <name>` | 精确选择入口，可重复；内置库用短名，扩展库用完整包名 |
 | `--addon-lib <name>` | 从主包入口移出指定库，在主包目录下逐库生成补载包，可重复 |
+| `--auto-addon-libs` | 全量构建时将标记了 `zui.addonLib: true` 的库逐个打成补载包，默认关闭 |
 | `--addon` | 将显式选择的库合并成一份浏览器补载包，复用页面上的全局 `zui` |
 | `--exclude <name>` | 排除入口，可重复；不会禁止其他库内部导入依赖 |
 | `--extensions` | 加载全部已注册扩展来源 |
@@ -238,7 +243,7 @@ pnpm build --extension zentao --lib @zentao/status-label
 }
 ```
 
-配置使用 `name`、`version`、`libs`、`addonLibs`、`addon`、`exclude`、`extensions`、`outDir`、`minify`、`sourcemap`、`analyze`、`includeWip`、`excludeNotReady`、`zip` 等字段。扩展来源支持 `false`、`true` 或组名／目录数组。
+配置使用 `name`、`version`、`libs`、`addonLibs`、`autoAddonLibs`、`addon`、`exclude`、`extensions`、`outDir`、`minify`、`sourcemap`、`analyze`、`includeWip`、`excludeNotReady`、`zip` 等字段。扩展来源支持 `false`、`true` 或组名／目录数组。
 
 CLI 显式值优先于 JSON，再使用默认值。重复 `--lib`、`--addon-lib` 和扩展来源参数分别整体替换 JSON 的 `libs`、`addonLibs` 和 `extensions`。`--exclude` 与 JSON 的 `exclude` 合并。CLI 路径相对当前工作目录，JSON 路径相对配置文件所在目录。
 

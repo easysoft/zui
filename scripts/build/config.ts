@@ -18,6 +18,7 @@ export interface BuildOptions {
     libs?: string[];
     addon?: boolean;
     addonLibs?: string[];
+    autoAddonLibs?: boolean;
     exclude?: string[];
     name?: string;
     version?: string;
@@ -70,7 +71,7 @@ export interface BuildPlan extends BuildTarget {
 
 export const BUILD_MIGRATION = 'Use repeated --lib button --lib dropdown, --extension <group-or-directory>, or --config ./build.json. See --help.';
 export const sharedRuntimes = ['preact', '@preact/signals', '@preact/signals-core', 'cash-dom'];
-const optionKeys = ['libs', 'addon', 'addonLibs', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
+const optionKeys = ['libs', 'addon', 'addonLibs', 'autoAddonLibs', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
 const execFileAsync = promisify(execFile);
 const identifier = /^[A-Za-z_$][\w$]*$/;
 const packageName = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/;
@@ -110,7 +111,7 @@ export function validateBuildOptions(value: unknown): asserts value is BuildOpti
             nonempty(value[key], key);
         }
     }
-    for (const key of ['addon', 'minify', 'sourcemap', 'analyze', 'includeWip', 'excludeNotReady']) {
+    for (const key of ['addon', 'autoAddonLibs', 'minify', 'sourcemap', 'analyze', 'includeWip', 'excludeNotReady']) {
         if (value[key] !== undefined && typeof value[key] !== 'boolean') {
             throw new Error(`${key} must be a boolean.`);
         }
@@ -338,9 +339,20 @@ export async function resolveBuildPlan(options: BuildOptions, rootDir = process.
     const addonLibs = [...new Set(options.addonLibs)].map(lookup).filter(ready);
     const excluded = new Set([...(options.exclude ?? []).map(lookup), ...addonLibs].map(lib => lib.name));
     const selected = options.libs ? options.libs.map(lookup) : Object.values(libsMap).filter(lib => (!lib.zui.wip || options.includeWip) && !lib.zui.separately);
-    let libs: BuildLibInfo[] = selected.filter(lib => !excluded.has(lib.name) && ready(lib));
-    const replaced = replacedLibraries(libs);
-    libs = [...new Map(libs.filter(lib => !replaced.has(lib.name) && !replaced.has(lib.zui.name)).map(lib => [lib.name, {...lib, zui: {...lib.zui}}])).values()].sort((a, b) => a.zui.order - b.zui.order);
+    const main: LibInfo[] = [];
+    const automatic: LibInfo[] = [];
+    for (const lib of selected) {
+        if (excluded.has(lib.name) || !ready(lib)) continue;
+        if (options.autoAddonLibs && !options.libs && lib.zui.addonLib === true) {
+            automatic.push(lib);
+        } else {
+            main.push(lib);
+        }
+    }
+    const replaced = replacedLibraries(main);
+    const retained = (lib: LibInfo) => !replaced.has(lib.name) && !replaced.has(lib.zui.name);
+    addonLibs.push(...automatic.filter(retained));
+    const libs: BuildLibInfo[] = [...new Map(main.filter(retained).map(lib => [lib.name, {...lib, zui: {...lib.zui}}])).values()].sort((a, b) => a.zui.order - b.zui.order);
     for (const [name, version] of Object.entries(options.dependencies ?? {})) {
         if (Object.values(libsMap).some(lib => lib.name === name)) {
             throw new Error(`Dependency "${name}" is already a discovered library; select it using libs.`);

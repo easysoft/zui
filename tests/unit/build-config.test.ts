@@ -151,6 +151,61 @@ describe('build CLI and configuration', () => {
 });
 
 describe('resolved build plans', () => {
+    it('requires opt-in for zui.addonLib and lets explicit library selections take precedence', async () => {
+        await lib(Path.join(root, 'lib/button'), '@zui/button', {addonLib: true});
+        const ordinary = await resolveBuildPlan({}, root);
+        expect(ordinary.addons).toBeUndefined();
+        expect(ordinary.entries).toContain('export * from "@zui/button";');
+
+        await fs.outputJSON(Path.join(root, 'auto.json'), {autoAddonLibs: true});
+        const config = await loadBuildOptions(parseBuildArgs(['--config', 'auto']), root);
+        const cli = parseBuildArgs(['--auto-addon-libs', '--dry-run']);
+        expect(cli.options).toEqual(config);
+        expect(await resolveBuildPlan(config, root)).toEqual(await resolveBuildPlan({addonLibs: ['button']}, root));
+        expect(() => validateBuildOptions({autoAddonLibs: 'true'})).toThrow(/autoAddonLibs must be a boolean/);
+
+        const explicit = await loadBuildOptions(parseBuildArgs(['--config', 'auto', '--lib', 'button']), root);
+        expect(await resolveBuildPlan(explicit, root)).toEqual(await resolveBuildPlan({libs: ['button']}, root));
+        const custom = await resolveBuildPlan({...config, libs: ['dropdown']}, root);
+        expect(custom.addons).toBeUndefined();
+        expect(custom.entries).toEqual(['export * from "@zui/dropdown";']);
+        const standalone = await resolveBuildPlan({...config, addon: true, libs: ['button', 'dropdown']}, root);
+        expect(standalone.addons).toBeUndefined();
+        expect(standalone.entries).toHaveLength(2);
+    });
+
+    it('builds marked libraries as individual addons alongside explicit addons in a full build', async () => {
+        await lib(Path.join(root, 'lib/button'), '@zui/button', {addonLib: true});
+        await lib(Path.join(root, 'lib/dropdown'), '@zui/dropdown', {addonLib: false});
+        await lib(Path.join(root, 'extension'), '@example/widget', {addonLib: true});
+        const options = {autoAddonLibs: true, extensions: ['./extension'], exports: {button: [{path: 'extra'}]}};
+        const plan = await resolveBuildPlan(options, root);
+        expect(plan.entries).toEqual(['export * from "@zui/dropdown";', 'export * from "@zui/not-ready";']);
+        expect(plan.addons?.map(target => target.name)).toEqual(['button', 'example-widget']);
+        expect(plan.addons?.[0]).toMatchObject({
+            entries: ['export * from "@zui/button/extra";'], outDir: Path.join(root, 'dist/zui/button'),
+        });
+        expect(await resolveBuildPlan({...options, addonLibs: ['button', '@example/widget']}, root)).toEqual(plan);
+        const mixed = await resolveBuildPlan({...options, addonLibs: ['dropdown', 'button']}, root);
+        expect(mixed.addons?.map(target => target.name)).toEqual(['dropdown', 'button', 'example-widget']);
+        expect(mixed.entries).toEqual(['export * from "@zui/not-ready";']);
+    });
+
+    it('applies selection filters before automatically splitting marked libraries', async () => {
+        await lib(Path.join(root, 'lib/button'), '@zui/button', {addonLib: true});
+        await lib(Path.join(root, 'lib/wip'), '@zui/wip', {addonLib: true, wip: true});
+        await lib(Path.join(root, 'lib/separate'), '@zui/separate', {addonLib: true, separately: true});
+        await lib(Path.join(root, 'lib/not-ready'), '@zui/not-ready', {addonLib: true, notReady: true});
+        const options = {autoAddonLibs: true, exclude: ['button'], excludeNotReady: true};
+        const filtered = await resolveBuildPlan(options, root);
+        expect(filtered.addons).toBeUndefined();
+        expect(filtered.entries).toEqual(['export * from "@zui/dropdown";']);
+        const included = await resolveBuildPlan({...options, includeWip: true, addonLibs: ['button']}, root);
+        expect(included.addons?.map(target => target.name)).toEqual(['button', 'wip']);
+        await lib(Path.join(root, 'replacement'), '@example/replacement', {replace: 'button'});
+        expect((await resolveBuildPlan({autoAddonLibs: true, extensions: ['./replacement'], excludeNotReady: true}, root)).addons).toBeUndefined();
+    });
+
     it('splits repeated addon libraries out of the default selection without duplicating discovery', async () => {
         const cli = parseBuildArgs(['--addon-lib', 'dropdown', '--addon-lib=button', '--addon-lib', 'dropdown', '--dry-run']);
         expect(cli.dryRun).toBe(true);

@@ -125,14 +125,14 @@ describe('AI catalog and CLI', () => {
 
     it('discovers built-in libraries without caches, preserves states and separately reports top-level wip', async () => {
         await addLibrary('z-last', {type: 'config'});
-        await addLibrary('a-first', {zui: {wip: true, separately: true, notReady: true}});
+        await addLibrary('a-first', {zui: {wip: true, separately: true, notReady: true, addonLib: true}});
         await addLibrary('excluded', {wip: true});
         await fs.outputJSON(Path.join(root, 'exts/private/package.json'), {name: '@example/private', zui: {type: 'config'}});
         const catalog = await readAiCatalog(root);
         expect(catalog.libraries.map(item => item.id)).toEqual(['z-last', 'a-first', 'demo']);
         expect(catalog.excluded).toEqual(['excluded']);
         const index = renderAiIndex(catalog);
-        expect(index).toContain('`wip`、`separately`、`notReady`');
+        expect(index).toContain('`wip`、`separately`、`notReady`、`addonLib`（全量构建启用 `--auto-addon-libs` 时单独生成补载包）');
         expect(index).toContain('lib/demo/ai.md#vanilla-demo');
         expect(index).not.toContain(root);
         expect(index).not.toContain('new Demo');

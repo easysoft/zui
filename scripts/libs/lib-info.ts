@@ -28,6 +28,7 @@ export interface ZuiLibInfo {
     notReady?: boolean;         // current lib is not ready
     wip?: boolean;              // current lib is work in progress
     separately?: boolean;       // current lib is usually used separately
+    addonLib?: boolean;         // build separately when --auto-addon-libs is enabled
 }
 
 export interface LibInfo {

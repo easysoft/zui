@@ -97,8 +97,9 @@ export function renderAiIndex(catalog: AiCatalog, introduction?: string[]): stri
             lines.push(`## ${previousType}`, '');
         }
         const path = `lib/${id}/ai.md`;
-        const flags = (['wip', 'separately', 'notReady'] as const).filter(flag => lib.zui[flag]);
-        lines.push(`### ${id}`, '', `包：\`${text(lib.name)}\`；状态：${flags.length ? flags.map(flag => `\`${flag}\``).join('、') : '无额外构建标记'}。`, '');
+        const flags = (['wip', 'separately', 'notReady'] as const).filter(flag => lib.zui[flag]).map(flag => `\`${flag}\``);
+        if (lib.zui.addonLib === true) flags.push('`addonLib`（全量构建启用 `--auto-addon-libs` 时单独生成补载包）');
+        lines.push(`### ${id}`, '', `包：\`${text(lib.name)}\`；状态：${flags.length ? flags.join('、') : '无额外构建标记'}。`, '');
         if (!document) {
             lines.push('缺少 `ai.md`，暂不提供使用入口链接。', '');
             continue;
