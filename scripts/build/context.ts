@@ -4,4 +4,6 @@ export interface BuildContext {
     entry: string;
     publicDir: string;
     outDir: string;
+    nested?: boolean;
+    metadata?: {buildHash: string; buildTime: number};
 }

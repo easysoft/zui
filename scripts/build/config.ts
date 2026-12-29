@@ -17,6 +17,7 @@ export interface BuildExport {
 export interface BuildOptions {
     libs?: string[];
     addon?: boolean;
+    addonLibs?: string[];
     exclude?: string[];
     name?: string;
     version?: string;
@@ -39,32 +40,37 @@ export interface BuildLibInfo extends LibInfo {
     exportList?: BuildExport[];
 }
 
-/** Fully resolved, serializable build input. Resolving a plan never writes files. */
-export interface BuildPlan {
-    rootDir: string;
+/** One Vite entry and its output within the distribution. */
+interface BuildTarget {
     addon?: boolean;
     outDir: string;
     fileName: string;
     name: string;
-    version: string;
     libs: BuildLibInfo[];
+    entries: string[];
+    tailwindConfigs: string[];
+    css: {minify: boolean; remToPx: boolean; preflight: boolean};
+    externals: Record<string, string>;
+}
+
+/** Fully resolved, serializable build input. Resolving a plan never writes files. */
+export interface BuildPlan extends BuildTarget {
+    rootDir: string;
+    version: string;
+    addons?: BuildTarget[];
     libsMap: Record<string, LibInfo>;
     sources: string[];
-    entries: string[];
     dependencies: Record<string, string>;
-    tailwindConfigs: string[];
     minify: boolean;
     sourcemap: boolean;
     analyze?: boolean;
-    css: {minify: boolean; remToPx: boolean; preflight: boolean};
-    externals: Record<string, string>;
     zip?: string;
     viteConfig?: string;
 }
 
 export const BUILD_MIGRATION = 'Use repeated --lib button --lib dropdown, --extension <group-or-directory>, or --config ./build.json. See --help.';
 export const sharedRuntimes = ['preact', '@preact/signals', '@preact/signals-core', 'cash-dom'];
-const optionKeys = ['libs', 'addon', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
+const optionKeys = ['libs', 'addon', 'addonLibs', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
 const execFileAsync = promisify(execFile);
 const identifier = /^[A-Za-z_$][\w$]*$/;
 const packageName = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/;
@@ -109,10 +115,13 @@ export function validateBuildOptions(value: unknown): asserts value is BuildOpti
             throw new Error(`${key} must be a boolean.`);
         }
     }
-    for (const key of ['libs', 'exclude']) {
+    for (const key of ['libs', 'addonLibs', 'exclude']) {
         if (value[key] !== undefined) {
             stringArray(value[key], key);
         }
+    }
+    if (value.addon && Array.isArray(value.addonLibs) && value.addonLibs.length) {
+        throw new Error('--addon and --addon-lib are mutually exclusive.');
     }
     if (value.extensions !== undefined && typeof value.extensions !== 'boolean') {
         stringArray(value.extensions, 'extensions');
@@ -265,6 +274,44 @@ export function replacedLibraries(libs: LibInfo[]) {
     return new Set(libs.flatMap(lib => lib.zui.sourceType === 'exts' ? (lib.zui.replace ?? '').split(',').map(name => name.trim()).filter(Boolean) : []));
 }
 
+function libraryKey(lib: LibInfo) {
+    return lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name;
+}
+
+function libraryFileName(lib: LibInfo) {
+    return lib.zui.name.replace(/^@/, '').replace(/\//g, '-');
+}
+
+function isHostDependency(name: string) {
+    return name.startsWith('@zui/') || sharedRuntimes.includes(name);
+}
+
+function createTarget(options: BuildOptions, libs: BuildLibInfo[], name: string, outDir: string, addon: boolean): BuildTarget {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) {
+        throw new Error(`Invalid build name "${name}": use a filename without path separators.`);
+    }
+    if (addon) {
+        const replaced = replacedLibraries(libs);
+        if (libs.some(lib => lib.name === '@zui/core') || replaced.has('core') || replaced.has('@zui/core')) {
+            throw new Error('The host zui must provide @zui/core. Remove core from the addon selection.');
+        }
+    }
+    const entries: string[] = [];
+    for (const lib of libs) {
+        nonempty(lib.version, `Version for ${lib.name}`);
+        lib.exportList = options.exports?.[libraryKey(lib)] ?? (lib.zui.defaultExport ? [defaultExport(lib.zui.defaultExport)] : [{}]);
+        entries.push(...lib.exportList.map(item => exportStatement(item, lib)));
+    }
+    const {minify = true, css = {}, externals = {}} = options;
+    return {
+        addon, name, outDir, fileName: addon || name.includes('zui') ? name : `zui.${name}`, libs, entries,
+        tailwindConfigs: libs.flatMap(lib => lib.zui.tailwindConfigPath ? [lib.zui.tailwindConfigPath] : []),
+        css: {minify: minify && (css.minify ?? true), remToPx: css.remToPx ?? false, preflight: css.preflight ?? !addon},
+        // The host may externalize Cash, but addons always use the host's own instance.
+        externals: addon ? Object.fromEntries(Object.entries(externals).filter(([id]) => !isHostDependency(id))) : externals,
+    };
+}
+
 export async function resolveBuildPlan(options: BuildOptions, rootDir = process.cwd()): Promise<BuildPlan> {
     validateBuildOptions(options);
     const addon = options.addon ?? false;
@@ -273,27 +320,27 @@ export async function resolveBuildPlan(options: BuildOptions, rootDir = process.
             throw new Error('An addon requires at least one explicit --lib or JSON libs entry.');
         }
         for (const name of [...Object.keys(options.externals ?? {}), ...Object.keys(options.dependencies ?? {})]) {
-            if (name.startsWith('@zui/') || sharedRuntimes.includes(name)) {
+            if (isHostDependency(name)) {
                 throw new Error(`Addon builds manage "${name}" through the host zui. Remove it from externals and dependencies.`);
             }
         }
     }
     rootDir = Path.resolve(rootDir);
     const {sources, libsMap} = await discoverLibraries({rootDir, extensions: options.extensions});
-    const byName = Object.fromEntries(Object.values(libsMap).map(lib => [lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name, lib]));
+    const byName = Object.fromEntries(Object.values(libsMap).map(lib => [libraryKey(lib), lib]));
     const lookup = (name: string) => {
         if (!Object.hasOwn(byName, name)) {
             throw new Error(`Unknown library "${name}". Built-in libraries use short names; extensions use full package names. ${BUILD_MIGRATION}`);
         }
         return byName[name];
     };
-    const excluded = new Set((options.exclude ?? []).map(name => lookup(name).name));
-    let libs: BuildLibInfo[] = (options.libs ? options.libs.map(lookup) : Object.values(libsMap).filter(lib => (!lib.zui.wip || options.includeWip) && !lib.zui.separately)).filter(lib => !excluded.has(lib.name) && !(options.excludeNotReady && lib.zui.notReady));
+    const ready = (lib: LibInfo) => !(options.excludeNotReady && lib.zui.notReady);
+    const addonLibs = [...new Set(options.addonLibs)].map(lookup).filter(ready);
+    const excluded = new Set([...(options.exclude ?? []).map(lookup), ...addonLibs].map(lib => lib.name));
+    const selected = options.libs ? options.libs.map(lookup) : Object.values(libsMap).filter(lib => (!lib.zui.wip || options.includeWip) && !lib.zui.separately);
+    let libs: BuildLibInfo[] = selected.filter(lib => !excluded.has(lib.name) && ready(lib));
     const replaced = replacedLibraries(libs);
     libs = [...new Map(libs.filter(lib => !replaced.has(lib.name) && !replaced.has(lib.zui.name)).map(lib => [lib.name, {...lib, zui: {...lib.zui}}])).values()].sort((a, b) => a.zui.order - b.zui.order);
-    if (addon && (libs.some(lib => lib.name === '@zui/core') || replaced.has('core') || replaced.has('@zui/core'))) {
-        throw new Error('The host zui must provide @zui/core. Remove core from the addon selection.');
-    }
     for (const [name, version] of Object.entries(options.dependencies ?? {})) {
         if (Object.values(libsMap).some(lib => lib.name === name)) {
             throw new Error(`Dependency "${name}" is already a discovered library; select it using libs.`);
@@ -303,35 +350,32 @@ export async function resolveBuildPlan(options: BuildOptions, rootDir = process.
     if (!libs.length || (addon && libs.every(lib => lib.zui.sourceType === 'npm'))) {
         throw new Error('Cannot build an empty library selection.');
     }
+    const selectedKeys = new Set([...libs, ...addonLibs].map(libraryKey));
     for (const name of Object.keys(options.exports ?? {})) {
-        if (!libs.some(lib => (lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name) === name)) {
+        if (!selectedKeys.has(name)) {
             throw new Error(`Export override "${name}" does not match a selected library.`);
         }
     }
     const packageJson = await fs.readJSON(Path.join(rootDir, 'package.json'));
-    const name = options.name ?? (options.libs ? (libs.length === 1 ? libs[0].zui.name.replace(/^@/, '').replace(/\//g, '-') : 'zui-custom') : 'zui');
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) {
-        throw new Error(`Invalid build name "${name}": use a filename without path separators.`);
-    }
+    const name = options.name ?? (options.libs ? (libs.length === 1 ? libraryFileName(libs[0]) : 'zui-custom') : 'zui');
     const version: string = options.version ?? packageJson.version;
     nonempty(version, 'Build version');
-    const dependencies = {...options.dependencies};
-    const entries: string[] = [];
-    for (const lib of libs) {
-        nonempty(lib.version, `Version for ${lib.name}`);
-        const key = lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name;
-        lib.exportList = options.exports?.[key] ?? (lib.zui.defaultExport ? [defaultExport(lib.zui.defaultExport)] : [{}]);
-        entries.push(...lib.exportList.map(item => exportStatement(item, lib)));
-    }
-    const minify = options.minify ?? true;
+    const outDir = Path.resolve(rootDir, options.outDir ?? (addon ? `dist/addons/${name}` : `dist/${name}`));
     const plan: BuildPlan = {
-        rootDir, addon, outDir: Path.resolve(rootDir, options.outDir ?? (addon ? `dist/addons/${name}` : `dist/${name}`)),
-        name, version, fileName: addon || name.includes('zui') ? name : `zui.${name}`, libs, libsMap, sources, entries, dependencies,
-        tailwindConfigs: libs.flatMap(lib => lib.zui.tailwindConfigPath ? [lib.zui.tailwindConfigPath] : []),
-        minify, sourcemap: options.sourcemap ?? true, analyze: options.analyze ?? false,
-        css: {minify: minify && (options.css?.minify ?? true), remToPx: options.css?.remToPx ?? false, preflight: options.css?.preflight ?? !addon},
-        externals: options.externals ?? {}, zip: options.zip ? Path.resolve(rootDir, options.zip) : undefined, viteConfig: options.viteConfig ? Path.resolve(rootDir, options.viteConfig) : undefined,
+        ...createTarget(options, libs, name, outDir, addon),
+        rootDir, version, libsMap, sources, dependencies: {...options.dependencies},
+        minify: options.minify ?? true, sourcemap: options.sourcemap ?? true, analyze: options.analyze ?? false,
+        zip: options.zip ? Path.resolve(rootDir, options.zip) : undefined, viteConfig: options.viteConfig ? Path.resolve(rootDir, options.viteConfig) : undefined,
     };
+    if (addonLibs.length) {
+        const names = new Set<string>();
+        plan.addons = addonLibs.map((lib) => {
+            const file = libraryFileName(lib);
+            if (names.has(file.toLowerCase())) throw new Error(`Conflicting addon output directory "${file}".`);
+            names.add(file.toLowerCase());
+            return createTarget(options, [{...lib}], file, Path.join(outDir, file), true);
+        });
+    }
     await validateDirectories(plan);
     return plan;
 }

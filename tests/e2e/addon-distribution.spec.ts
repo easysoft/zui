@@ -16,7 +16,8 @@ test.beforeAll(async () => {
     test.setTimeout(120_000);
     dir = await fs.mkdtemp(Path.join(tmpdir(), 'zui-addon-browser-'));
     await buildAddonFixtures(dir);
-    await buildDistribution(Path.join(dir, 'lean'), '--name', 'zui', '--lib', 'core', '--lib', 'popover');
+    await buildDistribution(Path.join(dir, 'lean'), '--name', 'zui', '--lib', 'core', '--lib', 'popover',
+        '--addon-lib', 'copy-btn', '--addon-lib', 'tooltip');
 });
 
 test.afterAll(async () => {
@@ -59,8 +60,8 @@ test('loads Calendar with tags, preserves a live List and uses the host theme an
         api: zui, list: new zui.List('#list', {items: [{text: 'Before'}]}),
     }));
     await expect(page.locator('#list')).toHaveText('Before');
-    await page.addStyleTag({url: '/addons/calendar/calendar.css'});
-    await page.addScriptTag({url: '/addons/calendar/calendar.js'});
+    await page.addStyleTag({url: '/zui/calendar/calendar.css'});
+    await page.addScriptTag({url: '/zui/calendar/calendar.js'});
     expect(await page.evaluate(({api, list}) => {
         list.render({items: [{text: 'After'}]});
         const calendar = new zui.Calendar('#calendar', {
@@ -99,19 +100,19 @@ for (const mode of ['separate', 'combined']) {
         const requests: string[] = [];
         page.on('request', (request) => {
             const {pathname} = new URL(request.url());
-            if (pathname.startsWith('/addons/')) requests.push(pathname);
+            if (pathname.startsWith('/addons/') || /^\/zui\/[^/]+\//.test(pathname)) requests.push(pathname);
         });
         await page.goto(origin);
         await page.evaluate(async (combined) => {
-            const files = combined ? ['/addons/extras/extras.css', '/addons/extras/extras.js'] : ['/addons/calendar/calendar.css', '/addons/calendar/calendar.js'];
+            const files = combined ? ['/addons/extras/extras.css', '/addons/extras/extras.js'] : ['/zui/calendar/calendar.css', '/zui/calendar/calendar.js'];
             await Promise.all([zui.getLib(files), zui.getLib(files)]);
             new zui.Calendar('#calendar', {date: '2026-09-27'});
-            if (!combined) await zui.getLib(['/addons/tabs/tabs.css', '/addons/tabs/tabs.js']);
+            if (!combined) await zui.getLib(['/zui/tabs/tabs.css', '/zui/tabs/tabs.js']);
             zui.$('#b').on('show shown', event => document.querySelector('#b')!.append(` ${event.type}`));
         }, mode === 'combined');
         expect(requests).toEqual(mode === 'combined'
             ? ['/addons/extras/extras.css', '/addons/extras/extras.js']
-            : ['/addons/calendar/calendar.css', '/addons/calendar/calendar.js', '/addons/tabs/tabs.css', '/addons/tabs/tabs.js']);
+            : ['/zui/calendar/calendar.css', '/zui/calendar/calendar.js', '/zui/tabs/tabs.css', '/zui/tabs/tabs.js']);
         await page.getByRole('link', {name: 'B', exact: true}).click();
         await expect(page.locator('#a')).toBeHidden();
         await expect(page.locator('#b')).toBeVisible();
@@ -122,21 +123,26 @@ for (const mode of ['separate', 'combined']) {
     });
 }
 
-for (const combined of [false, true]) {
-    test(`CopyBtn uses the ${combined ? 'bundled' : 'host'} Tooltip and original Popover`, async ({page}) => {
-        await page.goto(combined ? `${origin}/lean` : origin);
-        expect(await page.evaluate(async (includeTooltip) => {
+for (const mode of ['host', 'separate', 'bundled']) {
+    test(`CopyBtn uses the ${mode} Tooltip and original Popover`, async ({page}) => {
+        await page.goto(mode === 'host' ? origin : `${origin}/lean`);
+        expect(await page.evaluate(async (source) => {
+            if (source === 'separate') {
+                await zui.getLib(['/lean/tooltip/tooltip.css', '/lean/tooltip/tooltip.js']);
+                if (!zui.Tooltip || zui.CopyBtn) return false;
+            }
             const {Tooltip, Popover} = zui;
-            await zui.getLib(includeTooltip ? ['/addons/copy/copy.css', '/addons/copy/copy.js'] : ['/addons/copy-btn/copy-btn.js']);
+            const root = source === 'host' ? '/zui' : '/lean';
+            await zui.getLib(source === 'bundled' ? ['/addons/copy/copy.css', '/addons/copy/copy.js'] : [`${root}/copy-btn/copy-btn.js`]);
             // Exercise the component's feedback without touching the system clipboard.
             Object.defineProperty(navigator, 'clipboard', {value: undefined});
             document.execCommand = () => true;
             const copy = new zui.CopyBtn('#copy', {copy: 'hello'});
             await copy.copy();
             const tip = zui.Tooltip.get('#copy');
-            return (includeTooltip ? !Tooltip : zui.Tooltip === Tooltip) && tip instanceof zui.Tooltip
+            return (source === 'bundled' ? !Tooltip : zui.Tooltip === Tooltip) && tip instanceof zui.Tooltip
                 && tip instanceof Popover && zui.getComponent('Tooltip') === zui.Tooltip;
-        }, combined)).toBe(true);
+        }, mode)).toBe(true);
         await expect(page.locator('#copy')).toHaveClass(/is-copied/);
         await page.evaluate(() => zui.CopyBtn.get('#copy')!.destroy());
     });

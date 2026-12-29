@@ -151,6 +151,66 @@ describe('build CLI and configuration', () => {
 });
 
 describe('resolved build plans', () => {
+    it('splits repeated addon libraries out of the default selection without duplicating discovery', async () => {
+        const cli = parseBuildArgs(['--addon-lib', 'dropdown', '--addon-lib=button', '--addon-lib', 'dropdown', '--dry-run']);
+        expect(cli.dryRun).toBe(true);
+        const plan = await resolveBuildPlan(cli.options, root);
+        expect(plan.entries).toEqual(['export * from "@zui/not-ready";']);
+        expect(plan.fileName).toBe('zui');
+        expect(plan.css.preflight).toBe(true);
+        expect(plan.addons?.map(target => target.name)).toEqual(['dropdown', 'button']);
+        for (const target of plan.addons!) {
+            expect(target).toMatchObject({
+                addon: true, fileName: target.name, outDir: Path.join(root, 'dist/zui', target.name),
+                entries: [`export * from "@zui/${target.name}";`], css: {preflight: false},
+            });
+            expect(target.libs).toHaveLength(1);
+            expect(target).not.toHaveProperty('libsMap');
+            expect(plan.libsMap[target.name]).not.toHaveProperty('exportList');
+        }
+        await fs.outputJSON(Path.join(root, 'split.json'), {addonLibs: ['dropdown', 'button']});
+        const fromFile = await loadBuildOptions(parseBuildArgs(['--config', 'split']), root);
+        expect(await resolveBuildPlan(fromFile, root)).toEqual(plan);
+        const override = await loadBuildOptions(parseBuildArgs(['--config', 'split', '--addon-lib', 'wip']), root);
+        expect(override.addonLibs).toEqual(['wip']);
+        expect(await fs.pathExists(Path.join(root, 'dist'))).toBe(false);
+        expect(await fs.pathExists(Path.join(root, 'build'))).toBe(false);
+    });
+
+    it('keeps host settings and gives each addon only its own exports and styles', async () => {
+        await fs.outputFile(Path.join(root, 'lib/button/tailwind.cjs'), '');
+        await lib(Path.join(root, 'extension'), '@example/widget');
+        const plan = await resolveBuildPlan({
+            name: 'custom', outDir: 'release', extensions: ['./extension'], libs: ['button', 'dropdown'],
+            addonLibs: ['button', 'wip', 'not-ready', 'separate', '@example/widget'], excludeNotReady: true, exclude: ['wip'],
+            dependencies: {vendor: '1.0.0'}, externals: {'cash-dom': '$', other: 'other'},
+            exports: {button: [{path: 'extra'}]}, minify: false, css: {remToPx: true},
+        }, root);
+        expect(plan.entries).toEqual(['export * from "@zui/dropdown";', 'export * from "vendor";']);
+        expect(plan.externals).toHaveProperty('cash-dom', '$');
+        expect(plan.tailwindConfigs).toEqual([]);
+        expect(plan.addons?.map(target => target.fileName)).toEqual(['button', 'wip', 'separate', 'example-widget']);
+        expect(plan.addons![0]).toMatchObject({
+            entries: ['export * from "@zui/button/extra";'], externals: {other: 'other'},
+            css: {minify: false, remToPx: true, preflight: false}, tailwindConfigs: [Path.join(root, 'lib/button/tailwind.cjs')],
+        });
+        expect(plan.addons![0].externals).not.toHaveProperty('cash-dom');
+        expect(plan.addons![3].outDir).toBe(Path.join(root, 'release/example-widget'));
+    });
+
+    it('rejects ambiguous modes, invalid addon names, output collisions and an empty host', async () => {
+        expect(() => parseBuildArgs(['--addon-lib', 'button', '--addon'])).toThrow(/mutually exclusive/);
+        expect(() => validateBuildOptions({addonLibs: 'button'})).toThrow(/array/);
+        expect(() => validateBuildOptions({addonLibs: [' ']})).toThrow(/non-empty/);
+        await expect(resolveBuildPlan({addonLibs: ['unknown']}, root)).rejects.toThrow(/Unknown library/);
+        await expect(resolveBuildPlan({libs: ['button'], addonLibs: ['button']}, root)).rejects.toThrow(/empty/);
+        await lib(Path.join(root, 'lib/core'), '@zui/core');
+        await expect(resolveBuildPlan({addonLibs: ['core']}, root)).rejects.toThrow(/@zui\/core/);
+        await lib(Path.join(root, 'lib/example-widget'), '@zui/example-widget');
+        await lib(Path.join(root, 'extension'), '@example/widget');
+        await expect(resolveBuildPlan({extensions: ['./extension'], addonLibs: ['example-widget', '@example/widget']}, root)).rejects.toThrow(/Conflicting addon/);
+    });
+
     it('keeps addon builds explicit, separate from the ordinary distribution, and serializable', async () => {
         await fs.outputJSON(Path.join(root, 'addon.json'), {addon: true, libs: ['button']});
         const cli = parseBuildArgs(['--addon', '--lib', 'button', '--lib', 'button', '--dry-run']);

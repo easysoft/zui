@@ -22,22 +22,38 @@ pnpm build --lib utilities --lib dtable --name zui-table
 
 ### 给已加载的 ZUI 补载组件
 
-页面已加载 ZUI，只在部分页面需要日历时，可以用 `--addon` 生成补载包。主包负责提供其余依赖，包括共享样式和词条。建议两边使用同一版本的源码构建。
+只有部分页面需要日历或标签页时，用 `--addon-lib` 在构建主包的同时为每个组件生成独立的补载包。主包提供其余依赖，包括共享样式和词条。
 
 ```sh
-pnpm build --exclude calendar --exclude tabs
-pnpm build --addon --lib calendar
+pnpm build --addon-lib calendar --addon-lib tabs
 ```
 
-主包位于 `dist/zui/`，补载文件是 `dist/addons/calendar/calendar.js` 和 `calendar.css`。将 `dist/` 映射到站点根目录后，可按以下顺序引入。
+等价的 JSON 配置为 `{"addonLibs": ["calendar", "tabs"]}`。构建会自动从主包入口中移出这两个库，重复指定同一个库只生成一份。主要文件如下，省略了 source map 和静态资源。
+
+```text
+dist/zui/
+  zui.js
+  zui.esm.js
+  zui.css
+  calendar/calendar.js
+  calendar/calendar.css
+  tabs/tabs.js
+  tabs/tabs.css
+```
+
+`--lib` 和 `--exclude` 控制主包入口，`--addon-lib` 指定的库只作为补载入口。`--exclude-not-ready` 同时筛选两者。内置库用短名，扩展库用完整包名，例如 `@example/widget` 输出为 `example-widget/example-widget.js`。
+
+`--name` 和 `--out-dir` 沿用主包规则。每个补载包生成浏览器脚本和组件自身的样式，没有自有样式时省略 CSS。压缩和 source map 选项对所有包生效。`--analyze` 在主包和各补载包目录分别生成报告，公共资源计入主包报告。`--zip` 将整个输出目录打包。任一组件构建失败时保留原有产物。
+
+将 `dist/` 映射到站点根目录后，只需要日历的页面可以这样引入。
 
 ```html
 <meta charset="utf-8">
 <link rel="stylesheet" href="/zui/zui.css">
-<link rel="stylesheet" href="/addons/calendar/calendar.css">
+<link rel="stylesheet" href="/zui/calendar/calendar.css">
 <div id="calendar"></div>
 <script src="/zui/zui.js"></script>
-<script src="/addons/calendar/calendar.js"></script>
+<script src="/zui/calendar/calendar.js"></script>
 <script>
     const calendar = new zui.Calendar('#calendar');
 </script>
@@ -47,7 +63,7 @@ pnpm build --addon --lib calendar
 
 ```js
 async function openCalendar() {
-    await zui.getLib(['/addons/calendar/calendar.css', '/addons/calendar/calendar.js']);
+    await zui.getLib(['/zui/calendar/calendar.css', '/zui/calendar/calendar.js']);
     if (!zui.Calendar || zui.getComponent('Calendar') !== zui.Calendar) {
         throw new Error('Calendar 未成功注册，请检查主包依赖');
     }
@@ -57,7 +73,9 @@ async function openCalendar() {
 
 `getLib` 会等待文件加载完成，同一资源的并发请求会复用。网络错误会使 Promise 拒绝。脚本执行时的错误由浏览器报告，因此示例会在创建实例前检查注册结果。补载脚本沿用已有的 `zui` 对象和组件注册表，加载后由调用方显式创建实例。
 
-#### 一次补载多个组件
+#### 单独构建补载包
+
+已有主包时，用 `pnpm build --addon --lib calendar` 单独生成 `dist/addons/calendar/calendar.js` 和 `calendar.css`。建议使用与主包相同版本的源码。`--addon` 与 `--addon-lib` 互斥。
 
 若日历和标签页总是一起使用，可以把它们打到同一份 `extras.js` 和 `extras.css` 中。页面只需加载这组文件，即可使用 `zui.Calendar` 和 `zui.Tabs`。
 
@@ -69,11 +87,11 @@ pnpm build --addon --lib calendar --lib tabs --name extras
 
 #### 依赖与冲突检查
 
-- 选中的库之间直接复用实现。只选 `copy-btn` 时，主包须提供 `zui.Tooltip`。同时选择 `copy-btn` 和 `tooltip` 时，补载包包含一份 Tooltip，主包须提供 `zui.Popover` 并排除两个目标组件。
+- `--addon-lib copy-btn` 需要主包提供 `zui.Tooltip`。如果也指定了 `--addon-lib tooltip`，请先加载 Tooltip，再加载 CopyBtn。用 `--addon --lib copy-btn --lib tooltip` 合并构建时，两者在包内复用一份 Tooltip，主包须提供 `zui.Popover` 并排除两个目标组件。
 - 其余 `@zui/*` 具名导入从 `zui` 获取，`/react` 视图从 `zui.reactComponents` 获取。Calendar 需要 Core、日期辅助方法、Toolbar 和 List 视图、CSS 图标及日期时间选择器的共享词条。自定义主包需同时提供这些资源。可用 `--analyze` 检查补载包的外置依赖及文件来源。
 - 跨库样式依赖通过脚本中的公开入口引入，例如 `import '@zui/css-icons'`。CSS 的 `@import` 会在编译时展开，若引入未选择的库的样式，构建会指出对应文件并停止。
-- Preact、Signals 和 Cash 复用主包公开成员。不要用 `dependencies` 或 `externals` 覆盖这些运行时或 `@zui/*`，也不能把 `core` 选作补载目标。未映射的子路径或运行时成员会在构建时报错，例如当前 `list` 使用的 `preact.toChildArray`。`--dry-run` 只解析计划，实际编译时才检查导入。
-- `--exclude` 只排除主包入口，其他库仍可能间接注册目标组件。脚本在执行组件代码前检查所需的 JS 成员、同名导出和注册表。全部目标构造函数已加载且注册引用一致时跳过。缺少成员、同名冲突或仅部分组件已加载时会报错，已生效的 CSS 不会撤销。
+- Preact、Signals 和 Cash 复用主包公开成员。`core` 不能作为补载目标。单独用 `--addon` 构建时，不能用 `dependencies` 或 `externals` 覆盖这些运行时或 `@zui/*`。未映射的子路径或运行时成员会在构建时报错，例如当前 `list` 使用的 `preact.toChildArray`。`--dry-run` 只解析计划，实际编译时才检查导入。
+- 从主包入口移出的组件仍可能被其他库间接注册。补载脚本在执行组件代码前检查所需的 JS 成员、同名导出和注册表。全部目标构造函数已加载且注册引用一致时跳过。缺少成员、同名冲突或仅部分组件已加载时会报错，已生效的 CSS 不会撤销。
 
 ### 按库查看打包体积
 
@@ -152,6 +170,7 @@ PR 和 main/nightly CI 将 `test:build` 生成并验证的同一候选包与摘�
 | --- | --- |
 | `--config <file\|name>` | 加载声明式 JSON 配置；仅提供文件名时优先查找 `build-configs/`，可省略 `.json` |
 | `--lib <name>` | 精确选择入口，可重复；内置库用短名，扩展库用完整包名 |
+| `--addon-lib <name>` | 从主包入口移出指定库，在主包目录下逐库生成补载包，可重复 |
 | `--addon` | 将显式选择的库合并成一份浏览器补载包，复用页面上的全局 `zui` |
 | `--exclude <name>` | 排除入口，可重复；不会禁止其他库内部导入依赖 |
 | `--extensions` | 加载全部已注册扩展来源 |
@@ -219,9 +238,9 @@ pnpm build --extension zentao --lib @zentao/status-label
 }
 ```
 
-配置使用 `name`、`version`、`libs`、`addon`、`exclude`、`extensions`、`outDir`、`minify`、`sourcemap`、`analyze`、`includeWip`、`excludeNotReady`、`zip` 等字段。扩展来源支持 `false`、`true` 或组名／目录数组。
+配置使用 `name`、`version`、`libs`、`addonLibs`、`addon`、`exclude`、`extensions`、`outDir`、`minify`、`sourcemap`、`analyze`、`includeWip`、`excludeNotReady`、`zip` 等字段。扩展来源支持 `false`、`true` 或组名／目录数组。
 
-CLI 显式值优先于 JSON，再使用默认值。重复 `--lib` 整体替换 JSON 的 `libs`；扩展来源参数整体替换 `extensions`；`--exclude` 与 JSON 的 `exclude` 合并。CLI 路径相对当前工作目录，JSON 路径相对配置文件所在目录。
+CLI 显式值优先于 JSON，再使用默认值。重复 `--lib`、`--addon-lib` 和扩展来源参数分别整体替换 JSON 的 `libs`、`addonLibs` 和 `extensions`。`--exclude` 与 JSON 的 `exclude` 合并。CLI 路径相对当前工作目录，JSON 路径相对配置文件所在目录。
 
 高级选项也放在 JSON：
 

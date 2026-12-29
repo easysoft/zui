@@ -49,7 +49,7 @@ export async function loadCustomViteConfig(plan: BuildPlan): Promise<UserConfig>
 export async function createBuildViteConfig(plan: BuildPlan, context: BuildContext, customConfig?: UserConfig, analysis?: BuildAnalysis): Promise<InlineConfig> {
     customConfig ??= await loadCustomViteConfig(plan);
     checkCustomConfig(customConfig);
-    const metadata = await getBuildMetadata(plan.rootDir, Object.values(plan.libsMap));
+    const metadata = context.metadata ?? await getBuildMetadata(plan.rootDir, Object.values(plan.libsMap));
     const addon = plan.addon ? createAddon(plan) : undefined;
     const resolveExplicitRuntime: ResolverFunction = function (source, _importer, options) {
         return this.resolve(source, context.entry, {...options, skipSelf: true});
@@ -117,11 +117,12 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
         css: {postcss: createPostcssConfig({...plan.css, tailwindConfigs: plan.tailwindConfigs})},
         experimental: {
             renderBuiltUrl(filename: string, {type}: {type: 'public' | 'asset'}) {
-                return type === 'public' ? `./${filename}` : {relative: true};
+                return type === 'public' ? `${context.nested ? '..' : '.'}/${filename}` : {relative: true};
             },
         },
     });
     const merged = mergeConfig(config, customConfig);
+    if (context.nested) merged.build.copyPublicDir = false;
     if (addon) merged.plugins.push(addon.plugin);
     if (analysis) merged.plugins.push(analysis.plugin);
     return merged;

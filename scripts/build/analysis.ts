@@ -123,7 +123,7 @@ export async function createBuildAnalysis(plan: BuildPlan) {
                 throw new Error('Build analysis would overwrite an existing build-analysis.html/json asset.');
             }
             const publicSources = new Map<string, string>();
-            for (const lib of plan.libs) {
+            for (const lib of [...plan.libs, ...(plan.addons ?? []).flatMap(addon => addon.libs)]) {
                 if (!lib.zui.path || lib.zui.publicPath === false) continue;
                 const publicDir = Path.join(lib.zui.path, 'public');
                 for (const file of await glob('**/*', {cwd: publicDir, dot: true, onlyFiles: true})) {

@@ -11,13 +11,11 @@ export async function buildDistribution(outDir: string, ...args: string[]) {
     });
 }
 
-/** Use the same independent script distributions in jsdom and real browsers. */
+/** Exercise both per-library and standalone addons in jsdom and real browsers. */
 export async function buildAddonFixtures(dir: string) {
-    await buildDistribution(Path.join(dir, 'zui'), '--exclude', 'calendar', '--exclude', 'tabs', '--exclude', 'copy-btn');
+    await buildDistribution(Path.join(dir, 'zui'), '--addon-lib', 'calendar', '--addon-lib', 'tabs', '--addon-lib', 'copy-btn');
     const addon = (name: string, ...args: string[]) => buildDistribution(Path.join(dir, 'addons', name), '--addon', ...args);
     await addon('calendar', '--lib', 'calendar', '--analyze');
-    await addon('tabs', '--lib', 'tabs');
     await addon('extras', '--lib', 'calendar', '--lib', 'tabs', '--name', 'extras', '--no-minify', '--no-sourcemap');
-    await addon('copy-btn', '--lib', 'copy-btn');
     await addon('copy', '--lib', 'copy-btn', '--lib', 'tooltip', '--name', 'copy', '--analyze');
 }

@@ -2,6 +2,7 @@ import {promises as fs} from 'node:fs';
 import {SourceMap} from 'node:module';
 import {tmpdir} from 'node:os';
 import Path from 'node:path';
+import JSZip from 'jszip';
 import {afterAll, beforeAll, expect, test, vi} from 'vitest';
 import {buildAddonFixtures, buildDistribution} from '../helpers/addon-build';
 import {withBrowserGlobals} from '../helpers/browser-globals';
@@ -43,6 +44,47 @@ test('ships only the selected Calendar modules, with working source maps and sma
     const lines = script.split('calendar-header-nav')[0].split('\n');
     const location = map.findEntry(lines.length - 1, lines.at(-1)!.length);
     expect(location).toMatchObject({originalSource: expect.stringMatching(/calendar\/src\/component\/calendar-header\.tsx$/)});
+});
+
+test('ships one addon per library next to the host and matches a standalone Calendar build', async () => {
+    for (const name of ['calendar', 'tabs']) {
+        expect((await fs.readdir(Path.join(dir, 'zui', name))).sort()).toEqual([`${name}.css`, `${name}.js`, `${name}.js.map`]);
+    }
+    expect((await fs.readdir(Path.join(dir, 'zui/copy-btn'))).sort()).toEqual(['copy-btn.js', 'copy-btn.js.map']);
+    for (const ext of ['js', 'css', 'js.map']) {
+        expect(await read(`zui/calendar/calendar.${ext}`)).toBe(await read(`addons/calendar/calendar.${ext}`));
+    }
+    expect(await read('zui/zui.css')).not.toMatch(/\.calendar-header|\.tab-pane\{/);
+    await withBrowserGlobals(async ({window}) => {
+        window.eval(await read('zui/zui.js'));
+        const zui = window.zui as Zui;
+        for (const name of ['Calendar', 'Tabs', 'CopyBtn']) {
+            expect(zui).not.toHaveProperty(name);
+            expect(zui.getComponent(name)).toBeUndefined();
+        }
+        window.eval(await read('zui/tabs/tabs.js'));
+        expect(zui.getComponent('Tabs')).toBe(zui.Tabs);
+        expect(zui.Tabs).toBeTypeOf('function');
+        expect(zui.Calendar).toBeUndefined();
+        window.eval(await read('zui/calendar/calendar.js'));
+        expect(zui.Calendar).toBeTypeOf('function');
+        expect(zui.getComponent('Calendar')).toBe(zui.Calendar);
+    });
+});
+
+test('preserves public URLs and archives the main build, individual addons and their reports together', async () => {
+    const target = Path.join(dir, 'release');
+    await buildDistribution(target, '--lib', 'core', '--lib', 'tree', '--lib', 'list', '--name', 'zui-lean',
+        '--addon-lib', 'sortable', '--addon-lib', 'icons', '--no-minify', '--no-sourcemap', '--analyze', '--zip', Path.join(target, 'all.zip'));
+    const archive = await JSZip.loadAsync(await fs.readFile(Path.join(target, 'all.zip')));
+    for (const path of ['zui-lean.js', 'zui-lean.esm.js', 'build-analysis.json', 'icons/icons.css', 'icons/zenicon.woff',
+        'sortable/sortable.js', 'sortable/sortable.min.js', 'sortable/sortable.css', 'sortable/build-analysis.json']) {
+        expect(await archive.file(`release/${path}`)!.async('nodebuffer')).toEqual(await fs.readFile(Path.join(target, path)));
+    }
+    expect(Object.keys(archive.files).some(path => /\.map$|all\.zip$|\.addon-|sortable\/sortable\//.test(path))).toBe(false);
+    expect(await read('release/icons/icons.css')).toContain('../icons/zenicon.woff');
+    expect((await report('release/sortable')).files.map(file => file.file)).toEqual(['sortable.js', 'sortable.css']);
+    expect((await report('release')).files.find(file => file.file === 'sortable/sortable.min.js')?.packages[0].name).toBe('@zui/sortable');
 });
 
 test('shares the host registry, runtime and language table and skips repeated scripts', async () => {
@@ -101,7 +143,6 @@ test('combines multiple entries in order and uses their actual exports', async (
         expect(window.zui.getComponent('Tabs')).toBe(Tabs);
         expect(window.extras).toBeUndefined();
     });
-    expect((await fs.readdir(Path.join(dir, 'addons/copy-btn'))).sort()).toEqual(['copy-btn.js', 'copy-btn.js.map']);
     const copy = await report('addons/copy');
     expect(copy.externals).not.toContain('@zui/tooltip');
     const packages = copy.files.find(file => file.file === 'copy.js')!.packages;
@@ -120,7 +161,7 @@ test('refuses missing dependencies and partial or registry-only conflicts before
         expect(() => window.eval(script)).toThrow(/reactComponents\.Toolbar.*reactComponents\.List/);
         expect(zui.getComponent('Tabs')).toBeUndefined();
         Object.assign(zui.reactComponents, {Toolbar, List});
-        window.eval(await read('addons/tabs/tabs.js'));
+        window.eval(await read('zui/tabs/tabs.js'));
         const {Tabs, Tooltip} = zui;
         expect(() => window.eval(script)).toThrow(/Conflicting exports: Tabs/);
         expect(zui.Tabs).toBe(Tabs);
@@ -141,6 +182,11 @@ test('keeps previous output when a required Preact member is unavailable', async
     await fs.mkdir(target);
     await fs.writeFile(Path.join(target, 'previous.js'), 'preserved');
     await expect(buildDistribution(target, '--addon', '--lib', 'list')).rejects.toThrow(/toChildArray.*preact.*listitem\.tsx/);
+    const zip = Path.join(dir, 'previous.zip');
+    await fs.writeFile(zip, 'previous archive');
+    await expect(buildDistribution(target, '--lib', 'core', '--addon-lib', 'tabs', '--addon-lib', 'list', '--zip', zip))
+        .rejects.toThrow(/toChildArray.*preact.*listitem\.tsx/);
+    expect(await read('previous.zip')).toBe('previous archive');
     expect(await read('previous/previous.js')).toBe('preserved');
     expect(await fs.readdir(target)).toEqual(['previous.js']);
 });
