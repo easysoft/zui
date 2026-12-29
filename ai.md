@@ -403,7 +403,7 @@
 - [runJS](lib/core/ai.md#javascript-run-js)（javascript）：执行目标节点中的脚本或指定 jsCode，可用 removeAfterRun 控制移除。
 - [Computed](lib/core/ai.md#javascript-computed)（javascript）：按显式依赖缓存计算结果。
 - [Bus / bus](lib/core/ai.md#javascript-bus)（javascript）：提供基于 Cash 的 DOM 事件总线。
-- [getLib / registerLib / setLibRoot / loadJS / loadCSS / loadModule / LibLoader](lib/core/ai.md#javascript-loader)（javascript）：按需加载并缓存外部脚本、样式或模块。
+- [use / getLib / registerLib / setLibRoot / loadJS / loadCSS / loadModule / LibLoader](lib/core/ai.md#javascript-loader)（javascript）：按库名加载 ZUI 补载包，或按路径加载外部脚本、样式和模块。
 - [dom](lib/core/ai.md#javascript-dom)（javascript）：集中提供可见性、滚动、尺寸观察和选择文本方法。
 - [createFormData / setFormDataValue / i18n / getLang / registerReactComponent / getReactComponent / html / jsx / VERSION / BUILD / BUILD\_MODE / BUILD\_HASH / shareData](lib/core/ai.md#javascript-form-i18n-registry)（javascript）：表单数据、词典、视图注册和构建信息。
 - [ComponentOptions / ComponentBaseOptions](lib/core/ai.md#types-component-options)（types）：原生组件共享选项和生命周期回调。

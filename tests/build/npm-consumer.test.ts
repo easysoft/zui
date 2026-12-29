@@ -88,13 +88,16 @@ import type {VTableOptions} from 'zui';
 // @ts-expect-error The VTable column type belongs to the workspace entry.
 import type {VTableColumnDef} from 'zui';
 import {
-    $, Picker, Pager, Modal, ProgressCircle, Segmented, defineWebComponent, property, signal, computed,
+    $, Picker, Pager, Modal, ProgressCircle, Segmented, defineWebComponent, property, signal, computed, use,
     type PickerOptions, type ReadonlySignal, type Cash,
     type FileListFileInfo, type FileSelectorFileInfo,
     type DashboardBlockProps, type DTableBlockProps, type DTableCustomRenderResult,
     type SegmentedOptions, type SegmentedValue,
 } from 'zui';
 
+const ready: Promise<void> = use('calendar', 'tabs');
+// @ts-expect-error Each library is selected by name.
+use(123);
 const options: PickerOptions = {
     items: [{value: 'apple', text: 'Apple'}],
     onChange(value, previous) {
@@ -204,7 +207,7 @@ const pickerFromRequire: import('zui', {with: {'resolution-mode': 'import'}}).Pi
         const distribution = await import(pathToFileURL(entryPath).href) as Record<string, unknown>;
         const commonJs = packageRequire(name) as Record<string, unknown>;
         for (const api of [distribution, commonJs]) {
-            for (const member of ['DTable', 'Segmented', 'Messager']) {
+            for (const member of ['DTable', 'Segmented', 'Messager', 'use']) {
                 expect(api[member], member).toBeTypeOf('function');
             }
             for (const member of ['Kanban', 'KanbanList', 'VTable', 'vtableSortingPlugin', 'vtableRowSelectionPlugin', 'vtableColumnResizePlugin', 'createVTableSelectionColumn']) {
@@ -217,6 +220,10 @@ const pickerFromRequire: import('zui', {with: {'resolution-mode': 'import'}}).Pi
         dom.window.eval(await fileContents(Path.join(installedPackage, 'dist/zui.js')));
         const umd = (dom.window as unknown as {zui: Record<string, unknown>}).zui;
         expect(Object.keys(umd).sort()).toEqual(Object.keys(distribution).sort());
+        const {use} = umd as typeof import('@zui/core');
+        await expect(use('calendar', 'tabs', 'calendar')).resolves.toBeUndefined();
+        await expect(use('not-in-distribution')).rejects.toThrow('Unknown library');
+        expect(dom.window.document.querySelector('script[src],link[rel="stylesheet"]')).toBeNull();
         await expectFile(packageRequire.resolve(`${name}/css`));
         await expectFile(Path.join(installedPackage, 'dist/zui.js.map'));
     });

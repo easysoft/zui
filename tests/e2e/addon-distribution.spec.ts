@@ -17,7 +17,7 @@ test.beforeAll(async () => {
     dir = await fs.mkdtemp(Path.join(tmpdir(), 'zui-addon-browser-'));
     await buildAddonFixtures(dir);
     await buildDistribution(Path.join(dir, 'lean'), '--name', 'zui', '--lib', 'core', '--lib', 'popover',
-        '--addon-lib', 'copy-btn', '--addon-lib', 'tooltip');
+        '--addon-lib', 'copy-btn', '--addon-lib', 'tooltip', '--addon-lib', 'icons');
 });
 
 test.afterAll(async () => {
@@ -54,6 +54,101 @@ test.afterEach(() => {
     expect(errors).toEqual([]);
 });
 
+test('use loads only missing libraries relative to the host and shares concurrent and completed calls', async ({page}) => {
+    const requests: string[] = [];
+    page.on('request', request => requests.push(new URL(request.url()).pathname));
+    await page.goto(origin);
+    expect(requests.filter(path => path.startsWith('/zui/calendar/') || path.startsWith('/zui/tabs/'))).toEqual([]);
+    requests.length = 0;
+    const result = await page.evaluate(async () => {
+        await zui.use('list', 'core');
+        const list = zui.List;
+        await Promise.all([zui.use('calendar', 'tabs', 'calendar'), zui.use('tabs'), zui.use('calendar')]);
+        const instance = new zui.Calendar('#calendar', {date: '2026-09-27'});
+        await zui.use('calendar', 'tabs');
+        return zui.List === list && zui.Calendar.get('#calendar') === instance && zui.getComponent('Tabs') === zui.Tabs;
+    });
+    expect(result).toBe(true);
+    await expect(page.locator('.calendar-header')).toHaveCSS('display', 'flex');
+    await expect(page.locator('.calendar-month-view')).toBeVisible();
+    await page.getByRole('link', {name: 'B', exact: true}).click();
+    await expect(page.locator('#b')).toBeVisible();
+    expect(requests.filter(path => /\.(js|css)$/.test(path)).sort()).toEqual([
+        '/zui/calendar/calendar.css', '/zui/calendar/calendar.js', '/zui/tabs/tabs.css', '/zui/tabs/tabs.js',
+    ]);
+});
+
+test('use resolves split dependencies first and skips nonexistent CSS for JS-only addons', async ({page}) => {
+    const requests: string[] = [];
+    page.on('request', request => requests.push(new URL(request.url()).pathname));
+    await page.goto(`${origin}/lean`);
+    requests.length = 0;
+    expect(await page.evaluate(async () => {
+        await Promise.all([zui.use('copy-btn'), zui.use('copy-btn')]);
+        await zui.use('tooltip');
+        return !!zui.Tooltip && zui.getComponent('CopyBtn') === zui.CopyBtn && !!zui.CopyBtn;
+    })).toBe(true);
+    expect(requests).toEqual(['/lean/tooltip/tooltip.css', '/lean/tooltip/tooltip.js', '/lean/copy-btn/copy-btn.js']);
+    await page.evaluate(() => zui.use('icons', 'icons'));
+    expect(requests.filter(path => path === '/lean/icons/icons.css')).toHaveLength(1);
+});
+
+test('use reuses addons without a component constructor already loaded by getLib', async ({page}) => {
+    await page.goto(`${origin}/lean`);
+    const requests: string[] = [];
+    page.on('request', request => requests.push(new URL(request.url()).pathname));
+    await page.evaluate(async () => {
+        await zui.getLib(['/lean/icons/icons.css', '/lean/icons/icons.js']);
+        await zui.use('icons');
+    });
+    expect(requests).toEqual(['/lean/icons/icons.css', '/lean/icons/icons.js']);
+});
+
+test('use rejects unknown names without fetching and supports a custom resource root and retries', async ({page}) => {
+    await page.goto(origin);
+    const files: string[] = [];
+    page.on('request', request => files.push(request.url()));
+    const messages = await page.evaluate(async () => {
+        const attempts = ['not-here', '../calendar', 'constructor', '__proto__'].map(name => zui.use(name).catch((error: Error) => error.message));
+        return Promise.all(attempts);
+    });
+    for (const message of messages) expect(message).toContain('Unknown library');
+    expect(files).toEqual([]);
+    await page.route(`${origin}/custom/tabs/*`, async (route) => {
+        const file = Path.basename(new URL(route.request().url()).pathname);
+        if (files.length === 1) return route.fulfill({status: 503});
+        if (files.length === 3) return route.fulfill({contentType: 'text/javascript', body: '/* no addon */'});
+        await route.fulfill({path: Path.join(dir, 'zui/tabs', file)});
+    });
+    const result = await page.evaluate(async () => {
+        zui.setLibRoot('/custom', 'v2');
+        const failed = await Promise.allSettled([zui.use('tabs'), zui.use('tabs')]);
+        const invalid = await zui.use('tabs').catch((error: Error) => error.message);
+        await zui.use('tabs');
+        return {failed: failed.map(item => item.status), invalid, loaded: !!zui.Tabs};
+    });
+    expect(result).toEqual({failed: ['rejected', 'rejected'], invalid: expect.stringContaining('did not register'), loaded: true});
+    expect(files).toEqual(['css', 'css', 'js', 'js'].map(ext => `${origin}/custom/tabs/tabs.${ext}?v=v2`));
+});
+
+test('use rejects execution failures and can retry after a missing host dependency is restored', async ({page}) => {
+    await page.goto(origin);
+    const error = page.waitForEvent('pageerror');
+    const result = await page.evaluate(async () => {
+        const {Toolbar} = zui.reactComponents;
+        delete zui.reactComponents.Toolbar;
+        const message = await zui.use('calendar').catch((reason: Error) => reason.message);
+        zui.reactComponents.Toolbar = Toolbar;
+        await zui.use('calendar');
+        return {message, registered: !!zui.Calendar && zui.getComponent('Calendar') === zui.Calendar};
+    });
+    expect((await error).message).toContain('reactComponents.Toolbar');
+    expect(errors.shift()).toContain('Missing zui members');
+    expect(result).toEqual({message: expect.stringContaining('did not register'), registered: true});
+    await expect(page.locator('link[href*="/calendar/calendar.css"]')).toHaveCount(1);
+    await expect(page.locator('script[src*="/calendar/calendar.js"]')).toHaveCount(1);
+});
+
 test('loads Calendar with tags, preserves a live List and uses the host theme and events', async ({page}) => {
     await page.goto(origin);
     const host = await page.evaluateHandle(() => ({
@@ -62,7 +157,8 @@ test('loads Calendar with tags, preserves a live List and uses the host theme an
     await expect(page.locator('#list')).toHaveText('Before');
     await page.addStyleTag({url: '/zui/calendar/calendar.css'});
     await page.addScriptTag({url: '/zui/calendar/calendar.js'});
-    expect(await page.evaluate(({api, list}) => {
+    expect(await page.evaluate(async ({api, list}) => {
+        await zui.use('calendar');
         list.render({items: [{text: 'After'}]});
         const calendar = new zui.Calendar('#calendar', {
             date: '2026-09-27',
@@ -74,6 +170,7 @@ test('loads Calendar with tags, preserves a live List and uses the host theme an
         return zui === api && zui.List.get('#list') === list && zui.getComponent('Calendar') === zui.Calendar
             && zui.Calendar.get('#calendar') === calendar && calendar instanceof api.Component;
     }, host)).toBe(true);
+    await expect(page.locator('script[src*="/calendar/calendar.js"]')).toHaveCount(1);
     await expect(page.locator('#list')).toHaveText('After');
     const calendar = page.locator('#calendar');
     const nav = calendar.locator('.calendar-header-nav');

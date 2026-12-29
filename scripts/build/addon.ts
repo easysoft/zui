@@ -1,12 +1,29 @@
 import Path from 'node:path';
 import MagicString from 'magic-string';
-import {isCSSRequest, type Plugin} from 'vite';
-import {replacedLibraries, sharedRuntimes, type BuildPlan} from './config';
+import {isCSSRequest, type build, type Plugin} from 'vite';
+import {libraryKey, replacedLibraries, sharedRuntimes, type BuildPlan} from './config';
+import type {AddonAssets} from './context';
 import {isWithin} from './paths';
 
 // These are the runtime exports of @zui/core's Preact and Signals adapters.
 const preact = ['h', 'render', 'Component', 'createRef', 'isValidElement'];
 const signals = ['Signal', 'signal', 'batch', 'computed', 'effect', 'untracked'];
+
+/** Read actual output because CSS contributions may be supplied entirely by the host. */
+export function getAddonAssets(result: Awaited<ReturnType<typeof build>>, target: BuildPlan, host: BuildPlan): AddonAssets {
+    const files = (Array.isArray(result) ? result : [result]).flatMap(bundle => 'output' in bundle ? bundle.output : []);
+    const entry = files.find(file => file.type === 'chunk' && file.isEntry);
+    if (entry?.type !== 'chunk') throw new Error(`Missing addon entry for "${target.name}".`);
+    const css = files.find(file => file.fileName === `${target.fileName}.css`);
+    const imports = new Set(entry.imports.map(id => id.split('/', id.startsWith('@') ? 2 : 1).join('/')));
+    const dependencies = (host.addons ?? []).map(addon => addon.libs[0]).filter(lib => imports.has(lib.name)).map(libraryKey);
+    return {
+        js: `${target.name}/${entry.fileName}`,
+        css: css && `${target.name}/${css.fileName}`,
+        dependencies,
+        exports: entry.exports,
+    };
+}
 
 export function createAddon(plan: BuildPlan) {
     const selected = new Set(plan.libs.map(lib => lib.name));
@@ -109,6 +126,9 @@ export function createAddon(plan: BuildPlan) {
                 script.prepend(`${prefix}\n`);
                 if (chunk.exports.length) script.append('\nObject.assign(zuiHost,zuiAddon);');
                 script.append('\n})(globalThis.zui);');
+                // A classic script still fires "load" when evaluation failed. Acknowledge success last.
+                const key = plan.libs.length === 1 ? libraryKey(plan.libs[0]) : plan.name;
+                script.append(`\nif(typeof document!=="undefined"&&document.currentScript)document.currentScript.dataset.zuiAddon=${JSON.stringify(key)};`);
                 return {code: script.toString(), map: plan.sourcemap ? script.generateMap({hires: true}) : null};
             },
         },

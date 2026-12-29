@@ -5,12 +5,13 @@ import {blue, bold, cyan, gray} from 'colorette';
 import {build, type UserConfig} from 'vite';
 import {exec, execCmd} from '../utilities/exec';
 import {checkCustomConfig, createBuildViteConfig, ensureExtsTsconfig, loadCustomViteConfig} from './vite';
-import {validateDirectories, type BuildPlan} from './config';
+import {libraryKey, validateDirectories, type BuildPlan} from './config';
+import {getAddonAssets} from './addon';
 import {getBuildMetadata} from './metadata';
 import {canonical, isWithin} from './paths';
 import {acquireBuildLock, publishBuild} from './lifecycle';
 import {writeBuildZip} from './zip';
-import type {BuildContext} from './context';
+import type {AddonAssets, BuildContext} from './context';
 
 export interface BuildRunOptions {
     config?: UserConfig;
@@ -24,10 +25,10 @@ export async function runBuild(plan: BuildPlan, options: BuildRunOptions = {}): 
     await validateDirectories(plan);
     const outDir = await canonical(plan.outDir);
     const zip = plan.zip ? await canonical(plan.zip) : undefined;
-    const targets = [plan, ...(plan.addons ?? []).map(target => ({
+    const addonTargets = (plan.addons ?? []).map(target => ({
         ...plan, ...target, addons: undefined, dependencies: {}, zip: undefined,
-    }))];
-    const libs = targets.flatMap(target => target.libs);
+    }));
+    const libs = [...plan.libs, ...addonTargets.flatMap(target => target.libs)];
     const resources = [{path: outDir, directory: true}];
     if (zip && !isWithin(zip, outDir)) {
         resources.push({path: zip, directory: false});
@@ -73,10 +74,15 @@ export async function runBuild(plan: BuildPlan, options: BuildRunOptions = {}): 
                 await execCmd(typeof lib.zui.prebuild === 'string' ? lib.zui.prebuild : 'pnpm install && pnpm build', {cwd: lib.zui.path});
             }
         }
-        const builds = targets.map((target) => {
+        // Compile addons first so the host embeds their actual files, exports and imports.
+        // A sibling stage keeps source map depths intact when Vite empties the host directory.
+        const addonDir = addonTargets.length ? await fs.mkdtemp(Path.join(Path.dirname(outDir), '.zui-addons-')) : undefined;
+        if (addonDir) cleanup.push(addonDir);
+        const addons: Record<string, AddonAssets> = Object.create(null);
+        const builds = [...addonTargets, plan].map((target) => {
             const nested = target !== plan;
-            const destination = nested ? Path.join(stagingDir, target.name) : stagingDir;
-            if (nested && Path.dirname(destination) !== stagingDir) throw new Error(`Unsafe addon output directory "${target.name}".`);
+            const destination = nested ? Path.join(addonDir!, target.name) : stagingDir;
+            if (nested && Path.dirname(destination) !== addonDir) throw new Error(`Unsafe addon output directory "${target.name}".`);
             const entry = nested ? Path.join(workDir, 'addons', target.name, 'main.ts') : mainEntry;
             return {target, entry, nested, destination};
         });
@@ -102,23 +108,28 @@ export async function runBuild(plan: BuildPlan, options: BuildRunOptions = {}): 
         await exec('pnpm', ['install'], {cwd: workDir});
         const metadata = await getBuildMetadata(plan.rootDir, Object.values(plan.libsMap));
         for (const {target, entry, nested, destination} of builds) {
-            if (nested) console.log(cyan(`building addon ${bold(blue(target.name))}...`));
-            // The main build copies all public assets at their original URLs. Only
-            // stage separately when Vite would otherwise empty an existing asset directory.
-            if (nested && await canonical(destination) !== destination) {
-                throw new Error(`Unsafe addon output directory "${target.name}".`);
+            if (nested) {
+                if (await canonical(destination) !== destination) throw new Error(`Unsafe addon output directory "${target.name}".`);
+                console.log(cyan(`building addon ${bold(blue(target.name))}...`));
             }
-            const mergeAssets = nested && await fs.pathExists(destination);
             const context: BuildContext = {
-                workDir, publicDir, entry, metadata, nested,
-                outDir: mergeAssets ? await fs.mkdtemp(Path.join(stagingDir, '.addon-')) : destination,
+                workDir, publicDir, entry, metadata, nested, outDir: destination,
+                addons: !nested && addonDir ? addons : undefined,
             };
             const analysis = target.analyze ? await (await import('./analysis')).createBuildAnalysis(target) : undefined;
-            await build(await createBuildViteConfig(target, context, customConfig, analysis));
+            const result = await build(await createBuildViteConfig(target, context, customConfig, analysis));
+            if (nested) addons[libraryKey(target.libs[0])] = getAddonAssets(result, target, plan);
             if (analysis) await analysis.write(context.outDir);
-            if (mergeAssets) {
-                await fs.copy(context.outDir, destination, {overwrite: false, errorOnExist: true});
-                await fs.remove(context.outDir);
+        }
+        // The host has copied public assets and reported their sizes. Merge without overwriting them.
+        for (const {target, nested, destination} of builds) {
+            if (!nested) continue;
+            const path = Path.join(stagingDir, target.name);
+            if (await canonical(path) !== path) throw new Error(`Unsafe addon output directory "${target.name}".`);
+            if (await fs.pathExists(path)) {
+                await fs.copy(destination, path, {overwrite: false, errorOnExist: true});
+            } else {
+                await fs.rename(destination, path);
             }
         }
         if (options.npmTypes) {

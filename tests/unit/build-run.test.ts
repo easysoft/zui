@@ -2,7 +2,7 @@ import Path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {build} from 'vite';
+import {build, type Rollup} from 'vite';
 import {exec, execCmd} from '../../scripts/utilities/exec';
 import {resolveBuildPlan, type BuildPlan} from '../../scripts/build/config';
 import {createBuildViteConfig} from '../../scripts/build/vite';
@@ -113,6 +113,12 @@ beforeEach(async () => {
     });
     vi.mocked(build).mockImplementation(async () => {
         events.push('vite');
+        if (context!.nested) {
+            await fs.outputFile(Path.join(context!.outDir, 'second.js'), 'addon');
+            failAt('addon');
+            const entry = {type: 'chunk', isEntry: true, fileName: 'second.js', exports: ['Second'], imports: [] as string[]};
+            return [{output: [entry as Rollup.OutputChunk]}];
+        }
         await fs.outputFile(Path.join(context!.outDir, 'zui.js'), 'new runtime');
         failAt('vite');
         await fs.outputFile(Path.join(context!.outDir, 'zui.css'), 'new styles');
@@ -148,18 +154,14 @@ afterEach(async () => {
 describe('complete build lifecycle', () => {
     it('prepares all entries once and preserves addon public files beside the new script', async () => {
         const split = await resolveBuildPlan({addonLibs: ['second', 'second']}, root);
-        const compile = vi.mocked(build).getMockImplementation()!;
-        vi.mocked(build).mockImplementation(async (...args) => {
-            if (!context!.nested) return compile(...args);
-            await fs.outputFile(Path.join(context!.outDir, 'second.js'), 'addon');
-            return [];
-        });
         await runBuild(split);
         expect(execCmd).toHaveBeenCalledTimes(2);
         expect(exec).toHaveBeenCalledOnce();
         expect(getBuildMetadata).toHaveBeenCalledOnce();
         expect(createBuildViteConfig).toHaveBeenCalledTimes(2);
-        const [[main, mainContext], [addon, addonContext]] = vi.mocked(createBuildViteConfig).mock.calls;
+        const [[addon, addonContext], [main, mainContext]] = vi.mocked(createBuildViteConfig).mock.calls;
+        expect(mainContext.addons).toEqual({second: {js: 'second/second.js', exports: ['Second'], dependencies: []}});
+        expect(addonContext.addons).toBeUndefined();
         expect(main.entries).toEqual(['export * from "@zui/first";']);
         expect(addon.entries).toEqual(['export * from "@zui/second";']);
         expect(mainContext.entry).not.toBe(addonContext.entry);
@@ -169,10 +171,21 @@ describe('complete build lifecycle', () => {
         await expectTemporaryFilesCleaned();
     });
 
+    it.each(['addon', 'vite'])('discards staged addons and keeps all previous outputs when %s fails', async (stage) => {
+        const split = await resolveBuildPlan({addonLibs: ['second'], zip: 'dist/zui.zip'}, root);
+        failure = stage;
+        await expect(runBuild(split)).rejects.toThrow(`${stage} failed`);
+        expect(writeBuildZip).not.toHaveBeenCalled();
+        for (const [file, content] of Object.entries(previous)) {
+            expect(await fs.readFile(Path.join(root, file), 'utf8')).toBe(content);
+        }
+        await expectTemporaryFilesCleaned();
+    });
+
     it('rejects addon files colliding with public assets before replacing the distribution or archive', async () => {
         const split = await resolveBuildPlan({addonLibs: ['second'], zip: 'dist/zui.zip'}, root);
-        await fs.outputFile(Path.join(root, 'lib/second/public/zui.js'), 'reserved');
-        await expect(runBuild(split)).rejects.toThrow(/zui\.js.*exists/);
+        await fs.outputFile(Path.join(root, 'lib/second/public/second.js'), 'reserved');
+        await expect(runBuild(split)).rejects.toThrow(/second\.js.*exists/);
         expect(writeBuildZip).not.toHaveBeenCalled();
         for (const [file, content] of Object.entries(previous)) {
             expect(await fs.readFile(Path.join(root, file), 'utf8')).toBe(content);

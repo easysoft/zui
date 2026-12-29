@@ -4,7 +4,7 @@ import {createSharedViteConfig} from '../../vite.shared';
 import {createPostcssConfig} from './css-config.cjs';
 import {cssOrderPlugin} from './css-order';
 import {getBuildMetadata} from './metadata';
-import {sharedRuntimes, type BuildPlan} from './config';
+import {libraryKey, sharedRuntimes, type BuildPlan} from './config';
 import {createAddon} from './addon';
 import type {BuildContext} from './context';
 import {isWithin} from './paths';
@@ -66,6 +66,10 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
         root: plan.rootDir,
         mode: 'production',
         base: './',
+        define: {
+            __ZUI_LIBS__: JSON.stringify(plan.libs.map(libraryKey)),
+            __ZUI_ADDONS__: JSON.stringify(context.addons ?? null),
+        },
         // Use the host's h instead of preact/jsx-runtime. Local aliases let Rollup
         // discard either injected binding when a TSX file doesn't need it.
         ...(addon ? {esbuild: {

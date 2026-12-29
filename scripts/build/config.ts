@@ -275,7 +275,7 @@ export function replacedLibraries(libs: LibInfo[]) {
     return new Set(libs.flatMap(lib => lib.zui.sourceType === 'exts' ? (lib.zui.replace ?? '').split(',').map(name => name.trim()).filter(Boolean) : []));
 }
 
-function libraryKey(lib: LibInfo) {
+export function libraryKey(lib: LibInfo) {
     return lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name;
 }
 

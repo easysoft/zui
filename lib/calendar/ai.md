@@ -24,7 +24,7 @@ Preact 入口 [`@zui/calendar/react`](src/main-react.ts)，其历史 `/react` �
 
 标准 npm 入口按目标包实际 `zui` / `zui/css` 导出核实，不能推导 `zui/calendar` 子路径。本页示例不声称已发布版本与源码一致。
 
-browser 使用包含 Calendar 的 ZUI，或在本源码工作区用 `pnpm build --addon-lib calendar` 同时生成主包和日历补载包。主包提供 Core、日期辅助方法、Toolbar 和 List 视图、CSS 图标与日期词条。若 `dist/` 对应站点根目录，先加载主包 JS/CSS，在页面已有 `<div id="calendar"></div>` 后执行 `await zui.getLib(['/zui/calendar/calendar.css', '/zui/calendar/calendar.js'])`，确认 `zui.Calendar` 已注册再调用 `new zui.Calendar('#calendar')`。
+browser 在本源码工作区用 `pnpm build` 将 Calendar 打进主包，或用 `pnpm build --addon-lib calendar` 同时生成主包和日历补载包。主包提供 Core、日期辅助方法、Toolbar 和 List 视图、CSS 图标与日期词条。先加载主包 JS/CSS，在页面已有 `<div id="calendar"></div>` 后执行 `await zui.use('calendar')`，再调用 `new zui.Calendar('#calendar')`。两种构建的调用方式相同。
 
 ## vanilla
 

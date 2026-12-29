@@ -49,37 +49,39 @@ dist/zui/
 
 自动拆包只处理全量构建中通过筛选的库，`--exclude calendar` 会跳过日历。用 `--lib` 或 JSON `libs` 显式选库时，构建会忽略自动拆包标记。例如，`pnpm build --auto-addon-libs --lib calendar` 仍生成常规日历包。通过 `--addon-lib` 或 JSON `addonLibs` 手动指定的补载包沿用原有规则，与自动选中的库合并去重。
 
-将 `dist/` 映射到站点根目录后，只需要日历的页面可以这样引入。
+#### 按库名加载
+
+将 `dist/` 映射到站点根目录后，页面只需引入主包的 JS 和 CSS。创建日历前调用 `await zui.use('calendar')`，日历打进主包或拆成补载包时都可以用同一份代码。
 
 ```html
 <meta charset="utf-8">
 <link rel="stylesheet" href="/zui/zui.css">
-<link rel="stylesheet" href="/zui/calendar/calendar.css">
 <div id="calendar"></div>
 <script src="/zui/zui.js"></script>
-<script src="/zui/calendar/calendar.js"></script>
-<script>
+<script type="module">
+    await zui.use('calendar');
     const calendar = new zui.Calendar('#calendar');
 </script>
 ```
 
-要等到用户打开日历时再下载资源，页面先加载主包的 JS 和 CSS，保留 `<div id="calendar"></div>`。在打开日历时调用以下函数。
+同时需要多个库时，可以写 `await zui.use('calendar', 'tabs')`。内置库用短名，扩展库用完整包名，例如 `await zui.use('@example/widget')`。主包已有的库不会发起请求。同一补载包的并发调用共享一次加载，成功后再次调用直接返回。
+
+要等到用户打开日历时再下载，可以把上例中的初始化放到打开操作中。`use` 只负责加载，重复打开时可通过 `Calendar.get` 复用实例。
 
 ```js
 async function openCalendar() {
-    await zui.getLib(['/zui/calendar/calendar.css', '/zui/calendar/calendar.js']);
-    if (!zui.Calendar || zui.getComponent('Calendar') !== zui.Calendar) {
-        throw new Error('Calendar 未成功注册，请检查主包依赖');
-    }
+    await zui.use('calendar');
     return zui.Calendar.get('#calendar') ?? new zui.Calendar('#calendar');
 }
 ```
 
-`getLib` 会等待文件加载完成，同一资源的并发请求会复用。网络错误会使 Promise 拒绝。脚本执行时的错误由浏览器报告，因此示例会在创建实例前检查注册结果。补载脚本沿用已有的 `zui` 对象和组件注册表，加载后由调用方显式创建实例。
+`use` 需要导出 Core 的浏览器全局主包。`--addon-lib` 和 `--auto-addon-libs` 都会把补载包清单写入主包。`use` 根据清单调用 `getLib`，默认从主包脚本所在目录加载实际生成的 CSS 和 JS。补载目录单独部署时，在首次调用前用 `zui.setLibRoot('/assets/zui/')` 指定根目录。
+
+库名未知、资源请求失败或脚本未成功执行时，`use` 返回的 Promise 会拒绝。修复问题后可以再次调用。同一页面也可以直接用 `<link>` 和 `<script>` 依次引入补载包的样式和脚本。
 
 #### 单独构建补载包
 
-已有主包时，用 `pnpm build --addon --lib calendar` 单独生成 `dist/addons/calendar/calendar.js` 和 `calendar.css`。建议使用与主包相同版本的源码。`--addon` 与 `--addon-lib` 互斥。
+已有主包时，用 `pnpm build --addon --lib calendar` 单独生成 `dist/addons/calendar/calendar.js` 和 `calendar.css`。这条命令不会更新已有主包的清单，需自行引入文件，例如 `await zui.getLib(['/addons/calendar/calendar.css', '/addons/calendar/calendar.js'])`。建议使用与主包相同版本的源码。`--addon` 与 `--addon-lib` 互斥。
 
 若日历和标签页总是一起使用，可以把它们打到同一份 `extras.js` 和 `extras.css` 中。页面只需加载这组文件，即可使用 `zui.Calendar` 和 `zui.Tabs`。
 
@@ -91,7 +93,7 @@ pnpm build --addon --lib calendar --lib tabs --name extras
 
 #### 依赖与冲突检查
 
-- `--addon-lib copy-btn` 需要主包提供 `zui.Tooltip`。如果也指定了 `--addon-lib tooltip`，请先加载 Tooltip，再加载 CopyBtn。用 `--addon --lib copy-btn --lib tooltip` 合并构建时，两者在包内复用一份 Tooltip，主包须提供 `zui.Popover` 并排除两个目标组件。
+- `--addon-lib copy-btn` 需要主包提供 `zui.Tooltip`。如果也指定了 `--addon-lib tooltip`，`await zui.use('copy-btn')` 会先加载 Tooltip。手动引入脚本时也要遵循这个顺序。用 `--addon --lib copy-btn --lib tooltip` 合并构建时，两者在包内复用一份 Tooltip，主包须提供 `zui.Popover` 并排除两个目标组件。
 - 其余 `@zui/*` 具名导入从 `zui` 获取，`/react` 视图从 `zui.reactComponents` 获取。Calendar 需要 Core、日期辅助方法、Toolbar 和 List 视图、CSS 图标及日期时间选择器的共享词条。自定义主包需同时提供这些资源。可用 `--analyze` 检查补载包的外置依赖及文件来源。
 - 跨库样式依赖通过脚本中的公开入口引入，例如 `import '@zui/css-icons'`。CSS 的 `@import` 会在编译时展开，若引入未选择的库的样式，构建会指出对应文件并停止。
 - Preact、Signals 和 Cash 复用主包公开成员。`core` 不能作为补载目标。单独用 `--addon` 构建时，不能用 `dependencies` 或 `externals` 覆盖这些运行时或 `@zui/*`。未映射的子路径或运行时成员会在构建时报错，例如当前 `list` 使用的 `preact.toChildArray`。`--dry-run` 只解析计划，实际编译时才检查导入。
