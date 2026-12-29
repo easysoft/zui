@@ -5,7 +5,7 @@ export type DTableRememberField = 'scroll' | 'checkedRows' | 'sortBy' | 'pager' 
 
 export interface DTableRememberOptions {
     key: string;
-    storage?: StoreType;
+    storage?: StoreType | 'memory';
     fields?: readonly DTableRememberField[];
 }
 

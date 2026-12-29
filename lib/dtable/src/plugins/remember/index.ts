@@ -3,7 +3,6 @@ import {Store} from '@zui/store';
 import {getInitialNestedState, getInitialPager} from '../../helpers/initial-state';
 import {definePlugin} from '../../helpers/shared-plugins';
 
-import type {StoreType} from '@zui/store';
 import type {PagerInfo} from '@zui/pager';
 import type {DTable} from '../../components/dtable';
 import type {DTableLayout, DTableOptions, DTablePlugin, DTableWithPlugin} from '../../types';
@@ -25,6 +24,7 @@ type RememberTable = DTableWithPlugin<DTableRememberTypes, Dependencies>;
 
 const allFields: readonly DTableRememberField[] = ['scroll', 'checkedRows', 'sortBy', 'pager', 'nestedState'];
 const fieldPlugins = {checkedRows: 'checkable', sortBy: 'sort', pager: 'pager', nestedState: 'nested'};
+const pageRecords = new Map<string, unknown>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -36,6 +36,20 @@ function isRowIDList(value: unknown): value is string[] {
 
 function isSortBy(value: unknown): value is ColSortBy[] {
     return Array.isArray(value) && value.every(item => isRecord(item) && typeof item.name === 'string' && (item.order === 'asc' || item.order === 'desc'));
+}
+
+function createMemoryStore(key: string) {
+    // The sort plugin edits its array in place. Other fields already use detached snapshots.
+    const snapshot = (field: DTableRememberField, value: unknown) => field === 'sortBy' && isSortBy(value) ? value.map(item => ({...item})) : value;
+    return {
+        type: 'memory' as const,
+        get(field: DTableRememberField) {
+            return snapshot(field, pageRecords.get(`${key}:${field}`));
+        },
+        set(field: DTableRememberField, value: unknown) {
+            pageRecords.set(`${key}:${field}`, snapshot(field, value));
+        },
+    };
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -73,7 +87,7 @@ function filterRows<T extends boolean>(rows: Record<string, T>, keep: (id: strin
 }
 
 class TableMemory {
-    readonly store: Store;
+    readonly store: Store | ReturnType<typeof createMemoryStore>;
 
     /** Last observed state references, also identifying the fields owned by this profile. */
     private readonly fields = new Map<DTableRememberField, unknown>();
@@ -90,8 +104,8 @@ class TableMemory {
 
     private collapseWhenLoaded = false;
 
-    constructor(readonly key: string, storage: StoreType) {
-        this.store = new Store(`DTableRemember:${key}`, storage);
+    constructor(readonly key: string, storage: NonNullable<DTableRememberOptions['storage']>) {
+        this.store = storage === 'memory' ? createMemoryStore(key) : new Store(`DTableRemember:${key}`, storage);
     }
 
     flushScroll() {
@@ -266,7 +280,7 @@ const rememberPlugin: DTablePlugin<DTableRememberTypes, Dependencies> = {
     },
     beforeLayout(options) {
         const config = options.remember as DTableRememberOptions;
-        const storage = config.storage ?? 'session';
+        const storage = config.storage ?? 'memory';
         let memory = this.data.rememberMemory;
         let previous: TableMemory | undefined;
         if (!memory || memory.key !== config.key || memory.store.type !== storage) {

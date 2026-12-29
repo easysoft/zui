@@ -6,9 +6,12 @@ type TableProfile = [hostId: string, remember: NonNullable<DTableOptions['rememb
 
 async function mountTables(page: Page, tables: TableProfile[]) {
     // The playground handles Vite's initial dependency optimization and loads the checkbox styles.
-    await page.locator('#datatableExample .dtable-header').first().waitFor({timeout: 60_000});
+    await page.locator('#datatableExample .dtable-header, main > [data-testid] .dtable-header').first().waitFor({timeout: 60_000});
     await page.evaluate(async ({mainPath, tables}) => {
         const {DTable} = await import(mainPath) as typeof import('@zui/dtable');
+        for (const host of document.querySelectorAll<HTMLElement>('main > [data-testid]')) {
+            DTable.get(host)?.destroy();
+        }
         const panel = document.createElement('main');
         document.body.replaceChildren(panel);
         for (const [hostId, remember, id] of tables) {
@@ -29,9 +32,12 @@ async function mountTables(page: Page, tables: TableProfile[]) {
 
 const row = (page: Page, host: string, id: number) => page.getByTestId(host).locator(`[data-col="id"][data-row="${id}"]`);
 
-test('remembers independent tables and restores only local records in a new tab', async ({context, page}) => {
+test('clears memory on reload and restores only local records in a new tab', async ({context, page}) => {
     test.setTimeout(90_000);
-    const tables: TableProfile[] = [['local', {key: 'A', storage: 'local'}], ['other', {key: 'B', storage: 'local'}], ['session', 'A']];
+    const tables: TableProfile[] = [
+        ['local', {key: 'A', storage: 'local'}], ['other', {key: 'B', storage: 'local'}],
+        ['session', {key: 'A', storage: 'session'}], ['memory', 'A'],
+    ];
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/dtable/');
@@ -39,6 +45,8 @@ test('remembers independent tables and restores only local records in a new tab'
     await row(page, 'local', 3).locator('label').click();
     await row(page, 'other', 1).locator('label').click();
     await row(page, 'session', 2).locator('label').click();
+    await row(page, 'memory', 1).locator('label').click();
+    await expect(row(page, 'memory', 1).getByRole('checkbox')).toBeChecked();
     const table = page.getByRole('table', {name: 'local'});
     await table.press('ArrowDown');
     await table.press('ArrowRight');
@@ -56,6 +64,7 @@ test('remembers independent tables and restores only local records in a new tab'
     await checkLocalTables(page);
     await expect(row(page, 'session', 2).getByRole('checkbox')).toBeChecked();
     await expect(row(page, 'session', 3).getByRole('checkbox')).not.toBeChecked();
+    await expect(page.getByTestId('memory').getByRole('checkbox', {checked: true})).toHaveCount(0);
 
     const independent = await context.newPage();
     independent.on('pageerror', error => errors.push(error.message));
@@ -74,13 +83,16 @@ test('uses the configured table ID, the mount ID, then the page URL for automati
     await row(page, 'anonymous', 3).locator('label').click();
 
     const tables: TableProfile[] = [['tasks', true], ['', true]];
-    await page.reload();
     await mountTables(page, tables);
     await expect(row(page, 'tasks', 2).getByRole('checkbox')).toBeChecked();
     await expect(row(page, 'anonymous', 3).getByRole('checkbox')).toBeChecked();
 
-    await page.goto('/dtable/?view=issues');
+    await page.evaluate(() => history.replaceState({}, '', '/dtable/?view=issues'));
     await mountTables(page, tables);
     await expect(row(page, 'tasks', 2).getByRole('checkbox')).toBeChecked();
     await expect(row(page, 'anonymous', 3).getByRole('checkbox')).not.toBeChecked();
+
+    await page.reload();
+    await mountTables(page, tables);
+    await expect(row(page, 'tasks', 2).getByRole('checkbox')).not.toBeChecked();
 });

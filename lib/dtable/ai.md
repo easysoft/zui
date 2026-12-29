@@ -760,18 +760,22 @@ export type DTablePager = DTableWithPlugin<DTablePagerTypes>;
 ### javascript-plugin-remember
 
 ```json
-{"name": "remember / DTableRememberOptions / DTableRememberField", "summary": "按业务键在本地或会话中恢复滚动、行勾选、排序、分页和树形展开。"}
+{"name": "remember / DTableRememberOptions / DTableRememberField", "summary": "按业务键从页面内存、会话存储或本地存储恢复滚动、行勾选、排序、分页和树形展开。"}
 ```
 
 加入 `plugins: [remember]` 后，`remember: true` 优先使用表格配置的 `id`，其次使用原生 DTable 挂载元素的 `id`，两者都没有时使用当前页面的完整 URL（含查询参数和 `#` 片段）。同一 URL 上多张无 ID 的表格会共用记录。原生浏览器入口也可使用注册名 `'remember'`。
 
-`remember: 'project:42:tasks'` 等价于 `remember: {key: 'project:42:tasks'}`。对象配置为 `{key, storage?, fields?}`，`key` 是必填的非空字符串。默认使用 `storage: 'session'`，在当前标签页内保存。需要跨标签页或浏览器会话恢复时设置 `storage: 'local'`。同一来源下，同一存储方式和业务键可跨页面复用。省略 `remember` 或传 `false` 可关闭记忆。
+`remember: 'project:42:tasks'` 等价于 `remember: {key: 'project:42:tasks'}`。对象配置为 `{key, storage?, fields?}`，`key` 是必填的非空字符串。不同业务键或不同存储方式的记录互相独立。省略 `remember` 或传 `false` 可关闭记忆。
+
+- `storage: 'memory'`（默认）仅在当前页面的内存中保存。同页使用相同的键重建表格可恢复上次操作，整页刷新后回到初始状态。
+- `storage: 'session'` 在当前标签页内保存，刷新后仍可恢复。
+- `storage: 'local'` 可跨标签页和浏览器会话恢复。
 
 `fields?: readonly DTableRememberField[]` 省略时覆盖全部已启用项。`scroll` 保存横纵坐标，`checkedRows` 保存跨本地分页和折叠分组的勾选行 ID，`sortBy` 保存本地排序列的优先级和方向，`pager` 保存本地页码与每页条数，`nestedState` 保存折叠节点 ID。树形展开由记忆插件管理时使用所选存储，单独启用 `preserveNested` 时沿用原表格存储。
 
 原生实例 `table.render({data, remember: ...})` 或更新 Preact props 可原地切换键或存储方式。新业务优先采用自己的有效记录，缺失或损坏的字段使用当前初始化选项。数据到达后按稳定的 `rowKey` 和当前可勾选规则恢复，页码和滚动位置限制在当前布局内。恢复过程不会触发勾选、滚动或翻页回调。字段移出配置时保留原记录。
 
-workspace 示例使用显式业务键，只记住当前标签页的滚动和勾选。
+workspace 示例使用显式业务键，只在当前页面的内存中记住滚动和勾选。
 
 ```ts
 import {DTable} from '@zui/dtable';

@@ -2453,7 +2453,7 @@ function redo() {
 
 ## 记住交互状态 `remember`
 
-将插件加入 `plugins` 后，设置 `remember: true` 即可自动取键。下面的任务表使用挂载元素的 ID `task-list` 作为键。勾选一行、向下滚动，再刷新当前标签页即可恢复。
+将插件加入 `plugins` 后，设置 `remember: true` 即可自动取键。下面的任务表使用挂载元素的 ID `task-list` 作为键。默认在内存中保存勾选和滚动位置，同页重建表格时可恢复，刷新页面后回到初始状态。
 
 ```html
 <div id="task-list"></div>
@@ -2476,13 +2476,13 @@ const table = new zui.DTable('#task-list', {
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `remember` | 布尔值、字符串或配置对象 | 未设置（关闭） | `true` 自动取键。字符串等价于只传 `key` 的配置对象。传 `false` 关闭记忆。 |
-| `remember.key` | `string` | 无（对象写法必填） | 使用稳定的非空业务键。同一来源和存储方式下，相同键可跨页面恢复，不同键独立保存。 |
-| `remember.storage` | `'session'` 或 `'local'` | `'session'` | `'session'` 在当前标签页内保存。`'local'` 可跨标签页和浏览器会话恢复，也可继续读取原有的本地记录。 |
+| `remember.key` | `string` | 无（对象写法必填） | 使用稳定的非空业务键。不同键或不同存储方式的记录互相独立。 |
+| `remember.storage` | `'memory'`、`'session'` 或 `'local'` | `'memory'` | `'memory'` 仅在当前页面的内存中保存。`'session'` 在当前标签页刷新后仍可恢复。`'local'` 可跨标签页和浏览器会话恢复。 |
 | `remember.fields` | `readonly DTableRememberField[]` | 表格已启用的全部适用字段 | 指定要记住的字段，传 `[]` 时不记录任何字段。 |
 
 `remember: true` 优先使用表格配置的 `id`，其次使用原生 DTable 挂载元素的 `id`，两者都没有时使用当前页面的完整 URL（含查询参数和 `#` 片段）。同一 URL 上多张无 ID 的表格会共用记录，需要分别保存时可为每张表指定不同的 ID 或业务键。
 
-显式指定业务键可写成 `remember: 'project:42:tasks'`。如果只想在本地存储中保存勾选行，可写成 `remember: {key: 'project:42:tasks', storage: 'local', fields: ['checkedRows']}`。
+显式指定业务键可写成 `remember: 'project:42:tasks'`。需要在刷新后恢复时，使用 `remember: {key: 'project:42:tasks', storage: 'session'}`。如果只想在本地存储中保存勾选行，可写成 `remember: {key: 'project:42:tasks', storage: 'local', fields: ['checkedRows']}`。
 
 ### `fields` 可选值
 

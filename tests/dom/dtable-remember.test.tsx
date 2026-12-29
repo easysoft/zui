@@ -7,6 +7,7 @@ import {Store} from '@zui/store';
 
 import type {DTableCheckable, DTableNested, DTablePager, DTableSort} from '@zui/dtable/plugins';
 
+const sessionA = {key: 'A', storage: 'session'} as const;
 const data = Array.from({length: 32}, (_, i) => ({uid: `r${i + 1}`, rank: i + 1, parent: i === 1 ? 'r1' : undefined}));
 const cols = [
     {name: 'uid', title: 'ID', checkbox: true, nestedToggle: true, sort: true, width: 240},
@@ -17,7 +18,7 @@ function mountTable(overrides: Partial<DTableOptions> = {}) {
     const ref = createRef<DTableCheckable & DTableNested & DTablePager & DTableSort>();
     let options: DTableOptions = {
         width: 240, height: 120, rowHeight: 20, rowKey: 'uid', data, cols,
-        plugins: [remember, sort, checkable, nested, pager], remember: 'A',
+        plugins: [remember, sort, checkable, nested, pager], remember: sessionA,
         checkable: true, nested: true, noNestedCheck: true, sort: true, multiSort: true,
         localPager: true, footPager: {recPerPage: 8, items: [{type: 'info', text: '{page}/{pageTotal}'}, {type: 'link', page: 'next', text: 'Next'}]},
         footer: ['pager'], ...overrides,
@@ -44,9 +45,9 @@ function mountTable(overrides: Partial<DTableOptions> = {}) {
 }
 
 describe('DTable remember', () => {
-    it.each(['tasks', true])('restores state when a dependent plugin supplies remember=%j', (setting) => {
+    it.each(['plugin-key', true, {key: 'plugin-object'}])('defaults to memory when a dependent plugin supplies remember=%j', (setting) => {
         const options: Partial<DTableOptions> = {
-            id: 'tasks',
+            id: 'plugin-id',
             remember: undefined,
             plugins: [{
                 name: 'taskList',
@@ -66,8 +67,8 @@ describe('DTable remember', () => {
         expect(restored.table.getChecks()).toEqual(['r5']);
         expect(restored.table.layout).toMatchObject({scrollTop: 60, scrollLeft: 40});
         expect(restored.table.getNestedRowInfo('r1').state).toBe('collapsed');
-        expect(new Store('DTableRemember:tasks', 'session').get('nestedState')).toEqual(['r1']);
-        expect(new Store('DTable:tasks').get('nestedState')).toBeUndefined();
+        expect(sessionStorage.length).toBe(0);
+        expect(localStorage.length).toBe(0);
     });
 
     it('uses the configured ID as the automatic key and flushes changes when it switches', () => {
@@ -93,7 +94,7 @@ describe('DTable remember', () => {
         const first = mountTable(options);
         first.check('r6');
         first.unmount();
-        expect(new Store(`DTableRemember:${document.URL}`, 'session').get('checkedRows')).toEqual(['r6']);
+        expect(sessionStorage.length).toBe(0);
         window.history.replaceState({}, '', '/projects?tab=tasks#all');
         const second = mountTable(options);
         expect(second.table.getChecks()).toEqual([]);
@@ -108,7 +109,7 @@ describe('DTable remember', () => {
         window.dispatchEvent(new Event('pagehide'));
         expect(sessionStorage.length).toBe(0);
         expect(localStorage.length).toBe(0);
-        view.change({remember: 'solo'});
+        view.change({remember: {key: 'solo', storage: 'session'}});
         view.scroll({scrollTop: 35, scrollLeft: 25});
         view.unmount();
         expect(new Store('DTableRemember:solo', 'session').getAll()).toEqual({scroll: {scrollTop: 35, scrollLeft: 25}});
@@ -130,7 +131,7 @@ describe('DTable remember', () => {
         expect(view.getByText('2/4')).toBeInTheDocument();
         onInteraction.mockClear();
 
-        view.change({remember: {key: 'B'}, checkedRows: ['r5']});
+        view.change({remember: {...sessionA, key: 'B'}, checkedRows: ['r5']});
         expect(table.layout).toMatchObject({scrollLeft: 0, scrollTop: 0});
         expect(table.getChecks()).toEqual(['r5']);
         expect(table.state.sortBy).toEqual([]);
@@ -138,7 +139,7 @@ describe('DTable remember', () => {
         expect(view.getByText('1/4')).toBeInTheDocument();
         expect(new Store('DTableRemember:A', 'session').get('scroll')).toEqual({scrollLeft: 60, scrollTop: 40});
 
-        view.change({remember: {key: 'A'}});
+        view.change({remember: sessionA});
         expect(table.layout).toMatchObject({scrollLeft: 60, scrollTop: 40});
         expect(table.getChecks()).toEqual(['r2', 'r19']);
         expect(table.state.sortBy).toEqual([{name: 'uid', order: 'asc'}, {name: 'rank', order: 'asc'}]);
@@ -148,12 +149,41 @@ describe('DTable remember', () => {
         expect(onInteraction).not.toHaveBeenCalled();
     });
 
-    it('keeps omitted fields intact and isolates local and session records for the same key', () => {
-        const config = {key: 'A', fields: ['checkedRows', 'scroll'] as const};
+    it('restores memory records by key across mounts without writing to browser storage', () => {
+        const config = {key: 'memory-tasks', storage: 'memory'} as const;
+        const first = mountTable({remember: config.key});
+        fireEvent.click(first.container.querySelector('[data-col="rank"] .dtable-sort-link')!);
+        first.check('r5');
+        act(() => first.table.toggleRow('r1', true));
+        fireEvent.click(first.getByText('Next'));
+        first.scroll({scrollLeft: 60, scrollTop: 40});
+        first.unmount();
+        expect(sessionStorage.length).toBe(0);
+        expect(localStorage.length).toBe(0);
+
+        const restored = mountTable({remember: config});
+        expect(restored.table.getChecks()).toEqual(['r5']);
+        expect(restored.table.state.sortBy).toEqual([{name: 'rank', order: 'asc'}]);
+        expect(restored.table.getNestedRowInfo('r1').state).toBe('collapsed');
+        expect(restored.getByText('2/4')).toBeInTheDocument();
+        expect(restored.table.layout).toMatchObject({scrollLeft: 60, scrollTop: 40});
+        restored.change({remember: {...config, fields: ['checkedRows', 'scroll']}});
+        fireEvent.click(restored.container.querySelector('[data-col="rank"] .dtable-sort-link')!);
+        expect(restored.table.state.sortBy).toEqual([{name: 'rank', order: 'desc'}]);
+        restored.change({remember: {...config, key: 'memory-issues'}});
+        expect(restored.table.getChecks()).toEqual([]);
+        expect(restored.table.layout).toMatchObject({scrollLeft: 0, scrollTop: 0});
+        restored.change({remember: config});
+        expect(restored.table.getChecks()).toEqual(['r5']);
+        expect(restored.table.state.sortBy).toEqual([{name: 'rank', order: 'asc'}]);
+    });
+
+    it('keeps omitted fields intact and isolates storage modes for the same key', () => {
+        const config = {...sessionA, fields: ['checkedRows', 'scroll'] as const};
         const view = mountTable({remember: config});
         view.check('r5');
         view.scroll({scrollTop: 40});
-        view.change({remember: {key: 'A', fields: ['scroll']}});
+        view.change({remember: {...sessionA, fields: ['scroll']}});
         view.check('r6');
         view.change({remember: config});
         expect(view.table.getChecks()).toEqual(['r5']);
@@ -161,9 +191,14 @@ describe('DTable remember', () => {
         expect(view.table.getChecks()).toEqual([]);
         expect(view.table.layout.scrollTop).toBe(0);
         view.check('r7');
-        view.change({remember: 'A'});
+        view.change({remember: {...config, storage: 'memory'}});
+        expect(view.table.getChecks()).toEqual([]);
+        view.check('r8');
+        view.change({remember: sessionA});
         expect(view.table.getChecks()).toEqual(['r5']);
         expect(view.table.layout.scrollTop).toBe(40);
+        view.change({remember: 'A'});
+        expect(view.table.getChecks()).toEqual(['r8']);
         view.unmount();
         expect(new Store('DTableRemember:A', 'session').getAll()).toEqual({checkedRows: ['r5'], scroll: {scrollLeft: 0, scrollTop: 40}});
         expect(new Store('DTableRemember:A', 'local').getAll()).toEqual({checkedRows: ['r7']});
@@ -174,11 +209,11 @@ describe('DTable remember', () => {
         act(() => {
             view.table.toggleCheckRows('r6', true);
             view.table.scroll({scrollTop: 40});
-            view.change({remember: {key: 'B'}});
+            view.change({remember: {...sessionA, key: 'B'}});
         });
         expect(view.table.getChecks()).toEqual([]);
         expect(view.table.layout.scrollTop).toBe(0);
-        view.change({remember: {key: 'A'}});
+        view.change({remember: sessionA});
         expect(view.table.getChecks()).toEqual(['r6']);
         expect(view.table.layout.scrollTop).toBe(40);
     });
@@ -212,7 +247,7 @@ describe('DTable remember', () => {
         const view = mountTable({id: 'legacy', preserveNested: true, remember: {key: 'A', storage: 'session'}});
         act(() => {
             view.table.toggleRow('r1', true);
-            view.change({remember: {key: 'B', fields: ['scroll']}});
+            view.change({remember: {...sessionA, key: 'B', fields: ['scroll']}});
         });
         expect(new Store('DTableRemember:A', 'session').get('nestedState')).toEqual(['r1']);
         expect(new Store('DTable:legacy').get('nestedState')).toBeUndefined();
@@ -298,7 +333,7 @@ describe('DTable remember', () => {
         view.change({remember: false});
         window.dispatchEvent(new Event('pagehide'));
         expect(writes).toHaveBeenCalledTimes(3);
-        view.change({remember: {key: 'A'}});
+        view.change({remember: sessionA});
         view.scroll({scrollTop: 30});
         view.unmount();
         vi.advanceTimersByTime(500);
