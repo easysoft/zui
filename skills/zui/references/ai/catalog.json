@@ -1807,7 +1807,7 @@
     }
   },
   "lib/core/ai.md": {
-    "integrity": "sha256-1396d9aab9e2dcf2ad208e298b5f2119a241a3481c7e1a5873db9692adf914bc",
+    "integrity": "sha256-24a368af94495eeeec4d8d8378400a1957521ac61e02bc0119fe656de1b07473",
     "sections": {
       "meta": [
         179,
@@ -1843,23 +1843,23 @@
       ],
       "javascript": [
         11602,
-        35922
+        36045
       ],
       "types": [
-        35922,
-        59103
+        36045,
+        59226
       ],
       "recipes": [
-        59103,
-        59465
+        59226,
+        59588
       ],
       "constraints": [
-        59465,
-        59825
+        59588,
+        59948
       ],
       "references": [
-        59825,
-        60443
+        59948,
+        60566
       ]
     },
     "entries": {
@@ -2013,59 +2013,59 @@
       ],
       "javascript/javascript-loader": [
         30432,
-        32355
+        32478
       ],
       "javascript/javascript-dom": [
-        32355,
-        33736
+        32478,
+        33859
       ],
       "javascript/javascript-form-i18n-registry": [
-        33736,
-        35922
+        33859,
+        36045
       ],
       "types/types-component-options": [
-        35932,
-        37065
+        36055,
+        37188
       ],
       "types/types-helement-props": [
-        37065,
-        38012
+        37188,
+        38135
       ],
       "types/types-ajax": [
-        38012,
-        40164
+        38135,
+        40287
       ],
       "types/types-content": [
-        40164,
-        43146
+        40287,
+        43269
       ],
       "types/types-helper-options": [
-        43146,
-        44809
+        43269,
+        44932
       ],
       "types/types-command-options": [
-        44809,
-        46498
+        44932,
+        46621
       ],
       "types/types-loading-options": [
-        46498,
-        48005
+        46621,
+        48128
       ],
       "types/types-interaction-options": [
-        48005,
-        50477
+        48128,
+        50600
       ],
       "types/types-component-events": [
-        50477,
-        53710
+        50600,
+        53833
       ],
       "types/types-web-component-config": [
-        53710,
-        57474
+        53833,
+        57597
       ],
       "types/types-query-controllers": [
-        57474,
-        59103
+        57597,
+        59226
       ]
     }
   },
@@ -2793,7 +2793,7 @@
     }
   },
   "lib/calendar/ai.md": {
-    "integrity": "sha256-4a048e451c6673a845889396b89cf4556ed359182140a8ad00314f43b95dc030",
+    "integrity": "sha256-d148b87e599c4f781576c2a56d7a42c52b4d5fd7bed3021dd08965fbe824c9be",
     "sections": {
       "meta": [
         174,
@@ -2805,93 +2805,93 @@
       ],
       "setup": [
         933,
-        1733
+        1748
       ],
       "vanilla": [
-        1733,
-        2662
+        1748,
+        2677
       ],
       "preact": [
-        2662,
-        4710
+        2677,
+        4725
       ],
       "web-components": [
-        4710,
-        4796
+        4725,
+        4811
       ],
       "css": [
-        4796,
-        8130
+        4811,
+        8145
       ],
       "css-variables": [
-        8130,
-        8222
+        8145,
+        8237
       ],
       "javascript": [
-        8222,
-        9430
+        8237,
+        9445
       ],
       "types": [
-        9430,
-        14618
+        9445,
+        14633
       ],
       "recipes": [
-        14618,
-        14757
+        14633,
+        14772
       ],
       "constraints": [
-        14757,
-        15411
+        14772,
+        15426
       ],
       "references": [
-        15411,
-        15914
+        15426,
+        15929
       ]
     },
     "entries": {
       "vanilla/vanilla-calendar": [
-        1745,
-        2662
+        1760,
+        2677
       ],
       "preact/preact-calendar": [
-        2673,
-        4710
+        2688,
+        4725
       ],
       "css/css-structure": [
-        4804,
-        7434
+        4819,
+        7449
       ],
       "css/css-modifiers": [
-        7434,
-        8130
+        7449,
+        8145
       ],
       "javascript/javascript-calendar-helpers": [
-        8237,
-        9430
+        8252,
+        9445
       ],
       "types/types-calendar-event": [
-        9758,
-        10641
+        9773,
+        10656
       ],
       "types/types-calendar-view-mode": [
-        10641,
-        10968
+        10656,
+        10983
       ],
       "types/types-calendar-category": [
-        10968,
-        11735
+        10983,
+        11750
       ],
       "types/types-calendar-props": [
-        11735,
-        13277
+        11750,
+        13292
       ],
       "types/types-calendar-state": [
-        13277,
-        13801
+        13292,
+        13816
       ],
       "types/types-calendar-month-view-props": [
-        13801,
-        14618
+        13816,
+        14633
       ]
     }
   },

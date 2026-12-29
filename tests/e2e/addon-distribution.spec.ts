@@ -61,12 +61,14 @@ test('use loads only missing libraries relative to the host and shares concurren
     expect(requests.filter(path => path.startsWith('/zui/calendar/') || path.startsWith('/zui/tabs/'))).toEqual([]);
     requests.length = 0;
     const result = await page.evaluate(async () => {
-        await zui.use('list', 'core');
+        const builtIn = await zui.use('list', 'core');
         const list = zui.List;
-        await Promise.all([zui.use('calendar', 'tabs', 'calendar'), zui.use('tabs'), zui.use('calendar')]);
-        const instance = new zui.Calendar('#calendar', {date: '2026-09-27'});
-        await zui.use('calendar', 'tabs');
-        return zui.List === list && zui.Calendar.get('#calendar') === instance && zui.getComponent('Tabs') === zui.Tabs;
+        const results = await Promise.all([zui.use('calendar', 'tabs', 'calendar'), zui.use('tabs'), zui.use('calendar')]);
+        const {Calendar, Tabs} = results[0];
+        const instance = new Calendar('#calendar', {date: '2026-09-27'});
+        const cached = await zui.use('calendar', 'tabs');
+        return builtIn === zui && results.every(result => result === zui) && cached === zui
+            && zui.List === list && zui.Calendar.get('#calendar') === instance && zui.getComponent('Tabs') === Tabs;
     });
     expect(result).toBe(true);
     await expect(page.locator('.calendar-header')).toHaveCSS('display', 'flex');
@@ -89,7 +91,7 @@ test('use resolves split dependencies first and skips nonexistent CSS for JS-onl
         return !!zui.Tooltip && zui.getComponent('CopyBtn') === zui.CopyBtn && !!zui.CopyBtn;
     })).toBe(true);
     expect(requests).toEqual(['/lean/tooltip/tooltip.css', '/lean/tooltip/tooltip.js', '/lean/copy-btn/copy-btn.js']);
-    await page.evaluate(() => zui.use('icons', 'icons'));
+    expect(await page.evaluate(async () => await zui.use('icons', 'icons') === zui)).toBe(true);
     expect(requests.filter(path => path === '/lean/icons/icons.css')).toHaveLength(1);
 });
 
@@ -139,8 +141,8 @@ test('use rejects execution failures and can retry after a missing host dependen
         delete zui.reactComponents.Toolbar;
         const message = await zui.use('calendar').catch((reason: Error) => reason.message);
         zui.reactComponents.Toolbar = Toolbar;
-        await zui.use('calendar');
-        return {message, registered: !!zui.Calendar && zui.getComponent('Calendar') === zui.Calendar};
+        const {Calendar} = await zui.use('calendar');
+        return {message, registered: !!Calendar && zui.getComponent('Calendar') === Calendar};
     });
     expect((await error).message).toContain('reactComponents.Toolbar');
     expect(errors.shift()).toContain('Missing zui members');

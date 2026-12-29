@@ -809,7 +809,7 @@ workspace：`const handle=()=>{}; bus.on('saved.demo',handle); bus.trigger('save
 ```
 
 ```ts
-use(...names: string[]): Promise<void>;
+use<T = void>(this: T, ...names: string[]): Promise<T>;
 getLib<T = unknown>(optionsOrSrc: string | string[] | GetLibOptions, optionsOrCallback?: Omit<GetLibOptions, "src"> | GetLibCallback, callback?: GetLibCallback): Promise<T | undefined>;
 registerLib(name: string, options: GetLibOptions): void;
 setLibRoot(root: string, libVersion?: string): void;
@@ -818,7 +818,9 @@ loadCSS(options: string | LoadCSSOptions): Promise<void>;
 loadModule<T = unknown>(options: string | LoadJSModuleOptions): Promise<T>;
 ```
 
-browser 在本源码工作区构建导出 Core 的全局主包后，加载主包 JS/CSS，执行 `await zui.use('calendar', 'tabs')`，再对已有容器调用 `new zui.Calendar('#calendar')`。内置库用短名，扩展库用完整包名。主包已包含的库会直接复用，`--addon-lib` 或 `--auto-addon-libs` 生成的补载包按依赖顺序加载，默认相对主包脚本目录，也可用 `setLibRoot` 指定根目录。并发与重复调用共享加载结果，不创建实例。未知库名或加载失败时 Promise 拒绝，可在修复后重试。单独构建的 `--addon` 文件需按路径引入。来源：[按库名加载](src/component/use.ts)。
+browser 在本源码工作区构建导出 Core 的全局主包后，加载主包 JS/CSS，执行 `const {Calendar, Tabs} = await zui.use('calendar', 'tabs')`，再对已有容器调用 `new Calendar('#calendar')`。加载成功后返回 `zui` 对象本身，也可忽略返回值并使用 `zui.Calendar`。单独导入并调用 `use(...)` 时返回 `Promise<void>`。
+
+内置库用短名，扩展库用完整包名。主包已包含的库会直接复用，`--addon-lib` 或 `--auto-addon-libs` 生成的补载包按依赖顺序加载，默认相对主包脚本目录，也可用 `setLibRoot` 指定根目录。并发与重复调用共享加载结果，不创建实例。未知库名或加载失败时 Promise 拒绝，可在修复后重试。单独构建的 `--addon` 文件需按路径引入。来源：[按库名加载](src/component/use.ts)。
 
 GetLibOptions 的 src 必需，可配置 name/id/root/version/type/css/dependencies/check/success/noCache 及脚本 async/defer/noModule/integrity。check 可为全局变量名、布尔或函数，依赖先加载。loadJS/loadCSS 失败 reject，已有相同资源可复用，noCache 允许重试失败的资源。loadModule 接受 type:'module'、imports/srcList/globalVar/resolve 配置。
 

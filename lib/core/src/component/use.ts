@@ -67,9 +67,11 @@ async function load(name: string, parents: string[]): Promise<void> {
 }
 
 /**
- * Ensure the requested libraries are available on the browser's global zui.
+ * Wait for the requested libraries and return the calling ZUI namespace.
+ * A standalone use(...) call has no receiver and resolves to undefined.
  * Concurrent calls share each addon load. A failed load can be retried.
  */
-export async function use(...names: string[]): Promise<void> {
+export async function use<T = void>(this: T, ...names: string[]): Promise<T> {
     await Promise.all(names.map(name => load(name, [])));
+    return this;
 }

@@ -51,7 +51,7 @@ dist/zui/
 
 #### 按库名加载
 
-将 `dist/` 映射到站点根目录后，页面只需引入主包的 JS 和 CSS。创建日历前调用 `await zui.use('calendar')`，日历打进主包或拆成补载包时都可以用同一份代码。
+将 `dist/` 映射到站点根目录后，页面只需引入主包的 JS 和 CSS。加载成功后，`await zui.use(...)` 返回 `zui` 对象本身，可以直接解构出需要的组件。日历打进主包或拆成补载包时都可以用同一份代码。
 
 ```html
 <meta charset="utf-8">
@@ -59,14 +59,14 @@ dist/zui/
 <div id="calendar"></div>
 <script src="/zui/zui.js"></script>
 <script type="module">
-    await zui.use('calendar');
-    const calendar = new zui.Calendar('#calendar');
+    const {Calendar} = await zui.use('calendar');
+    const calendar = new Calendar('#calendar');
 </script>
 ```
 
-同时需要多个库时，可以写 `await zui.use('calendar', 'tabs')`。内置库用短名，扩展库用完整包名，例如 `await zui.use('@example/widget')`。主包已有的库不会发起请求。同一补载包的并发调用共享一次加载，成功后再次调用直接返回。
+同时需要多个库时，可以写 `const {Calendar, Tabs} = await zui.use('calendar', 'tabs')`。内置库用短名，扩展库用完整包名，例如 `await zui.use('@example/widget')`。主包已有的库不会发起请求。同一补载包的并发调用共享一次加载，成功后再次调用直接返回。
 
-要等到用户打开日历时再下载，可以把上例中的初始化放到打开操作中。`use` 只负责加载，重复打开时可通过 `Calendar.get` 复用实例。
+也可以忽略返回值，继续通过 `zui.Calendar` 访问组件。下面的函数在用户打开日历时才加载资源，重复打开时通过 `Calendar.get` 复用实例。
 
 ```js
 async function openCalendar() {

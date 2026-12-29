@@ -79,6 +79,7 @@ test('installs the npm tarball with working runtime entries, assets, and strict 
 
     const typeConsumer = `
 import 'zui/css';
+import * as ZUI from 'zui';
 // @ts-expect-error Standard packages do not expose component-specific elements.
 import {definePicker} from 'zui';
 // @ts-expect-error VTable is a source-build preview in 3.1.0.
@@ -96,6 +97,13 @@ import {
 } from 'zui';
 
 const ready: Promise<void> = use('calendar', 'tabs');
+const loaded: Promise<typeof ZUI> = ZUI.use('calendar', 'tabs');
+ZUI.use('calendar', 'tabs').then(({Calendar, Tabs}) => {
+    const calendar = new Calendar(document.createElement('div'));
+    const tabs: typeof ZUI.Tabs = Tabs;
+    // @ts-expect-error Destructuring must preserve the component's type.
+    calendar.nonexistentMethod();
+});
 // @ts-expect-error Each library is selected by name.
 use(123);
 const options: PickerOptions = {
@@ -220,9 +228,14 @@ const pickerFromRequire: import('zui', {with: {'resolution-mode': 'import'}}).Pi
         dom.window.eval(await fileContents(Path.join(installedPackage, 'dist/zui.js')));
         const umd = (dom.window as unknown as {zui: Record<string, unknown>}).zui;
         expect(Object.keys(umd).sort()).toEqual(Object.keys(distribution).sort());
-        const {use} = umd as typeof import('@zui/core');
-        await expect(use('calendar', 'tabs', 'calendar')).resolves.toBeUndefined();
-        await expect(use('not-in-distribution')).rejects.toThrow('Unknown library');
+        for (const api of [distribution, commonJs, umd]) {
+            const zui = api as typeof import('@zui/core');
+            expect(await zui.use()).toBe(api);
+            expect(await zui.use('calendar', 'tabs', 'calendar')).toBe(api);
+            const {use} = zui;
+            await expect(use('calendar', 'tabs')).resolves.toBeUndefined();
+            await expect(zui.use('not-in-distribution')).rejects.toThrow('Unknown library');
+        }
         expect(dom.window.document.querySelector('script[src],link[rel="stylesheet"]')).toBeNull();
         await expectFile(packageRequire.resolve(`${name}/css`));
         await expectFile(Path.join(installedPackage, 'dist/zui.js.map'));
