@@ -331,6 +331,9 @@ importers:
       jszip:
         specifier: 3.10.1
         version: 3.10.1
+      magic-string:
+        specifier: 0.30.21
+        version: 0.30.21
       markdown-it:
         specifier: ^14.3.2
         version: 14.3.2

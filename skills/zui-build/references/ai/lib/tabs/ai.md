@@ -18,6 +18,8 @@
 
 workspace `@zui/tabs` 导出原生 Tabs、加载样式并注册 tab toggle；`@zui/tabs/css` 只加载样式。没有 Preact 或 Web Component 公开形态。browser 使用包含 tabs/nav 的 JS/CSS。
 
+browser 也可用本源码工作区的 `pnpm build --exclude tabs` 构建主包，保留 Core 与导航样式，再用 `pnpm build --addon --lib tabs` 构建补载包。若 `dist/` 对应站点根目录，先加载主包 JS/CSS，执行 `await zui.getLib(['/addons/tabs/tabs.css', '/addons/tabs/tabs.js'])` 后使用 `zui.Tabs` 或 `zui-toggle="tab"`。
+
 ## vanilla
 
 ### vanilla-tabs

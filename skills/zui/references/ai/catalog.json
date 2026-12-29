@@ -2793,7 +2793,7 @@
     }
   },
   "lib/calendar/ai.md": {
-    "integrity": "sha256-0b2cb0d85aebc11fffa524ab17938f4f74d07f6bc1b4bc19188424e129aa7b4d",
+    "integrity": "sha256-876925730a3befd6cdbecb9f14041059fda33bcf2a1c6228cfff6cc9a7fe7368",
     "sections": {
       "meta": [
         174,
@@ -2805,93 +2805,93 @@
       ],
       "setup": [
         933,
-        1491
+        1839
       ],
       "vanilla": [
-        1491,
-        2420
+        1839,
+        2768
       ],
       "preact": [
-        2420,
-        4468
+        2768,
+        4816
       ],
       "web-components": [
-        4468,
-        4554
+        4816,
+        4902
       ],
       "css": [
-        4554,
-        7888
+        4902,
+        8236
       ],
       "css-variables": [
-        7888,
-        7980
+        8236,
+        8328
       ],
       "javascript": [
-        7980,
-        9188
+        8328,
+        9536
       ],
       "types": [
-        9188,
-        14376
+        9536,
+        14724
       ],
       "recipes": [
-        14376,
-        14515
+        14724,
+        14863
       ],
       "constraints": [
-        14515,
-        15169
+        14863,
+        15517
       ],
       "references": [
-        15169,
-        15672
+        15517,
+        16020
       ]
     },
     "entries": {
       "vanilla/vanilla-calendar": [
-        1503,
-        2420
+        1851,
+        2768
       ],
       "preact/preact-calendar": [
-        2431,
-        4468
+        2779,
+        4816
       ],
       "css/css-structure": [
-        4562,
-        7192
+        4910,
+        7540
       ],
       "css/css-modifiers": [
-        7192,
-        7888
+        7540,
+        8236
       ],
       "javascript/javascript-calendar-helpers": [
-        7995,
-        9188
+        8343,
+        9536
       ],
       "types/types-calendar-event": [
-        9516,
-        10399
+        9864,
+        10747
       ],
       "types/types-calendar-view-mode": [
-        10399,
-        10726
+        10747,
+        11074
       ],
       "types/types-calendar-category": [
-        10726,
-        11493
+        11074,
+        11841
       ],
       "types/types-calendar-props": [
-        11493,
-        13035
+        11841,
+        13383
       ],
       "types/types-calendar-state": [
-        13035,
-        13559
+        13383,
+        13907
       ],
       "types/types-calendar-month-view-props": [
-        13559,
-        14376
+        13907,
+        14724
       ]
     }
   },
@@ -5764,7 +5764,7 @@
     }
   },
   "lib/tabs/ai.md": {
-    "integrity": "sha256-d5b696b9f43858bbc7331c7e2fd20a473ba63d3468b151e10559dc11a246b70e",
+    "integrity": "sha256-cb80f4e84187a4d5beab9d5d7f14e20f19ee3f48ad1de5e4bd55049bede7a2c4",
     "sections": {
       "meta": [
         175,
@@ -5776,61 +5776,61 @@
       ],
       "setup": [
         398,
-        545
+        794
       ],
       "vanilla": [
-        545,
-        1530
+        794,
+        1779
       ],
       "preact": [
-        1530,
-        1545
+        1779,
+        1794
       ],
       "web-components": [
-        1545,
-        1568
+        1794,
+        1817
       ],
       "css": [
-        1568,
-        1789
+        1817,
+        2038
       ],
       "css-variables": [
-        1789,
-        1811
+        2038,
+        2060
       ],
       "javascript": [
-        1811,
-        1830
+        2060,
+        2079
       ],
       "types": [
-        1830,
-        1844
+        2079,
+        2093
       ],
       "recipes": [
-        1844,
-        2031
+        2093,
+        2280
       ],
       "constraints": [
-        2031,
-        2133
+        2280,
+        2382
       ],
       "references": [
-        2133,
-        2390
+        2382,
+        2639
       ]
     },
     "entries": {
       "vanilla/vanilla-tabs": [
-        557,
-        1530
+        806,
+        1779
       ],
       "css/css-tab-pane": [
-        1576,
-        1789
+        1825,
+        2038
       ],
       "recipes/recipe-tabs-programmatic": [
-        1856,
-        2031
+        2105,
+        2280
       ]
     }
   },

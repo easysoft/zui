@@ -113,6 +113,7 @@
     "js-yaml": "^4.3.2",
     "jsdom": "30.0.1",
     "jszip": "3.10.1",
+    "magic-string": "0.30.21",
     "markdown-it": "^14.3.2",
     "markdown-it-anchor": "^8.6.7",
     "markdown-it-toc-done-right": "^4.2.0",

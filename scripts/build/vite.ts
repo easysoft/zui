@@ -4,7 +4,8 @@ import {createSharedViteConfig} from '../../vite.shared';
 import {createPostcssConfig} from './css-config.cjs';
 import {cssOrderPlugin} from './css-order';
 import {getBuildMetadata} from './metadata';
-import type {BuildPlan} from './config';
+import {sharedRuntimes, type BuildPlan} from './config';
+import {createAddon} from './addon';
 import type {BuildContext} from './context';
 import {isWithin} from './paths';
 import type {BuildAnalysis} from './analysis';
@@ -49,7 +50,7 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
     customConfig ??= await loadCustomViteConfig(plan);
     checkCustomConfig(customConfig);
     const metadata = await getBuildMetadata(plan.rootDir, Object.values(plan.libsMap));
-    const sharedRuntimes = ['preact', '@preact/signals', '@preact/signals-core', 'cash-dom'];
+    const addon = plan.addon ? createAddon(plan) : undefined;
     const resolveExplicitRuntime: ResolverFunction = function (source, _importer, options) {
         return this.resolve(source, context.entry, {...options, skipSelf: true});
     };
@@ -65,6 +66,12 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
         root: plan.rootDir,
         mode: 'production',
         base: './',
+        // Use the host's h instead of preact/jsx-runtime. Local aliases let Rollup
+        // discard either injected binding when a TSX file doesn't need it.
+        ...(addon ? {esbuild: {
+            jsx: 'transform',
+            jsxInject: 'import {h as zuiH, Fragment as zuiFragment} from \'preact\'; const h = zuiH, Fragment = zuiFragment',
+        }} : {}),
         publicDir: context.publicDir,
         plugins: [cssOrderPlugin(context.entry, plan.libs.filter(lib => lib.zui.path).map(lib => lib.zui.path), analysis?.recordCss)],
         resolve: {
@@ -81,15 +88,16 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
             target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
             lib: {
                 entry: context.entry,
-                name: 'zui',
-                formats: ['es', 'umd'],
-                fileName: (format: string) => `${plan.fileName}${format === 'umd' ? '' : `.${format === 'es' ? 'esm' : format}`}.js`,
+                name: addon ? 'zuiAddon' : 'zui',
+                formats: addon ? ['iife'] : ['es', 'umd'],
+                fileName: (format: string) => `${plan.fileName}${format === 'umd' || format === 'iife' ? '' : `.${format === 'es' ? 'esm' : format}`}.js`,
                 cssFileName: plan.fileName,
             },
             rollupOptions: {
-                external: Object.keys(plan.externals),
+                external: addon?.external ?? Object.keys(plan.externals),
                 output: {
-                    globals: plan.externals,
+                    globals: addon?.globals ?? plan.externals,
+                    ...(addon ? {exports: 'named'} : {}),
                     assetFileNames: (chunkInfo: {name?: string}) => chunkInfo.name ?? 'noname',
                     sourcemapPathTransform(source: string, mapPath: string) {
                         const absolute = Path.resolve(Path.dirname(mapPath), source);
@@ -114,6 +122,7 @@ export async function createBuildViteConfig(plan: BuildPlan, context: BuildConte
         },
     });
     const merged = mergeConfig(config, customConfig);
+    if (addon) merged.plugins.push(addon.plugin);
     if (analysis) merged.plugins.push(analysis.plugin);
     return merged;
 }

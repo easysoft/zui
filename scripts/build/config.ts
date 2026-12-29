@@ -16,6 +16,7 @@ export interface BuildExport {
 /** Declarative input shared by JSON configuration and the CLI. */
 export interface BuildOptions {
     libs?: string[];
+    addon?: boolean;
     exclude?: string[];
     name?: string;
     version?: string;
@@ -41,6 +42,7 @@ export interface BuildLibInfo extends LibInfo {
 /** Fully resolved, serializable build input. Resolving a plan never writes files. */
 export interface BuildPlan {
     rootDir: string;
+    addon?: boolean;
     outDir: string;
     fileName: string;
     name: string;
@@ -61,7 +63,8 @@ export interface BuildPlan {
 }
 
 export const BUILD_MIGRATION = 'Use repeated --lib button --lib dropdown, --extension <group-or-directory>, or --config ./build.json. See --help.';
-const optionKeys = ['libs', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
+export const sharedRuntimes = ['preact', '@preact/signals', '@preact/signals-core', 'cash-dom'];
+const optionKeys = ['libs', 'addon', 'exclude', 'name', 'version', 'outDir', 'extensions', 'dependencies', 'exports', 'externals', 'css', 'minify', 'sourcemap', 'analyze', 'zip', 'includeWip', 'excludeNotReady', 'viteConfig'];
 const execFileAsync = promisify(execFile);
 const identifier = /^[A-Za-z_$][\w$]*$/;
 const packageName = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/;
@@ -101,7 +104,7 @@ export function validateBuildOptions(value: unknown): asserts value is BuildOpti
             nonempty(value[key], key);
         }
     }
-    for (const key of ['minify', 'sourcemap', 'analyze', 'includeWip', 'excludeNotReady']) {
+    for (const key of ['addon', 'minify', 'sourcemap', 'analyze', 'includeWip', 'excludeNotReady']) {
         if (value[key] !== undefined && typeof value[key] !== 'boolean') {
             throw new Error(`${key} must be a boolean.`);
         }
@@ -258,8 +261,23 @@ export async function validateDirectories(plan: BuildPlan) {
     }
 }
 
+export function replacedLibraries(libs: LibInfo[]) {
+    return new Set(libs.flatMap(lib => lib.zui.sourceType === 'exts' ? (lib.zui.replace ?? '').split(',').map(name => name.trim()).filter(Boolean) : []));
+}
+
 export async function resolveBuildPlan(options: BuildOptions, rootDir = process.cwd()): Promise<BuildPlan> {
     validateBuildOptions(options);
+    const addon = options.addon ?? false;
+    if (addon) {
+        if (!options.libs?.length) {
+            throw new Error('An addon requires at least one explicit --lib or JSON libs entry.');
+        }
+        for (const name of [...Object.keys(options.externals ?? {}), ...Object.keys(options.dependencies ?? {})]) {
+            if (name.startsWith('@zui/') || sharedRuntimes.includes(name)) {
+                throw new Error(`Addon builds manage "${name}" through the host zui. Remove it from externals and dependencies.`);
+            }
+        }
+    }
     rootDir = Path.resolve(rootDir);
     const {sources, libsMap} = await discoverLibraries({rootDir, extensions: options.extensions});
     const byName = Object.fromEntries(Object.values(libsMap).map(lib => [lib.zui.sourceType === 'build-in' ? lib.zui.name : lib.name, lib]));
@@ -271,15 +289,18 @@ export async function resolveBuildPlan(options: BuildOptions, rootDir = process.
     };
     const excluded = new Set((options.exclude ?? []).map(name => lookup(name).name));
     let libs: BuildLibInfo[] = (options.libs ? options.libs.map(lookup) : Object.values(libsMap).filter(lib => (!lib.zui.wip || options.includeWip) && !lib.zui.separately)).filter(lib => !excluded.has(lib.name) && !(options.excludeNotReady && lib.zui.notReady));
-    const replaced = new Set(libs.flatMap(lib => lib.zui.sourceType === 'exts' ? (lib.zui.replace ?? '').split(',').map(name => name.trim()) : []));
+    const replaced = replacedLibraries(libs);
     libs = [...new Map(libs.filter(lib => !replaced.has(lib.name) && !replaced.has(lib.zui.name)).map(lib => [lib.name, {...lib, zui: {...lib.zui}}])).values()].sort((a, b) => a.zui.order - b.zui.order);
+    if (addon && (libs.some(lib => lib.name === '@zui/core') || replaced.has('core') || replaced.has('@zui/core'))) {
+        throw new Error('The host zui must provide @zui/core. Remove core from the addon selection.');
+    }
     for (const [name, version] of Object.entries(options.dependencies ?? {})) {
         if (Object.values(libsMap).some(lib => lib.name === name)) {
             throw new Error(`Dependency "${name}" is already a discovered library; select it using libs.`);
         }
         libs.push({name, version, zui: {name, displayName: name, type: LibType.other, sourceType: 'npm', path: '', order: 0}});
     }
-    if (!libs.length) {
+    if (!libs.length || (addon && libs.every(lib => lib.zui.sourceType === 'npm'))) {
         throw new Error('Cannot build an empty library selection.');
     }
     for (const name of Object.keys(options.exports ?? {})) {
@@ -304,11 +325,11 @@ export async function resolveBuildPlan(options: BuildOptions, rootDir = process.
     }
     const minify = options.minify ?? true;
     const plan: BuildPlan = {
-        rootDir, outDir: Path.resolve(rootDir, options.outDir ?? `dist/${name}`),
-        name, version, fileName: name.includes('zui') ? name : `zui.${name}`, libs, libsMap, sources, entries, dependencies,
+        rootDir, addon, outDir: Path.resolve(rootDir, options.outDir ?? (addon ? `dist/addons/${name}` : `dist/${name}`)),
+        name, version, fileName: addon || name.includes('zui') ? name : `zui.${name}`, libs, libsMap, sources, entries, dependencies,
         tailwindConfigs: libs.flatMap(lib => lib.zui.tailwindConfigPath ? [lib.zui.tailwindConfigPath] : []),
         minify, sourcemap: options.sourcemap ?? true, analyze: options.analyze ?? false,
-        css: {minify: minify && (options.css?.minify ?? true), remToPx: options.css?.remToPx ?? false, preflight: options.css?.preflight ?? true},
+        css: {minify: minify && (options.css?.minify ?? true), remToPx: options.css?.remToPx ?? false, preflight: options.css?.preflight ?? !addon},
         externals: options.externals ?? {}, zip: options.zip ? Path.resolve(rootDir, options.zip) : undefined, viteConfig: options.viteConfig ? Path.resolve(rootDir, options.viteConfig) : undefined,
     };
     await validateDirectories(plan);

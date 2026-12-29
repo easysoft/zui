@@ -151,6 +151,40 @@ describe('build CLI and configuration', () => {
 });
 
 describe('resolved build plans', () => {
+    it('keeps addon builds explicit, separate from the ordinary distribution, and serializable', async () => {
+        await fs.outputJSON(Path.join(root, 'addon.json'), {addon: true, libs: ['button']});
+        const cli = parseBuildArgs(['--addon', '--lib', 'button', '--lib', 'button', '--dry-run']);
+        const plan = await resolveBuildPlan(cli.options, root);
+        expect(cli.dryRun).toBe(true);
+        expect(plan).toEqual(await resolveBuildPlan(await loadBuildOptions(parseBuildArgs(['--config', 'addon.json']), root), root));
+        expect(JSON.parse(JSON.stringify(plan))).toMatchObject({
+            addon: true, fileName: 'button', entries: ['export * from "@zui/button";'],
+            outDir: Path.join(root, 'dist/addons/button'), css: {preflight: false},
+        });
+        const multi = await resolveBuildPlan({addon: true, libs: ['button', 'dropdown'], name: 'extras'}, root);
+        expect(multi.entries).toHaveLength(2);
+        expect(multi.fileName).toBe('extras');
+        expect(multi.outDir).toBe(Path.join(root, 'dist/addons/extras'));
+        expect(await resolveBuildPlan({addon: true, libs: ['dropdown', 'button']}, root)).toMatchObject({
+            fileName: 'zui-custom', outDir: Path.join(root, 'dist/addons/zui-custom'),
+        });
+        expect(await resolveBuildPlan({libs: ['button']}, root)).toMatchObject({
+            fileName: 'zui.button', outDir: Path.join(root, 'dist/button'), css: {preflight: true},
+        });
+        expect(await fs.pathExists(Path.join(root, 'dist'))).toBe(false);
+    });
+
+    it('rejects empty addon selections and attempts to replace the host runtime', async () => {
+        await lib(Path.join(root, 'lib/core'), '@zui/core');
+        expect(() => validateBuildOptions({addon: 1})).toThrow(/boolean/);
+        await expect(resolveBuildPlan({addon: true}, root)).rejects.toThrow(/--lib/);
+        await expect(resolveBuildPlan({addon: true, libs: ['button'], exclude: ['button']}, root)).rejects.toThrow(/empty/);
+        await expect(resolveBuildPlan({addon: true, libs: ['button'], outDir: 'lib/button'}, root)).rejects.toThrow(/Unsafe/);
+        await expect(resolveBuildPlan({addon: true, libs: ['core']}, root)).rejects.toThrow(/@zui\/core/);
+        await expect(resolveBuildPlan({addon: true, libs: ['button'], externals: {'@zui/core': 'other'}}, root)).rejects.toThrow(/@zui\/core/);
+        await expect(resolveBuildPlan({addon: true, libs: ['button'], dependencies: {preact: '10.0.0'}}, root)).rejects.toThrow(/preact/);
+    });
+
     it('filters defaults, preserves explicit WIP/separate selection and optional notReady filtering', async () => {
         const plan = await resolveBuildPlan({}, root);
         expect(plan.libs.map(item => item.name).sort()).toEqual(['@zui/button', '@zui/dropdown', '@zui/not-ready']);

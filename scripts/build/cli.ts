@@ -7,6 +7,7 @@ export const BUILD_HELP = `Usage: pnpm build [options]
 
   --config <file|name>        Declarative JSON configuration (name may omit .json)
   --lib <name>                Select a library (repeatable)
+  --addon                     Bundle selected libraries into one browser script for an existing zui
   --exclude <name>            Exclude a library (repeatable)
   --extensions                Load all registered extension sources
   --extension <group|path>    Load an extension group or directory (repeatable)
@@ -27,6 +28,8 @@ CLI paths are relative to the working directory; JSON paths to the config file.
 Config names search ./build-configs/ before ./; explicit paths are used as given.
 Examples:
   pnpm build --lib button --lib dropdown
+  pnpm build --addon --lib calendar
+  pnpm build --addon --lib calendar --lib tabs --name extras
   pnpm build --extensions
   pnpm build --extension zentao --extension another-group
   pnpm build --extension ../zui_exts/zentao
@@ -45,6 +48,7 @@ export function parseBuildArgs(args: string[]): {options: BuildOptions; config?:
             options: {
                 config: {type: 'string'},
                 lib: {type: 'string', multiple: true},
+                addon: {type: 'boolean'},
                 exclude: {type: 'string', multiple: true},
                 extensions: {type: 'boolean'},
                 extension: {type: 'string', multiple: true},
@@ -78,6 +82,7 @@ export function parseBuildArgs(args: string[]): {options: BuildOptions; config?:
     }
     const options: BuildOptions = {};
     if (values.lib) options.libs = values.lib;
+    if (values.addon) options.addon = true;
     if (values.exclude) options.exclude = values.exclude;
     if (values.extension || values.extensions) options.extensions = values.extension ?? values.extensions;
     if (values.name !== undefined) options.name = values.name;
