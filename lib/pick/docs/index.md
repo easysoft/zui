@@ -132,4 +132,6 @@ import {Pick as PickView, PickTrigger, PickPop} from '@zui/pick/react';
 import type {PickOptions, PickState} from '@zui/pick';
 ```
 
-使用 Preact 入口时可引入 `@zui/pick/css` 加载样式。触发区默认为不可 Tab 聚焦的 `div`；示例使用按钮并通过 `attrs.tabIndex` 使其可聚焦。自定义弹出区应提供语义正确的按钮或链接，并按场景管理关闭快捷键和焦点返回。
+使用 Preact 入口时可引入 `@zui/pick/css` 加载样式。默认触发器可通过 Tab 聚焦。按 Enter、空格或 ↓ 打开弹层，按 Esc 关闭。
+
+自定义弹层时，请使用语义正确的按钮或链接。开发者需为触发器和弹层内的可点击元素提供可见的键盘焦点样式，可复用控件已有的样式，或通过 `:focus-visible` 自行定义。

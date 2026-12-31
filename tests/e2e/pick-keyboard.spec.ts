@@ -23,7 +23,13 @@ async function mountPickers(page: Page) {
             event.preventDefault();
             form.dataset.submitted = 'true';
         };
-        new Pick('#pick-host', {id: 'base', name: 'base', defaultValue: 'One', popHeader: {html: '<button type="button" data-pick-value="Two">Two</button>'}});
+        new Pick('#pick-host', {
+            id: 'base',
+            name: 'base',
+            defaultValue: 'One',
+            popHeader: {html: '<button type="button" data-pick-value="Two">Two</button>'},
+            popFooter: {html: '<input class="form-control" style="--form-control-focus: rgb(12, 34, 56)">'},
+        });
         const items = ['Apple', 'Pear'].map(text => ({text, value: text}));
         new Picker('#search-host', {id: 'search', name: 'fruit', items, placeholder: 'Select fruit'});
         new Picker('#list-host', {id: 'list', name: 'fixed', items, search: false, placeholder: 'Select option'});
@@ -104,6 +110,26 @@ test('public pickers open, submit selected values, cancel and restore focus usin
     await expect(page.locator('#date-picker-date')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#time-picker-time')).toBeFocused();
+});
+
+test('pick preserves focus styles supplied by the application and form controls', async ({page}) => {
+    await mountPickers(page);
+    await page.addStyleTag({content: ':where(button, [role="button"]):focus-visible {outline: 3px dashed currentColor;}'});
+    await page.getByRole('button', {name: 'Start'}).press('Tab');
+    const trigger = page.locator('#pick-base');
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'dashed');
+    await page.keyboard.press('Enter');
+    const pop = page.locator('#pick-pop-base');
+    const option = pop.getByRole('button');
+    await expect(option).toBeFocused();
+    await expect(option).toHaveCSS('outline-style', 'dashed');
+    await page.keyboard.press('Tab');
+    const input = pop.getByRole('textbox');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveCSS('outline-color', 'rgb(12, 34, 56)');
+    await expect(input).toHaveCSS('outline-width', '1px');
+    await expect(input).toHaveCSS('outline-offset', '0px');
 });
 
 test('multiple selections preserve the search, escape and remove-button interactions', async ({page}) => {

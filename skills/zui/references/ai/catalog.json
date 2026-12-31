@@ -4248,7 +4248,7 @@
     }
   },
   "lib/pick/ai.md": {
-    "integrity": "sha256-b0b472b1308bf46c8f340c0597d5623ce2243fc512ed177cfc63a4f5b18535e9",
+    "integrity": "sha256-a30c9248300956f2445e623538f24aa5a31ffc112a29d5724e6cd7004df682d8",
     "sections": {
       "meta": [
         175,
@@ -4296,11 +4296,11 @@
       ],
       "constraints": [
         14509,
-        15280
+        15349
       ],
       "references": [
-        15280,
-        15767
+        15349,
+        15836
       ]
     },
     "entries": {

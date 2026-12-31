@@ -464,6 +464,8 @@ export type PickPopPlacement = Placement | 'auto';
 
 ## constraints
 
+开发者需为触发器和弹层内的可点击元素提供可见的键盘焦点样式。可复用控件已有的样式，或通过 `:focus-visible` 自行定义。
+
 这是选择器基础设施，普通选项列表优先用 [Picker](../picker/ai.md)。Pick 本身没有 items 选项；通过 Trigger/Pop 组件替换或继承 Preact Pick 的渲染方法提供内容。vanilla Pick.replace=true，可能替换宿主；共享渲染与生命周期见 core。
 
 value 外部值优先于 state，defaultValue 默认空串；setValue 会将 null/undefined 转为空串、其他值转 String，再等待 beforeChange（false 取消、字符串替换）。onChange(value,oldValue) 在值状态变化时通知。silent 仅抑制关联 input 的 DOM change；不保证抑制 onChange。open/close/toggle 返回 Promise<PickState>；disabled/readonly 会强制关闭。过渡状态为 opening/closing，分别等待约 50/200ms；卸载取消计时器。
