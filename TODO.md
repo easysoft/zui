@@ -228,9 +228,9 @@ flowchart LR
 
 ## 长期：清理构建工具链中的 braces 依赖
 
-目标：通过升级或替换上游工具，移除 `braces` 的全部引入路径，最终删除本地补丁及对应的安全审计例外。
+目标：通过升级或替换上游工具，移除 `braces` 的全部引入路径和本地补丁。
 
-背景（2026-10-04）：`braces@3.0.3` 的 [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) 尚无正式修复版本。当前已回补 [上游 PR #72](https://github.com/micromatch/braces/pull/72) 的深度保护，并通过回归测试；补丁和单项审计例外配置在 `pnpm-workspace.yaml`。由 ZUI 仓库维护者在 **2026-11-04 前复核**上游进展。
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) 已撤回，仓库已移除对应的审计例外。`braces@3.0.3` 仍保留来自[上游 PR #72](https://github.com/micromatch/braces/pull/72) 的深度保护补丁和回归测试。
 
 实施路径：
 
@@ -243,7 +243,7 @@ flowchart LR
 完成条件：
 
 - [ ] `pnpm why braces` 不再显示引入路径，锁文件中不再包含该包。
-- [ ] 删除 `patches/braces@3.0.3.patch`、对应 `patchedDependencies` 注册和该 GHSA 的 `audit.ignore` 项；移除仅服务于该补丁的 `tests/unit/braces-security.test.ts`，保留迁移后文件扫描、监听和样式构建所需的回归覆盖。
-- [ ] 无该项例外时，`pnpm audit --audit-level=high` 通过；`pnpm check`、`pnpm test:build`、`pnpm docs:build` 及文件监听验收通过，CSS 行为和浏览器兼容性符合 ZUI 的支持范围。
+- [ ] 删除 `patches/braces@3.0.3.patch` 和对应的 `patchedDependencies` 注册，移除仅服务于该补丁的 `tests/unit/braces-security.test.ts`，保留迁移后文件扫描、监听和样式构建所需的回归覆盖。
+- [ ] `pnpm audit --audit-level=high`、`pnpm check`、`pnpm test:build`、`pnpm docs:build` 及文件监听验收通过，CSS 行为和浏览器兼容性符合 ZUI 的支持范围。
 
-过渡处理：若上游先发布正式修复版，优先验证并升级，移除临时补丁及审计例外；工具链迁移继续按其兼容性和维护收益评估。
+若上游先发布包含深度保护的版本，优先验证并升级，移除临时补丁。

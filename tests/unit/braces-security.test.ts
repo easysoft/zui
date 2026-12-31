@@ -20,7 +20,6 @@ function nestedAst(depth: number): AstNode {
     return root;
 }
 
-// GHSA-vfj7-8cjw-p6xm is ignored only while the installed dependency has this backport.
 test.each(['parse', 'compile', 'expand', 'stringify'])('%s rejects excessive pattern depth before walking the AST', (method) => {
     for (const [open, close] of [['{', '}'], ['(', ')']]) {
         expect(() => braces[method](open.repeat(100) + 'a' + close.repeat(100))).not.toThrow();

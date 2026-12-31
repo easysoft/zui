@@ -1,8 +1,8 @@
-/*! @license DOMPurify 3.4.16 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.16/LICENSE */
+/*! @license DOMPurify 3.5.2 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.2/LICENSE */
 
-Package: dompurify 3.4.16
+Package: dompurify 3.5.2
 License expression from package.json: (MPL-2.0 OR Apache-2.0)
-Source: https://github.com/cure53/DOMPurify/blob/3.4.16/LICENSE-MPL
+Source: https://github.com/cure53/DOMPurify/blob/3.5.2/LICENSE-MPL
 
 Mozilla Public License Version 2.0
 ==================================

@@ -1,5 +1,5 @@
-js-yaml 4.3.2
-Source: https://github.com/nodeca/js-yaml/tree/4.3.2
+js-yaml 4.3.3
+Source: https://github.com/nodeca/js-yaml/tree/4.3.3
 Used by form-builder development examples and repository skill validation.
 
 (The MIT License)
